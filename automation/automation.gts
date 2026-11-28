@@ -2810,7 +2810,7 @@ function stateSteps(
 // What the state means for the next run, as a sentence.
 function stateSentence(status: ServerStatus): string {
   if (!status.switchedOn) {
-    return 'Nobody has turned this automation on, so Boxel runs nothing. A realm administrator can turn this automation on, and that person then pays for every run.';
+    return 'The automation is off, so Boxel runs nothing. A realm administrator can turn the automation on, and that person then pays for every run.';
   }
   switch (status.state) {
     case 'active':
@@ -5379,7 +5379,10 @@ class RunDetail extends GlimmerComponent<{
                     </:head>
                     <:body>
                       {{#each this.report.writes.staged as |file|}}
-                        <tr data-test-automation-run-staged={{file.path}}>
+                        <tr
+                          class='run-detail__staged'
+                          data-test-automation-run-staged={{file.path}}
+                        >
                           <td class='run-detail__message'><Token
                               @value={{file.path}}
                               @wrap={{true}}
@@ -5543,7 +5546,8 @@ class RunDetail extends GlimmerComponent<{
                       the day the status reads On again. The files stay in the
                       workspace while Boxel isn’t charging for the files.</li>
                     <li>Boxel also stops charging when a realm administrator
-                      removes the automation, or when someone deletes the files.</li>
+                      turns off the automation, or when someone deletes the
+                      files.</li>
                     <li>Boxel charges whole credits: the daily amounts add up,
                       and Boxel charges the days together once the days cost at
                       least 1 credit.</li>
@@ -5634,6 +5638,14 @@ class RunDetail extends GlimmerComponent<{
       .run-detail__message {
         min-width: 0;
         overflow-wrap: break-word;
+      }
+      /* A staged file's row lines its path, size and Show button up on one
+         line. */
+      .run-detail__staged > td {
+        vertical-align: middle;
+      }
+      .run-detail__show {
+        text-align: end;
       }
     </style>
   </template>
