@@ -3968,8 +3968,8 @@ function automationRunReport(
 // `_automation-storage` route answers it: each file a run created that still
 // exists, with its size on disk and in the index, what one day of that
 // storage costs in credits at today's prices (null while the server has no
-// prices), the storage charges so far, newest first, and why and since when
-// Boxel isn't charging while the automation isn't active.
+// prices), and the storage charges of the last twelve calendar months, newest
+// first.
 interface AutomationStorage {
   switchedOn: boolean;
   payer: string | null;
@@ -3991,11 +3991,10 @@ interface AutomationStorage {
   charges?: StorageCharge[];
   // Whether the automation has charges older than the ones listed.
   moreCharges?: boolean;
-  chargeStopped?: StorageChargeStopped | null;
 }
 // One storage charge: `day` is the charge's last day and `firstDay` its
 // first, both YYYY-MM-DD in UTC; `days` is how many days in between Boxel
-// billed (a day the automation spent wholly stopped isn't billed); and
+// billed (a day the daily job never measured isn't billed); and
 // `fileBytes` and `indexBytes` are the bytes measured on those days,
 // averaged. A server that lists only `day` and `credits` reads as a charge
 // for that day alone.
@@ -4006,14 +4005,6 @@ interface StorageCharge {
   fileBytes?: number;
   indexBytes?: number;
   credits: number;
-}
-// Why Boxel isn't charging for the storage, and from which day (YYYY-MM-DD,
-// UTC) Boxel stopped charging.
-interface StorageChargeStopped {
-  state: 'paused' | 'waiting-for-credits' | 'waiting-for-key-approval' | 'done';
-  pauseReason: string | null;
-  since: string;
-  fromDay?: string;
 }
 type AutomationStorageState = {
   storage: AutomationStorage | undefined;
@@ -4813,12 +4804,7 @@ class RunDetail extends GlimmerComponent<{
         'files',
       )} in all (${bytes(this.storageBytes)}).`,
     ];
-    let stopped = storage.chargeStopped;
-    if (stopped) {
-      sentences.push(
-        `The automation is ${STOPPED_STATE_WORDS[stopped.state]}, so Boxel doesn’t charge for the storage of those files.`,
-      );
-    } else if (this.dailyStorageCredits) {
+    if (this.dailyStorageCredits) {
       sentences.push(
         `A day of storage for those files costs ${this.dailyStorageCredits} credits.`,
       );
@@ -5296,19 +5282,13 @@ class RunDetail extends GlimmerComponent<{
                 >
                   <ul class='run-detail__rules'>
                     <li>Storage isn’t part of any one run’s total. Boxel charges
-                      the automation’s payer once a day for every file the
-                      automation’s runs created that still exists, and for the
-                      files’ entries in the workspace’s search index.</li>
-                    <li>Boxel charges for every day the automation’s status
-                      reads On, even when the status reads On for only part of
-                      the day.</li>
-                    <li>Boxel doesn’t charge for a day the automation spends
-                      wholly paused, waiting for credits, waiting for key
-                      approval or done. Boxel still charges for the day the
-                      automation stops partway through, and charges again from
-                      the day the status reads On again. The files stay in the
-                      workspace while Boxel isn’t charging for the files.</li>
-                    <li>Boxel also stops charging when a realm administrator
+                      the automation’s payer for every file the automation’s
+                      runs created that still exists, and for the files’ entries
+                      in the workspace’s search index.</li>
+                    <li>Boxel charges for every day the automation exists,
+                      whatever the automation’s status: On, paused, waiting for
+                      credits, waiting for key approval or done.</li>
+                    <li>Boxel stops charging only when a realm administrator
                       removes the automation, or when someone deletes the files.</li>
                     <li>Boxel charges whole credits: the daily amounts add up,
                       and Boxel charges the days together once the days cost at
@@ -6766,10 +6746,10 @@ export class SwitchOnDialog extends GlimmerComponent<{
               >
                 Boxel charges every scheduled run to your credits, and the
                 storage of the files the runs create for every day the
-                automation’s status reads On. The monthly limit stops Boxel from
-                starting runs, and Boxel stops charging for storage while the
-                automation is paused, waiting for credits, waiting for key
-                approval or done. Any realm administrator can pause the
+                automation exists, whatever the automation’s status. Pausing the
+                automation doesn’t stop the storage charge; removing the
+                automation or deleting the files does. The monthly limit stops
+                Boxel from starting runs. Any realm administrator can pause the
                 automation, or resume the automation and become the payer
                 instead.
               </Callout>
@@ -7187,15 +7167,6 @@ class KeyApprovalsSection extends GlimmerComponent<{
   </template>
 }
 
-// How the Storage section names a state in which Boxel doesn't charge for
-// storage.
-const STOPPED_STATE_WORDS: Record<StorageChargeStopped['state'], string> = {
-  paused: 'paused',
-  'waiting-for-credits': 'waiting for credits',
-  'waiting-for-key-approval': 'waiting for key approval',
-  done: 'done',
-};
-
 // How many storage charges a storage route that doesn't say whether it left
 // older ones out lists at most.
 const OLDER_SERVER_CHARGES_LISTED = 30;
@@ -7205,19 +7176,50 @@ function monthOf(day: string): string {
   return `${day.slice(0, 7)}-01`;
 }
 
-// A cell of the charge history's first column: the days one charge covers,
-// or the month a subtotal adds up.
-type ChargeDaysCell =
-  | { kind: 'span'; firstDay: string; lastDay: string; days: number }
-  | { kind: 'month'; month: string };
-// A cell of the charge history's second column: the bytes billed a day.
+// A YYYY-MM-01 day's month in words, as the charge history's toggles name it.
+function monthWords(month: string): string {
+  return new Date(`${month}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+// A cell of the charge history's first column: a month, one charge's days,
+// or the total.
+type ChargePeriodCell =
+  | { kind: 'month'; month: string }
+  | { kind: 'span'; firstDay: string; lastDay: string }
+  | { kind: 'total' };
+// A cell of the charge history's bytes column: the bytes billed a day.
 type ChargeBytesCell = { fileBytes: number; indexBytes: number } | undefined;
+
+// The bytes billed a day over several charges, each weighted by the days it
+// billed.
+function bytesADay(charges: StorageCharge[]): ChargeBytesCell {
+  let days = 0;
+  let fileByteDays = 0;
+  let indexByteDays = 0;
+  for (let charge of charges) {
+    if (charge.fileBytes == null || !charge.days) {
+      continue;
+    }
+    days += charge.days;
+    fileByteDays += charge.fileBytes * charge.days;
+    indexByteDays += (charge.indexBytes ?? 0) * charge.days;
+  }
+  return days
+    ? {
+        fileBytes: Math.round(fileByteDays / days),
+        indexBytes: Math.round(indexByteDays / days),
+      }
+    : undefined;
+}
 
 // The isolated view's Storage section, for the realm's direct writers: every
 // file the automation's runs created that still exists, with totals, what a
-// day of that storage costs, whether Boxel is charging at all, and each
-// storage charge from the ledger with the days the charge covers, a month at
-// a time with each month's total.
+// day of that storage costs, and the storage charges from the ledger, one row
+// a month that opens to the month's charges and the days each charge covers.
 class StorageSection extends GlimmerComponent<{
   Args: {
     storage: AutomationStorage;
@@ -7237,43 +7239,39 @@ class StorageSection extends GlimmerComponent<{
   get charges(): StorageCharge[] {
     return this.args.storage.charges ?? [];
   }
-  // Whether the listed charges leave older ones out, so the oldest month
-  // listed may be missing some of its charges. A server that doesn't say
-  // lists at most 30 charges, so a list that long may be cut.
-  get chargesCut() {
+  // Whether a server that lists a number of charges, rather than whole
+  // months, may have cut the oldest month listed short.
+  get oldestMonthCut() {
     return (
-      this.args.storage.moreCharges ??
+      this.args.storage.moreCharges === undefined &&
       this.charges.length >= OLDER_SERVER_CHARGES_LISTED
     );
   }
-  // Whether the current month's total may be missing charges: the list is
-  // cut inside the current month.
-  get thisMonthCut() {
-    let oldest = this.charges[this.charges.length - 1];
-    return (
-      this.chargesCut &&
-      oldest !== undefined &&
-      monthOf(oldest.day) === this.thisMonth
-    );
-  }
-  get stopped() {
-    return this.args.storage.chargeStopped ?? undefined;
-  }
-  get stoppedSentence() {
-    let stopped = this.stopped;
-    if (!stopped) {
-      return undefined;
+  // The listed charges a month at a time, newest first, leaving out a month
+  // the list may have cut short.
+  get months(): { month: string; charges: StorageCharge[] }[] {
+    let months: { month: string; charges: StorageCharge[] }[] = [];
+    for (let charge of this.charges) {
+      let month = monthOf(charge.day);
+      let last = months[months.length - 1];
+      if (last?.month === month) {
+        last.charges.push(charge);
+      } else {
+        months.push({ month, charges: [charge] });
+      }
     }
-    return `The automation is ${STOPPED_STATE_WORDS[stopped.state]}, so Boxel doesn’t charge for the automation’s storage.`;
+    return this.oldestMonthCut ? months.slice(0, -1) : months;
   }
   // The current UTC month, as the charges' days are UTC days.
   get thisMonth() {
     return monthOf(new Date().toISOString().slice(0, 10));
   }
   get chargedThisMonth() {
-    return this.charges
-      .filter(({ day }) => monthOf(day) === this.thisMonth)
-      .reduce((sum, charge) => sum + charge.credits, 0);
+    let month = this.months.find(({ month }) => month === this.thisMonth);
+    return (month?.charges ?? []).reduce(
+      (sum, charge) => sum + charge.credits,
+      0,
+    );
   }
   // A day of the storage, to two significant figures: a few small files cost
   // a small fraction of a credit a day.
@@ -7281,9 +7279,6 @@ class StorageSection extends GlimmerComponent<{
     let { storage } = this.args;
     if (!storage.switchedOn) {
       return 'None while the automation is off';
-    }
-    if (this.stopped) {
-      return `None while the automation is ${STOPPED_STATE_WORDS[this.stopped.state]}`;
     }
     if (storage.dailyCredits == null) {
       return 'Unknown';
@@ -7304,18 +7299,17 @@ class StorageSection extends GlimmerComponent<{
       { label: 'Daily charge', value: this.dailyCharge },
       {
         label: 'Boxel charged this month',
-        value: `${this.thisMonthCut ? 'At least ' : ''}${tally(month)} ${
-          month === 1 ? 'credit' : 'credits'
-        }`,
+        value: `${tally(month)} ${month === 1 ? 'credit' : 'credits'}`,
       },
     ];
   }
   get chargeColumns(): StatementColumn[] {
     return [
-      { key: 'days', label: 'Days', kind: 'custom' },
+      { key: 'period', label: 'Period', kind: 'custom' },
+      { key: 'days', label: 'Days billed', kind: 'number', width: '7rem' },
       {
         key: 'bytes',
-        label: 'Billed a day',
+        label: 'Stored a day',
         kind: 'custom',
         priority: 'secondary',
       },
@@ -7328,69 +7322,67 @@ class StorageSection extends GlimmerComponent<{
       },
     ];
   }
-  // The charges newest first, a month at a time, each month closing with
-  // the month's total. When the list leaves older charges out, the oldest
-  // month listed gets no total, since its charges may not all be listed.
+  // One row a month, newest first, that opens to the month's charges, and a
+  // total of the months listed.
   get chargeRows(): StatementRow[] {
-    let rows: StatementRow[] = [];
-    let month: string | undefined;
-    let monthTotal = 0;
-    let closeMonth = (oldest = false) => {
-      if (month && !(oldest && this.chargesCut)) {
-        rows.push({
-          key: `month-${month}`,
-          role: 'subtotal',
-          cells: {
-            days: { kind: 'month', month } satisfies ChargeDaysCell,
-            credits: monthTotal,
-          },
-          data: { testAutomationStorageMonth: month.slice(0, 7) },
-        });
-      }
-    };
-    for (let charge of this.charges) {
-      let chargeMonth = monthOf(charge.day);
-      if (chargeMonth !== month) {
-        closeMonth();
-        month = chargeMonth;
-        monthTotal = 0;
-      }
-      monthTotal += charge.credits;
-      let days = charge.days ?? 1;
-      rows.push({
+    let rows: StatementRow[] = this.months.map(({ month, charges }) => ({
+      key: month.slice(0, 7),
+      cells: {
+        period: { kind: 'month', month } satisfies ChargePeriodCell,
+        days: charges.reduce((sum, charge) => sum + (charge.days ?? 1), 0),
+        bytes: bytesADay(charges),
+        credits: charges.reduce((sum, charge) => sum + charge.credits, 0),
+      },
+      data: { testAutomationStorageMonth: month.slice(0, 7) },
+      children: charges.map((charge) => ({
         key: charge.day,
         cells: {
-          days: {
+          period: {
             kind: 'span',
             firstDay: charge.firstDay ?? charge.day,
             lastDay: charge.day,
-            days,
-          } satisfies ChargeDaysCell,
-          bytes: (days > 0 && charge.fileBytes != null
-            ? {
-                fileBytes: charge.fileBytes,
-                indexBytes: charge.indexBytes ?? 0,
-              }
-            : undefined) satisfies ChargeBytesCell,
+          } satisfies ChargePeriodCell,
+          days: charge.days ?? 1,
+          bytes: bytesADay([charge]),
           credits: charge.credits,
         },
         data: { testAutomationStorageCharge: charge.day },
+      })),
+    }));
+    if (rows.length > 1) {
+      let all = this.months.flatMap(({ charges }) => charges);
+      rows.push({
+        key: 'total',
+        role: 'total',
+        cells: {
+          period: { kind: 'total' } satisfies ChargePeriodCell,
+          days: all.reduce((sum, charge) => sum + (charge.days ?? 1), 0),
+          credits: all.reduce((sum, charge) => sum + charge.credits, 0),
+        },
+        data: { testAutomationStorageTotal: true },
       });
     }
-    closeMonth(true);
     return rows;
   }
+  // Whether the history leaves older charges out, so the note says how far
+  // back the history goes.
+  get olderLeftOut() {
+    return Boolean(this.args.storage.moreCharges) || this.oldestMonthCut;
+  }
+  expandLabel = (row: StatementRow) => {
+    let cell = row.cells.period as ChargePeriodCell | undefined;
+    return cell?.kind === 'month'
+      ? `Show the charges of ${monthWords(cell.month)}`
+      : 'Show the charges';
+  };
   isBytes = (index: number) => this.facts[index]?.bytes != null;
   bytesOf = (index: number) => this.facts[index]?.bytes ?? 0;
-  daysCell = (value: unknown) => value as ChargeDaysCell;
+  periodCell = (value: unknown) => value as ChargePeriodCell;
   bytesCell = (value: unknown) => value as ChargeBytesCell;
-  isMonth = (cell: ChargeDaysCell) => cell.kind === 'month';
-  spansDays = (cell: ChargeDaysCell) =>
+  isMonth = (cell: ChargePeriodCell) => cell.kind === 'month';
+  isTotal = (cell: ChargePeriodCell) => cell.kind === 'total';
+  spansDays = (cell: ChargePeriodCell) =>
     cell.kind === 'span' && cell.firstDay !== cell.lastDay;
-  dayCount = (cell: ChargeDaysCell) =>
-    cell.kind === 'span'
-      ? `Boxel billed ${tally(cell.days)} ${cell.days === 1 ? 'day' : 'days'}`
-      : '';
   showRunName = (path: string) => `Show the run that created ${path}`;
   // The run list's page that holds the run, or undefined when the run no
   // longer exists or the server doesn't say where the run is.
@@ -7406,36 +7398,14 @@ class StorageSection extends GlimmerComponent<{
   };
 
   <template>
-    {{#if this.stopped}}
-      <div class='storage__stopped'>
-        <Callout
-          @tone='info'
-          @title='Boxel isn’t charging for storage'
-          data-test-automation-storage-stopped={{this.stopped.state}}
-        >
-          <p>{{this.stoppedSentence}}
-            The files stay in the workspace, and Boxel charges again from the
-            day the automation’s status reads On again.</p>
-          {{#if this.stopped.fromDay}}
-            <p class='storage__from'>
-              Boxel doesn’t charge from
-              <span data-test-automation-storage-stopped-from><FormatDate
-                  @date={{this.stopped.fromDay}}
-                  @month='short'
-                  @day='numeric'
-                  @year='numeric'
-                /></span>
-            </p>
-          {{/if}}
-        </Callout>
-      </div>
-    {{/if}}
     <p class='storage__lead' data-test-automation-storage-lead>
-      Boxel charges the automation’s payer for each day the automation’s status
-      reads On, for every file the automation’s runs created that still exists
-      and for the files’ entries in the workspace’s search index. Boxel charges
-      whole credits, so one charge covers the days since the charge before, once
-      those days cost at least 1 credit.
+      Boxel charges the automation’s payer for each day the automation exists,
+      whatever the automation’s status, for every file the automation’s runs
+      created that still exists and for the files’ entries in the workspace’s
+      search index. Pausing the automation doesn’t stop the storage charge;
+      removing the automation or deleting the files does. Boxel charges whole
+      credits, so one charge covers the days since the charge before, once those
+      days cost at least 1 credit.
     </p>
     {{#if this.hasStorage}}
       <Descriptions
@@ -7521,50 +7491,44 @@ class StorageSection extends GlimmerComponent<{
       />
     {{/if}}
 
-    {{#if this.charges.length}}
+    {{#if this.months.length}}
       <h4 class='storage__heading'>Charges</h4>
       <StatementTable
         @columns={{this.chargeColumns}}
         @rows={{this.chargeRows}}
-        @label='Storage charges'
+        @label='Storage charges by month'
         @zero='show'
         @density='compact'
+        @expandLabel={{this.expandLabel}}
         data-test-automation-storage-charges
       >
         <:cell as |value _row column|>
-          {{#if (eq column.key 'days')}}
-            {{#let (this.daysCell value) as |cell|}}
+          {{#if (eq column.key 'period')}}
+            {{#let (this.periodCell value) as |cell|}}
               {{#if (this.isMonth cell)}}
-                Boxel charged in
                 <FormatDate
                   @date={{cell.month}}
                   @month='long'
                   @year='numeric'
                 />
+              {{else if (this.isTotal cell)}}
+                Boxel charged in these months
               {{else}}
-                <span class='storage__span'>
-                  <span data-test-automation-storage-charge-days>
-                    {{#if (this.spansDays cell)}}
-                      <FormatDate
-                        @date={{cell.firstDay}}
-                        @month='short'
-                        @day='numeric'
-                      />
-                      –
-                    {{/if}}
+                <span data-test-automation-storage-charge-days>
+                  {{#if (this.spansDays cell)}}
                     <FormatDate
-                      @date={{cell.lastDay}}
+                      @date={{cell.firstDay}}
                       @month='short'
                       @day='numeric'
-                      @year='numeric'
                     />
-                  </span>
-                  {{#if (this.spansDays cell)}}
-                    <span
-                      class='storage__count'
-                      data-test-automation-storage-charge-count
-                    >{{this.dayCount cell}}</span>
+                    –
                   {{/if}}
+                  <FormatDate
+                    @date={{cell.lastDay}}
+                    @month='short'
+                    @day='numeric'
+                    @year='numeric'
+                  />
                 </span>
               {{/if}}
             {{/let}}
@@ -7582,15 +7546,13 @@ class StorageSection extends GlimmerComponent<{
           {{/if}}
         </:cell>
       </StatementTable>
+      {{#if this.olderLeftOut}}
+        <p class='storage__note' data-test-automation-storage-older>
+          Boxel lists the charges of the last 12 months.
+        </p>
+      {{/if}}
     {{/if}}
     <style scoped>
-      .storage__stopped {
-        margin-block-end: var(--boxel-sp-sm);
-      }
-      .storage__from {
-        margin-block-start: var(--boxel-sp-4xs);
-        font-weight: 600;
-      }
       .storage__lead {
         margin: 0 0 var(--boxel-sp-sm);
         color: var(--foreground);
@@ -7603,10 +7565,8 @@ class StorageSection extends GlimmerComponent<{
       .storage__files {
         --pretui-table-max-height: 20rem;
       }
-      .storage__span {
-        display: grid;
-      }
-      .storage__count {
+      .storage__note {
+        margin-block-start: var(--boxel-sp-xs);
         color: var(--muted-foreground);
         font-size: var(--boxel-font-size-xs);
       }
