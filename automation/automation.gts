@@ -57,6 +57,8 @@ import { List } from '@cardstack/pretui/components/list';
 import { LoadingState } from '@cardstack/pretui/components/loading-state';
 import { Pagination } from '@cardstack/pretui/components/pagination';
 import { Callout } from '@cardstack/pretui/components/callout';
+import { CodeBlock } from '@cardstack/pretui/components/code-block';
+import { Image } from '@cardstack/pretui/components/image';
 import { ProgressBar } from '@cardstack/pretui/components/progress-bar';
 import { RelativeTime } from '@cardstack/pretui/components/relative-time';
 import {
@@ -110,6 +112,12 @@ import CircleCheckIcon from '@cardstack/boxel-icons/circle-check';
 import CircleDashedIcon from '@cardstack/boxel-icons/circle-dashed';
 import CirclePauseIcon from '@cardstack/boxel-icons/circle-pause';
 import CircleXIcon from '@cardstack/boxel-icons/circle-x';
+import CircleStopIcon from '@cardstack/boxel-icons/circle-stop';
+import DownloadIcon from '@cardstack/boxel-icons/download';
+import EyeIcon from '@cardstack/boxel-icons/eye';
+import PencilIcon from '@cardstack/boxel-icons/pencil';
+import PlayIcon from '@cardstack/boxel-icons/player-play';
+import PowerIcon from '@cardstack/boxel-icons/power';
 import HourglassIcon from '@cardstack/boxel-icons/hourglass';
 import OctagonAlertIcon from '@cardstack/boxel-icons/octagon-alert';
 import PlugIcon from '@cardstack/boxel-icons/plug';
@@ -3831,6 +3839,11 @@ interface RunReport {
     // the batch (`stagedReplacedBy`).
     staged?: { path: string; size: number }[];
     stagedReplacedBy?: string;
+    // Boxel keeps a Preview's files for a few days, or until the automation
+    // is turned off: when Boxel dropped them and why, or, while they are
+    // kept, when Boxel drops them.
+    stagedDropped?: { at: string; reason: 'expired' | 'turned-off' };
+    stagedKeptUntil?: string;
     // The realm-local paths a landed commit saved.
     committed?: string[];
   };
@@ -4399,6 +4412,213 @@ function credits(n: number): string {
 // One opened run: the run's steps, with the script's milestones inside the
 // script's step, then the run's log, calls, writes, and cost, a tab each.
 // Everything reads live while the run goes.
+// The realm server's route for one file a complete Preview staged.
+const PREVIEW_FILE_ROUTE = '_automation-preview-file';
+
+// Image types a browser shows, by extension, with the media type the bytes
+// are shown as.
+const IMAGE_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  svg: 'image/svg+xml',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+};
+
+function extensionOf(path: string): string {
+  let name = path.split('/').pop() ?? '';
+  let dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
+}
+
+function bytesOf(base64: string): Uint8Array<ArrayBuffer> {
+  let binary = atob(base64);
+  let bytes = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+// The bytes as text, or undefined when they aren't UTF-8 text.
+function textOf(bytes: Uint8Array): string | undefined {
+  try {
+    let text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return text.includes('\u0000') ? undefined : text;
+  } catch {
+    return undefined;
+  }
+}
+
+type StagedContent =
+  | { kind: 'loading' }
+  | { kind: 'text'; text: string }
+  | { kind: 'image'; url: string }
+  | { kind: 'binary'; url: string }
+  | { kind: 'failed'; message: string };
+
+// One file a complete Preview staged, read from the realm server when the
+// file's row opens: text in a code view, an image as the image, and any
+// other file as a download, never as raw bytes.
+class StagedFile extends GlimmerComponent<{
+  Args: {
+    path: string;
+    runId: string;
+    realm: string | undefined;
+    tools: Tools | undefined;
+  };
+}> {
+  @tracked content: StagedContent = { kind: 'loading' };
+  private objectURL: string | undefined;
+
+  constructor(owner: Owner, args: StagedFile['args']) {
+    super(owner, args);
+    this.read();
+  }
+
+  willDestroy() {
+    super.willDestroy();
+    if (this.objectURL) {
+      URL.revokeObjectURL(this.objectURL);
+    }
+  }
+
+  get fileName() {
+    return this.args.path.split('/').pop() ?? this.args.path;
+  }
+  get text() {
+    return this.content.kind === 'text' ? this.content.text : '';
+  }
+  get url() {
+    let content = this.content;
+    return content.kind === 'image' || content.kind === 'binary'
+      ? content.url
+      : undefined;
+  }
+  get failureMessage() {
+    return this.content.kind === 'failed' ? this.content.message : '';
+  }
+
+  private async read() {
+    let { tools, realm, runId, path } = this.args;
+    if (!tools || !realm) {
+      this.content = {
+        kind: 'failed',
+        message: 'Boxel can’t read the file here.',
+      };
+      return;
+    }
+    try {
+      let result = await new AutomationRequestTool(tools).execute({
+        route: PREVIEW_FILE_ROUTE,
+        method: 'GET',
+        realm,
+        run: runId,
+        filePath: path,
+      });
+      if (this.isDestroying || this.isDestroyed) {
+        return;
+      }
+      if (!result.ok || !result.bytesBase64) {
+        this.content = {
+          kind: 'failed',
+          message: result.ok
+            ? 'Boxel found no contents for the file.'
+            : refusalOf(result),
+        };
+        return;
+      }
+      let bytes = bytesOf(result.bytesBase64);
+      let imageType = IMAGE_TYPES[extensionOf(path)];
+      if (imageType) {
+        this.objectURL = URL.createObjectURL(
+          new Blob([bytes], { type: imageType }),
+        );
+        this.content = { kind: 'image', url: this.objectURL };
+        return;
+      }
+      let text = textOf(bytes);
+      if (text !== undefined) {
+        this.content = { kind: 'text', text };
+        return;
+      }
+      this.objectURL = URL.createObjectURL(
+        new Blob([bytes], { type: 'application/octet-stream' }),
+      );
+      this.content = { kind: 'binary', url: this.objectURL };
+    } catch (e) {
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.content = {
+          kind: 'failed',
+          message: e instanceof Error ? e.message : String(e),
+        };
+      }
+    }
+  }
+
+  <template>
+    <div class='staged-file' data-test-automation-staged-content={{@path}}>
+      {{#if (eq this.content.kind 'loading')}}
+        <LoadingState @label='Reading the file' />
+      {{else if (eq this.content.kind 'text')}}
+        <CodeBlock
+          @code={{this.text}}
+          @filename={{@path}}
+          @lineNumbers={{true}}
+          @maxLines={{30}}
+          data-test-automation-staged-text
+        />
+      {{else if (eq this.content.kind 'image')}}
+        <div class='staged-file__image'>
+          <Image
+            @src={{this.url}}
+            @alt={{@path}}
+            @fit='contain'
+            @ratio='16 / 9'
+            @bordered={{true}}
+            data-test-automation-staged-image
+          />
+        </div>
+      {{else if (eq this.content.kind 'binary')}}
+        <p class='staged-file__note' data-test-automation-staged-binary>
+          The file isn’t text or an image, so the Preview shows the file as a
+          download.
+        </p>
+        <Button
+          @appearance='outlined'
+          @size='s'
+          @href={{this.url}}
+          download={{this.fileName}}
+        ><DownloadIcon width='14' height='14' aria-hidden='true' />Download
+          {{this.fileName}}</Button>
+      {{else if (eq this.content.kind 'failed')}}
+        <Callout
+          @tone='warning'
+          @title='Boxel couldn’t read the file'
+          data-test-automation-staged-failure
+        >{{this.failureMessage}}</Callout>
+      {{/if}}
+    </div>
+    <style scoped>
+      .staged-file {
+        display: grid;
+        gap: var(--boxel-sp-xs);
+        padding-block: var(--boxel-sp-xs);
+      }
+      .staged-file__image {
+        max-inline-size: 32rem;
+      }
+      .staged-file__note {
+        margin: 0;
+      }
+    </style>
+  </template>
+}
+
 class RunDetail extends GlimmerComponent<{
   Args: {
     run: ListedRun;
@@ -4417,6 +4637,14 @@ class RunDetail extends GlimmerComponent<{
   // A row's run is the same run for as long as the row is open.
   private runId = this.args.run.id;
   @tracked tab = 'log';
+  // The staged files whose contents show, by path.
+  @tracked shownFiles: string[] = [];
+  isShown = (path: string) => this.shownFiles.includes(path);
+  toggleShown = (path: string) => {
+    this.shownFiles = this.isShown(path)
+      ? this.shownFiles.filter((shown) => shown !== path)
+      : [...this.shownFiles, path];
+  };
   // The least severe level the log shows; every more severe level shows too.
   @tracked leastLevel: RunLogLevel = 'log';
   get levels(): RunLogLevel[] {
@@ -4622,6 +4850,13 @@ class RunDetail extends GlimmerComponent<{
           tone: call.status < 400 ? 'success' : 'danger',
         };
 
+  // How long Boxel keeps a complete Preview's files, while Boxel keeps them.
+  get stagedKeptSentence() {
+    let until = this.report?.writes.stagedKeptUntil;
+    return until && this.report?.writes.staged?.length
+      ? `Boxel keeps these files until ${readableDate(new Date(until))}, or until a realm administrator turns off the automation, whichever comes first. A Preview stores nothing in the workspace.`
+      : undefined;
+  }
   get writesSentence() {
     let report = this.report;
     if (!report) {
@@ -4637,6 +4872,12 @@ class RunDetail extends GlimmerComponent<{
       }
       if (writes.stagedReplacedBy) {
         return 'A later Preview of the automation replaced the files this Preview staged.';
+      }
+      if (writes.stagedDropped) {
+        let on = readableDate(new Date(writes.stagedDropped.at));
+        return writes.stagedDropped.reason === 'turned-off'
+          ? `Boxel dropped the files this Preview staged on ${on}, when a realm administrator turned off the automation.`
+          : `Boxel dropped the files this Preview staged on ${on}: Boxel keeps a Preview’s files for 5 days.`;
       }
       return writes.staged?.length
         ? `The Preview staged ${tally(writes.staged.length)} ${
@@ -5116,12 +5357,20 @@ class RunDetail extends GlimmerComponent<{
                 <p data-test-automation-run-writes-sentence>
                   {{this.writesSentence}}
                 </p>
+                {{#if this.stagedKeptSentence}}
+                  <p
+                    class='run-detail__note'
+                    data-test-automation-run-staged-kept
+                  >{{this.stagedKeptSentence}}</p>
+                {{/if}}
                 {{#if this.report.writes.staged.length}}
                   <Table @label='Files the Preview staged' @striped={{false}}>
                     <:head>
                       <tr>
                         <th scope='col'>File</th>
                         <th scope='col'>Size</th>
+                        <th scope='col'><VisuallyHidden
+                          >Contents</VisuallyHidden></th>
                       </tr>
                     </:head>
                     <:body>
@@ -5135,7 +5384,36 @@ class RunDetail extends GlimmerComponent<{
                               @value={{file.size}}
                               @base='decimal'
                             /></td>
+                          <td class='run-detail__show'>
+                            <Button
+                              @appearance='plain'
+                              @size='s'
+                              aria-expanded={{if
+                                (this.isShown file.path)
+                                'true'
+                                'false'
+                              }}
+                              {{on 'click' (fn this.toggleShown file.path)}}
+                              data-test-automation-run-staged-toggle={{file.path}}
+                            >{{if
+                                (this.isShown file.path)
+                                'Hide'
+                                'Show'
+                              }}</Button>
+                          </td>
                         </tr>
+                        {{#if (this.isShown file.path)}}
+                          <tr>
+                            <td colspan='3'>
+                              <StagedFile
+                                @path={{file.path}}
+                                @runId={{this.runId}}
+                                @realm={{@realm}}
+                                @tools={{@tools}}
+                              />
+                            </td>
+                          </tr>
+                        {{/if}}
                       {{/each}}
                     </:body>
                   </Table>
@@ -5741,7 +6019,11 @@ class AutomationRuns extends GlimmerComponent<{
                       @tone='danger'
                       {{on 'click' (fn this.askCancel row.run)}}
                       data-test-automation-run-cancel={{row.run.id}}
-                    >Cancel run</Button>
+                    ><CircleStopIcon
+                        width='14'
+                        height='14'
+                        aria-hidden='true'
+                      />Cancel run</Button>
                   {{/if}}
                   {{#if reason}}
                     <p
@@ -7535,18 +7817,21 @@ class AutomationNoticeCallout extends GlimmerComponent<{
   </template>
 }
 
-type ControlAction = 'preview' | 'run-now' | 'pause' | 'resume' | 'remove';
+type ControlAction = 'preview' | 'run-now' | 'pause' | 'resume' | 'turn-off';
 
-// The words a batch count reads as: "1 open batch", "3 open batches".
+// The words a batch count reads as: "1 batch", "3 batches".
 function openBatchWords(n: number): string {
-  return n === 1 ? '1 open batch' : `${tally(n)} open batches`;
+  return n === 1 ? '1 batch' : `${tally(n)} batches`;
 }
 
 // The automation's controls for the realm's direct writers: Preview and Run
 // now, whether or not the automation is switched on, and Pause, Resume and
-// Remove for a switched-on automation. Each asks for a confirmation that says
-// what the control does, who pays, and what becomes of the automation's open
-// batches of AI requests. A Preview or a Run now that starts opens the run's
+// Turn off for a switched-on automation. Turn off removes the automation's
+// server state (the payer and the limits the payer agreed to), so turning the
+// automation on again goes through the switch-on screen; a pause keeps that
+// state for a one-click resume. Each asks for a confirmation that says what
+// the control does, who pays, and what becomes of the automation's batched AI
+// requests that haven't come back. A Preview or a Run now that starts opens the run's
 // row in the Runs section, which shows the run's log, timings and cost, and a
 // Preview's staged files. A paused automation lists the follow-up runs the
 // pause holds, each with its batch's deadline.
@@ -7558,8 +7843,11 @@ class AutomationControls extends GlimmerComponent<{
     tools: Tools | undefined;
     // Opens the run's row in the Runs section.
     showRun: (runId: string) => void;
+    // Opens the automation's editor, where the limits are set.
+    setLimit: () => void;
   };
 }> {
+  setLimit = () => this.args.setLimit();
   @tracked confirming: ControlAction | undefined;
   // One click id per confirmation, so confirming again after a lost answer
   // names the run the first confirm started rather than starting another.
@@ -7652,8 +7940,8 @@ class AutomationControls extends GlimmerComponent<{
   }
   batchTitle = (batch: OpenBatch) =>
     batch.requestCount === 1
-      ? 'A batch of 1 AI request'
-      : `A batch of ${tally(batch.requestCount)} AI requests`;
+      ? 'Batched AI: 1 request'
+      : `Batched AI: ${tally(batch.requestCount)} requests`;
 
   get dialogTitle() {
     switch (this.confirming) {
@@ -7665,8 +7953,8 @@ class AutomationControls extends GlimmerComponent<{
         return 'Pause the automation?';
       case 'resume':
         return 'Resume the automation?';
-      case 'remove':
-        return 'Remove the automation?';
+      case 'turn-off':
+        return 'Turn off the automation?';
       default:
         return '';
     }
@@ -7681,21 +7969,14 @@ class AutomationControls extends GlimmerComponent<{
         return 'Pause';
       case 'resume':
         return this.viewerIsPayer ? 'Resume' : 'Resume and pay';
-      case 'remove':
-        return 'Remove';
+      case 'turn-off':
+        return 'Turn off';
       default:
         return 'Continue';
     }
   }
-  get confirmTone(): 'primary' | 'warning' | 'danger' {
-    switch (this.confirming) {
-      case 'pause':
-        return 'warning';
-      case 'remove':
-        return 'danger';
-      default:
-        return 'primary';
-    }
+  get confirmTone(): 'primary' | 'danger' {
+    return this.confirming === 'turn-off' ? 'danger' : 'primary';
   }
   get dialogOpen() {
     return this.confirming !== undefined;
@@ -7712,8 +7993,8 @@ class AutomationControls extends GlimmerComponent<{
   get confirmingResume() {
     return this.confirming === 'resume';
   }
-  get confirmingRemove() {
-    return this.confirming === 'remove';
+  get confirmingTurnOff() {
+    return this.confirming === 'turn-off';
   }
   get monthlyCapWords() {
     let cap = this.monthlyCap;
@@ -7778,7 +8059,7 @@ class AutomationControls extends GlimmerComponent<{
             monthlyCredits: this.monthlyCap,
           });
           break;
-        case 'remove':
+        case 'turn-off':
           result = await this.request(REMOVE_ROUTE);
           break;
       }
@@ -7828,7 +8109,7 @@ class AutomationControls extends GlimmerComponent<{
       case 'resume':
         outcome = status.switchedOn && this.state !== 'paused';
         break;
-      case 'remove':
+      case 'turn-off':
         outcome = !status.switchedOn;
         break;
       default:
@@ -7848,14 +8129,14 @@ class AutomationControls extends GlimmerComponent<{
         return this.done.waitsForKeys
           ? 'Boxel resumed the automation, which waits for key approval'
           : 'Boxel resumed the automation';
-      case 'remove':
-        return 'Boxel removed the automation';
+      case 'turn-off':
+        return 'Boxel turned off the automation';
       default:
         return '';
     }
   }
   get doneTone() {
-    return this.done?.action === 'remove' || this.done?.action === 'pause'
+    return this.done?.action === 'turn-off' || this.done?.action === 'pause'
       ? 'info'
       : 'success';
   }
@@ -7875,8 +8156,8 @@ class AutomationControls extends GlimmerComponent<{
         return 'Boxel didn’t pause the automation';
       case 'resume':
         return 'Boxel didn’t resume the automation';
-      case 'remove':
-        return 'Boxel didn’t remove the automation';
+      case 'turn-off':
+        return 'Boxel didn’t turn off the automation';
       default:
         return 'Boxel didn’t finish the request';
     }
@@ -7899,33 +8180,37 @@ class AutomationControls extends GlimmerComponent<{
           @appearance='outlined'
           {{on 'click' (fn this.ask 'preview')}}
           data-test-automation-control='preview'
-        >Preview</Button>
+        ><EyeIcon width='14' height='14' aria-hidden='true' />Preview</Button>
         <Button
           @appearance='outlined'
           {{on 'click' (fn this.ask 'run-now')}}
           data-test-automation-control='run-now'
-        >Run now</Button>
+        ><PlayIcon width='14' height='14' aria-hidden='true' />Run now</Button>
         {{#if this.canPause}}
           <Button
             @appearance='outlined'
-            @tone='warning'
+            @tone='neutral'
             {{on 'click' (fn this.ask 'pause')}}
             data-test-automation-control='pause'
-          >Pause</Button>
+          ><CirclePauseIcon
+              width='14'
+              height='14'
+              aria-hidden='true'
+            />Pause</Button>
         {{/if}}
         {{#if this.canResume}}
           <Button
             {{on 'click' (fn this.ask 'resume')}}
             data-test-automation-control='resume'
-          >Resume</Button>
+          ><PlayIcon width='14' height='14' aria-hidden='true' />Resume</Button>
         {{/if}}
         {{#if this.switchedOn}}
           <Button
             @appearance='outlined'
             @tone='danger'
-            {{on 'click' (fn this.ask 'remove')}}
-            data-test-automation-control='remove'
-          >Remove</Button>
+            {{on 'click' (fn this.ask 'turn-off')}}
+            data-test-automation-control='turn-off'
+          ><PowerIcon width='14' height='14' aria-hidden='true' />Turn off</Button>
         {{/if}}
       </Stack>
 
@@ -7940,14 +8225,14 @@ class AutomationControls extends GlimmerComponent<{
         >
           {{#if (eq this.shownDone.action 'preview')}}
             The Preview shows under Runs, with the files the script staged, the
-            log, the timings and the cost. A Preview saves nothing, and Boxel
-            charges the Preview to you.
+            log, the timings and the cost. A Preview saves nothing. Boxel
+            charges you for running the Preview.
           {{else if (eq this.shownDone.action 'run-now')}}
             The run shows under Runs, with the log, the timings and the cost.
-            Boxel charges the run to you.
+            Boxel charges you for running the automation.
           {{else if (eq this.shownDone.action 'pause')}}
-            Boxel starts no run until a realm administrator resumes the
-            automation.
+            Future triggers will be ignored until a realm administrator resumes
+            the automation.
           {{else if (eq this.shownDone.action 'resume')}}
             {{#if this.shownDone.becamePayer}}
               <span data-test-automation-control-new-payer>
@@ -7959,9 +8244,10 @@ class AutomationControls extends GlimmerComponent<{
             {{else}}
               Boxel runs the automation again each time a trigger fires.
             {{/if}}
-          {{else if (eq this.shownDone.action 'remove')}}
-            The card and the script stay. Turn the automation on again to run
-            the automation on the triggers.
+          {{else if (eq this.shownDone.action 'turn-off')}}
+            The card and the script stay. Turning the automation on again shows
+            the switch-on screen, with a new estimate and a new agreement to
+            pay.
           {{/if}}
         </Callout>
       {{/if}}
@@ -7974,9 +8260,10 @@ class AutomationControls extends GlimmerComponent<{
           data-test-automation-held-follow-ups
         >
           <p class='controls__lead'>
-            The pause holds the follow-up run of each batch of AI requests
-            below. Boxel starts each follow-up run when a realm administrator
-            resumes the automation, and still bills each batch meanwhile.
+            Each batch of batched AI requests below has a follow-up run that
+            picks up the batch’s results. The pause holds each follow-up run
+            until a realm administrator resumes the automation. Boxel still
+            charges for the batched AI requests the automation already sent.
           </p>
           <ul class='controls__batches'>
             {{#each this.heldFollowUps as |batch|}}
@@ -8013,10 +8300,21 @@ class AutomationControls extends GlimmerComponent<{
           @title='Set a monthly limit to resume'
           data-test-automation-resume-needs-cap
         >
-          The automation’s card sets no monthly limit, and the realm
-          administrator who resumes the automation agrees to the card’s monthly
-          limit. Set a monthly limit in the automation’s editor, then resume the
-          automation.
+          <:default>
+            An edit to the card removed the automation’s monthly limit while the
+            automation was paused. The realm administrator who resumes the
+            automation agrees to pay up to the card’s monthly limit, so the card
+            needs one before anyone can resume the automation.
+          </:default>
+          <:action>
+            <Button
+              @appearance='outlined'
+              @size='s'
+              {{on 'click' this.setLimit}}
+              data-test-automation-set-limit
+            ><PencilIcon width='14' height='14' aria-hidden='true' />Set the
+              monthly limit</Button>
+          </:action>
         </Callout>
       {{/if}}
 
@@ -8035,28 +8333,32 @@ class AutomationControls extends GlimmerComponent<{
           {{#if this.confirmingPreview}}
             <p>
               Boxel runs the script now and saves nothing: Boxel stages the
-              files the script writes, for you to look at. Boxel charges the
-              Preview to you.
+              files the script writes, for you to look at. Boxel charges you for
+              running the Preview.
             </p>
           {{else if this.confirmingRunNow}}
             <p>
               Boxel runs the script now and saves what the script writes,
-              whether or not the automation is on. Boxel charges the run to you.
+              whether or not the automation is on. Boxel charges you for running
+              the automation.
             </p>
           {{else if this.confirmingPause}}
             <p>
-              Boxel cancels the automation’s waiting and running runs, and
-              starts no run until a realm administrator resumes the automation.
+              Boxel will cancel the automation, and future triggers will be
+              ignored until a realm administrator resumes the automation.
             </p>
             {{#if this.openBatchCount}}
               <Callout
                 @tone='warning'
-                @title='The automation has {{this.openBatchesWords}} of AI requests'
+                @title='The automation is waiting on batched AI requests'
                 data-test-automation-confirm-open-batches
               >
-                Pausing the automation holds the follow-up run of each open
-                batch until a realm administrator resumes the automation. Boxel
-                still bills each batch.
+                The automation sent
+                {{this.openBatchesWords}}
+                of batched AI requests that haven’t come back. Pausing holds the
+                follow-up run that picks up each batch’s results until a realm
+                administrator resumes the automation. Boxel still charges for
+                the batched AI requests the automation already sent.
               </Callout>
             {{/if}}
           {{else if this.confirmingResume}}
@@ -8065,6 +8367,11 @@ class AutomationControls extends GlimmerComponent<{
                 this.resumeStartsHeld
                 ', and starts the follow-up runs the pause held'
               }}.
+            </p>
+            <p data-test-automation-confirm-canceled-runs>
+              A run the pause stopped partway saved nothing, and Boxel doesn’t
+              start that run again. Triggers that fired while the automation was
+              paused don’t run either.
             </p>
             {{#if this.viewerIsPayer}}
               <p>
@@ -8088,21 +8395,29 @@ class AutomationControls extends GlimmerComponent<{
                 credits.
               </Callout>
             {{/if}}
-          {{else if this.confirmingRemove}}
+          {{else if this.confirmingTurnOff}}
             <p>
-              Boxel turns the automation off and cancels the automation’s
-              waiting and running runs. The card and the script stay, and any
-              realm administrator can turn the automation on again.
+              Boxel will cancel the automation’s waiting and running runs and
+              turn the automation off.
+            </p>
+            <p data-test-automation-confirm-turn-off-vs-pause>
+              Unlike a pause, turning off forgets the payer and the limits the
+              payer agreed to. Turning the automation on again shows the
+              switch-on screen, with a new estimate and a new agreement to pay.
+              The card and the script stay.
             </p>
             {{#if this.openBatchCount}}
               <Callout
                 @tone='warning'
-                @title='The automation has {{this.openBatchesWords}} of AI requests'
+                @title='The automation is waiting on batched AI requests'
                 data-test-automation-confirm-open-batches
               >
-                Removing the automation drops the follow-up run of each open
-                batch, so no run picks up the batch’s results. Boxel still bills
-                each batch.
+                The automation sent
+                {{this.openBatchesWords}}
+                of batched AI requests that haven’t come back. Turning off drops
+                the follow-up run of each batch, so no run picks up the batch’s
+                results. Boxel still charges for the batched AI requests the
+                automation already sent.
               </Callout>
             {{/if}}
           {{/if}}
@@ -8243,6 +8558,17 @@ class Isolated extends Component<typeof Automation> {
     if (this.runList.current.state.page !== 1) {
       this.showRunsPage(1);
     }
+  };
+  // Opens the automation's editor, where the monthly limit is set, or, where
+  // the view can't open an editor, scrolls to the Limits section.
+  setLimit = () => {
+    if (this.args.editCard) {
+      this.args.editCard(this.args.model as Automation);
+      return;
+    }
+    document
+      .querySelector('[data-automation-limits]')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   // A run a control just started: the Runs section opens on page 1, read
   // again so the page lists the new run, and the run's row opens.
@@ -8407,6 +8733,7 @@ class Isolated extends Component<typeof Automation> {
             @status={{this.status}}
             @tools={{this.tools}}
             @showRun={{this.showStartedRun}}
+            @setLimit={{this.setLimit}}
           />
           <StatusFacts @items={{this.statusItems}} @columns={{2}} />
           {{#if this.pauseProblems.length}}
@@ -8527,7 +8854,11 @@ class Isolated extends Component<typeof Automation> {
         {{/if}}
       </PanelSection>
 
-      <PanelSection @title='Limits' @collapsible={{false}}>
+      <PanelSection
+        @title='Limits'
+        @collapsible={{false}}
+        data-automation-limits
+      >
         <p class='automation__lead'>
           Boxel allows you to configure limits on what automations may do. Boxel
           stops any run that tries to exceed these limits.
