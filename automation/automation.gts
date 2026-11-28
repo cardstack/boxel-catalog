@@ -91,6 +91,7 @@ import { SegmentedControl } from '@cardstack/pretui/components/segmented-control
 import { Select } from '@cardstack/pretui/components/select';
 import { Switch } from '@cardstack/pretui/components/switch';
 import { Stack } from '@cardstack/pretui/components/stack';
+import { StickToBottom } from '@cardstack/pretui/components/stick-to-bottom';
 import {
   Timeline,
   type TimelineEvent,
@@ -4797,6 +4798,12 @@ class RunDetail extends GlimmerComponent<{
     this.leastLevel = value as RunLogLevel;
     this.shownLineCount = SHOWN_LOG_LINES;
   };
+  // A run still going writes more lines, which the log follows while the
+  // reader is at the end.
+  get logLive() {
+    let state = this.log.runState;
+    return state === 'pending' || state === 'running';
+  }
   get shownLines(): RunLogLine[] {
     return this.log.lines.slice(-this.shownLineCount);
   }
@@ -5177,46 +5184,54 @@ class RunDetail extends GlimmerComponent<{
                     {{on 'click' this.showEarlierLines}}
                   >{{this.earlierLinesLabel}}</Button>
                 {{/if}}
-                <Table @label='Lines of the run’s log' @striped={{false}}>
-                  <:head>
-                    <tr>
-                      <th scope='col'>Time</th>
-                      <th scope='col'>Level</th>
-                      <th scope='col'>From</th>
-                      <th scope='col'>Message</th>
-                    </tr>
-                  </:head>
-                  <:body>
-                    {{#each this.shownLines as |line|}}
-                      {{#let (this.lineLook line) as |look|}}
-                        <tr
-                          data-test-automation-run-log-line={{line.seq}}
-                          data-test-automation-run-log-level={{look.label}}
-                        >
-                          <td class='run-detail__time'>{{this.lineTime
-                              line
-                            }}</td>
-                          <td>
-                            <Chip
-                              @label={{look.label}}
-                              @tone={{look.tone}}
-                              @appearance='plain'
-                            />
-                          </td>
-                          <td>{{this.lineSource line}}</td>
-                          <td class='run-detail__message'>
-                            {{line.message}}
-                            {{#let (this.lineNumber line) as |number|}}
-                              {{#if number}}
-                                <Token @value={{number}} />
-                              {{/if}}
-                            {{/let}}
-                          </td>
-                        </tr>
-                      {{/let}}
-                    {{/each}}
-                  </:body>
-                </Table>
+                <StickToBottom
+                  class='run-detail__log-scroll'
+                  @label='The run’s log'
+                  @active={{this.logLive}}
+                  @revision={{this.shownLines.length}}
+                  data-test-automation-run-log-scroll
+                >
+                  <Table @label='Lines of the run’s log' @striped={{false}}>
+                    <:head>
+                      <tr>
+                        <th scope='col'>Time</th>
+                        <th scope='col'>Level</th>
+                        <th scope='col'>From</th>
+                        <th scope='col'>Message</th>
+                      </tr>
+                    </:head>
+                    <:body>
+                      {{#each this.shownLines as |line|}}
+                        {{#let (this.lineLook line) as |look|}}
+                          <tr
+                            data-test-automation-run-log-line={{line.seq}}
+                            data-test-automation-run-log-level={{look.label}}
+                          >
+                            <td class='run-detail__time'>{{this.lineTime
+                                line
+                              }}</td>
+                            <td>
+                              <Chip
+                                @label={{look.label}}
+                                @tone={{look.tone}}
+                                @appearance='plain'
+                              />
+                            </td>
+                            <td>{{this.lineSource line}}</td>
+                            <td class='run-detail__message'>
+                              {{line.message}}
+                              {{#let (this.lineNumber line) as |number|}}
+                                {{#if number}}
+                                  <Token @value={{number}} />
+                                {{/if}}
+                              {{/let}}
+                            </td>
+                          </tr>
+                        {{/let}}
+                      {{/each}}
+                    </:body>
+                  </Table>
+                </StickToBottom>
               {{else if this.log.failure}}
                 {{! The callout above says why no line shows. }}
               {{else if this.log.loading}}
@@ -5533,19 +5548,13 @@ class RunDetail extends GlimmerComponent<{
                 >
                   <ul class='run-detail__rules'>
                     <li>Storage isn’t part of any one run’s total. Boxel charges
-                      the automation’s payer once a day for every file the
-                      automation’s runs created that still exists, and for the
-                      files’ entries in the workspace’s search index.</li>
-                    <li>Boxel charges for every day the automation’s status
-                      reads On, even when the status reads On for only part of
-                      the day.</li>
-                    <li>Boxel doesn’t charge for a day the automation spends
-                      wholly paused, waiting for credits, waiting for key
-                      approval or done. Boxel still charges for the day the
-                      automation stops partway through, and charges again from
-                      the day the status reads On again. The files stay in the
-                      workspace while Boxel isn’t charging for the files.</li>
-                    <li>Boxel also stops charging when a realm administrator
+                      the automation’s payer for every file the automation’s
+                      runs created that still exists, and for the files’
+                      entries in the workspace’s search index.</li>
+                    <li>Boxel charges for every day the automation exists,
+                      whatever the automation’s status: On, paused, waiting for
+                      credits, waiting for key approval or done.</li>
+                    <li>Boxel stops charging only when a realm administrator
                       turns off the automation, or when someone deletes the
                       files.</li>
                     <li>Boxel charges whole credits: the daily amounts add up,
@@ -5638,6 +5647,12 @@ class RunDetail extends GlimmerComponent<{
       .run-detail__message {
         min-width: 0;
         overflow-wrap: break-word;
+      }
+      /* Past a screenful of lines the log scrolls inside itself, following
+         new lines while the reader is at the end. */
+      .run-detail__log-scroll {
+        height: auto;
+        max-block-size: 24rem;
       }
       /* A staged file's row lines its path, size and Show button up on one
          line. */
@@ -6596,9 +6611,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
       : 'Turn on the automation';
   }
   get openLabel() {
-    return this.mode === 'reconfirm'
-      ? 'Review and resume'
-      : 'Turn on the automation';
+    return this.mode === 'reconfirm' ? 'Review and resume' : 'Turn on';
   }
   get confirmLabel() {
     return this.mode === 'reconfirm'
@@ -6965,11 +6978,21 @@ export class SwitchOnDialog extends GlimmerComponent<{
 
   <template>
     {{#if this.available}}
-      <div class='switch-on__open'>
-        <Button {{on 'click' this.show}} data-test-automation-switch-on>
-          {{this.openLabel}}
-        </Button>
-      </div>
+      {{! The opener sits in the automation's controls row, beside Preview
+          and Run now, as Turn off does for a switched-on automation. }}
+      <Button
+        @appearance='outlined'
+        {{on 'click' this.show}}
+        data-test-automation-switch-on
+      >{{#if (eq this.mode 'reconfirm')}}<PlayIcon
+            width='14'
+            height='14'
+            aria-hidden='true'
+          />{{else}}<PowerIcon
+            width='14'
+            height='14'
+            aria-hidden='true'
+          />{{/if}}{{this.openLabel}}</Button>
       <Dialog
         @open={{this.open}}
         @onClose={{this.close}}
@@ -7130,10 +7153,10 @@ export class SwitchOnDialog extends GlimmerComponent<{
               >
                 Boxel charges every scheduled run to your credits, and the
                 storage of the files the runs create for every day the
-                automation’s status reads On. The monthly limit stops Boxel from
-                starting runs, and Boxel stops charging for storage while the
-                automation is paused, waiting for credits, waiting for key
-                approval or done. Any realm administrator can pause the
+                automation exists, whatever the automation’s status. Pausing
+                the automation doesn’t stop the storage charge; turning off the
+                automation or deleting the files does. The monthly limit stops
+                Boxel from starting runs. Any realm administrator can pause the
                 automation, or resume the automation and become the payer
                 instead.
               </Callout>
@@ -7198,9 +7221,6 @@ export class SwitchOnDialog extends GlimmerComponent<{
       </Dialog>
     {{/if}}
     <style scoped>
-      .switch-on__open {
-        margin: 0 0 var(--boxel-sp-sm);
-      }
       .switch-on__value {
         display: block;
         font-size: var(--boxel-font-size-md);
@@ -7857,6 +7877,7 @@ class AutomationControls extends GlimmerComponent<{
     realm: string | undefined;
     status: ServerStatus;
     tools: Tools | undefined;
+    context: CardContext | undefined;
     // Opens the run's row in the Runs section.
     showRun: (runId: string) => void;
     // Opens the automation's editor, where the limits are set.
@@ -8220,6 +8241,14 @@ class AutomationControls extends GlimmerComponent<{
             data-test-automation-control='resume'
           ><PlayIcon width='14' height='14' aria-hidden='true' />Resume</Button>
         {{/if}}
+        {{! Turn on, or Review and resume for an automation paused for a
+            raised limit or batched AI: the switch-on screen's opener. }}
+        <SwitchOnDialog
+          @model={{@model}}
+          @context={{@context}}
+          @realm={{@realm}}
+          @status={{@status}}
+        />
         {{#if this.switchedOn}}
           <Button
             @appearance='outlined'
@@ -8363,6 +8392,10 @@ class AutomationControls extends GlimmerComponent<{
               Boxel will cancel the automation, and future triggers will be
               ignored until a realm administrator resumes the automation.
             </p>
+            <p data-test-automation-confirm-pause-storage>
+              Pausing doesn’t stop the storage charge for the files the
+              automation’s runs created.
+            </p>
             {{#if this.openBatchCount}}
               <Callout
                 @tone='warning'
@@ -8418,9 +8451,10 @@ class AutomationControls extends GlimmerComponent<{
             </p>
             <p data-test-automation-confirm-turn-off-vs-pause>
               Unlike a pause, turning off forgets the payer and the limits the
-              payer agreed to. Turning the automation on again shows the
-              switch-on screen, with a new estimate and a new agreement to pay.
-              The card and the script stay.
+              payer agreed to, and stops the storage charge for the files the
+              automation’s runs created. Turning the automation on again shows
+              the switch-on screen, with a new estimate and a new agreement to
+              pay. The card, the script and the files stay.
             </p>
             {{#if this.openBatchCount}}
               <Callout
@@ -8737,14 +8771,9 @@ class Isolated extends Component<typeof Automation> {
               {{/each}}
             </ol>
           {{/if}}
-          <SwitchOnDialog
-            @model={{this.automation}}
-            @context={{@context}}
-            @realm={{this.realmHref}}
-            @status={{this.status}}
-          />
           <AutomationControls
             @model={{this.automation}}
+            @context={{@context}}
             @realm={{this.realmHref}}
             @status={{this.status}}
             @tools={{this.tools}}
