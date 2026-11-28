@@ -7185,11 +7185,12 @@ function monthWords(month: string): string {
   });
 }
 
-// A cell of the charge history's first column: a month, one charge's days,
-// or the total.
+// A cell of the charge history's first column: a month or one charge's days,
+// each with the days Boxel billed, or the total. The days are words under the
+// period, so the credits are the table's only column of figures.
 type ChargePeriodCell =
-  | { kind: 'month'; month: string }
-  | { kind: 'span'; firstDay: string; lastDay: string }
+  | { kind: 'month'; month: string; days: number }
+  | { kind: 'span'; firstDay: string; lastDay: string; days: number }
   | { kind: 'total' };
 // A cell of the charge history's bytes column: the bytes billed a day.
 type ChargeBytesCell = { fileBytes: number; indexBytes: number } | undefined;
@@ -7306,7 +7307,6 @@ class StorageSection extends GlimmerComponent<{
   get chargeColumns(): StatementColumn[] {
     return [
       { key: 'period', label: 'Period', kind: 'custom' },
-      { key: 'days', label: 'Days billed', kind: 'number', width: '7rem' },
       {
         key: 'bytes',
         label: 'Stored a day',
@@ -7315,10 +7315,10 @@ class StorageSection extends GlimmerComponent<{
       },
       {
         key: 'credits',
-        label: 'Boxel Credits',
+        label: 'Credits charged',
         kind: 'number',
         digits: 0,
-        width: '8rem',
+        width: '9rem',
       },
     ];
   }
@@ -7328,8 +7328,11 @@ class StorageSection extends GlimmerComponent<{
     let rows: StatementRow[] = this.months.map(({ month, charges }) => ({
       key: month.slice(0, 7),
       cells: {
-        period: { kind: 'month', month } satisfies ChargePeriodCell,
-        days: charges.reduce((sum, charge) => sum + (charge.days ?? 1), 0),
+        period: {
+          kind: 'month',
+          month,
+          days: charges.reduce((sum, charge) => sum + (charge.days ?? 1), 0),
+        } satisfies ChargePeriodCell,
         bytes: bytesADay(charges),
         credits: charges.reduce((sum, charge) => sum + charge.credits, 0),
       },
@@ -7341,8 +7344,8 @@ class StorageSection extends GlimmerComponent<{
             kind: 'span',
             firstDay: charge.firstDay ?? charge.day,
             lastDay: charge.day,
+            days: charge.days ?? 1,
           } satisfies ChargePeriodCell,
-          days: charge.days ?? 1,
           bytes: bytesADay([charge]),
           credits: charge.credits,
         },
@@ -7356,7 +7359,6 @@ class StorageSection extends GlimmerComponent<{
         role: 'total',
         cells: {
           period: { kind: 'total' } satisfies ChargePeriodCell,
-          days: all.reduce((sum, charge) => sum + (charge.days ?? 1), 0),
           credits: all.reduce((sum, charge) => sum + charge.credits, 0),
         },
         data: { testAutomationStorageTotal: true },
@@ -7383,6 +7385,14 @@ class StorageSection extends GlimmerComponent<{
   isTotal = (cell: ChargePeriodCell) => cell.kind === 'total';
   spansDays = (cell: ChargePeriodCell) =>
     cell.kind === 'span' && cell.firstDay !== cell.lastDay;
+  // The days a month or a charge billed, in words.
+  daysWords = (cell: ChargePeriodCell) => {
+    if (cell.kind === 'total') {
+      return '';
+    }
+    let days = `${tally(cell.days)} ${cell.days === 1 ? 'day' : 'days'}`;
+    return cell.kind === 'month' ? `${days} billed` : days;
+  };
   showRunName = (path: string) => `Show the run that created ${path}`;
   // The run list's page that holds the run, or undefined when the run no
   // longer exists or the server doesn't say where the run is.
@@ -7505,30 +7515,38 @@ class StorageSection extends GlimmerComponent<{
         <:cell as |value _row column|>
           {{#if (eq column.key 'period')}}
             {{#let (this.periodCell value) as |cell|}}
-              {{#if (this.isMonth cell)}}
-                <FormatDate
-                  @date={{cell.month}}
-                  @month='long'
-                  @year='numeric'
-                />
-              {{else if (this.isTotal cell)}}
-                Boxel charged in these months
+              {{#if (this.isTotal cell)}}
+                Total charged
               {{else}}
-                <span data-test-automation-storage-charge-days>
-                  {{#if (this.spansDays cell)}}
+                <span class='storage__period'>
+                  {{#if (this.isMonth cell)}}
                     <FormatDate
-                      @date={{cell.firstDay}}
-                      @month='short'
-                      @day='numeric'
+                      @date={{cell.month}}
+                      @month='long'
+                      @year='numeric'
                     />
-                    –
+                  {{else}}
+                    <span data-test-automation-storage-charge-days>
+                      {{#if (this.spansDays cell)}}
+                        <FormatDate
+                          @date={{cell.firstDay}}
+                          @month='short'
+                          @day='numeric'
+                        />
+                        –
+                      {{/if}}
+                      <FormatDate
+                        @date={{cell.lastDay}}
+                        @month='short'
+                        @day='numeric'
+                        @year='numeric'
+                      />
+                    </span>
                   {{/if}}
-                  <FormatDate
-                    @date={{cell.lastDay}}
-                    @month='short'
-                    @day='numeric'
-                    @year='numeric'
-                  />
+                  <span
+                    class='storage__days'
+                    data-test-automation-storage-days
+                  >{{this.daysWords cell}}</span>
                 </span>
               {{/if}}
             {{/let}}
@@ -7564,6 +7582,13 @@ class StorageSection extends GlimmerComponent<{
       }
       .storage__files {
         --pretui-table-max-height: 20rem;
+      }
+      .storage__period {
+        display: grid;
+      }
+      .storage__days {
+        color: var(--muted-foreground);
+        font-size: var(--boxel-font-size-xs);
       }
       .storage__note {
         margin-block-start: var(--boxel-sp-xs);
