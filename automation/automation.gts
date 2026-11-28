@@ -7583,8 +7583,10 @@ class StorageSection extends GlimmerComponent<{
       .storage__files {
         --pretui-table-max-height: 20rem;
       }
+      /* Beside the month row's disclosure button, on the button's line. */
       .storage__period {
-        display: grid;
+        display: inline-grid;
+        vertical-align: top;
       }
       .storage__days {
         color: var(--muted-foreground);
