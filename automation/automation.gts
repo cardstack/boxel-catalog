@@ -91,7 +91,6 @@ import { SegmentedControl } from '@cardstack/pretui/components/segmented-control
 import { Select } from '@cardstack/pretui/components/select';
 import { Switch } from '@cardstack/pretui/components/switch';
 import { Stack } from '@cardstack/pretui/components/stack';
-import { StickToBottom } from '@cardstack/pretui/components/stick-to-bottom';
 import {
   Timeline,
   type TimelineEvent,
@@ -4798,8 +4797,22 @@ class RunDetail extends GlimmerComponent<{
     this.leastLevel = value as RunLogLevel;
     this.shownLineCount = SHOWN_LOG_LINES;
   };
-  // A run still going writes more lines, which the log follows while the
-  // reader is at the end.
+  // While the run is still going, the log follows its newest line, unless
+  // the reader has scrolled up from the end. A finished log opens at its
+  // first line.
+  private logAtEnd = true;
+  followLog = modifier((element: HTMLElement, [, live]: [number, boolean]) => {
+    let atEnd = () =>
+      element.scrollHeight - element.clientHeight - element.scrollTop < 8;
+    let onScroll = () => {
+      this.logAtEnd = atEnd();
+    };
+    element.addEventListener('scroll', onScroll, { passive: true });
+    if (live && this.logAtEnd) {
+      element.scrollTop = element.scrollHeight;
+    }
+    return () => element.removeEventListener('scroll', onScroll);
+  });
   get logLive() {
     let state = this.log.runState;
     return state === 'pending' || state === 'running';
@@ -5184,54 +5197,52 @@ class RunDetail extends GlimmerComponent<{
                     {{on 'click' this.showEarlierLines}}
                   >{{this.earlierLinesLabel}}</Button>
                 {{/if}}
-                <StickToBottom
+                <Table
                   class='run-detail__log-scroll'
-                  @label='The run’s log'
-                  @active={{this.logLive}}
-                  @revision={{this.shownLines.length}}
+                  @label='Lines of the run’s log'
+                  @striped={{false}}
+                  {{this.followLog this.shownLines.length this.logLive}}
                   data-test-automation-run-log-scroll
                 >
-                  <Table @label='Lines of the run’s log' @striped={{false}}>
-                    <:head>
-                      <tr>
-                        <th scope='col'>Time</th>
-                        <th scope='col'>Level</th>
-                        <th scope='col'>From</th>
-                        <th scope='col'>Message</th>
-                      </tr>
-                    </:head>
-                    <:body>
-                      {{#each this.shownLines as |line|}}
-                        {{#let (this.lineLook line) as |look|}}
-                          <tr
-                            data-test-automation-run-log-line={{line.seq}}
-                            data-test-automation-run-log-level={{look.label}}
-                          >
-                            <td class='run-detail__time'>{{this.lineTime
-                                line
-                              }}</td>
-                            <td>
-                              <Chip
-                                @label={{look.label}}
-                                @tone={{look.tone}}
-                                @appearance='plain'
-                              />
-                            </td>
-                            <td>{{this.lineSource line}}</td>
-                            <td class='run-detail__message'>
-                              {{line.message}}
-                              {{#let (this.lineNumber line) as |number|}}
-                                {{#if number}}
-                                  <Token @value={{number}} />
-                                {{/if}}
-                              {{/let}}
-                            </td>
-                          </tr>
-                        {{/let}}
-                      {{/each}}
-                    </:body>
-                  </Table>
-                </StickToBottom>
+                  <:head>
+                    <tr>
+                      <th scope='col'>Time</th>
+                      <th scope='col'>Level</th>
+                      <th scope='col'>From</th>
+                      <th scope='col'>Message</th>
+                    </tr>
+                  </:head>
+                  <:body>
+                    {{#each this.shownLines as |line|}}
+                      {{#let (this.lineLook line) as |look|}}
+                        <tr
+                          data-test-automation-run-log-line={{line.seq}}
+                          data-test-automation-run-log-level={{look.label}}
+                        >
+                          <td class='run-detail__time'>{{this.lineTime
+                              line
+                            }}</td>
+                          <td>
+                            <Chip
+                              @label={{look.label}}
+                              @tone={{look.tone}}
+                              @appearance='plain'
+                            />
+                          </td>
+                          <td>{{this.lineSource line}}</td>
+                          <td class='run-detail__message'>
+                            {{line.message}}
+                            {{#let (this.lineNumber line) as |number|}}
+                              {{#if number}}
+                                <Token @value={{number}} />
+                              {{/if}}
+                            {{/let}}
+                          </td>
+                        </tr>
+                      {{/let}}
+                    {{/each}}
+                  </:body>
+                </Table>
               {{else if this.log.failure}}
                 {{! The callout above says why no line shows. }}
               {{else if this.log.loading}}
@@ -5549,8 +5560,8 @@ class RunDetail extends GlimmerComponent<{
                   <ul class='run-detail__rules'>
                     <li>Storage isn’t part of any one run’s total. Boxel charges
                       the automation’s payer for every file the automation’s
-                      runs created that still exists, and for the files’
-                      entries in the workspace’s search index.</li>
+                      runs created that still exists, and for the files’ entries
+                      in the workspace’s search index.</li>
                     <li>Boxel charges for every day the automation exists,
                       whatever the automation’s status: On, paused, waiting for
                       credits, waiting for key approval or done.</li>
@@ -5648,11 +5659,9 @@ class RunDetail extends GlimmerComponent<{
         min-width: 0;
         overflow-wrap: break-word;
       }
-      /* Past a screenful of lines the log scrolls inside itself, following
-         new lines while the reader is at the end. */
+      /* Past a screenful of lines the log scrolls under its header. */
       .run-detail__log-scroll {
-        height: auto;
-        max-block-size: 24rem;
+        --pretui-table-max-height: 24rem;
       }
       /* A staged file's row lines its path, size and Show button up on one
          line. */
@@ -7153,8 +7162,8 @@ export class SwitchOnDialog extends GlimmerComponent<{
               >
                 Boxel charges every scheduled run to your credits, and the
                 storage of the files the runs create for every day the
-                automation exists, whatever the automation’s status. Pausing
-                the automation doesn’t stop the storage charge; turning off the
+                automation exists, whatever the automation’s status. Pausing the
+                automation doesn’t stop the storage charge; turning off the
                 automation or deleting the files does. The monthly limit stops
                 Boxel from starting runs. Any realm administrator can pause the
                 automation, or resume the automation and become the payer
