@@ -2589,12 +2589,16 @@ interface RunReason {
 function runReason(run: ListedRun): RunReason | undefined {
   if (run.state === 'canceled') {
     if (run.canceledByAPerson) {
+      let who = run.viewerCanceled
+        ? 'You'
+        : (run.canceledBy ?? 'A person who shares no workspace with you');
+      // A person's pause cancels the runs that hadn't ended, and records the
+      // pause as the reason.
       return {
-        text: run.viewerCanceled
-          ? 'You canceled the run.'
-          : run.canceledBy
-            ? `${run.canceledBy} canceled the run.`
-            : 'A person who shares no workspace with you canceled the run.',
+        text:
+          run.errorReason === 'requested'
+            ? `${who} paused the automation, which canceled the run.`
+            : `${who} canceled the run.`,
       };
     }
     return {
@@ -4876,7 +4880,7 @@ class RunDetail extends GlimmerComponent<{
       if (writes.stagedDropped) {
         let on = readableDate(new Date(writes.stagedDropped.at));
         return writes.stagedDropped.reason === 'turned-off'
-          ? `Boxel dropped the files this Preview staged on ${on}, when a realm administrator turned off the automation.`
+          ? `Boxel dropped the files this Preview staged on ${on}, when Boxel turned off the automation.`
           : `Boxel dropped the files this Preview staged on ${on}: Boxel keeps a Preview’s files for 5 days.`;
       }
       return writes.staged?.length
