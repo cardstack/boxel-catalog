@@ -5332,13 +5332,32 @@ class RunDetail extends GlimmerComponent<{
       },
     ];
   }
-  get receiptLines(): { key: string; label: string; credits: number }[] {
+  // A batched AI line whose batch Boxel hasn't charged for yet reads as
+  // pending, with no figure, so the line never reads as a settled 0.
+  get receiptLines(): {
+    key: string;
+    label: string;
+    credits: number | undefined;
+    pending?: boolean;
+  }[] {
     let byKind = this.report?.cost.creditsByKind ?? {};
-    let lines = CREDIT_KINDS.map(({ kind, label }) => ({
-      key: kind,
-      label,
-      credits: byKind[kind] ?? 0,
-    }));
+    let batches = this.report?.batches ?? [];
+    let pending = this.pendingBatches.length;
+    let lines = CREDIT_KINDS.map(({ kind, label }) => {
+      if (kind !== 'batched_ai' || pending === 0) {
+        return { key: kind, label, credits: byKind[kind] ?? 0 };
+      }
+      let charged = byKind[kind];
+      return {
+        key: kind,
+        label:
+          pending === batches.length
+            ? `${label} (pending)`
+            : `${label} (${this.plural(pending, 'batch', 'batches')} pending)`,
+        credits: charged ? charged : undefined,
+        pending: true,
+      };
+    });
     let named = new Set(CREDIT_KINDS.map(({ kind }) => kind));
     let other = Object.entries(byKind)
       .filter(([kind]) => !named.has(kind))
@@ -5349,23 +5368,33 @@ class RunDetail extends GlimmerComponent<{
     return lines;
   }
   get receiptDigits() {
-    return this.receiptLines.every(({ credits }) => Number.isInteger(credits))
+    return this.receiptLines.every(
+      ({ credits }) => credits === undefined || Number.isInteger(credits),
+    )
       ? 0
       : 2;
   }
   get receiptRows(): StatementRow[] {
     let lines = this.receiptLines;
-    let total = lines.reduce((sum, { credits }) => sum + credits, 0);
+    let total = lines.reduce((sum, { credits }) => sum + (credits ?? 0), 0);
     return [
-      ...lines.map(({ key, label, credits }) => ({
+      ...lines.map(({ key, label, credits, pending }) => ({
         key,
         cells: { charge: label, credits },
-        data: { testAutomationRunCharge: key },
+        data: {
+          testAutomationRunCharge: key,
+          testAutomationRunChargePending: pending,
+        },
       })),
       {
         key: 'total',
         role: 'total' as const,
-        cells: { charge: 'Total charged for the run', credits: total },
+        cells: {
+          charge: this.pendingBatches.length
+            ? 'Total charged so far'
+            : 'Total charged for the run',
+          credits: total,
+        },
         data: { testAutomationRunCharge: 'total' },
       },
     ];
