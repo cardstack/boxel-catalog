@@ -3416,7 +3416,7 @@ class BatchFacts extends GlimmerComponent<{
           case 'retrying':
             return 'Boxel couldn’t read the batch’s results yet, so Boxel tries again in a few minutes.';
         }
-        return 'The run goes on with the batch’s results at the deadline, or sooner once the AI provider returns the results.';
+        return 'The run continues as soon as the AI provider returns the results, or at the deadline, whichever comes first.';
       case 'completed':
         return 'The AI provider returned the batch’s results, and the run used the results.';
       case 'deadline-reached':
