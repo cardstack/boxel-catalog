@@ -5770,8 +5770,8 @@ interface KeyApprovalShare {
   id: string;
   label: string;
   owner: string | null;
-  // The share's owner resumes or swaps a suspended share before anyone can
-  // approve the slot.
+  // A realm administrator resumes a suspended share, or replaces its key,
+  // before anyone can approve the slot.
   suspended?: true;
 }
 
@@ -5813,8 +5813,8 @@ interface OtherApprover {
 
 type MissingKeyApproval = NonNullable<OperationKeyApproval['missing']>[number];
 
-// A missing approval whose share is suspended: the share's owner resumes the
-// share before anyone approves the slot.
+// A missing approval whose share is suspended: a realm administrator resumes
+// the share, or replaces its key, before anyone approves the slot.
 function waitsOnSuspendedShare(missing: MissingKeyApproval): boolean {
   return (
     Boolean(missing.shares?.length) &&
@@ -6093,7 +6093,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
           return {
             ...row,
             look: { label: 'Share suspended', tone: 'warning' },
-            detail: `${ownerName(share)} resumes the share ${share?.label ?? ''} before anyone approves the call.`,
+            detail: `A realm administrator resumes the shared key ${share?.label ?? ''}, or replaces the shared key with another key, before anyone approves the call.`,
           };
         }
         case 'another-key-owner': {
@@ -7231,6 +7231,22 @@ interface NoticeFix {
   input: SecureWindowInput;
 }
 
+// The fix for a broken or suspended share: the page that replaces the share's
+// key with one of the viewer's own keys, which also resumes a share a realm
+// administrator suspended.
+function replaceSharedKey(
+  realm: string | undefined,
+  share: string,
+  reason: string,
+): NoticeFix | undefined {
+  return realm
+    ? {
+        label: 'Replace the key',
+        input: { mode: 'swap-key', realm, share, reason },
+      }
+    : undefined;
+}
+
 // The notice an automation's realm administrators get when the automation
 // stopped doing its job: what happened, who fixes it, and the fix itself for
 // a viewer the notice is for. A key fix opens the secure window: approving
@@ -7281,17 +7297,7 @@ class AutomationNoticeCallout extends GlimmerComponent<{
             }
           : undefined;
       case 'fix-share':
-        return realm
-          ? {
-              label: 'Replace the key',
-              input: {
-                mode: 'swap-key',
-                realm,
-                share: notice.credential.shareId,
-                reason,
-              },
-            }
-          : undefined;
+        return replaceSharedKey(realm, notice.credential.shareId, reason);
       case 'fix-client':
         return undefined;
     }
@@ -7313,16 +7319,8 @@ class AutomationNoticeCallout extends GlimmerComponent<{
       // or resumes the share as it is when a realm administrator suspended
       // it.
       case 'share-suspended':
-        return realm && notice.shareId
-          ? {
-              label: 'Replace the key',
-              input: {
-                mode: 'swap-key',
-                realm,
-                share: notice.shareId,
-                reason,
-              },
-            }
+        return notice.shareId
+          ? replaceSharedKey(realm, notice.shareId, reason)
           : undefined;
       default:
         return undefined;
