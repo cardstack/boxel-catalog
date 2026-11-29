@@ -6318,6 +6318,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
   // give into one confirmation.
   approveKeys = async () => {
     this.windowFailure = undefined;
+    this.windowBlocked = false;
     try {
       let result = await new OpenSecureWindowTool(this.tools!).execute({
         mode: 'approve',
@@ -6978,6 +6979,7 @@ class KeyApprovalsSection extends GlimmerComponent<{
       return;
     }
     this.windowFailure = undefined;
+    this.windowBlocked = false;
     try {
       let result = await new OpenSecureWindowTool(tools).execute({
         ...input,
