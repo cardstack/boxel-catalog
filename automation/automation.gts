@@ -3284,9 +3284,9 @@ const BATCH_OUTCOME_LOOKS: Record<
   { badge: string; tone: MilestoneRow['tone'] }
 > = {
   waiting: { badge: 'Waiting for batched AI', tone: 'info' },
-  completed: { badge: 'Batch completed', tone: 'success' },
+  completed: { badge: 'Batched AI completed', tone: 'success' },
   'deadline-reached': { badge: 'Deadline reached', tone: 'warning' },
-  'provider-ended': { badge: 'Batch failed', tone: 'warning' },
+  'provider-ended': { badge: 'Batched AI failed', tone: 'warning' },
   'run-ended': { badge: 'Run ended first', tone: 'neutral' },
 };
 
@@ -3300,7 +3300,7 @@ function batchLook(batch: RunBatch): {
   if (batch.outcome === 'provider-ended') {
     return {
       ...look,
-      badge: `Batch ${batchStateText(batch.state).toLowerCase()}`,
+      badge: `Batched AI ${batchStateText(batch.state).toLowerCase()}`,
     };
   }
   return look;
@@ -5314,7 +5314,7 @@ class RunDetail extends GlimmerComponent<{
         label:
           pending === batches.length
             ? `${label} (pending)`
-            : `${label} (${this.plural(pending, 'batch', 'batches')} pending)`,
+            : `${label} (${this.plural(pending, 'Batched AI charge', 'Batched AI charges')} pending)`,
         credits: charged ? charged : undefined,
         pending: true,
       };
@@ -8977,7 +8977,7 @@ class OpenBatches extends GlimmerComponent<{
           Each batch of AI requests a run waits on, earliest deadline first. All
           times are in the local time zone.
         </p>
-        <Table @label='Open batches of AI requests'>
+        <Table @label='Open Batched AI requests'>
           <:head>
             <tr>
               <th scope='col'>Run</th>
@@ -9036,7 +9036,7 @@ class OpenBatches extends GlimmerComponent<{
         <EmptyState
           @size='s'
           @texture={{false}}
-          @title='No open batches'
+          @title='No open Batched AI requests'
           @message='Boxel lists a batch of AI requests here from the moment a run sends the batch until the run goes on past the batch, or the run ends.'
           data-test-automation-open-batches-empty
         />
