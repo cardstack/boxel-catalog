@@ -2411,9 +2411,13 @@ async function readRunsPage(
   tools: Tools,
   url: string,
   page: number,
+  // A run whose page to read in place of `page`.
+  run?: string,
 ): Promise<RunsPage | undefined> {
   let result = await new AuthedFetchTool(tools).execute({
-    url: `${url}&limit=${RUNS_PAGE}&page=${page}`,
+    url: `${url}&limit=${RUNS_PAGE}&${
+      run ? `run=${encodeURIComponent(run)}` : `page=${page}`
+    }`,
     acceptHeader: 'application/json',
   });
   if (!result.ok) {
@@ -2458,6 +2462,11 @@ function automationRuns(
         // tracked read there would run the resource again on every answer.
         page: number;
         showPage: (page: number) => void;
+        // Reads the page that lists the run.
+        showRun: (runId: string) => void;
+        // A run whose page a read asked for and no read has answered yet:
+        // every read asks for that run's page until one answers.
+        lookingFor: string | undefined;
       }
     | undefined;
   return use(
@@ -2487,6 +2496,8 @@ function automationRuns(
           }),
           page: 1,
           showPage: () => undefined,
+          showRun: () => undefined,
+          lookingFor: undefined,
         };
       }
       let current = kept;
@@ -2503,12 +2514,16 @@ function automationRuns(
         if (ended || asked !== latest) {
           return;
         }
+        let run = current.lookingFor;
         try {
-          let answer = await readRunsPage(tools, url, page);
+          let answer = await readRunsPage(tools, url, page, run);
           if (ended || asked !== latest) {
             return;
           }
           if (answer) {
+            if (run !== undefined && current.lookingFor === run) {
+              current.lookingFor = undefined;
+            }
             current.page = answer.page;
             state.visible = answer.visible;
             state.runs = answer.runs;
@@ -2533,8 +2548,14 @@ function automationRuns(
       };
       current.showPage = (page: number) => {
         current.page = page;
+        current.lookingFor = undefined;
         state.paging = true;
         read(page);
+      };
+      current.showRun = (runId: string) => {
+        current.lookingFor = runId;
+        state.paging = true;
+        read(current.page);
       };
       read(current.page);
       let unsubscribe = subscribeToRealm(realm!, (event) => {
@@ -2753,6 +2774,11 @@ function runProgress(run: ListedRun): string | undefined {
   let reached = m.milestones.length;
   let total = reached + m.ahead.length;
   let last = m.milestones.at(-1);
+  if (run.state === 'waiting') {
+    return last
+      ? `Waiting for batched AI in milestone ${tally(reached)} of ${tally(total)}: ${last.name}`
+      : 'Waiting for batched AI';
+  }
   if (run.state === 'running') {
     let task = last?.tasks?.at(-1)?.text;
     return m.current
@@ -3129,8 +3155,9 @@ function runMilestoneRows(run: LastRun, previous?: LastRun): MilestoneRow[] {
   };
   let rows: MilestoneRow[] = run.milestones.map((milestone, index) => {
     let last = index === lastIndex;
+    // A run waiting on a batch is still in its last milestone.
     let state: MilestoneState =
-      last && run.state === 'running'
+      last && (run.state === 'running' || run.state === 'waiting')
         ? 'running'
         : last && run.failedIn !== null
           ? 'failed'
@@ -3200,7 +3227,7 @@ const MILESTONE_LOOKS: Record<
 
 function runLead(run: LastRun): string {
   let lead: string;
-  if (run.state === 'running' || run.state === 'waiting') {
+  if (run.state === 'running') {
     lead = 'The milestones the script has reported on the run in progress.';
   } else {
     let ended =
@@ -3383,7 +3410,7 @@ class BatchFacts extends GlimmerComponent<{
           case 'paused':
             return 'Boxel holds the run while the automation is paused. The run goes on once a realm administrator resumes the automation.';
           case 'waiting-for-key-approval':
-            return 'Boxel holds the run while the automation waits for key approval. The run goes on once every key is approved.';
+            return 'Boxel holds the run while the automation waits for key approval. The run goes on once each key owner approves the automation.';
           case 'retrying':
             return 'Boxel couldn’t read the batch’s results yet, so Boxel tries again in a few minutes.';
         }
@@ -4679,7 +4706,7 @@ function runStepRows(
         ? 'not-started'
         : index < reached
           ? 'reached'
-          : run.state === 'running'
+          : run.state === 'running' || run.state === 'waiting'
             ? 'running'
             : run.state === 'error'
               ? 'failed'
@@ -8813,7 +8840,7 @@ class AutomationControls extends GlimmerComponent<{
                 of batched AI requests that haven’t come back. The pause holds
                 each run waiting on a batch until a realm administrator resumes
                 the automation, and Boxel still charges for the batched AI
-                requests already sent.
+                requests the automation already sent.
               </Callout>
             {{/if}}
           {{else if this.confirmingResume}}
@@ -8824,7 +8851,7 @@ class AutomationControls extends GlimmerComponent<{
               }}.
             </p>
             <p data-test-automation-confirm-canceled-runs>
-              A run the pause stopped partway saved nothing, and Boxel doesn’t
+              A run the pause canceled partway saved nothing, and Boxel doesn’t
               start that run again. Triggers that fired while the automation was
               paused don’t run either.
             </p>
@@ -8843,7 +8870,7 @@ class AutomationControls extends GlimmerComponent<{
                 Resuming the automation makes you the payer in place of
                 {{this.payerName}}. Boxel charges every later run{{if
                   this.resumeStartsHeld
-                  ', and the rest of each run the pause held,'
+                  ', and each run the pause held,'
                 }}
                 to your credits, up to the monthly limit of
                 {{this.monthlyCapWords}}
@@ -8872,7 +8899,7 @@ class AutomationControls extends GlimmerComponent<{
                 {{this.openBatchesWords}}
                 of batched AI requests that haven’t come back. Turning off
                 cancels each run waiting on a batch, and Boxel still charges for
-                the batched AI requests already sent.
+                the batched AI requests the automation already sent.
               </Callout>
             {{/if}}
           {{/if}}
@@ -9169,13 +9196,11 @@ class Isolated extends Component<typeof Automation> {
   // section opens, and the run's row opens once the page shown lists the
   // run. The page shown stays when the page lists the run; otherwise the
   // Runs section shows page 1, which lists the newest runs.
+  // Opens the run waiting on a batch, on whichever page of runs lists it.
   showBatchRun = (runId: string) => {
     this.runsOpen = true;
     this.revealRun = { runId };
-    let state = this.runList.current.state;
-    if (state.page !== 1 && !state.runs.some(({ id }) => id === runId)) {
-      this.showRunsPage(1);
-    }
+    this.runList.current.showRun(runId);
   };
   get runsSummary() {
     let total = this.runs.total;
@@ -10578,9 +10603,6 @@ function milestoneGlance(
       focusRow?.state === 'running'
         ? `Running ${focusRow.name}`
         : 'Running, before the first milestone';
-  } else if (run.state === 'waiting') {
-    kind = 'running';
-    headline = 'Waiting for batched AI';
   } else if (run.state === 'error') {
     kind = 'failed';
     headline =
