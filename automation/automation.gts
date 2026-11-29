@@ -1948,11 +1948,22 @@ interface RunBatch {
   // OpenRouter's status for the batch as last read.
   state: string;
   // How the batch ended for the follow-up: still waiting, completed (the
-  // follow-up used the batch's results), deadline reached (the follow-up
-  // sent the requests at the normal price), or dropped by a turn-off.
-  outcome: 'waiting' | 'completed' | 'deadline-reached' | 'dropped';
+  // follow-up read the batch's results), deadline reached (the follow-up
+  // sent the requests at the normal price), ended by the AI provider before
+  // any results (the same fallback), the follow-up run ending before reading
+  // the batch, or dropped by a turn-off.
+  outcome:
+    | 'waiting'
+    | 'completed'
+    | 'deadline-reached'
+    | 'provider-ended'
+    | 'follow-up-ended'
+    | 'dropped';
   followUp: { runId: string; state: string } | null;
-  followUpHeld: boolean;
+  // Why a waiting batch's follow-up waits on more than the deadline: the
+  // automation is paused or waiting for a key approval, or the follow-up
+  // retries a completed batch Boxel couldn't read yet.
+  followUpHold?: 'paused' | 'waiting-for-key-approval' | 'retrying' | null;
   cost: BatchCharge;
 }
 // Where one credential slot of an operation stands: its key's owner
@@ -2441,6 +2452,9 @@ function automationRuns(
         showPage: (page: number) => void;
         // Reads the page that lists the run.
         showRun: (runId: string) => void;
+        // A run whose page a read asked for and no read has answered yet:
+        // every read asks for that run's page until one answers.
+        lookingFor: string | undefined;
       }
     | undefined;
   return use(
@@ -2471,6 +2485,7 @@ function automationRuns(
           page: 1,
           showPage: () => undefined,
           showRun: () => undefined,
+          lookingFor: undefined,
         };
       }
       let current = kept;
@@ -2481,18 +2496,22 @@ function automationRuns(
       }
       let ended = false;
       let latest = 0;
-      let read = async (page: number, run?: string) => {
+      let read = async (page: number) => {
         let asked = ++latest;
         await Promise.resolve();
         if (ended || asked !== latest) {
           return;
         }
+        let run = current.lookingFor;
         try {
           let answer = await readRunsPage(tools, url, page, run);
           if (ended || asked !== latest) {
             return;
           }
           if (answer) {
+            if (run !== undefined && current.lookingFor === run) {
+              current.lookingFor = undefined;
+            }
             current.page = answer.page;
             state.visible = answer.visible;
             state.runs = answer.runs;
@@ -2517,12 +2536,14 @@ function automationRuns(
       };
       current.showPage = (page: number) => {
         current.page = page;
+        current.lookingFor = undefined;
         state.paging = true;
         read(page);
       };
       current.showRun = (runId: string) => {
+        current.lookingFor = runId;
         state.paging = true;
-        read(current.page, runId);
+        read(current.page);
       };
       read(current.page);
       let unsubscribe = subscribeToRealm(realm!, (event) => {
@@ -3250,8 +3271,26 @@ const BATCH_OUTCOME_LOOKS: Record<
   waiting: { badge: 'Waiting for batched AI', tone: 'info' },
   completed: { badge: 'Batch completed', tone: 'success' },
   'deadline-reached': { badge: 'Deadline reached', tone: 'warning' },
+  'provider-ended': { badge: 'Batch failed', tone: 'warning' },
+  'follow-up-ended': { badge: 'Follow-up ended', tone: 'neutral' },
   dropped: { badge: 'Follow-up dropped', tone: 'neutral' },
 };
+
+// A batch's look, naming how the AI provider ended a batch that ended
+// without results.
+function batchLook(batch: RunBatch): {
+  badge: string;
+  tone: MilestoneRow['tone'];
+} {
+  let look = BATCH_OUTCOME_LOOKS[batch.outcome];
+  if (batch.outcome === 'provider-ended') {
+    return {
+      ...look,
+      badge: `Batch ${batchStateText(batch.state).toLowerCase()}`,
+    };
+  }
+  return look;
+}
 
 // The run's timeline rows with each batch of AI requests on the milestone the
 // batch belongs to: on the run that submitted a batch, the milestone the
@@ -3292,7 +3331,7 @@ function rowsWithBatches(
         );
       }
     }
-    let look = BATCH_OUTCOME_LOOKS[batch.outcome];
+    let look = batchLook(batch);
     if (index < 0) {
       let commit = result.findIndex((row) => row.id === 'commit');
       let row: MilestoneRow = {
@@ -3335,6 +3374,10 @@ class BatchFacts extends GlimmerComponent<{
     batch: RunBatch;
     side: 'submitted' | 'follow-up';
     showRun?: (runId: string) => void;
+    // When the run's details were last read, which the time left counts
+    // from: a realm component keeps no timer, so the time left moves on each
+    // read, as the run list's relative times do.
+    now?: Date;
   };
 }> {
   get facts(): { key: string; value: string; kind?: string }[] {
@@ -3354,7 +3397,7 @@ class BatchFacts extends GlimmerComponent<{
     ];
   }
   get now() {
-    return nowDate();
+    return this.args.now ?? nowDate();
   }
   get pending() {
     return this.args.batch.cost.kind === 'pending';
@@ -3363,8 +3406,13 @@ class BatchFacts extends GlimmerComponent<{
     let { batch, side } = this.args;
     switch (batch.outcome) {
       case 'waiting':
-        if (batch.followUpHeld) {
-          return 'A pause holds the follow-up run. The follow-up run starts once a realm administrator resumes the automation.';
+        switch (batch.followUpHold) {
+          case 'paused':
+            return 'Boxel holds the follow-up run while the automation is paused. The follow-up run starts once a realm administrator resumes the automation.';
+          case 'waiting-for-key-approval':
+            return 'Boxel holds the follow-up run while the automation waits for key approval. The follow-up run starts once every key is approved.';
+          case 'retrying':
+            return 'Boxel couldn’t read the batch’s results yet, so Boxel holds the follow-up run and tries again in a few minutes.';
         }
         return side === 'submitted'
           ? 'The follow-up run starts at the deadline and picks up the batch’s results.'
@@ -3373,6 +3421,10 @@ class BatchFacts extends GlimmerComponent<{
         return 'The AI provider returned the batch’s results, and the follow-up run used the results.';
       case 'deadline-reached':
         return 'The AI provider hadn’t returned the batch’s results by the deadline, so the follow-up run sent the requests again at the normal price.';
+      case 'provider-ended':
+        return 'The AI provider ended the batch without results, so the follow-up run sent the requests again at the normal price.';
+      case 'follow-up-ended':
+        return 'The follow-up run ended before reading the batch’s results.';
       case 'dropped':
         return 'Turning off the automation dropped the follow-up run.';
     }
@@ -3464,9 +3516,6 @@ class BatchFacts extends GlimmerComponent<{
       .batch__text {
         color: var(--muted-foreground);
       }
-      .batch__text {
-        margin: 0;
-      }
       .batch__link {
         align-self: flex-start;
       }
@@ -3489,6 +3538,8 @@ class MilestoneTimeline extends GlimmerComponent<{
     label: string;
     // Opens another run of the automation, which a batch links to.
     showRun?: (runId: string) => void;
+    // When the run was last read, which a batch's time left counts from.
+    now?: Date;
   };
 }> {
   // The milestones whose every task shows, by row key.
@@ -3596,6 +3647,7 @@ class MilestoneTimeline extends GlimmerComponent<{
               @batch={{row.batch.batch}}
               @side={{row.batch.side}}
               @showRun={{@showRun}}
+              @now={{@now}}
             />
           {{/if}}
         {{/let}}
@@ -4968,6 +5020,8 @@ class RunDetail extends GlimmerComponent<{
     // Opens another run of the automation: the follow-up of a batch the run
     // submitted, or the run that submitted the batch a follow-up picks up.
     showRun?: (runId: string) => void;
+    // When the run list was last read.
+    now?: Date;
   };
 }> {
   // A row's run is the same run for as long as the row is open.
@@ -5484,6 +5538,7 @@ class RunDetail extends GlimmerComponent<{
           @rows={{this.timelineRows}}
           @label='Timeline of the run'
           @showRun={{@showRun}}
+          @now={{@now}}
         />
       </div>
 
@@ -6180,7 +6235,7 @@ class AutomationRuns extends GlimmerComponent<{
         return 'Someone ran the automation by hand.';
     }
     if (run.trigger === BATCH_RUN_TRIGGER) {
-      return 'A batch of AI requests reached the batch’s deadline, which started the run as the batch’s follow-up.';
+      return 'Boxel started the run as the follow-up of a batch of AI requests.';
     }
     let kind = this.args.triggerKind(run.trigger);
     if (kind === 'webhook') {
@@ -6479,6 +6534,7 @@ class AutomationRuns extends GlimmerComponent<{
               @tools={{@tools}}
               @previous={{this.previousRun row.run}}
               @showRun={{@showRun}}
+              @now={{@runs.readAt}}
             />
           {{/if}}
         </:expanded>
@@ -8912,6 +8968,9 @@ class OpenBatches extends GlimmerComponent<{
       : undefined;
   }
   time = (iso: string | undefined) => (iso ? runClock(iso) : '—');
+  // Each row's button names the batch the row is for.
+  runLabel = (batch: OpenBatch) =>
+    `Show the run that submitted the batch due ${runClock(batch.deadline)}`;
   stateText = (batch: OpenBatch) => {
     let state = batch.state ? batchStateText(batch.state) : '—';
     return batch.followUpHeld ? `${state} · Follow-up on hold` : state;
@@ -8945,6 +9004,7 @@ class OpenBatches extends GlimmerComponent<{
                     <Button
                       @appearance='link'
                       @size='s'
+                      aria-label={{this.runLabel batch}}
                       data-test-automation-open-batch-run={{batch.runId}}
                       {{on 'click' (fn this.showRun batch.runId)}}
                     >Show the run</Button>
@@ -8985,7 +9045,7 @@ class OpenBatches extends GlimmerComponent<{
           @size='s'
           @texture={{false}}
           @title='No open batches'
-          @message='A run that sends batched AI requests lists the batch here until the batch’s follow-up run ends.'
+          @message='Boxel lists a batch of AI requests here from the moment a run sends the batch until the batch’s follow-up run ends.'
           data-test-automation-open-batches-empty
         />
       {{/if}}
@@ -8997,7 +9057,6 @@ class OpenBatches extends GlimmerComponent<{
         gap: var(--boxel-sp-xs);
       }
       .open-batches__lead {
-        margin: 0;
         color: var(--muted-foreground);
       }
     </style>
@@ -10727,13 +10786,28 @@ class AtAGlance extends Component<typeof Automation> {
   // The earliest deadline among the automation's open batches of AI
   // requests, while Boxel runs the automation and no run is in progress: the
   // automation waits on batched AI until then.
+  // Only when no next run comes first. Past the deadline, the automation
+  // waits for the batch's follow-up run to start (`batchDue` is false).
   get batchDeadline() {
     let status = this.status;
     if (!status?.switchedOn || status.state !== 'active' || status.currentRun) {
       return undefined;
     }
     let [first] = status.openBatches ?? [];
-    return first?.deadline;
+    if (!first) {
+      return undefined;
+    }
+    if (
+      status.nextRun &&
+      Date.parse(status.nextRun) < Date.parse(first.deadline)
+    ) {
+      return undefined;
+    }
+    return first.deadline;
+  }
+  get batchDue() {
+    let deadline = this.batchDeadline;
+    return deadline ? Date.parse(deadline) > nowDate().getTime() : false;
   }
   // The next run, only while Boxel runs the automation.
   get nextRun() {
@@ -11362,14 +11436,18 @@ class Fitted extends AtAGlance {
             class='af__fact af__fact--next'
             data-test-automation-fitted-waiting-batch
           >
-            Waiting for batched AI, due
-            <FormatDate
-              @date={{this.batchDeadline}}
-              @month='short'
-              @day='numeric'
-              @hour='numeric'
-              @minute='2-digit'
-            />
+            {{#if this.batchDue}}
+              Waiting for batched AI, due
+              <FormatDate
+                @date={{this.batchDeadline}}
+                @month='short'
+                @day='numeric'
+                @hour='numeric'
+                @minute='2-digit'
+              />
+            {{else}}
+              Waiting for the batched AI follow-up run to start
+            {{/if}}
           </p>
         {{else if this.nextRun}}
           <p class='af__fact af__fact--next' data-test-automation-fitted-next>
@@ -12129,15 +12207,20 @@ class Embedded extends AtAGlance {
                     class='ae__fact'
                     data-test-automation-embedded-waiting-batch
                   >
-                    <span class='ae__label'>Waiting for batched AI, due</span>
-                    <FormatDate
-                      @date={{this.batchDeadline}}
-                      @month='short'
-                      @day='numeric'
-                      @hour='numeric'
-                      @minute='2-digit'
-                      @timeZoneName='short'
-                    />
+                    {{#if this.batchDue}}
+                      <span class='ae__label'>Waiting for batched AI, due</span>
+                      <FormatDate
+                        @date={{this.batchDeadline}}
+                        @month='short'
+                        @day='numeric'
+                        @hour='numeric'
+                        @minute='2-digit'
+                        @timeZoneName='short'
+                      />
+                    {{else}}
+                      <span class='ae__label'>Waiting for the batched AI
+                        follow-up run to start</span>
+                    {{/if}}
                   </p>
                 {{/if}}
                 {{#if this.nextRun}}
