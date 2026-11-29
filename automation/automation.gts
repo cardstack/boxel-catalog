@@ -2502,9 +2502,9 @@ const NOT_STARTED: Record<string, string> = {
   'not-an-automation':
     'Boxel didn’t start the run because the card no longer reads as an automation. Someone fixes the automation’s settings in the edit view.',
   'binding-not-approved':
-    'Boxel didn’t start the run because nobody approved an outside service the automation calls. The person the run acts as approves the service in the secure window.',
+    'Boxel didn’t start the run because nobody approved an outside service the automation calls. The person the run acts as approves the service.',
   'binding-needs-reapproval':
-    'Boxel didn’t start the run because an outside service the automation calls changed since someone approved the service. The person the run acts as approves the service again in the secure window.',
+    'Boxel didn’t start the run because an outside service the automation calls changed since someone approved the service. The person the run acts as approves the service again.',
   'share-suspended':
     'Boxel didn’t start the run because someone suspended the shared key an outside service uses. A realm administrator resumes the shared key, or replaces the shared key with another key.',
   'credential-rejected':
@@ -5974,15 +5974,15 @@ class SwitchOnKeyApprovals extends GlimmerComponent<{
           @title='You approve the keys in the same step'
           data-test-automation-switch-on-payer-approves
         >
-          Turning on the automation opens Boxel’s secure window, where you
-          approve the calls the automation makes with your keys. Boxel starts
-          running the automation once every key approval is in place.
+          Turning on the automation opens a popup, where you approve the calls
+          the automation makes with your keys. Boxel starts running the
+          automation once every key approval is in place.
         </Callout>
       {{/if}}
       {{#if @windowFailure}}
         <Callout
           @tone='danger'
-          @title='Boxel couldn’t open the secure window'
+          @title='Boxel couldn’t open the popup'
           data-test-automation-switch-on-window-failure
         >{{@windowFailure}}</Callout>
       {{/if}}
@@ -6592,19 +6592,20 @@ export class SwitchOnDialog extends GlimmerComponent<{
                     @tone='info'
                     @title={{if
                       this.windowBlocked
-                      'Open the secure window'
-                      'Approve the calls in the secure window'
+                      'The browser blocked the popup'
+                      'Approve the calls in the popup'
                     }}
                     data-test-automation-switch-on-approve-keys
                   >
                     <:default>
                       {{#if this.windowBlocked}}
-                        The browser kept Boxel from opening the secure window.
-                        Open the secure window to approve the calls the
-                        automation makes with your keys, in one step.
+                        The browser kept Boxel from opening the popup. Press
+                        Approve to open the popup, and then approve the calls
+                        the automation makes with your keys, in one step.
                       {{else}}
-                        Boxel opened the secure window, where you approve the
-                        calls the automation makes with your keys, in one step.
+                        Boxel opened a popup, where you approve the calls the
+                        automation makes with your keys, in one step. If you
+                        closed the popup, press Approve to open the popup again.
                       {{/if}}
                       Once every key approval is in place, the screen shows the
                       automation as on.
@@ -6615,11 +6616,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
                         @size='sm'
                         {{on 'click' this.approveKeys}}
                         data-test-automation-switch-on-reopen-window
-                      >{{if
-                          this.windowBlocked
-                          'Open the secure window'
-                          'Open the secure window again'
-                        }}</Button>
+                      >Approve</Button>
                     </:action>
                   </Callout>
                 {{/if}}
@@ -6999,23 +6996,23 @@ class KeyApprovalsSection extends GlimmerComponent<{
           @size='s'
           data-test-automation-key-approval-fix='approve'
           {{on 'click' this.approve}}
-        >Approve your keys in the secure window</Button>
+        >Approve your keys</Button>
       </div>
     {{/if}}
     {{#if this.windowBlocked}}
       <Callout
         @tone='warning'
-        @title='The browser blocked the secure window'
+        @title='The browser blocked the popup'
         data-test-automation-key-approvals-window-blocked
       >
-        The browser kept Boxel from opening the secure window. Boxel shows a
-        button that opens the secure window.
+        The browser kept Boxel from opening the popup. Boxel shows a button that
+        opens the popup.
       </Callout>
     {{/if}}
     {{#if this.windowFailure}}
       <Callout
         @tone='danger'
-        @title='Boxel couldn’t open the secure window'
+        @title='Boxel couldn’t open the popup'
         data-test-automation-key-approvals-window-failure
       >
         {{this.windowFailure}}
