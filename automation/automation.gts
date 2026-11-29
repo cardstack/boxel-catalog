@@ -1955,8 +1955,8 @@ interface KeyApprovalStatus {
 // What tells the realm's direct writers the automation stopped doing its job,
 // as the status route reports it: why (a pause reason, a wait, or the code a
 // refused run ended with), whom the notice is for and whether the viewer is
-// one of them, the run it is about, the operation a refused run named, and
-// what fixes a rejected credential.
+// one of them, the run it is about, the operation a refused run named, the
+// suspended share a refused run named, and what fixes a rejected credential.
 interface AutomationNotice {
   reason:
     | 'repeated-failures'
@@ -1982,6 +1982,8 @@ interface AutomationNotice {
     finishedAt: string | null;
   } | null;
   operation: { name: string; module: string; typeName: string } | null;
+  // Left out by a realm server that doesn't name the share.
+  shareId?: string | null;
   credential:
     | { kind: 'reconnect'; keyId: string }
     | { kind: 'connect-again'; keyId: string }
@@ -7233,9 +7235,10 @@ interface NoticeFix {
 // stopped doing its job: what happened, who fixes it, and the fix itself for
 // a viewer the notice is for. A key fix opens the secure window: approving
 // the automation itself for a key approval, the connect page on the broken
-// connection, or the swap page for a broken share. Every other fix is on this
-// card (resume, the card's settings) or with the payer's credits. A notice
-// about a run leads to that run in the Runs section.
+// connection, or the page that replaces the key of a broken or suspended
+// share, which also resumes a share a realm administrator suspended. Every
+// other fix is on this card (resume, the card's settings) or with the payer's
+// credits. A notice about a run leads to that run in the Runs section.
 class AutomationNoticeCallout extends GlimmerComponent<{
   Args: {
     notice: AutomationNotice;
@@ -7280,7 +7283,7 @@ class AutomationNoticeCallout extends GlimmerComponent<{
       case 'fix-share':
         return realm
           ? {
-              label: 'Swap in a working key',
+              label: 'Replace the key',
               input: {
                 mode: 'swap-key',
                 realm,
@@ -7304,6 +7307,21 @@ class AutomationNoticeCallout extends GlimmerComponent<{
           ? {
               label: 'Approve',
               input: { mode: 'approve', automation, reason },
+            }
+          : undefined;
+      // The page replaces the share's key with one of the viewer's own keys,
+      // or resumes the share as it is when a realm administrator suspended
+      // it.
+      case 'share-suspended':
+        return realm && notice.shareId
+          ? {
+              label: 'Replace the key',
+              input: {
+                mode: 'swap-key',
+                realm,
+                share: notice.shareId,
+                reason,
+              },
             }
           : undefined;
       default:
