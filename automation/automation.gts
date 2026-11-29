@@ -3351,10 +3351,12 @@ function rowsWithBatches(
       continue;
     }
     let row = result[index];
-    // The milestone reads as the batch does, unless the run is in the
-    // milestone, or failed or stopped in the milestone.
+    // The milestone reads as the batch does, unless the run failed or
+    // stopped in the milestone, or the run is in the milestone with the
+    // batch answered.
     result[index] =
-      row.state === 'reached'
+      row.state === 'reached' ||
+      (row.state === 'running' && batch.outcome === 'waiting')
         ? {
             ...row,
             state: batch.outcome === 'waiting' ? 'running' : 'reached',
