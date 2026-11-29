@@ -2502,9 +2502,9 @@ const NOT_STARTED: Record<string, string> = {
   'not-an-automation':
     'Boxel didn’t start the run because the card no longer reads as an automation. Someone fixes the automation’s settings in the edit view.',
   'binding-not-approved':
-    'Boxel didn’t start the run because nobody approved an outside service the automation calls. The person the run acts as approves the service.',
+    'Boxel didn’t start the run because nobody approved an outside service the automation calls. The person the run acts as approves the service in the Key approvals section.',
   'binding-needs-reapproval':
-    'Boxel didn’t start the run because an outside service the automation calls changed since someone approved the service. The person the run acts as approves the service again.',
+    'Boxel didn’t start the run because an outside service the automation calls changed since someone approved the service. The person the run acts as approves the service again in the Key approvals section.',
   'share-suspended':
     'Boxel didn’t start the run because someone suspended the shared key an outside service uses. A realm administrator resumes the shared key, or replaces the shared key with another key.',
   'credential-rejected':
@@ -6602,6 +6602,10 @@ export class SwitchOnDialog extends GlimmerComponent<{
                         The browser kept Boxel from opening the popup. Press
                         Approve to open the popup, and then approve the calls
                         the automation makes with your keys, in one step.
+                      {{else if this.windowFailure}}
+                        Press Approve to try opening the popup again, and then
+                        approve the calls the automation makes with your keys,
+                        in one step.
                       {{else}}
                         Boxel opened a popup, where you approve the calls the
                         automation makes with your keys, in one step. If you
@@ -7005,8 +7009,8 @@ class KeyApprovalsSection extends GlimmerComponent<{
         @title='The browser blocked the popup'
         data-test-automation-key-approvals-window-blocked
       >
-        The browser kept Boxel from opening the popup. Boxel shows a button that
-        opens the popup.
+        The browser kept Boxel from opening the popup. Press Approve your keys
+        to open the popup.
       </Callout>
     {{/if}}
     {{#if this.windowFailure}}
