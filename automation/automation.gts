@@ -3345,13 +3345,13 @@ class BatchFacts extends GlimmerComponent<{
         value: tally(batch.requestCount),
       },
       { key: 'Submitted', value: runClock(batch.submittedAt) },
-      { key: 'Deadline', value: runClock(batch.deadline), kind: 'deadline' },
+      { key: 'Deadline', value: runClock(batch.deadline) },
+      ...(batch.outcome === 'waiting'
+        ? [{ key: 'Time left', value: '', kind: 'left' }]
+        : []),
       { key: 'AI provider status', value: batchStateText(batch.state) },
       { key: 'Cost', value: batchCostText(batch.cost), kind: 'cost' },
     ];
-  }
-  get waiting() {
-    return this.args.batch.outcome === 'waiting';
   }
   get now() {
     return nowDate();
@@ -3425,13 +3425,12 @@ class BatchFacts extends GlimmerComponent<{
                 data-test-automation-run-batch-cost='settled'
               >{{item.value}}</span>
             {{/if}}
-          {{else if (eq item.kind 'deadline')}}
-            <span data-test-automation-run-batch-deadline>{{item.value}}</span>
-            {{#if this.waiting}}
-              <span class='batch__left' data-test-automation-run-batch-left>
-                (<RelativeTime @date={{@batch.deadline}} @now={{this.now}} />)
-              </span>
-            {{/if}}
+          {{else if (eq item.kind 'left')}}
+            <RelativeTime
+              @date={{@batch.deadline}}
+              @now={{this.now}}
+              data-test-automation-run-batch-left
+            />
           {{else}}
             {{item.value}}
           {{/if}}
@@ -3462,7 +3461,6 @@ class BatchFacts extends GlimmerComponent<{
         gap: var(--boxel-sp-4xs);
         margin-block-start: var(--boxel-sp-4xs);
       }
-      .batch__left,
       .batch__text {
         color: var(--muted-foreground);
       }
@@ -3564,13 +3562,6 @@ class MilestoneTimeline extends GlimmerComponent<{
           {{#if row.detail}}
             <span class='milestones__text'>{{row.detail}}</span>
           {{/if}}
-          {{#if row.batch}}
-            <BatchFacts
-              @batch={{row.batch.batch}}
-              @side={{row.batch.side}}
-              @showRun={{@showRun}}
-            />
-          {{/if}}
           {{#if row.tasks.length}}
             {{#let (this.shownTasks row) as |shown|}}
               {{#if shown.earlier}}
@@ -3599,6 +3590,13 @@ class MilestoneTimeline extends GlimmerComponent<{
                 {{/each}}
               </ul>
             {{/let}}
+          {{/if}}
+          {{#if row.batch}}
+            <BatchFacts
+              @batch={{row.batch.batch}}
+              @side={{row.batch.side}}
+              @showRun={{@showRun}}
+            />
           {{/if}}
         {{/let}}
       </:default>
