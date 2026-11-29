@@ -6813,7 +6813,7 @@ const SLOT_LOOKS: Record<
 const FIX_LABELS: Record<Exclude<SlotApprovalFix, 'approve'>, string> = {
   'review-changes': 'Review the changes',
   'replace-key': 'Replace the key',
-  'swap-key': 'Replace the key',
+  'swap-key': 'Replace the shared key',
   'share-key': 'Share a key',
 };
 
@@ -7246,7 +7246,7 @@ function replaceSharedKey(
 ): NoticeFix | undefined {
   return realm
     ? {
-        label: 'Replace the key',
+        label: 'Replace the shared key',
         input: { mode: 'swap-key', realm, share, reason },
       }
     : undefined;
