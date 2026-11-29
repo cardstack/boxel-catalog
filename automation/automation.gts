@@ -1982,8 +1982,8 @@ interface AutomationNotice {
     finishedAt: string | null;
   } | null;
   operation: { name: string; module: string; typeName: string } | null;
-  // Left out by a realm server that doesn't name the share.
-  shareId?: string | null;
+  // Null, or missing from a realm server that doesn't name the share.
+  shareId: string | null;
   credential:
     | { kind: 'reconnect'; keyId: string }
     | { kind: 'connect-again'; keyId: string }
