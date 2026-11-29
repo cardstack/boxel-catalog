@@ -3213,6 +3213,10 @@ function runLead(run: LastRun): string {
   return lead;
 }
 
+// The trigger label of a batch's follow-up run, which no card trigger may
+// take.
+const BATCH_RUN_TRIGGER = 'batch';
+
 // OpenRouter's status for a batch, in a person's words.
 const BATCH_STATES: Record<string, string> = {
   validating: 'Checking the requests',
@@ -6164,7 +6168,9 @@ class AutomationRuns extends GlimmerComponent<{
       case 'run-now':
         return 'Run now';
       default:
-        return run.trigger || 'Unnamed trigger';
+        return run.trigger === BATCH_RUN_TRIGGER
+          ? 'Batched AI follow-up'
+          : run.trigger || 'Unnamed trigger';
     }
   };
   // What fired the run, under its name.
@@ -6174,6 +6180,9 @@ class AutomationRuns extends GlimmerComponent<{
         return 'Someone previewed the script: a Preview saves nothing.';
       case 'run-now':
         return 'Someone ran the automation by hand.';
+    }
+    if (run.trigger === BATCH_RUN_TRIGGER) {
+      return 'A batch of AI requests reached the batch’s deadline, which started the run as the batch’s follow-up.';
     }
     let kind = this.args.triggerKind(run.trigger);
     if (kind === 'webhook') {
@@ -6202,7 +6211,9 @@ class AutomationRuns extends GlimmerComponent<{
       case 'run-now':
         return 'Run now';
       default:
-        return run.trigger || 'unnamed trigger';
+        return run.trigger === BATCH_RUN_TRIGGER
+          ? 'batched AI follow-up'
+          : run.trigger || 'unnamed trigger';
     }
   };
   progress = (run: ListedRun) => runProgress(run);
