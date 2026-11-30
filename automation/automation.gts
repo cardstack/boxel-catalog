@@ -2799,11 +2799,6 @@ function rowTime(iso: string): string {
 // A request to open one run in the Runs section and scroll to it.
 interface RevealRequest {
   runId: string;
-  // Whether the Runs list pages back toward the first page until a page
-  // lists the run. A run newer than the page shown, such as the Preview
-  // that replaced an opened Preview's files, is on that page or an earlier
-  // one, since the list shows the newest runs first.
-  pageBack?: boolean;
 }
 
 interface RunRow {
@@ -5138,12 +5133,9 @@ class RunDetail extends GlimmerComponent<{
     // milestones read against.
     previous: LastRun | undefined;
     // Opens another run of the automation: the follow-up of a batch the run
-    // submitted, or the run that submitted the batch a follow-up picks up.
+    // submitted, the run that submitted the batch a follow-up picks up, or
+    // the Preview that replaced the files this Preview staged.
     showRun?: (runId: string) => void;
-    // Opens another run in the Runs list and scrolls to the run, paging back
-    // until a page lists the run: the Preview that replaced this Preview's
-    // files.
-    revealRun?: (request: RevealRequest) => void;
     // When the run list was last read.
     now?: Date;
   };
@@ -5166,7 +5158,7 @@ class RunDetail extends GlimmerComponent<{
   showReplacement = () => {
     let runId = this.replacedBy;
     if (runId) {
-      this.args.revealRun?.({ runId, pageBack: true });
+      this.args.showRun?.(runId);
     }
   };
   @tracked tab = 'log';
@@ -6214,9 +6206,6 @@ class RunDetail extends GlimmerComponent<{
         gap: var(--boxel-sp-xs);
         font-weight: 600;
       }
-      .run-detail__preview p {
-        margin: 0;
-      }
       .run-detail__replacement {
         align-self: flex-start;
       }
@@ -6355,73 +6344,42 @@ class AutomationRuns extends GlimmerComponent<{
   onExpandedChange = (keys: (string | number)[]) => {
     this.expandedKeys = keys;
   };
-  // A run an opened run's detail asks to show, such as the Preview that
-  // replaced an opened Preview's files.
-  @tracked ownReveal: RevealRequest | undefined;
-  revealFromDetail = (request: RevealRequest) => {
-    this.ownReveal = request;
-  };
-  get revealRequests() {
-    return [this.args.reveal, this.ownReveal];
-  }
-  // A Preview, by the run row's `dry_run`, which the list reads as
-  // `startedBy` 'preview'.
-  isPreview = (run: ListedRun) => run.startedBy === 'preview';
-  // Requests already served, and, for a request that pages back, the page
-  // the list last paged back from.
-  #revealed = new WeakSet<RevealRequest>();
-  #pagedBackFrom = new WeakMap<RevealRequest, number>();
-  // Opens the run `@reveal` or an opened run's detail names, scrolls the
-  // run's row into view and moves focus to the row's expander, once per
-  // request, as soon as the page shown lists the run. A request that pages
-  // back shows the page before the page shown while no page shown lists the
-  // run, down to the first page.
+  #revealed: RevealRequest | undefined;
+  // Opens the run `@reveal` names, scrolls the run's row into view and moves
+  // focus to the row's expander, once per request, as soon as the page shown
+  // lists the run.
   revealRun = modifier(
     (
       element: HTMLElement,
-      [requests, rows, page, paging]: [
-        (RevealRequest | undefined)[],
-        RunRow[],
-        number,
-        boolean,
-      ],
+      [reveal, rows]: [RevealRequest | undefined, RunRow[]],
     ) => {
-      for (let reveal of requests) {
-        if (!reveal || this.#revealed.has(reveal)) {
-          continue;
-        }
-        if (!rows.some((row) => row.key === reveal.runId)) {
-          if (
-            reveal.pageBack &&
-            !paging &&
-            page > 1 &&
-            this.#pagedBackFrom.get(reveal) !== page
-          ) {
-            this.#pagedBackFrom.set(reveal, page);
-            // Paging reads the runs again, which can't start while the
-            // modifier runs.
-            requestAnimationFrame(() => this.args.showPage(page - 1));
-          }
-          continue;
-        }
-        this.#revealed.add(reveal);
-        let { runId } = reveal;
-        requestAnimationFrame(() => {
-          if (!this.expandedKeys.includes(runId)) {
-            this.expandedKeys = [...this.expandedKeys, runId];
-          }
-          let row = element.querySelector<HTMLElement>(
-            `[data-automation-run-row='${CSS.escape(runId)}']`,
-          );
-          row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          row
-            ?.closest('li')
-            ?.querySelector<HTMLElement>('button[aria-expanded]')
-            ?.focus({ preventScroll: true });
-        });
+      if (
+        !reveal ||
+        reveal === this.#revealed ||
+        !rows.some((row) => row.key === reveal.runId)
+      ) {
+        return;
       }
+      this.#revealed = reveal;
+      let { runId } = reveal;
+      requestAnimationFrame(() => {
+        if (!this.expandedKeys.includes(runId)) {
+          this.expandedKeys = [...this.expandedKeys, runId];
+        }
+        let row = element.querySelector<HTMLElement>(
+          `[data-automation-run-row='${CSS.escape(runId)}']`,
+        );
+        row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        row
+          ?.closest('li')
+          ?.querySelector<HTMLElement>('button[aria-expanded]')
+          ?.focus({ preventScroll: true });
+      });
     },
   );
+  // A Preview, by the run row's `dry_run`, which the list reads as
+  // `startedBy` 'preview'.
+  isPreview = (run: ListedRun) => run.startedBy === 'preview';
   // The automation's run before `run` on the page shown that started and
   // ended, leaving Previews out as the automation's last run does, and
   // leaving out a run admission refused: the run whose milestone times an
@@ -6594,7 +6552,7 @@ class AutomationRuns extends GlimmerComponent<{
         @busy={{@runs.paging}}
         @expandedKeys={{this.expandedKeys}}
         @onExpandedChange={{this.onExpandedChange}}
-        {{this.revealRun this.revealRequests this.rows @runs.page @runs.paging}}
+        {{this.revealRun @reveal this.rows}}
         data-test-automation-runs
       >
         <:item as |row|>
@@ -6786,7 +6744,6 @@ class AutomationRuns extends GlimmerComponent<{
               @tools={{@tools}}
               @previous={{this.previousRun row.run}}
               @showRun={{@showRun}}
-              @revealRun={{this.revealFromDetail}}
               @now={{@runs.readAt}}
             />
           {{/if}}
