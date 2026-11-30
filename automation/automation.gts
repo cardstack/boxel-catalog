@@ -2028,8 +2028,8 @@ interface KeyApprovalStatus {
 // What tells the realm's direct writers the automation stopped doing its job,
 // as the status route reports it: why (a pause reason, a wait, or the code a
 // refused run ended with), whom the notice is for and whether the viewer is
-// one of them, the run it is about, the operation a refused run named, and
-// what fixes a rejected credential.
+// one of them, the run it is about, the operation a refused run named, the
+// suspended share a refused run named, and what fixes a rejected credential.
 interface AutomationNotice {
   reason:
     | 'repeated-failures'
@@ -2055,6 +2055,11 @@ interface AutomationNotice {
     finishedAt: string | null;
   } | null;
   operation: { name: string; module: string; typeName: string } | null;
+  // The suspended share a `share-suspended` notice names, and null on every
+  // other notice. Typed as always present, like the realm server's own
+  // notice the card hands on, though a realm server that doesn't name the
+  // share leaves it out, so a check reads it for truthiness, not `!== null`.
+  shareId: string | null;
   credential:
     | { kind: 'reconnect'; keyId: string }
     | { kind: 'connect-again'; keyId: string }
@@ -6863,8 +6868,8 @@ interface KeyApprovalShare {
   id: string;
   label: string;
   owner: string | null;
-  // The share's owner resumes or swaps a suspended share before anyone can
-  // approve the slot.
+  // A realm administrator resumes a suspended share, or replaces its key,
+  // before anyone can approve the slot.
   suspended?: true;
 }
 
@@ -6906,8 +6911,8 @@ interface OtherApprover {
 
 type MissingKeyApproval = NonNullable<OperationKeyApproval['missing']>[number];
 
-// A missing approval whose share is suspended: the share's owner resumes the
-// share before anyone approves the slot.
+// A missing approval whose share is suspended: a realm administrator resumes
+// the share, or replaces its key, before anyone approves the slot.
 function waitsOnSuspendedShare(missing: MissingKeyApproval): boolean {
   return (
     Boolean(missing.shares?.length) &&
@@ -7186,7 +7191,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
           return {
             ...row,
             look: { label: 'Share suspended', tone: 'warning' },
-            detail: `${ownerName(share)} resumes the share ${share?.label ?? ''} before anyone approves the call.`,
+            detail: `A realm administrator resumes the shared key ${share?.label ?? ''}, or replaces the shared key with another key, before anyone approves the call.`,
           };
         }
         case 'another-key-owner': {
@@ -7212,8 +7217,8 @@ export class SwitchOnDialog extends GlimmerComponent<{
     });
   }
   // Whether some missing approval is the payer's to give in the secure
-  // window: not one whose share is suspended, which the share's owner
-  // resumes first.
+  // window: not one whose share is suspended, which a realm administrator
+  // resumes, or replaces the key of, first.
   get payerApproves() {
     return (this.keyApprovals?.operations ?? []).some((o) =>
       (o.missing ?? []).some(
@@ -8763,13 +8768,30 @@ interface NoticeFix {
   input: SecureWindowInput;
 }
 
+// The fix for a broken or suspended share: the page that replaces the share's
+// key with one of the viewer's own keys, which also resumes a share a realm
+// administrator suspended.
+function replaceSharedKey(
+  realm: string | undefined,
+  share: string,
+  reason: string,
+): NoticeFix | undefined {
+  return realm
+    ? {
+        label: 'Replace the key',
+        input: { mode: 'swap-key', realm, share, reason },
+      }
+    : undefined;
+}
+
 // The notice an automation's realm administrators get when the automation
 // stopped doing its job: what happened, who fixes it, and the fix itself for
 // a viewer the notice is for. A key fix opens the secure window: approving
 // the automation itself for a key approval, the connect page on the broken
-// connection, or the swap page for a broken share. Every other fix is on this
-// card (resume, the card's settings) or with the payer's credits. A notice
-// about a run leads to that run in the Runs section.
+// connection, or the page that replaces the key of a broken or suspended
+// share, which also resumes a share a realm administrator suspended. Every
+// other fix is on this card (resume, the card's settings) or with the payer's
+// credits. A notice about a run leads to that run in the Runs section.
 class AutomationNoticeCallout extends GlimmerComponent<{
   Args: {
     notice: AutomationNotice;
@@ -8812,17 +8834,7 @@ class AutomationNoticeCallout extends GlimmerComponent<{
             }
           : undefined;
       case 'fix-share':
-        return realm
-          ? {
-              label: 'Swap in a working key',
-              input: {
-                mode: 'swap-key',
-                realm,
-                share: notice.credential.shareId,
-                reason,
-              },
-            }
-          : undefined;
+        return replaceSharedKey(realm, notice.credential.shareId, reason);
       case 'fix-client':
         return undefined;
     }
@@ -8839,6 +8851,13 @@ class AutomationNoticeCallout extends GlimmerComponent<{
               label: 'Approve',
               input: { mode: 'approve', automation, reason },
             }
+          : undefined;
+      // The page replaces the share's key with one of the viewer's own keys,
+      // or resumes the share as it is when a realm administrator suspended
+      // it.
+      case 'share-suspended':
+        return notice.shareId
+          ? replaceSharedKey(realm, notice.shareId, reason)
           : undefined;
       default:
         return undefined;
