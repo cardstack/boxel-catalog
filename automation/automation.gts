@@ -2396,6 +2396,9 @@ type RunsState = {
 };
 
 const RUNS_PATH = '_automation-runs';
+// The trigger label of a follow-up run: a run Boxel started to pick up a
+// batch's results, with the batch's id as its slot.
+const FOLLOW_UP_RUN_TRIGGER = 'batch';
 // The runs one page holds.
 const RUNS_PAGE = 20;
 
@@ -3166,11 +3169,14 @@ function runMilestoneRows(run: LastRun, previous?: LastRun): MilestoneRow[] {
             : 'reached';
     let time = durationText(milestone.ms);
     let parts = [
-      state === 'running'
-        ? `Running for ${time}`
-        : state === 'reached'
-          ? `Took ${time}`
-          : `Ran for ${time}`,
+      // The run's waiting time counts toward its last milestone too.
+      state === 'running' && run.state === 'waiting'
+        ? `In this milestone for ${time}`
+        : state === 'running'
+          ? `Running for ${time}`
+          : state === 'reached'
+            ? `Took ${time}`
+            : `Ran for ${time}`,
       lastRunPart(milestone.name),
       !milestone.planned && run.plan.length > 0 ? 'Not in the plan' : undefined,
     ].filter((part): part is string => Boolean(part));
@@ -6203,6 +6209,12 @@ class AutomationRuns extends GlimmerComponent<{
       : `made ${rowTime(row.run.createdAt)}`;
     return `${this.startedBy(row.run)} run ${when}, ${runLook(row.run).label}`;
   };
+  // Whether the run is a follow-up run. A card trigger may take the same
+  // label, so a run is one only when the automation has no trigger of that
+  // label.
+  followUp = (run: Pick<ListedRun, 'trigger'>) =>
+    run.trigger === FOLLOW_UP_RUN_TRIGGER &&
+    this.args.triggerKind(run.trigger) === undefined;
   startedBy = (run: ListedRun): string => {
     switch (run.startedBy) {
       case 'preview':
@@ -6210,7 +6222,9 @@ class AutomationRuns extends GlimmerComponent<{
       case 'run-now':
         return 'Run now';
       default:
-        return run.trigger || 'Unnamed trigger';
+        return this.followUp(run)
+          ? 'Batched AI follow-up'
+          : run.trigger || 'Unnamed trigger';
     }
   };
   // What fired the run, under its name.
@@ -6220,6 +6234,9 @@ class AutomationRuns extends GlimmerComponent<{
         return 'Someone previewed the script: a Preview saves nothing.';
       case 'run-now':
         return 'Someone ran the automation by hand.';
+    }
+    if (this.followUp(run)) {
+      return 'Boxel started the run to pick up the results of batched AI requests.';
     }
     let kind = this.args.triggerKind(run.trigger);
     if (kind === 'webhook') {
@@ -6248,7 +6265,9 @@ class AutomationRuns extends GlimmerComponent<{
       case 'run-now':
         return 'Run now';
       default:
-        return run.trigger || 'unnamed trigger';
+        return this.followUp(run)
+          ? 'Batched AI follow-up'
+          : run.trigger || 'unnamed trigger';
     }
   };
   progress = (run: ListedRun) => runProgress(run);
@@ -9194,11 +9213,8 @@ class Isolated extends Component<typeof Automation> {
     this.showRunsPage(1);
   };
   showRunsPage = (page: number) => this.runList.current.showPage(page);
-  // The run waiting on a batch the Batched AI section lists: the Runs
-  // section opens, and the run's row opens once the page shown lists the
-  // run. The page shown stays when the page lists the run; otherwise the
-  // Runs section shows page 1, which lists the newest runs.
-  // Opens the run waiting on a batch, on whichever page of runs lists it.
+  // Opens the Runs section on whichever page of runs lists the run waiting
+  // on a batch, and opens the run's row.
   showBatchRun = (runId: string) => {
     this.runsOpen = true;
     this.revealRun = { runId };
