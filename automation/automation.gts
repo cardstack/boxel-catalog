@@ -6490,7 +6490,10 @@ export class SwitchOnDialog extends GlimmerComponent<{
   // The screen the person confirmed in, which stays open while the
   // automation waits for key approval.
   @tracked confirmedMode: 'switch-on' | 'reconfirm' | undefined;
+  // Why opening the secure window failed, and which page failed to open:
+  // the approve callout offers Approve again only when approving failed.
   @tracked windowFailure: string | undefined;
+  @tracked failedWindow: 'approve' | 'share-key' | undefined;
   // Whether the browser blocked the secure window the screen opened.
   @tracked windowBlocked = false;
 
@@ -6746,6 +6749,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
     this.confirmedApprovals = undefined;
     this.confirmedMode = undefined;
     this.windowFailure = undefined;
+    this.failedWindow = undefined;
     this.windowBlocked = false;
     this.open = true;
     this.readEstimate();
@@ -6769,6 +6773,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
   // give into one confirmation.
   approveKeys = async () => {
     this.windowFailure = undefined;
+    this.failedWindow = undefined;
     this.windowBlocked = false;
     try {
       let result = await new OpenSecureWindowTool(this.tools!).execute({
@@ -6779,6 +6784,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
       this.windowBlocked = result?.status === 'blocked';
     } catch (e) {
       this.windowFailure = e instanceof Error ? e.message : String(e);
+      this.failedWindow = 'approve';
     }
   };
 
@@ -6788,6 +6794,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
   // shared meanwhile shows who approves the key.
   shareKey = async () => {
     this.windowFailure = undefined;
+    this.failedWindow = undefined;
     window.removeEventListener('focus', this.readAfterSharing);
     window.addEventListener('focus', this.readAfterSharing, { once: true });
     try {
@@ -6798,6 +6805,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
       });
     } catch (e) {
       this.windowFailure = e instanceof Error ? e.message : String(e);
+      this.failedWindow = 'share-key';
     }
   };
   readAfterSharing = () => {
@@ -7064,7 +7072,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
                         The browser kept Boxel from opening the popup. Press
                         Approve to open the popup, and then approve the calls
                         the automation makes with your keys, in one step.
-                      {{else if this.windowFailure}}
+                      {{else if (eq this.failedWindow 'approve')}}
                         Press Approve to try opening the popup again, and then
                         approve the calls the automation makes with your keys,
                         in one step.
@@ -7366,10 +7374,21 @@ class KeyApprovalsSection extends GlimmerComponent<{
     tools: Tools | undefined;
   };
 }> {
-  // Whether the browser blocked the secure window the section opened, and
-  // why opening it failed, if it did.
-  @tracked windowBlocked = false;
+  // The fix whose secure window page the browser blocked, and why opening
+  // the secure window failed, if it did.
+  @tracked blockedFix: SlotApprovalFix | undefined;
   @tracked windowFailure: string | undefined;
+
+  // The button that opens the blocked page again, as the blocked callout
+  // names it.
+  get blockedButton() {
+    let fix = this.blockedFix;
+    return fix === 'approve'
+      ? 'Approve your keys'
+      : fix
+        ? FIX_LABELS[fix]
+        : undefined;
+  }
 
   get lead() {
     let slots = this.args.approvals.operations.flatMap(({ slots }) => slots);
@@ -7437,13 +7456,13 @@ class KeyApprovalsSection extends GlimmerComponent<{
       return;
     }
     this.windowFailure = undefined;
-    this.windowBlocked = false;
+    this.blockedFix = undefined;
     try {
       let result = await new OpenSecureWindowTool(tools).execute({
         ...input,
         reason: FIX_REASONS[fix],
       });
-      this.windowBlocked = result?.status === 'blocked';
+      this.blockedFix = result?.status === 'blocked' ? fix : undefined;
     } catch (e) {
       this.windowFailure = e instanceof Error ? e.message : String(e);
     }
@@ -7463,13 +7482,14 @@ class KeyApprovalsSection extends GlimmerComponent<{
         >Approve your keys</Button>
       </div>
     {{/if}}
-    {{#if this.windowBlocked}}
+    {{#if this.blockedFix}}
       <Callout
         @tone='warning'
         @title='The browser blocked the popup'
         data-test-automation-key-approvals-window-blocked
       >
-        The browser kept Boxel from opening the popup. Press Approve your keys
+        The browser kept Boxel from opening the popup. Press
+        {{this.blockedButton}}
         to open the popup.
       </Callout>
     {{/if}}
