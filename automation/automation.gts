@@ -2016,8 +2016,6 @@ interface AutomationNotice {
     | 'batched-ai-enabled'
     | 'webhook-changed'
     | 'webhook-owner-lost-access'
-    | 'realms-changed'
-    | 'realm-access-lost'
     | 'invalid-declaration'
     | 'waiting-for-key-approval'
     | 'binding-not-approved'
