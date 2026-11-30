@@ -5029,8 +5029,16 @@ class PreviewOutsideCalls extends GlimmerComponent<{
       and charges the person who started the Preview for the calls. A script
       that posts to Slack or opens a GitHub issue does so in a Preview too,
       unless the script checks
-      <Token @value='realm.current.automation.dryRun' />.
+      <span class='preview-calls__flag'><Token
+          @value='realm.current.automation.dryRun'
+        />.</span>
     </Callout>
+    <style scoped>
+      /* The sentence's closing period stays on the flag's line. */
+      .preview-calls__flag {
+        white-space: nowrap;
+      }
+    </style>
   </template>
 }
 
