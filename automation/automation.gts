@@ -3390,7 +3390,7 @@ class BatchFacts extends GlimmerComponent<{
       },
       { key: 'Submitted', value: runClock(batch.submittedAt) },
       { key: 'Deadline', value: runClock(batch.deadline) },
-      ...(batch.outcome === 'waiting'
+      ...(batch.outcome === 'waiting' && this.due
         ? [{ key: 'Time left', value: '', kind: 'left' }]
         : []),
       { key: 'AI provider status', value: batchStateText(batch.state) },
@@ -3399,6 +3399,12 @@ class BatchFacts extends GlimmerComponent<{
   }
   get now() {
     return this.args.now ?? nowDate();
+  }
+  // Whether the batch's deadline is still ahead. A waiting batch can stay
+  // waiting past its deadline until its follow-up run reads it (a hold, a
+  // retry, or the next tick), and then there's no time left to show.
+  get due() {
+    return Date.parse(this.args.batch.deadline) > this.now.getTime();
   }
   get pending() {
     return this.args.batch.cost.kind === 'pending';
@@ -3415,9 +3421,12 @@ class BatchFacts extends GlimmerComponent<{
           case 'retrying':
             return 'Boxel couldn’t read the batch’s results yet, so Boxel holds the follow-up run and tries again in a few minutes.';
         }
-        return side === 'submitted'
+        if (side === 'follow-up') {
+          return 'The follow-up run picks up the batch’s results.';
+        }
+        return this.due
           ? 'The follow-up run starts at the deadline and picks up the batch’s results.'
-          : 'The follow-up run picks up the batch’s results.';
+          : 'The deadline has passed, so the follow-up run starts shortly and picks up the batch’s results.';
       case 'completed':
         return 'The AI provider returned the batch’s results, and the follow-up run used the results.';
       case 'deadline-reached':
@@ -4288,7 +4297,11 @@ function refused(answer: ReadRunAnswer | undefined): boolean {
 // run started, reached a milestone, reported a task, committed or ended),
 // and whenever `reread` is called: the run's log reads a new page, since a
 // call, an AI request or a console line sends no `job` event, and Boxel
-// writes the run's charges after the run's last event. A read that fails on
+// writes the run's charges after the run's last event. While the report has
+// a batch that can still move on (`batchMovesOn`), a `job` event for any run
+// of the automation reads the report again too: the run that submitted a
+// batch has ended by the time the follow-up starts, reads the batch and
+// ends, and each of those events names the follow-up. A read that fails on
 // the way is tried again after `RUN_LOG_FOLLOW_MS`; a refusal ends the
 // reads. The state is kept for as long as the run is the same, so a change
 // to the card (a save) keeps what the tabs show.
@@ -4296,6 +4309,9 @@ function automationRunReport(
   owner: object,
   args: () => {
     realm: string | undefined;
+    // The automation the run belongs to, whose other runs' events can move
+    // the run's batches on.
+    automation: string | undefined;
     runId: string;
     tools: Tools | undefined;
   },
@@ -4306,7 +4322,7 @@ function automationRunReport(
   return use(
     owner,
     resource(({ on }) => {
-      let { realm, runId, tools } = args();
+      let { realm, automation, runId, tools } = args();
       let key = `${realm}|${runId}`;
       if (!kept || kept.key !== key) {
         kept = {
@@ -4365,7 +4381,15 @@ function automationRunReport(
       };
       read();
       let unsubscribe = subscribeToRealm(realm, (event) => {
-        if (event.eventName === 'job' && event.runId === runId) {
+        if (event.eventName !== 'job') {
+          return;
+        }
+        if (
+          event.runId === runId ||
+          (automation !== undefined &&
+            event.automation === automation &&
+            batchMovesOn(state.report))
+        ) {
           read();
         }
       });
@@ -4376,6 +4400,20 @@ function automationRunReport(
       });
       return current;
     }),
+  );
+}
+
+// Whether a run's report has a batch that can still move on: one waiting for
+// its follow-up to use it, or one the settle job hasn't charged yet. The
+// settle job sends no event, so a pending cost reads anew on the next event
+// for the automation.
+function batchMovesOn(report: RunReport | undefined): boolean {
+  let batches = [
+    ...(report?.batches ?? []),
+    ...(report?.followUpOf ? [report.followUpOf] : []),
+  ];
+  return batches.some(
+    (batch) => batch.outcome === 'waiting' || batch.cost.kind === 'pending',
   );
 }
 
@@ -5095,6 +5133,7 @@ class RunDetail extends GlimmerComponent<{
 
   private reportResource = automationRunReport(this, () => ({
     realm: this.args.realm,
+    automation: this.args.automation,
     runId: this.runId,
     tools: this.args.tools,
   }));
