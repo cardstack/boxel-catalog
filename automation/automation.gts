@@ -7189,8 +7189,9 @@ export class SwitchOnDialog extends GlimmerComponent<{
                   data-test-automation-switch-on-read-realms
                 >
                   The runs read the cards and files of each workspace below and
-                  never change them. Boxel turns the automation on only when
-                  the payer is a realm administrator of each workspace.
+                  never change those workspaces. Boxel turns the automation on
+                  only when the payer is a realm administrator of each
+                  workspace.
                   <ul class='switch-on__list'>
                     {{#each @model.realms as |entry|}}
                       <li><Token @value={{entry.realm}} /></li>
@@ -9001,8 +9002,8 @@ class Isolated extends Component<typeof Automation> {
         {{#if @model.realms.length}}
           <p class='automation__lead'>
             The runs read the cards and files of each workspace below and never
-            change them. Boxel runs the automation only while the payer is a
-            realm administrator of each workspace.
+            change those workspaces. Boxel runs the automation only while the
+            payer is a realm administrator of each workspace.
           </p>
           <div class='automation__rows'>
             {{#each @fields.realms as |Realm|}}
