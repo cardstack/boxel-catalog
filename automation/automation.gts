@@ -10079,7 +10079,12 @@ class AddReadRealm extends GlimmerComponent<AddReadRealmSignature> {
         display: grid;
         gap: var(--boxel-sp-sm);
       }
+      /* A field's control area takes the width of what it holds, so the row
+         sets its own: wide enough for a workspace URL, never wider than the
+         section. */
       .add-read-realm__row {
+        inline-size: 36rem;
+        max-inline-size: 100%;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: var(--boxel-sp-xs);
