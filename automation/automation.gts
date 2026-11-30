@@ -2593,7 +2593,7 @@ const PAUSE_CANCELED: Record<string, string> = {
   'payer-lost-access':
     'Boxel canceled the run because the payer’s account can no longer pay for runs.',
   'realms-changed':
-    'Boxel canceled the run because a realm administrator added a workspace for the automation to read that the payer didn’t agree to.',
+    'Boxel canceled the run because someone added a workspace for the automation to read that the payer didn’t agree to.',
   'realm-access-lost':
     'Boxel canceled the run because the payer is no longer a realm administrator of a workspace the automation reads.',
   'realm-archived':
@@ -2875,7 +2875,7 @@ function stateSentence(status: ServerStatus): string {
         case 'webhook-owner-lost-access':
           return 'The person who made a trigger’s incoming webhook is no longer a realm administrator, so Boxel paused the automation. Boxel runs nothing until a realm administrator fixes the trigger’s webhook and resumes the automation.';
         case 'realms-changed':
-          return 'A realm administrator added a workspace for the automation to read that the payer didn’t agree to, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads.';
+          return 'Someone added a workspace for the automation to read that the payer didn’t agree to, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads.';
         case 'realm-access-lost':
           return 'The payer is no longer a realm administrator of a workspace the automation reads, so Boxel paused the automation. Boxel runs nothing until a realm administrator of each workspace the automation reads resumes the automation and becomes the new payer, or until a realm administrator removes the workspace from the automation and resumes the automation.';
         case 'repeated-failures':
