@@ -2351,6 +2351,10 @@ interface ListedRun {
   canceledBy: string | null;
   canceledByAPerson: boolean;
   viewerCanceled: boolean;
+  // Who the run acts as and charges, when the viewer may see who, and
+  // whether that person is the viewer.
+  actsAs: string | null;
+  viewerIsActsAs: boolean;
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
@@ -5098,12 +5102,23 @@ class StagedFile extends GlimmerComponent<{
   </template>
 }
 
-// What a Preview holds back and what a Preview doesn't: Boxel holds back the
-// realm writes only, and sends the script's outside calls and AI requests as
-// in any run, charged to the person who started the Preview. Shown wherever a
-// Preview is started or shown.
+// Who a run acts as and charges, as the viewer may see who: the viewer, the
+// person's Matrix id, or, when the viewer may not see the id, a person who
+// shares no workspace with the viewer.
+function runPayer(run: ListedRun): string {
+  if (run.viewerIsActsAs) {
+    return 'You';
+  }
+  return run.actsAs ?? 'A person who shares no workspace with you';
+}
+
+// What a Preview saves and what a Preview doesn't: a Preview saves none of
+// the files the script writes, and Boxel sends the script's outside calls and
+// AI requests as in any run, charged to `@payer`, the person who started the
+// Preview as the sentence names the person. Shown wherever a Preview is
+// started or shown.
 class PreviewOutsideCalls extends GlimmerComponent<{
-  Args: { tone: 'info' | 'warning' };
+  Args: { tone: 'info' | 'warning'; payer: string };
   Element: HTMLElement;
 }> {
   <template>
@@ -5113,13 +5128,11 @@ class PreviewOutsideCalls extends GlimmerComponent<{
       data-test-automation-preview-outside-calls
       ...attributes
     >
-      Boxel holds back only the files the script writes to the workspace. Boxel
-      sends each call to an outside service and each AI request as in any run,
-      and charges the person who started the Preview for the calls. A script
-      that posts to Slack or opens a GitHub issue does so in a Preview too,
-      unless the script checks
-      <Token @value='realm.current.automation.dryRun' />
-      before each such call.
+      A Preview saves none of the files the script writes to the workspace.
+      Boxel still sends each call to an outside service and each AI request, as
+      in any run, and charges
+      {{@payer}}
+      for the calls and the AI requests.
     </Callout>
   </template>
 }
@@ -5151,6 +5164,14 @@ class RunDetail extends GlimmerComponent<{
   // as `startedBy` 'preview' and the run's report as `dryRun`. A Preview and
   // a Run now share the trigger `manual`, so the trigger never tells them
   // apart.
+  // The person the run charges, as the middle of a sentence names the person.
+  get payer() {
+    let { run } = this.args;
+    if (run.viewerIsActsAs) {
+      return 'you';
+    }
+    return run.actsAs ?? 'a person who shares no workspace with you';
+  }
   get isPreview() {
     return this.report?.dryRun ?? this.args.run.startedBy === 'preview';
   }
@@ -5709,7 +5730,7 @@ class RunDetail extends GlimmerComponent<{
           />
           <p>A Preview saves nothing to the workspace.</p>
         </div>
-        <PreviewOutsideCalls @tone='info' />
+        <PreviewOutsideCalls @tone='info' @payer={{this.payer}} />
       {{/if}}
       <p class='run-detail__note' data-test-automation-run-time-zone>
         All times are in the local time zone,
@@ -6434,9 +6455,13 @@ class AutomationRuns extends GlimmerComponent<{
   firedBy = (run: ListedRun): string => {
     switch (run.startedBy) {
       case 'preview':
-        return 'Someone previewed the script. A Preview saves nothing to the workspace, and still calls outside services and costs credits.';
+        return `${runPayer(run)} previewed the script and ${
+          run.viewerIsActsAs ? 'pay' : 'pays'
+        } for the Preview. A Preview saves nothing to the workspace, and still calls outside services.`;
       case 'run-now':
-        return 'Someone ran the automation by hand. A Run now saves what the script writes to the workspace.';
+        return `${runPayer(run)} ran the automation by hand and ${
+          run.viewerIsActsAs ? 'pay' : 'pays'
+        } for the run. A Run now saves what the script writes to the workspace.`;
     }
     if (run.trigger === BATCH_RUN_TRIGGER) {
       return 'Boxel started the run as the follow-up of a batch of AI requests.';
@@ -9486,7 +9511,7 @@ class AutomationControls extends GlimmerComponent<{
               files the script writes, for you to look at. Boxel charges you for
               running the Preview.
             </p>
-            <PreviewOutsideCalls @tone='warning' />
+            <PreviewOutsideCalls @tone='warning' @payer='you' />
           {{else if this.confirmingRunNow}}
             <p>
               Boxel runs the script now and saves what the script writes,
