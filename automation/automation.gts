@@ -2007,7 +2007,10 @@ interface AutomationNotice {
     finishedAt: string | null;
   } | null;
   operation: { name: string; module: string; typeName: string } | null;
-  // Null, or missing from a realm server that doesn't name the share.
+  // The suspended share a `share-suspended` notice names, and null on every
+  // other notice. Typed as always present, like the realm server's own
+  // notice the card hands on, though a realm server that doesn't name the
+  // share leaves it out, so a check reads it for truthiness, not `!== null`.
   shareId: string | null;
   credential:
     | { kind: 'reconnect'; keyId: string }
@@ -6572,8 +6575,8 @@ export class SwitchOnDialog extends GlimmerComponent<{
     });
   }
   // Whether some missing approval is the payer's to give in the secure
-  // window: not one whose share is suspended, which the share's owner
-  // resumes first.
+  // window: not one whose share is suspended, which a realm administrator
+  // resumes, or replaces the key of, first.
   get payerApproves() {
     return (this.keyApprovals?.operations ?? []).some((o) =>
       (o.missing ?? []).some(
