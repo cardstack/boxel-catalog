@@ -9758,9 +9758,10 @@ class Isolated extends Component<typeof Automation> {
     this.showRunsPage(1);
   };
   showRunsPage = (page: number) => this.runList.current.showPage(page);
-  // Opens the Runs section on whichever page of runs lists the run waiting
-  // on a batch, and opens the run's row.
-  showBatchRun = (runId: string) => {
+  // Opens the Runs section on whichever page of runs lists a run another
+  // part of the card links to, such as the run waiting on a batch, and opens
+  // the run's row.
+  showLinkedRun = (runId: string) => {
     this.runsOpen = true;
     this.revealRun = { runId };
     this.runList.current.showRun(runId);
@@ -9997,7 +9998,7 @@ class Isolated extends Component<typeof Automation> {
           <OpenBatches
             @batches={{this.openBatches.batches}}
             @count={{this.openBatches.count}}
-            @showRun={{this.showBatchRun}}
+            @showRun={{this.showLinkedRun}}
           />
         </PanelSection>
       {{/if}}
