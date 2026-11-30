@@ -1813,6 +1813,8 @@ type PauseReason =
   | 'webhook-owner-lost-access'
   | 'realms-changed'
   | 'realm-access-lost'
+  | 'read-realm-archived'
+  | 'read-realm-deleted'
   | 'repeated-failures'
   | 'invalid-declaration';
 // One thing the server found wrong when the server read the card as an
@@ -1822,6 +1824,8 @@ interface DeclarationProblem {
   code: string;
   path: string;
   message: string;
+  // The workspace a problem with one of the card's other workspaces names.
+  realm?: string;
 }
 interface TriggerStatus {
   label: string;
@@ -1896,7 +1900,8 @@ type ServerStatus =
       state: AutomationState;
       pauseReason: PauseReason | null;
       // What the server found wrong with the card, when the pause reason is
-      // `invalid-declaration`.
+      // `invalid-declaration`, or the workspaces the runs can't read, each
+      // in `realm`, for a pause about them.
       pauseProblems?: DeclarationProblem[] | null;
       payer: string | null;
       viewerIsPayer: boolean;
@@ -2574,7 +2579,11 @@ const NOT_STARTED: Record<string, string> = {
   'run-admission-unavailable':
     'Boxel didn’t start the run because a published workspace doesn’t run automations.',
   'realm-not-administered':
-    'Boxel didn’t start the run because the person the run acts as isn’t a realm administrator of every workspace the automation reads. A realm administrator of each workspace the automation reads starts the run, or a realm administrator removes the workspace from the automation.',
+    'Boxel didn’t start the run because the person the run acts as isn’t a realm administrator of every workspace the automation reads. A realm administrator of each workspace the automation reads can start the run, or someone who edits the automation can remove the workspace from the automation.',
+  'read-realm-archived':
+    'Boxel didn’t start the run because someone archived a workspace the automation reads. A realm administrator of that workspace can restore the workspace, or someone who edits the automation can remove the workspace from the automation.',
+  'read-realm-deleted':
+    'Boxel didn’t start the run because someone deleted a workspace the automation reads. Someone who edits the automation can remove the workspace from the automation.',
 };
 
 // Why Boxel stopped the automation, for a run a pause canceled when no
@@ -2594,6 +2603,10 @@ const PAUSE_CANCELED: Record<string, string> = {
     'Boxel canceled the run because someone added a workspace for the automation to read that the payer didn’t agree to.',
   'realm-access-lost':
     'Boxel canceled the run because the payer is no longer a realm administrator of a workspace the automation reads.',
+  'read-realm-archived':
+    'Boxel canceled the run because someone archived a workspace the automation reads.',
+  'read-realm-deleted':
+    'Boxel canceled the run because someone deleted a workspace the automation reads.',
   'realm-archived':
     'Boxel canceled the run because someone archived this workspace.',
   'repeated-failures':
@@ -2874,8 +2887,18 @@ function stateSentence(status: ServerStatus): string {
           return 'The person who made a trigger’s incoming webhook is no longer a realm administrator, so Boxel paused the automation. Boxel runs nothing until a realm administrator fixes the trigger’s webhook and resumes the automation.';
         case 'realms-changed':
           return 'Someone added a workspace for the automation to read that the payer didn’t agree to, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads.';
-        case 'realm-access-lost':
-          return 'The payer is no longer a realm administrator of a workspace the automation reads, so Boxel paused the automation. Boxel runs nothing until a realm administrator of each workspace the automation reads resumes the automation and becomes the new payer, or until a realm administrator removes the workspace from the automation and resumes the automation.';
+        case 'realm-access-lost': {
+          let named = pausedWorkspaces(status);
+          return `The payer is no longer a realm administrator of ${named}, so Boxel paused the automation. A realm administrator of ${named} can make the payer a realm administrator again, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+        }
+        case 'read-realm-archived': {
+          let named = pausedWorkspaces(status);
+          return `Someone archived ${named}, which the automation reads, so Boxel paused the automation. A realm administrator of ${named} can restore ${named}, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+        }
+        case 'read-realm-deleted': {
+          let named = pausedWorkspaces(status);
+          return `Someone deleted ${named}, which the automation reads, so Boxel paused the automation. Someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+        }
         case 'repeated-failures':
           return repeatedFailuresSentence(status);
         case 'invalid-declaration':
@@ -2884,6 +2907,26 @@ function stateSentence(status: ServerStatus): string {
           return 'A realm administrator paused the automation, so Boxel runs nothing until a realm administrator resumes the automation.';
       }
   }
+}
+
+// The workspaces a pause about the workspaces the automation reads names, as
+// the pause recorded them, in a sentence: “A”, “A and B”, “A, B and C”.
+function pausedWorkspaces(
+  status: Extract<ServerStatus, { switchedOn: true }>,
+): string {
+  let realms = [
+    ...new Set(
+      (status.pauseProblems ?? []).flatMap(({ realm }) =>
+        realm ? [realm] : [],
+      ),
+    ),
+  ];
+  if (realms.length === 0) {
+    return 'a workspace the automation reads';
+  }
+  return realms.length === 1
+    ? realms[0]!
+    : `${realms.slice(0, -1).join(', ')} and ${realms[realms.length - 1]}`;
 }
 
 // Why the automation paused itself after its runs kept failing. The last
