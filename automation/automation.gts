@@ -1,4 +1,4 @@
-import { fn } from '@ember/helper';
+import { concat, fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import GlimmerComponent from '@glimmer/component';
 import type Owner from '@ember/owner';
@@ -352,22 +352,69 @@ export class AutomationParam extends FieldDef {
   };
 }
 
-// Another workspace the automation's runs read, by the workspace's URL. The
-// runs read the workspace's cards and files and never change them, and the
-// payer must be a realm administrator of the workspace.
+// What the runs may do in another workspace: read its cards and files, or
+// read them and save cards and files there too.
+export type RealmAccess = 'read' | 'write';
+
+// A workspace entry's access, `read` when the entry names none.
+export function realmAccessOf(access: string | null | undefined): RealmAccess {
+  return access === 'write' ? 'write' : 'read';
+}
+
+const REALM_ACCESS_OPTIONS = [
+  { value: 'read', label: 'Read' },
+  { value: 'write', label: 'Read and write' },
+];
+
+// What the runs do in a workspace with that access, as a list row says it.
+function realmAccessText(access: string | null | undefined): string {
+  return realmAccessOf(access) === 'write' ? 'Reads and writes' : 'Reads';
+}
+
+// The same, as the middle of a sentence says it.
+function realmAccessLower(access: string | null | undefined): string {
+  return realmAccessOf(access) === 'write' ? 'reads and writes' : 'reads';
+}
+
+// Whether the runs save cards and files in any of the other workspaces.
+function writesAnyRealm(
+  realms: { access?: string | null }[] | null | undefined,
+): boolean {
+  return (realms ?? []).some(
+    (entry) => realmAccessOf(entry.access) === 'write',
+  );
+}
+
+// Another workspace the automation's runs reach, by the workspace's URL, and
+// what the runs do there: read its cards and files, or read them and save
+// cards and files there too. The payer must be a realm administrator of the
+// workspace either way.
 export class AutomationRealm extends FieldDef {
   static displayName = 'Workspace';
 
   @field realm = contains(StringField);
+  // `read` or `write`. A workspace with no access set is read only.
+  @field access = contains(StringField);
 
   static embedded = class Embedded extends Component<typeof AutomationRealm> {
+    get writes() {
+      return realmAccessOf(this.args.model.access) === 'write';
+    }
+    get accessText() {
+      return realmAccessText(this.args.model.access);
+    }
     <template>
       <Item
         @title={{@model.realm}}
+        @description={{this.accessText}}
         @wrap={{true}}
         data-test-automation-read-realm
+        data-test-automation-read-realm-access={{if this.writes 'write' 'read'}}
       >
-        <:leading><EyeIcon width='16' height='16' /></:leading>
+        <:leading>{{#if this.writes}}<PencilIcon
+              width='16'
+              height='16'
+            />{{else}}<EyeIcon width='16' height='16' />{{/if}}</:leading>
       </Item>
     </template>
   };
@@ -2687,7 +2734,7 @@ const PAUSE_CANCELED: Record<string, string> = {
   'payer-lost-access':
     'Boxel canceled the run because the payer’s account can no longer pay for runs.',
   'realms-changed':
-    'Boxel canceled the run because someone added a workspace for the automation to read that the payer didn’t agree to.',
+    'Boxel canceled the run because someone gave the automation a workspace to read, or let the automation save cards and files in a workspace, without the payer’s agreement.',
   'realm-access-lost':
     'Boxel canceled the run because the payer is no longer a realm administrator of a workspace the automation reads.',
   'read-realm-archived':
@@ -2769,6 +2816,12 @@ function runReason(run: ListedRun): RunReason | undefined {
         text: 'A call the script made failed, and the script didn’t catch the error.',
         detail: message,
       };
+    // Boxel decided to save the run's cards and files in every workspace and
+    // hasn't reached every workspace yet; the run completes once Boxel has.
+    case 'commit-pending':
+      return {
+        text: 'Boxel is saving the run’s cards and files in every workspace, and the run completes once every workspace has the cards and files. The Writes tab names the workspaces Boxel is still saving.',
+      };
     case 'timed-out':
       return {
         text: 'Boxel stopped the run when the run reached the time limit. A realm administrator raises the limit in the edit view and resumes the automation.',
@@ -2813,6 +2866,9 @@ function runLook(run: ListedRun): { label: string; tone: RunTone } {
     case 'canceled':
       return { label: 'Canceled', tone: 'warning' };
     case 'error':
+      if (run.errorReason === 'commit-pending') {
+        return { label: 'Saving', tone: 'info' };
+      }
       return run.step === 'admission'
         ? { label: 'Didn’t start', tone: 'warning' }
         : { label: 'Failed', tone: 'danger' };
@@ -2980,7 +3036,7 @@ function stateSentence(status: ServerStatus): string {
         case 'webhook-owner-lost-access':
           return 'The person who made a trigger’s incoming webhook is no longer a realm administrator, so Boxel paused the automation. Boxel runs nothing until a realm administrator fixes the trigger’s webhook and resumes the automation.';
         case 'realms-changed':
-          return 'Someone added a workspace for the automation to read that the payer didn’t agree to, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads.';
+          return 'Someone gave the automation a workspace to read, or let the automation save cards and files in a workspace, without the payer’s agreement, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads and writes.';
         case 'realm-access-lost': {
           let named = pausedWorkspaces(status);
           return `The payer is no longer a realm administrator of ${named}, so Boxel paused the automation. A realm administrator of ${named} can make the payer a realm administrator again, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
@@ -3003,6 +3059,13 @@ function stateSentence(status: ServerStatus): string {
   }
 }
 
+// Names in a sentence: “A”, “A and B”, “A, B and C”.
+function listed(names: string[]): string {
+  return names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 // The workspaces a pause about the workspaces the automation reads names, as
 // the pause recorded them, in a sentence: “A”, “A and B”, “A, B and C”.
 function pausedWorkspaces(
@@ -3018,9 +3081,7 @@ function pausedWorkspaces(
   if (realms.length === 0) {
     return 'a workspace the automation reads';
   }
-  return realms.length === 1
-    ? realms[0]!
-    : `${realms.slice(0, -1).join(', ')} and ${realms[realms.length - 1]}`;
+  return listed(realms);
 }
 
 // Why the automation paused itself after its runs kept failing. The last
@@ -4280,16 +4341,31 @@ interface RunReport {
   writes: {
     count: number;
     // A complete Preview's staged files, unless a later Preview replaced
-    // the batch (`stagedReplacedBy`).
-    staged?: { path: string; size: number }[];
+    // the batch (`stagedReplacedBy`). `realm` is the URL another workspace
+    // the automation writes is served at, and the file's `path` is local to
+    // that workspace; a file with no `realm` is in the automation's own
+    // workspace.
+    staged?: StagedReportFile[];
     stagedReplacedBy?: string;
     // Boxel keeps a Preview's files for a few days, or until the automation
     // is turned off: when Boxel dropped them and why, or, while they are
     // kept, when Boxel drops them.
     stagedDropped?: { at: string; reason: 'expired' | 'turned-off' };
     stagedKeptUntil?: string;
-    // The realm-local paths a landed commit saved.
+    // The realm-local paths a landed commit saved in the automation's own
+    // workspace.
     committed?: string[];
+    // The other workspaces whose files the run's commit saved, each by the
+    // URL the workspace is served at, in the order Boxel saved them, with the
+    // paths saved there. Present also for a run that is still saving the
+    // remaining workspaces (`pendingRealms`).
+    committedRealms?: { realm: string; paths: string[] }[];
+    // The workspaces of a run's commit that Boxel decided to save and hasn't
+    // saved yet, each by the URL the workspace is served at, ending in a
+    // slash. Unlike `committedRealms`, the list can name the automation's
+    // own workspace. Boxel keeps saving them until every workspace has the
+    // changes.
+    pendingRealms?: string[];
   };
   cost: {
     credits: number;
@@ -4946,6 +5022,37 @@ function credits(n: number): string {
 // The realm server's route for one file a complete Preview staged.
 const PREVIEW_FILE_ROUTE = '_automation-preview-file';
 
+// One file a complete Preview staged, as the run's report lists it.
+interface StagedReportFile {
+  path: string;
+  size: number;
+  realm?: string;
+}
+
+// A Preview's staged files in one workspace: `realm` is undefined for the
+// automation's own workspace.
+interface StagedRealmGroup {
+  realm: string | undefined;
+  files: (StagedReportFile & { key: string })[];
+}
+
+// The files grouped by workspace: the automation's own workspace first, then
+// each other workspace in the order the report first names the workspace.
+function stagedByRealm(files: StagedReportFile[]): StagedRealmGroup[] {
+  let groups = new Map<string, StagedRealmGroup>();
+  groups.set('', { realm: undefined, files: [] });
+  for (let file of files) {
+    let id = file.realm ?? '';
+    let group = groups.get(id);
+    if (!group) {
+      group = { realm: file.realm, files: [] };
+      groups.set(id, group);
+    }
+    group.files.push({ ...file, key: `${id}|${file.path}` });
+  }
+  return [...groups.values()].filter((group) => group.files.length > 0);
+}
+
 // Image types a browser shows, by extension, with the media type the bytes
 // are shown as.
 const IMAGE_TYPES: Record<string, string> = {
@@ -5000,6 +5107,9 @@ class StagedFile extends GlimmerComponent<{
     path: string;
     runId: string;
     realm: string | undefined;
+    // The other workspace the file was staged in, or undefined for a file
+    // in the automation's own workspace.
+    stagedRealm?: string;
     tools: Tools | undefined;
   };
 }> {
@@ -5035,7 +5145,7 @@ class StagedFile extends GlimmerComponent<{
   }
 
   private async read() {
-    let { tools, realm, runId, path } = this.args;
+    let { tools, realm, runId, path, stagedRealm } = this.args;
     if (!tools || !realm) {
       this.content = {
         kind: 'failed',
@@ -5050,6 +5160,8 @@ class StagedFile extends GlimmerComponent<{
         realm,
         run: runId,
         filePath: path,
+        // A file staged in another workspace is named by that workspace too.
+        ...(stagedRealm ? ({ stagedRealm } as Record<string, string>) : {}),
       });
       if (this.isDestroying || this.isDestroyed) {
         return;
@@ -5244,14 +5356,50 @@ class RunDetail extends GlimmerComponent<{
     }
   };
   @tracked tab = 'log';
-  // The staged files whose contents show, by path.
+  // The staged files whose contents show, by each file's key: its
+  // workspace and path, since two workspaces can hold the same path.
   @tracked shownFiles: string[] = [];
-  isShown = (path: string) => this.shownFiles.includes(path);
-  toggleShown = (path: string) => {
-    this.shownFiles = this.isShown(path)
-      ? this.shownFiles.filter((shown) => shown !== path)
-      : [...this.shownFiles, path];
+  isShown = (key: string) => this.shownFiles.includes(key);
+  toggleShown = (key: string) => {
+    this.shownFiles = this.isShown(key)
+      ? this.shownFiles.filter((shown) => shown !== key)
+      : [...this.shownFiles, key];
   };
+  // The automation's own workspace, as the server names a workspace in a
+  // run's report: its URL, ending in a slash.
+  get ownRealmURL(): string | undefined {
+    let realm = this.args.realm;
+    return realm && !realm.endsWith('/') ? `${realm}/` : realm;
+  }
+  // The Preview's staged files, by workspace.
+  get stagedGroups(): StagedRealmGroup[] {
+    return stagedByRealm(this.report?.writes.staged ?? []);
+  }
+  // Whether the files span more than the automation's own workspace, so
+  // each workspace's files show under the workspace's name.
+  get stagedInOtherRealms() {
+    return this.stagedGroups.some((group) => group.realm !== undefined);
+  }
+  // The files the run saved, by workspace, in the order Boxel saved them:
+  // the other workspaces, then the automation's own workspace.
+  get savedGroups(): { realm: string | undefined; paths: string[] }[] {
+    let writes = this.report?.writes;
+    if (!writes) {
+      return [];
+    }
+    return [
+      ...(writes.committedRealms ?? []).map(({ realm, paths }) => ({
+        realm,
+        paths,
+      })),
+      ...(writes.committed?.length
+        ? [{ realm: undefined, paths: writes.committed }]
+        : []),
+    ].filter((group) => group.paths.length > 0);
+  }
+  get savedInOtherRealms() {
+    return (this.report?.writes.committedRealms ?? []).length > 0;
+  }
   // The least severe level the log shows; every more severe level shows too.
   @tracked leastLevel: RunLogLevel = 'log';
   get levels(): RunLogLevel[] {
@@ -5507,11 +5655,46 @@ class RunDetail extends GlimmerComponent<{
           ? `Boxel dropped the files this Preview staged on ${on}, when Boxel turned off the automation.`
           : `Boxel dropped the files this Preview staged on ${on}: Boxel keeps a Preview’s files for 5 days.`;
       }
-      return writes.staged?.length
-        ? `The Preview staged ${tally(writes.staged.length)} ${
-            writes.staged.length === 1 ? 'file' : 'files'
-          }, and saved nothing to the workspace.`
-        : 'The script staged no files.';
+      if (!writes.staged?.length) {
+        return 'The script staged no files.';
+      }
+      let files = `${tally(writes.staged.length)} ${
+        writes.staged.length === 1 ? 'file' : 'files'
+      }`;
+      let workspaces = stagedByRealm(writes.staged).length;
+      return workspaces > 1
+        ? `The Preview staged ${files} in ${tally(workspaces)} workspaces, and saved nothing to any workspace.`
+        : `The Preview staged ${files}, and saved nothing to the workspace.`;
+    }
+    let pendingRealms = writes.pendingRealms ?? [];
+    if (pendingRealms.length > 0) {
+      let saved = (writes.committedRealms ?? []).map(({ realm }) => realm);
+      return `${
+        saved.length > 0
+          ? `Boxel saved the run’s changes in ${listed(saved)}, and keeps`
+          : 'Boxel keeps'
+      } saving the run’s changes in ${listed(
+        pendingRealms.map((realm) =>
+          realm === this.ownRealmURL ? 'the automation’s own workspace' : realm,
+        ),
+      )} until every workspace has the changes.`;
+    }
+    let otherSaved = writes.committedRealms ?? [];
+    // A log that dropped the save lines at its cap names no paths; the
+    // count below still holds.
+    if (
+      otherSaved.length > 0 &&
+      report.timings?.committedAt &&
+      this.savedGroups.length > 0
+    ) {
+      let workspaces = this.savedGroups.length;
+      return `The run saved ${tally(writes.count)} ${
+        writes.count === 1 ? 'file' : 'files'
+      } to ${
+        workspaces === 1
+          ? listed(otherSaved.map(({ realm }) => realm))
+          : `${tally(workspaces)} workspaces`
+      }.`;
     }
     if (writes.committed) {
       return `The run saved ${tally(writes.count)} ${
@@ -6074,81 +6257,132 @@ class RunDetail extends GlimmerComponent<{
                     data-test-automation-run-staged-kept
                   >{{this.stagedKeptSentence}}</p>
                 {{/if}}
-                {{#if this.report.writes.staged.length}}
-                  <Table @label='Files the Preview staged' @striped={{false}}>
-                    <:head>
-                      <tr>
-                        <th scope='col'>File</th>
-                        <th scope='col'>Size</th>
-                        <th scope='col'><VisuallyHidden
-                          >Contents</VisuallyHidden></th>
-                      </tr>
-                    </:head>
-                    <:body>
-                      {{#each this.report.writes.staged as |file|}}
-                        <tr
-                          class='run-detail__staged'
-                          data-test-automation-run-staged={{file.path}}
-                        >
-                          <td class='run-detail__message'><Token
-                              @value={{file.path}}
-                              @wrap={{true}}
-                            /></td>
-                          <td><FormatBytes
-                              @value={{file.size}}
-                              @base='decimal'
-                            /></td>
-                          <td class='run-detail__show'>
-                            <Button
-                              @appearance='plain'
-                              @size='s'
-                              aria-expanded={{if
-                                (this.isShown file.path)
-                                'true'
-                                'false'
-                              }}
-                              {{on 'click' (fn this.toggleShown file.path)}}
-                              data-test-automation-run-staged-toggle={{file.path}}
-                            >{{if
-                                (this.isShown file.path)
-                                'Hide'
-                                'Show'
-                              }}</Button>
-                          </td>
+                {{#each this.stagedGroups as |group|}}
+                  <section
+                    class='run-detail__realm-files'
+                    data-test-automation-run-staged-realm={{if
+                      group.realm
+                      group.realm
+                      'own'
+                    }}
+                  >
+                    {{#if this.stagedInOtherRealms}}
+                      <h4
+                        class='run-detail__heading run-detail__realm-heading'
+                      >{{if
+                          group.realm
+                          group.realm
+                          'The automation’s own workspace'
+                        }}</h4>
+                    {{/if}}
+                    <Table
+                      @label={{if
+                        group.realm
+                        (concat 'Files the Preview staged in ' group.realm)
+                        'Files the Preview staged'
+                      }}
+                      @striped={{false}}
+                    >
+                      <:head>
+                        <tr>
+                          <th scope='col'>File</th>
+                          <th scope='col'>Size</th>
+                          <th scope='col'><VisuallyHidden
+                            >Contents</VisuallyHidden></th>
                         </tr>
-                        {{#if (this.isShown file.path)}}
-                          <tr>
-                            <td colspan='3'>
-                              <StagedFile
-                                @path={{file.path}}
-                                @runId={{this.runId}}
-                                @realm={{@realm}}
-                                @tools={{@tools}}
-                              />
+                      </:head>
+                      <:body>
+                        {{#each group.files as |file|}}
+                          <tr
+                            class='run-detail__staged'
+                            data-test-automation-run-staged={{file.path}}
+                          >
+                            <td class='run-detail__message'><Token
+                                @value={{file.path}}
+                                @wrap={{true}}
+                              /></td>
+                            <td><FormatBytes
+                                @value={{file.size}}
+                                @base='decimal'
+                              /></td>
+                            <td class='run-detail__show'>
+                              <Button
+                                @appearance='plain'
+                                @size='s'
+                                aria-expanded={{if
+                                  (this.isShown file.key)
+                                  'true'
+                                  'false'
+                                }}
+                                {{on 'click' (fn this.toggleShown file.key)}}
+                                data-test-automation-run-staged-toggle={{file.path}}
+                              >{{if
+                                  (this.isShown file.key)
+                                  'Hide'
+                                  'Show'
+                                }}</Button>
                             </td>
                           </tr>
-                        {{/if}}
-                      {{/each}}
-                    </:body>
-                  </Table>
-                {{/if}}
-                {{#if this.report.writes.committed.length}}
-                  <Table @label='Files the run saved' @striped={{false}}>
-                    <:head>
-                      <tr><th scope='col'>File</th></tr>
-                    </:head>
-                    <:body>
-                      {{#each this.report.writes.committed as |path|}}
-                        <tr data-test-automation-run-saved={{path}}>
-                          <td class='run-detail__message'><Token
-                              @value={{path}}
-                              @wrap={{true}}
-                            /></td>
-                        </tr>
-                      {{/each}}
-                    </:body>
-                  </Table>
-                {{/if}}
+                          {{#if (this.isShown file.key)}}
+                            <tr>
+                              <td colspan='3'>
+                                <StagedFile
+                                  @path={{file.path}}
+                                  @runId={{this.runId}}
+                                  @realm={{@realm}}
+                                  @stagedRealm={{file.realm}}
+                                  @tools={{@tools}}
+                                />
+                              </td>
+                            </tr>
+                          {{/if}}
+                        {{/each}}
+                      </:body>
+                    </Table>
+                  </section>
+                {{/each}}
+                {{#each this.savedGroups as |group|}}
+                  <section
+                    class='run-detail__realm-files'
+                    data-test-automation-run-committed-realm={{if
+                      group.realm
+                      group.realm
+                      'own'
+                    }}
+                  >
+                    {{#if this.savedInOtherRealms}}
+                      <h4
+                        class='run-detail__heading run-detail__realm-heading'
+                      >{{if
+                          group.realm
+                          group.realm
+                          'The automation’s own workspace'
+                        }}</h4>
+                    {{/if}}
+                    <Table
+                      @label={{if
+                        group.realm
+                        (concat 'Files the run saved in ' group.realm)
+                        'Files the run saved'
+                      }}
+                      @striped={{false}}
+                    >
+                      <:head>
+                        <tr><th scope='col'>File</th></tr>
+                      </:head>
+                      <:body>
+                        {{#each group.paths as |path|}}
+                          <tr data-test-automation-run-saved={{path}}>
+                            <td class='run-detail__message'><Token
+                                @value={{path}}
+                                @wrap={{true}}
+                              /></td>
+                          </tr>
+                        {{/each}}
+                      </:body>
+                    </Table>
+                  </section>
+                {{/each}}
               {{else if this.reportFailure}}
                 {{! The callout above says Boxel couldn't read the run. }}
               {{else}}
@@ -6369,6 +6603,13 @@ class RunDetail extends GlimmerComponent<{
       }
       .run-detail__show {
         text-align: end;
+      }
+      .run-detail__realm-files + .run-detail__realm-files {
+        margin-block-start: var(--boxel-sp);
+      }
+      .run-detail__realm-heading {
+        margin: 0 0 var(--boxel-sp-xs);
+        overflow-wrap: break-word;
       }
     </style>
   </template>
@@ -7401,6 +7642,14 @@ export class SwitchOnDialog extends GlimmerComponent<{
     }
     return this.estimate?.monthlyCredits ?? null;
   }
+  get writesOtherRealms() {
+    return writesAnyRealm(this.args.model.realms);
+  }
+  get otherRealmsTitle() {
+    return this.writesOtherRealms
+      ? 'Other workspaces the runs read or write'
+      : 'Other workspaces the runs read';
+  }
   get capProblem() {
     if (!this.submitted && this.typedCap === undefined) {
       return undefined;
@@ -7913,16 +8162,34 @@ export class SwitchOnDialog extends GlimmerComponent<{
               {{#if @model.realms.length}}
                 <Callout
                   @tone='info'
-                  @title='Other workspaces the runs read'
+                  @title={{this.otherRealmsTitle}}
                   data-test-automation-switch-on-read-realms
                 >
-                  The runs read the cards and files of each workspace below and
-                  never change those workspaces. Boxel turns the automation on
-                  only when the payer is a realm administrator of each
-                  workspace.
+                  {{#if this.writesOtherRealms}}
+                    The runs read the cards and files of each workspace below.
+                    In a workspace marked “reads and writes”, the runs also save
+                    cards and files. Boxel saves the changes in every workspace
+                    together once the script finishes. When Boxel can’t save
+                    every workspace, Boxel saves nothing. Boxel turns the
+                    automation on only when the payer is a realm administrator
+                    of each workspace.
+                  {{else}}
+                    The runs read the cards and files of each workspace below
+                    and never change those workspaces. Boxel turns the
+                    automation on only when the payer is a realm administrator
+                    of each workspace.
+                  {{/if}}
                   <ul class='switch-on__list'>
                     {{#each @model.realms as |entry|}}
-                      <li><Token @value={{entry.realm}} @wrap={{true}} /></li>
+                      <li
+                        data-test-automation-switch-on-read-realm={{entry.realm}}
+                        data-test-automation-read-realm-access={{realmAccessOf
+                          entry.access
+                        }}
+                      ><Token @value={{entry.realm}} @wrap={{true}} />
+                        <span class='switch-on__access'>{{realmAccessLower
+                            entry.access
+                          }}</span></li>
                     {{/each}}
                   </ul>
                 </Callout>
@@ -8025,6 +8292,9 @@ export class SwitchOnDialog extends GlimmerComponent<{
       .switch-on__list {
         margin: var(--boxel-sp-4xs) 0;
         padding-inline-start: var(--boxel-sp-lg);
+      }
+      .switch-on__access {
+        color: var(--muted-foreground);
       }
     </style>
   </template>
@@ -10416,9 +10686,18 @@ class Isolated extends Component<typeof Automation> {
       >
         {{#if @model.realms.length}}
           <p class='automation__lead'>
-            The runs read the cards and files of each workspace below and never
-            change those workspaces. Boxel runs the automation only while the
-            payer is a realm administrator of each workspace.
+            {{#if (writesAnyRealm @model.realms)}}
+              The runs read the cards and files of each workspace below, and
+              save cards and files in each workspace marked “reads and writes”.
+              Boxel saves the changes in every workspace together once the
+              script finishes. When Boxel can’t save every workspace, Boxel
+              saves nothing. Boxel runs the automation only while the payer is a
+              realm administrator of each workspace.
+            {{else}}
+              The runs read the cards and files of each workspace below and
+              never change those workspaces. Boxel runs the automation only
+              while the payer is a realm administrator of each workspace.
+            {{/if}}
           </p>
           <div class='automation__rows'>
             {{#each @fields.realms as |Realm|}}
@@ -10430,7 +10709,7 @@ class Isolated extends Component<typeof Automation> {
             @size='s'
             @texture={{false}}
             @title='No other workspaces'
-            @message='The runs read only this workspace.'
+            @message='The runs read and write only this workspace.'
           />
         {{/if}}
       </PanelSection>
@@ -11278,8 +11557,20 @@ class Edit extends Component<typeof Automation> {
   addReadRealm = (realm: string) => {
     this.args.model.realms = [
       ...(this.args.model.realms ?? []),
-      new AutomationRealm({ realm }),
+      new AutomationRealm({ realm, access: 'read' }),
     ];
+  };
+  // Each change replaces the list so the card notices it.
+  setRealmAccess = (index: number, access: string) => {
+    let realms = [...(this.args.model.realms ?? [])];
+    realms[index].access = realmAccessOf(access);
+    this.args.model.realms = realms;
+  };
+  realmAccessLabel = (index: number) => {
+    let realm = this.args.model.realms?.[index]?.realm?.trim();
+    return realm
+      ? `What the runs do in ${realm}`
+      : `What the runs do in workspace ${index + 1}`;
   };
   removeReadRealm = (index: number) => {
     this.args.model.realms = (this.args.model.realms ?? []).filter(
@@ -11494,7 +11785,7 @@ class Edit extends Component<typeof Automation> {
       </FormSection>
       <FormSection
         @title='Other workspaces'
-        @description='Workspaces the runs read besides the automation’s own workspace. The runs never change those workspaces, and the payer must be a realm administrator of each workspace.'
+        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. Outside the automation’s own workspace, the runs save cards and files only in a workspace set to Read and write. The payer must be a realm administrator of each workspace.'
         data-test-automation-edit-read-realms
       >
         {{#if @model.realms.length}}
@@ -11505,6 +11796,13 @@ class Edit extends Component<typeof Automation> {
                 data-test-automation-edit-read-realm={{index}}
               >
                 <Token @value={{entry.realm}} @wrap={{true}} />
+                <SegmentedControl
+                  @label={{this.realmAccessLabel index}}
+                  @options={{REALM_ACCESS_OPTIONS}}
+                  @value={{realmAccessOf entry.access}}
+                  @onValueChange={{fn this.setRealmAccess index}}
+                  data-test-automation-edit-realm-access={{index}}
+                />
                 <IconButton
                   @label={{this.removeReadRealmLabel index}}
                   @icon={{TrashIcon}}
@@ -11622,9 +11920,14 @@ class Edit extends Component<typeof Automation> {
       }
       .automation-edit__read-realm {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: var(--boxel-sp-xs);
+        min-inline-size: 0;
+      }
+      .automation-edit__read-realm > :first-child {
+        flex: 1 1 12rem;
         min-inline-size: 0;
       }
       /* One grid for the whole list: Name and Value head it once, and each
@@ -12070,7 +12373,16 @@ class AtAGlance extends Component<typeof Automation> {
       .map((op) => `${operationTitle(op.operation)} (${op.targetType!.name})`);
   }
   get readRealms() {
+    return this.realmsLine('read');
+  }
+  get writeRealms() {
+    return this.realmsLine('write');
+  }
+  // The other workspaces with the access, in a line, or undefined when the
+  // card names none.
+  private realmsLine(access: RealmAccess) {
     let realms = (this.args.model.realms ?? [])
+      .filter((entry) => realmAccessOf(entry.access) === access)
       .map((entry) => entry.realm?.trim())
       .filter(Boolean) as string[];
     if (realms.length === 0) {
@@ -12550,6 +12862,14 @@ class Fitted extends AtAGlance {
                   <dd
                     data-test-automation-fitted-read-realms
                   >{{this.readRealms}}</dd>
+                </div>
+              {{/if}}
+              {{#if this.writeRealms}}
+                <div class='af__money-pair'>
+                  <dt>Also writes</dt>
+                  <dd
+                    data-test-automation-fitted-write-realms
+                  >{{this.writeRealms}}</dd>
                 </div>
               {{/if}}
             </dl>
