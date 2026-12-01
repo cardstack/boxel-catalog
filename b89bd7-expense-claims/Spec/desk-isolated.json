@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Expense Desk Page\n\nThe isolated format of the Expense Desk: tiles for what is waiting on approvers or flagged, ready for the books, already in the books, and drafts or sent back, the open claims (tap to open), New claim, and the policy at a glance.\n\nUses the catalog's Dashboard tiles.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../components/desk-isolated",
+        "name": "DeskIsolated"
+      },
+      "specType": "component",
+      "cardInfo": {
+        "name": "Expense Desk Page",
+        "summary": "The Expense Desk home: what is waiting on approvers, ready for the books, in the books or sent back."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
