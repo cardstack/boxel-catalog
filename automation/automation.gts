@@ -2393,6 +2393,10 @@ interface ListedRun {
   canceledBy: string | null;
   canceledByAPerson: boolean;
   viewerCanceled: boolean;
+  // Who the run acts as and charges, when the viewer may see who, and
+  // whether that person is the viewer.
+  actsAs: string | null;
+  viewerIsActsAs: boolean;
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
@@ -5146,6 +5150,47 @@ class StagedFile extends GlimmerComponent<{
   </template>
 }
 
+// Who a run acts as and charges, as the viewer may see who: the viewer, the
+// person's Matrix id, or, when the viewer may not see the id, a person who
+// shares no workspace with the viewer.
+function runPayer(run: ListedRun): string {
+  if (run.viewerIsActsAs) {
+    return 'You';
+  }
+  return run.actsAs ?? 'A person who shares no workspace with you';
+}
+
+// What a Preview saves and what a Preview doesn't: a Preview saves none of
+// the files the script writes, and Boxel sends the script's outside calls and
+// AI requests as in any run, charged to `@payer`, the person who started the
+// Preview as the sentence names the person. With `@batchedAI` (the card
+// turns on batched AI), the callout adds that a Preview submits no batch and
+// sends each batched AI request at once, at the normal price. Shown wherever
+// a Preview is started or shown.
+class PreviewOutsideCalls extends GlimmerComponent<{
+  Args: { tone: 'info' | 'warning'; payer: string; batchedAI?: boolean };
+  Element: HTMLElement;
+}> {
+  <template>
+    <Callout
+      @tone={{@tone}}
+      @title='A Preview still calls outside services and costs credits'
+      data-test-automation-preview-outside-calls
+      ...attributes
+    >
+      A Preview saves none of the files the script writes to the workspace.
+      Boxel still sends each call to an outside service and each AI request, as
+      in any run, and charges
+      {{@payer}}
+      for the calls and the AI requests.
+      {{#if @batchedAI}}
+        <span data-test-automation-preview-batched-ai>A Preview sends each
+          Batched AI request right away, at the normal price.</span>
+      {{/if}}
+    </Callout>
+  </template>
+}
+
 class RunDetail extends GlimmerComponent<{
   Args: {
     run: ListedRun;
@@ -5159,12 +5204,45 @@ class RunDetail extends GlimmerComponent<{
     // The automation's run before this one, whose milestone times the
     // milestones read against.
     previous: LastRun | undefined;
+    // Opens another run of the automation: the Preview that replaced the
+    // files this Preview staged.
+    showRun?: (runId: string) => void;
     // When the run list was last read.
     now?: Date;
+    // Whether the card turns on batched AI, which a Preview's callout
+    // mentions.
+    batchedAI?: boolean;
   };
 }> {
   // A row's run is the same run for as long as the row is open.
   private runId = this.args.run.id;
+  // A Preview is a run whose row has `dry_run` set, which the run list reads
+  // as `startedBy` 'preview' and the run's report as `dryRun`. A Preview and
+  // a Run now share the trigger `manual`, so the trigger never tells them
+  // apart.
+  // The person the run charges, as the middle of a sentence names the person.
+  get payer() {
+    let { run } = this.args;
+    if (run.viewerIsActsAs) {
+      return 'you';
+    }
+    return run.actsAs ?? 'a person who shares no workspace with you';
+  }
+  get isPreview() {
+    return this.report?.dryRun ?? this.args.run.startedBy === 'preview';
+  }
+  // The Preview that replaced the files this Preview staged.
+  get replacedBy() {
+    return this.report?.dryRun
+      ? this.report.writes.stagedReplacedBy
+      : undefined;
+  }
+  showReplacement = () => {
+    let runId = this.replacedBy;
+    if (runId) {
+      this.args.showRun?.(runId);
+    }
+  };
   @tracked tab = 'log';
   // The staged files whose contents show, by path.
   @tracked shownFiles: string[] = [];
@@ -5421,7 +5499,7 @@ class RunDetail extends GlimmerComponent<{
         return 'The Preview ended before completing, so Boxel kept none of the files the script staged.';
       }
       if (writes.stagedReplacedBy) {
-        return 'A later Preview of the automation replaced the files this Preview staged.';
+        return 'A later Preview of the automation replaced the files the Preview staged, and Boxel keeps only the later Preview’s files.';
       }
       if (writes.stagedDropped) {
         let on = readableDate(new Date(writes.stagedDropped.at));
@@ -5695,6 +5773,22 @@ class RunDetail extends GlimmerComponent<{
 
   <template>
     <div class='run-detail' data-test-automation-run-timeline={{@run.id}}>
+      {{#if this.isPreview}}
+        <div class='run-detail__preview' data-test-automation-run-preview>
+          <Chip
+            @label='Preview'
+            @tone='info'
+            @appearance='soft'
+            data-test-automation-run-preview-badge
+          />
+          <p>A Preview saves nothing to the workspace.</p>
+        </div>
+        <PreviewOutsideCalls
+          @tone='info'
+          @payer={{this.payer}}
+          @batchedAI={{@batchedAI}}
+        />
+      {{/if}}
       <p class='run-detail__note' data-test-automation-run-time-zone>
         All times are in the local time zone,
         {{this.timeZone}}.
@@ -5965,6 +6059,15 @@ class RunDetail extends GlimmerComponent<{
                 <p data-test-automation-run-writes-sentence>
                   {{this.writesSentence}}
                 </p>
+                {{#if this.replacedBy}}
+                  <Button
+                    class='run-detail__replacement'
+                    @appearance='link'
+                    @size='s'
+                    {{on 'click' this.showReplacement}}
+                    data-test-automation-run-staged-replaced-by={{this.replacedBy}}
+                  >Show the later Preview</Button>
+                {{/if}}
                 {{#if this.stagedKeptSentence}}
                   <p
                     class='run-detail__note'
@@ -6178,6 +6281,16 @@ class RunDetail extends GlimmerComponent<{
         gap: var(--boxel-sp-sm);
         min-width: 0;
       }
+      .run-detail__preview {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--boxel-sp-xs);
+        font-weight: 600;
+      }
+      .run-detail__replacement {
+        align-self: flex-start;
+      }
       .run-detail__panel {
         display: flex;
         flex-direction: column;
@@ -6300,6 +6413,11 @@ class AutomationRuns extends GlimmerComponent<{
     // A run to open and scroll into view, such as the run a notice is about.
     // Each new request opens that run once the page shown lists it.
     reveal?: RevealRequest;
+    // Opens another run of the automation, whatever page lists the run.
+    showRun?: (runId: string) => void;
+    // Whether the card turns on batched AI, which a Preview's callout
+    // mentions.
+    batchedAI?: boolean;
   };
 }> {
   get rows() {
@@ -6344,6 +6462,9 @@ class AutomationRuns extends GlimmerComponent<{
       });
     },
   );
+  // A Preview, by the run row's `dry_run`, which the list reads as
+  // `startedBy` 'preview'.
+  isPreview = (run: ListedRun) => run.startedBy === 'preview';
   // The automation's run before `run` on the page shown that started and
   // ended, leaving Previews out as the automation's last run does, and
   // leaving out a run admission refused: the run whose milestone times an
@@ -6399,9 +6520,13 @@ class AutomationRuns extends GlimmerComponent<{
   firedBy = (run: ListedRun): string => {
     switch (run.startedBy) {
       case 'preview':
-        return 'Someone previewed the script: a Preview saves nothing.';
+        return `${runPayer(run)} previewed the script and ${
+          run.viewerIsActsAs ? 'pay' : 'pays'
+        } for the Preview. A Preview saves nothing to the workspace, and still calls outside services.`;
       case 'run-now':
-        return 'Someone ran the automation by hand.';
+        return `${runPayer(run)} ran the automation by hand and ${
+          run.viewerIsActsAs ? 'pay' : 'pays'
+        } for the run. A Run now saves what the script writes to the workspace.`;
     }
     if (this.followUp(run)) {
       return 'Boxel started the run to pick up the results of batched AI requests.';
@@ -6590,7 +6715,18 @@ class AutomationRuns extends GlimmerComponent<{
                     <Chip @label={{look.label}} @tone={{look.tone}} />
                   </span>
                 </:leading>
-                <:title>{{this.startedBy row.run}}</:title>
+                <:title>
+                  {{#if (this.isPreview row.run)}}
+                    <Chip
+                      @label='Preview'
+                      @tone='info'
+                      @appearance='soft'
+                      data-test-automation-run-preview-badge={{row.run.id}}
+                    />
+                  {{else}}
+                    {{this.startedBy row.run}}
+                  {{/if}}
+                </:title>
                 <:description>
                   {{this.firedBy row.run}}
                   {{#let (this.slotTime row.run.slot) as |runSlot|}}
@@ -6708,7 +6844,9 @@ class AutomationRuns extends GlimmerComponent<{
               @caps={{@caps}}
               @tools={{@tools}}
               @previous={{this.previousRun row.run}}
+              @showRun={{@showRun}}
               @now={{@runs.readAt}}
+              @batchedAI={{@batchedAI}}
             />
           {{/if}}
         </:expanded>
@@ -9003,6 +9141,13 @@ class AutomationControls extends GlimmerComponent<{
   };
 }> {
   setLimit = () => this.args.setLimit();
+  // Whether the card turns on batched AI, which the Preview confirmation
+  // mentions.
+  get showsBatchedAI() {
+    return (
+      Boolean(this.args.model.batchedAI) && allowsAIRequests(this.args.model)
+    );
+  }
   @tracked confirming: ControlAction | undefined;
   // One click id per confirmation, so confirming again after a lost answer
   // names the run the first confirm started rather than starting another.
@@ -9388,8 +9533,9 @@ class AutomationControls extends GlimmerComponent<{
         >
           {{#if (eq this.shownDone.action 'preview')}}
             The Preview shows under Runs, with the files the script staged, the
-            log, the timings and the cost. A Preview saves nothing. Boxel
-            charges you for running the Preview.
+            log, the timings and the cost. A Preview saves nothing to the
+            workspace, and still sends the script’s calls to outside services.
+            Boxel charges you for running the Preview.
           {{else if (eq this.shownDone.action 'run-now')}}
             The run shows under Runs, with the log, the timings and the cost.
             Boxel charges you for running the automation.
@@ -9499,6 +9645,11 @@ class AutomationControls extends GlimmerComponent<{
               files the script writes, for you to look at. Boxel charges you for
               running the Preview.
             </p>
+            <PreviewOutsideCalls
+              @tone='warning'
+              @payer='you'
+              @batchedAI={{this.showsBatchedAI}}
+            />
           {{else if this.confirmingRunNow}}
             <p>
               Boxel runs the script now and saves what the script writes,
@@ -10130,6 +10281,8 @@ class Isolated extends Component<typeof Automation> {
             @caps={{@model.caps}}
             @tools={{this.tools}}
             @reveal={{this.revealRun}}
+            @showRun={{this.showLinkedRun}}
+            @batchedAI={{this.showsBatchedAI}}
           />
         </PanelSection>
       {{/if}}
