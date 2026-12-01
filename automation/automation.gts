@@ -7813,7 +7813,7 @@ const SLOT_LOOKS: Record<
 const FIX_LABELS: Record<Exclude<SlotApprovalFix, 'approve'>, string> = {
   'review-changes': 'Review the changes',
   'replace-key': 'Replace the key',
-  'swap-key': 'Replace the key',
+  'swap-key': 'Replace the shared key',
   'share-key': 'Share a key',
 };
 
@@ -7823,7 +7823,7 @@ const FIX_REASONS: Record<SlotApprovalFix, string> = {
   'review-changes':
     'To review the calls the automation makes that changed since you approved them',
   'replace-key': 'To replace the key the service refused',
-  'swap-key': 'To replace the suspended shared key with one of your keys',
+  'swap-key': 'To replace the shared key with one of your keys',
   'share-key': 'To share a key the automation can use',
 };
 
@@ -7889,8 +7889,13 @@ function slotSentence(slot: SlotApproval): string {
     case 'share-suspended':
       return suspendedSentence(slot);
     case 'key-rejected':
-      return slot.viewerIsKeyOwner
-        ? `The service refused ${key}. You need to replace the key, or sign in to the service again.`
+      if (slot.viewerIsKeyOwner) {
+        return `The service refused ${key}. You need to replace the key, or sign in to the service again.`;
+      }
+      // A refused share is also any realm administrator's to fix, by
+      // replacing the shared key with one of their own keys.
+      return slot.fix === 'swap-key'
+        ? `The service refused ${key}. A realm administrator needs to replace the shared key with another key, or ${lowerFirst(who)} needs to replace the key.`
         : `The service refused ${key}. ${who} needs to replace the key, or sign in to the service again.`;
   }
 }
@@ -8688,7 +8693,7 @@ function replaceSharedKey(
 ): NoticeFix | undefined {
   return realm
     ? {
-        label: 'Replace the key',
+        label: 'Replace the shared key',
         input: { mode: 'swap-key', realm, share, reason },
       }
     : undefined;
