@@ -2816,6 +2816,12 @@ function runReason(run: ListedRun): RunReason | undefined {
         text: 'A call the script made failed, and the script didn’t catch the error.',
         detail: message,
       };
+    // Boxel decided to save the run's cards and files in every workspace and
+    // hasn't reached every workspace yet; the run completes once Boxel has.
+    case 'commit-pending':
+      return {
+        text: 'Boxel is saving the run’s cards and files in every workspace, and the run completes once every workspace has the cards and files. The Writes tab names the workspaces Boxel is still saving.',
+      };
     case 'timed-out':
       return {
         text: 'Boxel stopped the run when the run reached the time limit. A realm administrator raises the limit in the edit view and resumes the automation.',
@@ -2860,6 +2866,9 @@ function runLook(run: ListedRun): { label: string; tone: RunTone } {
     case 'canceled':
       return { label: 'Canceled', tone: 'warning' };
     case 'error':
+      if (run.errorReason === 'commit-pending') {
+        return { label: 'Saving', tone: 'info' };
+      }
       return run.step === 'admission'
         ? { label: 'Didn’t start', tone: 'warning' }
         : { label: 'Failed', tone: 'danger' };
@@ -4348,11 +4357,13 @@ interface RunReport {
     committed?: string[];
     // The other workspaces whose files the run's commit saved, each by the
     // URL the workspace is served at, in the order Boxel saved them, with the
-    // paths saved there. Present also for a
-    // run that ended in an error after those workspaces saved.
+    // paths saved there. Present also for a run that is still saving the
+    // remaining workspaces (`pendingRealms`).
     committedRealms?: { realm: string; paths: string[] }[];
     // The workspaces of a run's commit that Boxel decided to save and hasn't
-    // saved yet. Boxel keeps saving them until every workspace has the
+    // saved yet, each by the URL the workspace is served at, ending in a
+    // slash. Unlike `committedRealms`, the list can name the automation's
+    // own workspace. Boxel keeps saving them until every workspace has the
     // changes.
     pendingRealms?: string[];
   };
@@ -5669,7 +5680,13 @@ class RunDetail extends GlimmerComponent<{
       )} until every workspace has the changes.`;
     }
     let otherSaved = writes.committedRealms ?? [];
-    if (otherSaved.length > 0 && report.timings?.committedAt) {
+    // A log that dropped the save lines at its cap names no paths; the
+    // count below still holds.
+    if (
+      otherSaved.length > 0 &&
+      report.timings?.committedAt &&
+      this.savedGroups.length > 0
+    ) {
       let workspaces = this.savedGroups.length;
       return `The run saved ${tally(writes.count)} ${
         writes.count === 1 ? 'file' : 'files'
