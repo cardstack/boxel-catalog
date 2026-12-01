@@ -10543,13 +10543,17 @@ class Isolated extends Component<typeof Automation> {
             @rows={{this.declaredRows}}
             @label='Milestones the script declares'
           />
-        {{else}}
+        {{else if this.statusKnown}}
           <EmptyState
             @size='s'
             @texture={{false}}
             @title='Shown from runs'
             @message={{this.milestonesEmptyMessage}}
           />
+        {{else}}
+          {{! Until the status answers, the view can't tell an administrator
+              from anyone else, so the empty state waits for it. }}
+          <LoadingState @label='Loading the milestones' />
         {{/if}}
       </PanelSection>
 
