@@ -10519,96 +10519,36 @@ class Isolated extends Component<typeof Automation> {
         </Callout>
       {{/if}}
 
-      {{#if this.keyApprovals}}
-        <PanelSection
-          @title='Key approvals'
-          @collapsible={{false}}
-          data-test-automation-key-approvals
-        >
-          <KeyApprovalsSection
-            @approvals={{this.keyApprovals}}
-            @automation={{@model.id}}
-            @realm={{this.realmHref}}
-            @tools={{this.tools}}
+      {{! The script declares its milestones and marks each one as a run
+          reaches it; they come from the last run, not from a field here. }}
+      <PanelSection
+        @title='Run milestones'
+        @collapsible={{false}}
+        data-test-automation-milestones
+      >
+        {{#if this.shownRun}}
+          <p class='automation__lead' data-test-automation-milestones-lead>
+            {{this.shownRunLead}}
+          </p>
+          <MilestoneTimeline
+            @rows={{this.shownRunRows}}
+            @label='Milestones of the run'
           />
-        </PanelSection>
-      {{/if}}
-
-      {{#if this.showsRuns}}
-        <PanelSection
-          @title='Runs'
-          @open={{this.runsOpen}}
-          @onToggle={{this.toggleRuns}}
-          @summary={{this.runsSummary}}
-          data-test-automation-runs-section
-        >
-          <AutomationRuns
-            @runs={{this.runs}}
-            @showPage={{this.showRunsPage}}
-            @triggerKind={{this.triggerKindOf}}
-            @realm={{this.realmHref}}
-            @automation={{@model.id}}
-            @caps={{@model.caps}}
-            @tools={{this.tools}}
-            @reveal={{this.revealRun}}
-            @showRun={{this.showLinkedRun}}
-            @batchedAI={{this.showsBatchedAI}}
+        {{else if this.declaredPlan}}
+          <p class='automation__lead' data-test-automation-milestones-lead>
+            The milestones the script plans to reach, in order. Each run reports
+            how far the script got.
+          </p>
+          <MilestoneTimeline
+            @rows={{this.declaredRows}}
+            @label='Milestones the script declares'
           />
-        </PanelSection>
-      {{/if}}
-
-      {{#if this.openBatches}}
-        <PanelSection
-          @title='Batched AI'
-          @collapsible={{false}}
-          @summary={{this.openBatchesSummary}}
-          data-test-automation-open-batches-section
-        >
-          <OpenBatches
-            @batches={{this.openBatches.batches}}
-            @count={{this.openBatches.count}}
-            @showRun={{this.showLinkedRun}}
-          />
-        </PanelSection>
-      {{/if}}
-
-      {{#if this.showsStorage}}
-        <PanelSection
-          @title='Storage'
-          @collapsible={{false}}
-          data-test-automation-storage
-        >
-          {{#if this.storage}}
-            <StorageSection
-              @storage={{this.storage}}
-              @showRun={{this.showNoticeRun}}
-            />
-          {{else if this.storageFailure}}
-            <Callout
-              @tone='warning'
-              @title='Boxel couldn’t read the storage'
-              data-test-automation-storage-unreachable
-            >
-              Boxel tries again every few seconds.
-            </Callout>
-          {{else}}
-            <LoadingState @label='Loading the storage' />
-          {{/if}}
-        </PanelSection>
-      {{/if}}
-
-      <PanelSection @title='Script' @collapsible={{false}}>
-        <p class='automation__lead'>
-          The script is what actually runs each time this automation runs.
-        </p>
-        {{#if this.scriptURL}}
-          <ScriptView @url={{this.scriptURL}} @state={{this.scriptState}} />
         {{else}}
           <EmptyState
             @size='s'
             @texture={{false}}
-            @title='No script'
-            @message='Link a script file, or create one, in the edit view. This automation won’t run without a script.'
+            @title='Shown from runs'
+            @message={{this.milestonesEmptyMessage}}
           />
         {{/if}}
       </PanelSection>
@@ -10646,6 +10586,85 @@ class Isolated extends Component<typeof Automation> {
         {{/if}}
       </PanelSection>
 
+      {{#if this.openBatches}}
+        <PanelSection
+          @title='Batched AI'
+          @collapsible={{false}}
+          @summary={{this.openBatchesSummary}}
+          data-test-automation-open-batches-section
+        >
+          <OpenBatches
+            @batches={{this.openBatches.batches}}
+            @count={{this.openBatches.count}}
+            @showRun={{this.showLinkedRun}}
+          />
+        </PanelSection>
+      {{/if}}
+
+      {{#if this.showsRuns}}
+        <PanelSection
+          @title='Runs'
+          @open={{this.runsOpen}}
+          @onToggle={{this.toggleRuns}}
+          @summary={{this.runsSummary}}
+          data-test-automation-runs-section
+        >
+          <AutomationRuns
+            @runs={{this.runs}}
+            @showPage={{this.showRunsPage}}
+            @triggerKind={{this.triggerKindOf}}
+            @realm={{this.realmHref}}
+            @automation={{@model.id}}
+            @caps={{@model.caps}}
+            @tools={{this.tools}}
+            @reveal={{this.revealRun}}
+            @showRun={{this.showLinkedRun}}
+            @batchedAI={{this.showsBatchedAI}}
+          />
+        </PanelSection>
+      {{/if}}
+
+      <PanelSection @title='Script' @collapsible={{false}}>
+        <p class='automation__lead'>
+          The script is what actually runs each time this automation runs.
+        </p>
+        {{#if this.scriptURL}}
+          <ScriptView @url={{this.scriptURL}} @state={{this.scriptState}} />
+        {{else}}
+          <EmptyState
+            @size='s'
+            @texture={{false}}
+            @title='No script'
+            @message='Link a script file, or create one, in the edit view. This automation won’t run without a script.'
+          />
+        {{/if}}
+      </PanelSection>
+
+      {{#if this.showsStorage}}
+        <PanelSection
+          @title='Storage'
+          @collapsible={{false}}
+          data-test-automation-storage
+        >
+          {{#if this.storage}}
+            <StorageSection
+              @storage={{this.storage}}
+              @showRun={{this.showNoticeRun}}
+            />
+          {{else if this.storageFailure}}
+            <Callout
+              @tone='warning'
+              @title='Boxel couldn’t read the storage'
+              data-test-automation-storage-unreachable
+            >
+              Boxel tries again every few seconds.
+            </Callout>
+          {{else}}
+            <LoadingState @label='Loading the storage' />
+          {{/if}}
+        </PanelSection>
+      {{/if}}
+
       <PanelSection
         @title='Limits'
         @collapsible={{false}}
@@ -10678,6 +10697,21 @@ class Isolated extends Component<typeof Automation> {
           />
         {{/if}}
       </PanelSection>
+
+      {{#if this.keyApprovals}}
+        <PanelSection
+          @title='Key approvals'
+          @collapsible={{false}}
+          data-test-automation-key-approvals
+        >
+          <KeyApprovalsSection
+            @approvals={{this.keyApprovals}}
+            @automation={{@model.id}}
+            @realm={{this.realmHref}}
+            @tools={{this.tools}}
+          />
+        </PanelSection>
+      {{/if}}
 
       <PanelSection
         @title='Other workspaces'
@@ -10723,40 +10757,6 @@ class Isolated extends Component<typeof Automation> {
             @texture={{false}}
             @title='No params'
             @message='Values handed to the script at the start of each run.'
-          />
-        {{/if}}
-      </PanelSection>
-
-      {{! The script declares its milestones and marks each one as a run
-          reaches it; they come from the last run, not from a field here. }}
-      <PanelSection
-        @title='Run milestones'
-        @collapsible={{false}}
-        data-test-automation-milestones
-      >
-        {{#if this.shownRun}}
-          <p class='automation__lead' data-test-automation-milestones-lead>
-            {{this.shownRunLead}}
-          </p>
-          <MilestoneTimeline
-            @rows={{this.shownRunRows}}
-            @label='Milestones of the run'
-          />
-        {{else if this.declaredPlan}}
-          <p class='automation__lead' data-test-automation-milestones-lead>
-            The milestones the script plans to reach, in order. Each run reports
-            how far the script got.
-          </p>
-          <MilestoneTimeline
-            @rows={{this.declaredRows}}
-            @label='Milestones the script declares'
-          />
-        {{else}}
-          <EmptyState
-            @size='s'
-            @texture={{false}}
-            @title='Shown from runs'
-            @message={{this.milestonesEmptyMessage}}
           />
         {{/if}}
       </PanelSection>
