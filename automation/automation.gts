@@ -8131,14 +8131,11 @@ export class SwitchOnDialog extends GlimmerComponent<{
                   {{#if this.writesOtherRealms}}
                     The runs read the cards and files of each workspace below.
                     In a workspace marked “reads and writes”, the runs also save
-                    cards and files. Boxel saves each workspace’s files together
-                    once the script finishes: each workspace marked “reads and
-                    writes”, in the order the card lists the workspaces, then
-                    the automation’s own workspace. When Boxel can’t save one
-                    workspace’s files, Boxel saves nothing in the workspaces
-                    later in the order, and the run’s log names the workspaces
-                    Boxel saved. Boxel turns the automation on only when the
-                    payer is a realm administrator of each workspace.
+                    cards and files. Boxel saves each workspace’s changes
+                    together once the script finishes. When Boxel can’t save one
+                    workspace, the run’s log names the workspaces Boxel saved.
+                    Boxel turns the automation on only when the payer is a realm
+                    administrator of each workspace.
                   {{else}}
                     The runs read the cards and files of each workspace below
                     and never change those workspaces. Boxel turns the
@@ -10655,11 +10652,10 @@ class Isolated extends Component<typeof Automation> {
             {{#if (writesAnyRealm @model.realms)}}
               The runs read the cards and files of each workspace below, and
               save cards and files in each workspace marked “reads and writes”.
-              Boxel saves each workspace’s files together once the script
-              finishes: each workspace marked “reads and writes”, in the order
-              of the list, then the automation’s own workspace. Boxel runs the
-              automation only while the payer is a realm administrator of each
-              workspace.
+              Boxel saves each workspace’s changes together once the script
+              finishes. When Boxel can’t save one workspace, the run’s log names
+              the workspaces Boxel saved. Boxel runs the automation only while
+              the payer is a realm administrator of each workspace.
             {{else}}
               The runs read the cards and files of each workspace below and
               never change those workspaces. Boxel runs the automation only
