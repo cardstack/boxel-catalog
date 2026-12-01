@@ -11752,7 +11752,7 @@ class Edit extends Component<typeof Automation> {
       </FormSection>
       <FormSection
         @title='Other workspaces'
-        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. Besides the automation’s own workspace, the runs save cards and files only in a workspace set to Read and write, and the payer must be a realm administrator of each workspace.'
+        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. Outside the automation’s own workspace, the runs save cards and files only in a workspace set to Read and write. The payer must be a realm administrator of each workspace.'
         data-test-automation-edit-read-realms
       >
         {{#if @model.realms.length}}
