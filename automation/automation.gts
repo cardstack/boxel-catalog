@@ -2734,7 +2734,7 @@ const PAUSE_CANCELED: Record<string, string> = {
   'payer-lost-access':
     'Boxel canceled the run because the payer’s account can no longer pay for runs.',
   'realms-changed':
-    'Boxel canceled the run because someone gave the automation a workspace to read, or let the automation write a workspace, without the payer’s agreement.',
+    'Boxel canceled the run because someone gave the automation a workspace to read, or let the automation save cards and files in a workspace, without the payer’s agreement.',
   'realm-access-lost':
     'Boxel canceled the run because the payer is no longer a realm administrator of a workspace the automation reads.',
   'read-realm-archived':
@@ -3027,7 +3027,7 @@ function stateSentence(status: ServerStatus): string {
         case 'webhook-owner-lost-access':
           return 'The person who made a trigger’s incoming webhook is no longer a realm administrator, so Boxel paused the automation. Boxel runs nothing until a realm administrator fixes the trigger’s webhook and resumes the automation.';
         case 'realms-changed':
-          return 'Someone gave the automation a workspace to read, or let the automation write a workspace, without the payer’s agreement, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads and writes.';
+          return 'Someone gave the automation a workspace to read, or let the automation save cards and files in a workspace, without the payer’s agreement, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads and writes.';
         case 'realm-access-lost': {
           let named = pausedWorkspaces(status);
           return `The payer is no longer a realm administrator of ${named}, so Boxel paused the automation. A realm administrator of ${named} can make the payer a realm administrator again, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
@@ -3072,9 +3072,7 @@ function pausedWorkspaces(
   if (realms.length === 0) {
     return 'a workspace the automation reads';
   }
-  return realms.length === 1
-    ? realms[0]!
-    : `${realms.slice(0, -1).join(', ')} and ${realms[realms.length - 1]}`;
+  return listed(realms);
 }
 
 // Why the automation paused itself after its runs kept failing. The last
@@ -4334,9 +4332,10 @@ interface RunReport {
   writes: {
     count: number;
     // A complete Preview's staged files, unless a later Preview replaced
-    // the batch (`stagedReplacedBy`). `realm` names another workspace the
-    // automation writes, whose file `path` is local to that workspace; a
-    // file with no `realm` is in the automation's own workspace.
+    // the batch (`stagedReplacedBy`). `realm` is the URL another workspace
+    // the automation writes is served at, and the file's `path` is local to
+    // that workspace; a file with no `realm` is in the automation's own
+    // workspace.
     staged?: StagedReportFile[];
     stagedReplacedBy?: string;
     // Boxel keeps a Preview's files for a few days, or until the automation
@@ -4347,8 +4346,9 @@ interface RunReport {
     // The realm-local paths a landed commit saved in the automation's own
     // workspace.
     committed?: string[];
-    // The other workspaces whose files the run's commit saved, in the order
-    // Boxel saved them, each with the paths saved there. Present also for a
+    // The other workspaces whose files the run's commit saved, each by the
+    // URL the workspace is served at, in the order Boxel saved them, with the
+    // paths saved there. Present also for a
     // run that ended in an error after those workspaces saved.
     committedRealms?: { realm: string; paths: string[] }[];
   };
@@ -5646,15 +5646,20 @@ class RunDetail extends GlimmerComponent<{
         : `The Preview staged ${files}, and saved nothing to the workspace.`;
     }
     let otherSaved = writes.committedRealms ?? [];
-    if (otherSaved.length > 0 && !writes.committed) {
-      return `The run saved the files the script wrote to ${listed(
-        otherSaved.map(({ realm }) => realm),
-      )}. The run ended before Boxel saved the files the script wrote to the remaining workspaces, the automation’s own workspace included.`;
-    }
-    if (writes.committed && otherSaved.length > 0) {
+    if (otherSaved.length > 0) {
+      let others = listed(otherSaved.map(({ realm }) => realm));
+      if (runUnended(state)) {
+        return `The run saved the files the script wrote to ${others}, and Boxel is saving the files in the remaining workspaces.`;
+      }
+      if (!report.timings?.committedAt) {
+        return `The run saved the files the script wrote to ${others}. The run ended before Boxel saved the files the script wrote to the remaining workspaces, the automation’s own workspace included.`;
+      }
+      let workspaces = this.savedGroups.length;
       return `The run saved ${tally(writes.count)} ${
         writes.count === 1 ? 'file' : 'files'
-      } to ${tally(otherSaved.length + 1)} workspaces.`;
+      } to ${
+        workspaces === 1 ? others : `${tally(workspaces)} workspaces`
+      }.`;
     }
     if (writes.committed) {
       return `The run saved ${tally(writes.count)} ${
@@ -6227,7 +6232,9 @@ class RunDetail extends GlimmerComponent<{
                     }}
                   >
                     {{#if this.stagedInOtherRealms}}
-                      <h4 class='run-detail__realm-heading'>{{if
+                      <h4
+                        class='run-detail__heading run-detail__realm-heading'
+                      >{{if
                           group.realm
                           group.realm
                           'The automation’s own workspace'
@@ -6309,7 +6316,9 @@ class RunDetail extends GlimmerComponent<{
                     }}
                   >
                     {{#if this.savedInOtherRealms}}
-                      <h4 class='run-detail__realm-heading'>{{if
+                      <h4
+                        class='run-detail__heading run-detail__realm-heading'
+                      >{{if
                           group.realm
                           group.realm
                           'The automation’s own workspace'
@@ -6565,8 +6574,7 @@ class RunDetail extends GlimmerComponent<{
       }
       .run-detail__realm-heading {
         margin: 0 0 var(--boxel-sp-xs);
-        font: 600 var(--boxel-font-sm);
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
       }
     </style>
   </template>
@@ -8126,9 +8134,10 @@ export class SwitchOnDialog extends GlimmerComponent<{
                     The runs read the cards and files of each workspace below.
                     In a workspace marked “reads and writes”, the runs also save
                     cards and files. Boxel saves each workspace’s files together
-                    once the script finishes: each workspace below in the order
-                    the card lists the workspaces, then the automation’s own
-                    workspace. When Boxel can’t save one workspace’s files,
+                    once the script finishes: each workspace marked “reads and
+                    writes”, in the order the card lists the workspaces, then
+                    the automation’s own workspace. When Boxel can’t save one
+                    workspace’s files,
                     Boxel saves nothing in the workspaces later in the order,
                     and the run’s log names the workspaces Boxel saved. Boxel
                     turns the automation on only when the payer is a realm
@@ -8254,7 +8263,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
         padding-inline-start: var(--boxel-sp-lg);
       }
       .switch-on__access {
-        color: var(--muted-foreground, var(--boxel-500));
+        color: var(--muted-foreground);
       }
     </style>
   </template>
@@ -10650,8 +10659,8 @@ class Isolated extends Component<typeof Automation> {
               The runs read the cards and files of each workspace below, and
               save cards and files in each workspace marked “reads and writes”.
               Boxel saves each workspace’s files together once the script
-              finishes, in the order of the list, then the automation’s own
-              workspace. Boxel runs the automation only while the payer is a
+              finishes: each workspace marked “reads and writes”, in the order
+              of the list, then the automation’s own workspace. Boxel runs the automation only while the payer is a
               realm administrator of each workspace.
             {{else}}
               The runs read the cards and files of each workspace below and
@@ -11745,7 +11754,7 @@ class Edit extends Component<typeof Automation> {
       </FormSection>
       <FormSection
         @title='Other workspaces'
-        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. The runs save cards and files only in a workspace set to Read and write, and the payer must be a realm administrator of each workspace.'
+        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. Besides the automation’s own workspace, the runs save cards and files only in a workspace set to Read and write, and the payer must be a realm administrator of each workspace.'
         data-test-automation-edit-read-realms
       >
         {{#if @model.realms.length}}
