@@ -36,6 +36,7 @@ import {
 import {
   baseCardRef,
   chooseCard,
+  isAbsoluteIdentifier,
   chooseFile,
   identifyCard,
   realmURL,
@@ -46,6 +47,7 @@ import {
   type ResolvedCodeRef,
 } from '@cardstack/runtime-common';
 import AuthedFetchTool from '@cardstack/boxel-host/tools/authed-fetch';
+import GetAllRealmMetasTool from '@cardstack/boxel-host/tools/get-all-realm-metas';
 import OpenSecureWindowTool from '@cardstack/boxel-host/tools/open-secure-window';
 import AutomationRequestTool from '@cardstack/boxel-host/tools/automation-request';
 import ReadAutomationRunTool from '@cardstack/boxel-host/tools/read-automation-run';
@@ -346,6 +348,27 @@ export class AutomationParam extends FieldDef {
           gap: var(--boxel-sp-sm);
         }
       </style>
+    </template>
+  };
+}
+
+// Another workspace the automation's runs read, by the workspace's URL. The
+// runs read the workspace's cards and files and never change them, and the
+// payer must be a realm administrator of the workspace.
+export class AutomationRealm extends FieldDef {
+  static displayName = 'Workspace';
+
+  @field realm = contains(StringField);
+
+  static embedded = class Embedded extends Component<typeof AutomationRealm> {
+    <template>
+      <Item
+        @title={{@model.realm}}
+        @wrap={{true}}
+        data-test-automation-read-realm
+      >
+        <:leading><EyeIcon width='16' height='16' /></:leading>
+      </Item>
     </template>
   };
 }
@@ -1788,6 +1811,10 @@ type PauseReason =
   | 'batched-ai-enabled'
   | 'webhook-changed'
   | 'webhook-owner-lost-access'
+  | 'realms-changed'
+  | 'realm-access-lost'
+  | 'read-realm-archived'
+  | 'read-realm-deleted'
   | 'repeated-failures'
   | 'invalid-declaration';
 // One thing the server found wrong when the server read the card as an
@@ -1797,6 +1824,8 @@ interface DeclarationProblem {
   code: string;
   path: string;
   message: string;
+  // The workspace a problem with one of the card's other workspaces names.
+  realm?: string;
 }
 interface TriggerStatus {
   label: string;
@@ -1871,7 +1900,8 @@ type ServerStatus =
       state: AutomationState;
       pauseReason: PauseReason | null;
       // What the server found wrong with the card, when the pause reason is
-      // `invalid-declaration`.
+      // `invalid-declaration`, or the workspaces the runs can't read, each
+      // in `realm`, for a pause about them.
       pauseProblems?: DeclarationProblem[] | null;
       payer: string | null;
       viewerIsPayer: boolean;
@@ -2631,6 +2661,12 @@ const NOT_STARTED: Record<string, string> = {
     'Boxel didn’t start the run because Boxel couldn’t ask the workspace whether the run may start. Boxel asks again at the next run.',
   'run-admission-unavailable':
     'Boxel didn’t start the run because a published workspace doesn’t run automations.',
+  'realm-not-administered':
+    'Boxel didn’t start the run because the person the run acts as isn’t a realm administrator of every workspace the automation reads. A realm administrator of each workspace the automation reads can start the run, or someone who edits the automation can remove the workspace from the automation.',
+  'read-realm-archived':
+    'Boxel didn’t start the run because someone archived a workspace the automation reads. A realm administrator of that workspace can restore the workspace, or someone who edits the automation can remove the workspace from the automation.',
+  'read-realm-deleted':
+    'Boxel didn’t start the run because someone deleted a workspace the automation reads. Someone who edits the automation can remove the workspace from the automation.',
 };
 
 // Why Boxel stopped the automation, for a run a pause canceled when no
@@ -2646,6 +2682,14 @@ const PAUSE_CANCELED: Record<string, string> = {
     'Boxel canceled the run because the person who made a trigger’s incoming webhook is no longer a realm administrator.',
   'payer-lost-access':
     'Boxel canceled the run because the payer’s account can no longer pay for runs.',
+  'realms-changed':
+    'Boxel canceled the run because someone added a workspace for the automation to read that the payer didn’t agree to.',
+  'realm-access-lost':
+    'Boxel canceled the run because the payer is no longer a realm administrator of a workspace the automation reads.',
+  'read-realm-archived':
+    'Boxel canceled the run because someone archived a workspace the automation reads.',
+  'read-realm-deleted':
+    'Boxel canceled the run because someone deleted a workspace the automation reads.',
   'realm-archived':
     'Boxel canceled the run because someone archived this workspace.',
   'repeated-failures':
@@ -2931,6 +2975,20 @@ function stateSentence(status: ServerStatus): string {
           return 'A realm administrator pointed a trigger at an incoming webhook the payer didn’t agree to, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the new webhook.';
         case 'webhook-owner-lost-access':
           return 'The person who made a trigger’s incoming webhook is no longer a realm administrator, so Boxel paused the automation. Boxel runs nothing until a realm administrator fixes the trigger’s webhook and resumes the automation.';
+        case 'realms-changed':
+          return 'Someone added a workspace for the automation to read that the payer didn’t agree to, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads.';
+        case 'realm-access-lost': {
+          let named = pausedWorkspaces(status);
+          return `The payer is no longer a realm administrator of ${named}, so Boxel paused the automation. A realm administrator of ${named} can make the payer a realm administrator again, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+        }
+        case 'read-realm-archived': {
+          let named = pausedWorkspaces(status);
+          return `Someone archived ${named}, which the automation reads, so Boxel paused the automation. A realm administrator of ${named} can restore ${named}, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+        }
+        case 'read-realm-deleted': {
+          let named = pausedWorkspaces(status);
+          return `Someone deleted ${named}, which the automation reads, so Boxel paused the automation. Someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+        }
         case 'repeated-failures':
           return repeatedFailuresSentence(status);
         case 'invalid-declaration':
@@ -2939,6 +2997,26 @@ function stateSentence(status: ServerStatus): string {
           return 'A realm administrator paused the automation, so Boxel runs nothing until a realm administrator resumes the automation.';
       }
   }
+}
+
+// The workspaces a pause about the workspaces the automation reads names, as
+// the pause recorded them, in a sentence: “A”, “A and B”, “A, B and C”.
+function pausedWorkspaces(
+  status: Extract<ServerStatus, { switchedOn: true }>,
+): string {
+  let realms = [
+    ...new Set(
+      (status.pauseProblems ?? []).flatMap(({ realm }) =>
+        realm ? [realm] : [],
+      ),
+    ),
+  ];
+  if (realms.length === 0) {
+    return 'a workspace the automation reads';
+  }
+  return realms.length === 1
+    ? realms[0]!
+    : `${realms.slice(0, -1).join(', ')} and ${realms[realms.length - 1]}`;
 }
 
 // Why the automation paused itself after its runs kept failing. The last
@@ -2966,6 +3044,7 @@ const PROBLEM_SECTIONS: Record<string, string> = {
   operations: 'Outside services',
   caps: 'Limits',
   params: 'Params',
+  realms: 'Other workspaces',
   batchedAI: 'Batched AI',
   batchDeadlineMinutes: 'Batched AI',
 };
@@ -6845,14 +6924,17 @@ const CAP_SAVED_POLL_MS = 500;
 
 // Whether a paused automation waits for someone to agree to what its card
 // asks for beyond the payer's agreement: a limit raised above what the payer
-// agreed to, or batched AI turned on. Resuming such an automation goes through the switch-on screen,
-// which shows the estimate and the monthly limit again.
+// agreed to, batched AI turned on, or another workspace for the runs to
+// read. Resuming such an automation goes through the switch-on screen, which
+// shows the estimate, the workspaces the runs read and the monthly limit
+// again.
 function needsReconfirm(status: ServerStatus | undefined): boolean {
   return (
     status?.switchedOn === true &&
     status.state === 'paused' &&
     (status.pauseReason === 'caps-raised' ||
-      status.pauseReason === 'batched-ai-enabled')
+      status.pauseReason === 'batched-ai-enabled' ||
+      status.pauseReason === 'realms-changed')
   );
 }
 
@@ -7690,6 +7772,23 @@ export class SwitchOnDialog extends GlimmerComponent<{
                   data-test-automation-switch-on-cap
                 />
               </Field>
+              {{#if @model.realms.length}}
+                <Callout
+                  @tone='info'
+                  @title='Other workspaces the runs read'
+                  data-test-automation-switch-on-read-realms
+                >
+                  The runs read the cards and files of each workspace below and
+                  never change those workspaces. Boxel turns the automation on
+                  only when the payer is a realm administrator of each
+                  workspace.
+                  <ul class='switch-on__list'>
+                    {{#each @model.realms as |entry|}}
+                      <li><Token @value={{entry.realm}} @wrap={{true}} /></li>
+                    {{/each}}
+                  </ul>
+                </Callout>
+              {{/if}}
               <SwitchOnKeyApprovals
                 @rows={{this.keyRows}}
                 @otherApprovers={{this.otherApprovers}}
@@ -10157,6 +10256,32 @@ class Isolated extends Component<typeof Automation> {
         {{/if}}
       </PanelSection>
 
+      <PanelSection
+        @title='Other workspaces'
+        @collapsible={{false}}
+        data-test-automation-read-realms
+      >
+        {{#if @model.realms.length}}
+          <p class='automation__lead'>
+            The runs read the cards and files of each workspace below and never
+            change those workspaces. Boxel runs the automation only while the
+            payer is a realm administrator of each workspace.
+          </p>
+          <div class='automation__rows'>
+            {{#each @fields.realms as |Realm|}}
+              <Realm class='automation__row' />
+            {{/each}}
+          </div>
+        {{else}}
+          <EmptyState
+            @size='s'
+            @texture={{false}}
+            @title='No other workspaces'
+            @message='The runs read only this workspace.'
+          />
+        {{/if}}
+      </PanelSection>
+
       <PanelSection @title='Params' @collapsible={{false}}>
         {{#if this.params.length}}
           <KeyValue @items={{this.params}} @divided={{true}} />
@@ -10502,6 +10627,176 @@ interface OutsideCall {
   host: string;
 }
 
+// The workspaces every run reads, which the list never names.
+const ALWAYS_READ_WORKSPACES = ['@cardstack/base/', '@cardstack/catalog/'];
+
+// Adds another workspace for the runs to read: one of the workspaces the
+// viewer can write, other than the automation's own and the ones already
+// listed. The server checks that the payer is a realm administrator of the
+// workspace when the automation is turned on. Without the host's tools (a
+// prerendered view), or for a workspace the list doesn't show, the person
+// types the workspace's URL.
+interface AddReadRealmSignature {
+  Args: {
+    realm: string | undefined;
+    chosen: string[];
+    context: CardContext | undefined;
+    onAdd: (realm: string) => void;
+  };
+}
+
+class AddReadRealm extends GlimmerComponent<AddReadRealmSignature> {
+  @tracked writable: { value: string; label: string; description: string }[] =
+    [];
+  @tracked picked: string | undefined;
+  @tracked typed = '';
+
+  constructor(owner: Owner, args: AddReadRealmSignature['Args']) {
+    super(owner, args);
+    this.loadWorkspaces();
+  }
+
+  private async loadWorkspaces() {
+    let tools = toolsOf(this.args.context);
+    if (!tools) {
+      return;
+    }
+    try {
+      let result = await new GetAllRealmMetasTool(tools).execute();
+      this.writable = (result?.results ?? [])
+        .filter((meta) => meta.canWrite && meta.realmIdentifier)
+        .map((meta) => ({
+          value: meta.realmIdentifier!,
+          label: meta.info?.name || meta.realmIdentifier!,
+          description: meta.realmIdentifier!,
+        }));
+    } catch {
+      this.writable = [];
+    }
+  }
+
+  private normalized(realm: string) {
+    return realm.endsWith('/') ? realm : `${realm}/`;
+  }
+
+  get options() {
+    let taken = new Set(
+      [this.args.realm ?? '', ...this.args.chosen].map((realm) =>
+        this.normalized(realm),
+      ),
+    );
+    return this.writable.filter(
+      (option) => !taken.has(this.normalized(option.value)),
+    );
+  }
+
+  pick = (value: string) => (this.picked = value);
+  type = (value: string) => (this.typed = value);
+
+  // A workspace URL, or a prefix such as `@cardstack/catalog/`, as the server
+  // reads the list (ADR 002 §1.1).
+  get typedURL(): string | undefined {
+    let value = this.typed.trim();
+    return value && isAbsoluteIdentifier(value)
+      ? this.normalized(value)
+      : undefined;
+  }
+
+  get typedProblem(): string | undefined {
+    return this.typed.trim() && !this.typedURL
+      ? 'Enter the URL of a workspace, starting with https://'
+      : undefined;
+  }
+
+  addPicked = () => {
+    if (this.picked) {
+      this.args.onAdd(this.normalized(this.picked));
+      this.picked = undefined;
+    }
+  };
+
+  addTyped = () => {
+    let url = this.typedURL;
+    if (url) {
+      this.args.onAdd(url);
+      this.typed = '';
+    }
+  };
+
+  <template>
+    <div class='add-read-realm'>
+      {{#if this.options.length}}
+        <Field
+          @label='Add a workspace the runs read'
+          @reserveMessage={{false}}
+          as |id|
+        >
+          <div class='add-read-realm__row'>
+            <Select
+              @controlId={{id}}
+              @options={{this.options}}
+              @value={{this.picked}}
+              @placeholder='Pick a workspace'
+              @searchEnabled={{true}}
+              @onValueChange={{this.pick}}
+              data-test-automation-read-realm-picker
+            />
+            <Button
+              @icon={{PlusIcon}}
+              @tone='neutral'
+              @appearance='outlined'
+              @disabled={{if this.picked false true}}
+              {{on 'click' this.addPicked}}
+              data-test-automation-add-read-realm
+            >Add</Button>
+          </div>
+        </Field>
+      {{/if}}
+      <Field
+        @label='Or add a workspace by the workspace URL'
+        @reserveMessage={{false}}
+        @error={{this.typedProblem}}
+        as |id|
+      >
+        <div class='add-read-realm__row'>
+          <Input
+            @controlId={{id}}
+            @value={{this.typed}}
+            @placeholder='https://…'
+            @onInput={{this.type}}
+            data-test-automation-read-realm-url
+          />
+          <Button
+            @icon={{PlusIcon}}
+            @tone='neutral'
+            @appearance='outlined'
+            @disabled={{if this.typedURL false true}}
+            {{on 'click' this.addTyped}}
+            data-test-automation-add-read-realm-url
+          >Add</Button>
+        </div>
+      </Field>
+    </div>
+    <style scoped>
+      .add-read-realm {
+        display: grid;
+        gap: var(--boxel-sp-sm);
+      }
+      /* A field's control area takes the width of what it holds, so the row
+         sets its own: wide enough for a workspace URL, never wider than the
+         section. */
+      .add-read-realm__row {
+        inline-size: 36rem;
+        max-inline-size: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--boxel-sp-xs);
+        align-items: center;
+      }
+    </style>
+  </template>
+}
+
 // Adds an outside service by choosing, not typing: pick the card the script
 // will call, then one of the outside calls its type declares. Saved as the
 // card's type and the call's name, which is what the server checks a run
@@ -10739,6 +11034,33 @@ class Edit extends Component<typeof Automation> {
   get paramsIssue() {
     return paramsIssue(this.args.model.params, 'params');
   }
+  // The server refuses the automation's own workspace, the base and catalog
+  // workspaces and a workspace named twice. The editor flags each one the
+  // card's own identifiers can tell, as the person picks; the server judges
+  // any other spelling when the automation is turned on.
+  get readRealmsIssue() {
+    let own = this.realmId;
+    let realms = this.readRealms.map((realm) =>
+      realm.endsWith('/') ? realm : `${realm}/`,
+    );
+    if (own && realms.includes(own.endsWith('/') ? own : `${own}/`)) {
+      return listIssue(
+        'realms',
+        'Every run reads the automation’s own workspace already; remove the automation’s own workspace from the list',
+      );
+    }
+    let always = realms.find((realm) => ALWAYS_READ_WORKSPACES.includes(realm));
+    if (always) {
+      return listIssue(
+        'realms',
+        `Every run reads ${always} already; remove ${always} from the list`,
+      );
+    }
+    let repeated = realms.find((realm, i) => realms.indexOf(realm) !== i);
+    return repeated
+      ? listIssue('realms', `The list names ${repeated} more than once`)
+      : undefined;
+  }
   addOperation = (targetType: ResolvedCodeRef, operation: string) => {
     this.args.model.operations = [
       ...(this.args.model.operations ?? []),
@@ -10800,6 +11122,28 @@ class Edit extends Component<typeof Automation> {
       (_, i) => i !== index,
     );
   };
+  addReadRealm = (realm: string) => {
+    this.args.model.realms = [
+      ...(this.args.model.realms ?? []),
+      new AutomationRealm({ realm }),
+    ];
+  };
+  removeReadRealm = (index: number) => {
+    this.args.model.realms = (this.args.model.realms ?? []).filter(
+      (_, i) => i !== index,
+    );
+  };
+  removeReadRealmLabel = (index: number) => {
+    let realm = this.args.model.realms?.[index]?.realm?.trim();
+    return realm
+      ? `Remove the workspace ${realm}`
+      : `Remove workspace ${index + 1}`;
+  };
+  get readRealms(): string[] {
+    return (this.args.model.realms ?? [])
+      .map((entry) => entry.realm?.trim())
+      .filter((realm): realm is string => Boolean(realm));
+  }
   // A run reads its script from the automation's own workspace, so a file
   // from another one can't be linked.
   chooseScript = async () => {
@@ -10996,6 +11340,45 @@ class Edit extends Component<typeof Automation> {
         />
       </FormSection>
       <FormSection
+        @title='Other workspaces'
+        @description='Workspaces the runs read besides the automation’s own workspace. The runs never change those workspaces, and the payer must be a realm administrator of each workspace.'
+        data-test-automation-edit-read-realms
+      >
+        {{#if @model.realms.length}}
+          <div class='automation-edit__rows'>
+            {{#each @model.realms as |entry index|}}
+              <div
+                class='automation-edit__read-realm'
+                data-test-automation-edit-read-realm={{index}}
+              >
+                <Token @value={{entry.realm}} @wrap={{true}} />
+                <IconButton
+                  @label={{this.removeReadRealmLabel index}}
+                  @icon={{TrashIcon}}
+                  @tone='neutral'
+                  @appearance='plain'
+                  @size='s'
+                  {{on 'click' (fn this.removeReadRealm index)}}
+                  data-test-automation-remove-read-realm={{index}}
+                />
+              </div>
+            {{/each}}
+          </div>
+        {{/if}}
+        <AddReadRealm
+          @realm={{this.realmId}}
+          @chosen={{this.readRealms}}
+          @context={{@context}}
+          @onAdd={{this.addReadRealm}}
+        />
+        {{#if this.readRealmsIssue}}
+          <FieldError
+            @issue={{this.readRealmsIssue}}
+            data-test-automation-read-realms-problem
+          />
+        {{/if}}
+      </FormSection>
+      <FormSection
         @title='Params'
         @description='Values handed to the script at the start of each run'
       >
@@ -11079,6 +11462,17 @@ class Edit extends Component<typeof Automation> {
       }
       .automation-edit__remove {
         justify-self: end;
+      }
+      .automation-edit__rows {
+        display: grid;
+        gap: var(--boxel-sp-xs);
+      }
+      .automation-edit__read-realm {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--boxel-sp-xs);
+        min-inline-size: 0;
       }
       /* One grid for the whole list: Name and Value head it once, and each
          row's inputs and remove button sit centered on one line. */
@@ -11521,6 +11915,19 @@ class AtAGlance extends Component<typeof Automation> {
     return (this.args.model.operations ?? [])
       .filter((op) => op.operation && op.targetType?.name)
       .map((op) => `${operationTitle(op.operation)} (${op.targetType!.name})`);
+  }
+  get readRealms() {
+    let realms = (this.args.model.realms ?? [])
+      .map((entry) => entry.realm?.trim())
+      .filter(Boolean) as string[];
+    if (realms.length === 0) {
+      return undefined;
+    }
+    // A workspace's name is the end of its URL, which a cut-off line would
+    // hide, so the line names the workspace by its last segment.
+    return realms.length === 1
+      ? (realms[0].replace(/\/$/, '').split('/').pop() ?? realms[0])
+      : `${tally(realms.length)} other workspaces`;
   }
   get services() {
     let names = this.serviceNames;
@@ -11984,6 +12391,14 @@ class Fitted extends AtAGlance {
                 <dt>Outside services</dt>
                 <dd data-test-automation-fitted-services>{{this.services}}</dd>
               </div>
+              {{#if this.readRealms}}
+                <div class='af__money-pair'>
+                  <dt>Also reads</dt>
+                  <dd
+                    data-test-automation-fitted-read-realms
+                  >{{this.readRealms}}</dd>
+                </div>
+              {{/if}}
             </dl>
             {{#if this.statusNote}}
               <p
@@ -13058,6 +13473,8 @@ export class Automation extends CardDef {
   @field operations = containsMany(AutomationOperation);
   @field caps = contains(AutomationCaps);
   @field params = containsMany(AutomationParam);
+  // Other workspaces the runs read, besides this card's own.
+  @field realms = containsMany(AutomationRealm);
   // Lets a run hand its AI requests to a provider's batch API: the run waits
   // on the batch, and goes on with the batch's results when the batch
   // finishes or the deadline comes. Off unless set.
