@@ -5115,10 +5115,12 @@ function runPayer(run: ListedRun): string {
 // What a Preview saves and what a Preview doesn't: a Preview saves none of
 // the files the script writes, and Boxel sends the script's outside calls and
 // AI requests as in any run, charged to `@payer`, the person who started the
-// Preview as the sentence names the person. Shown wherever a Preview is
-// started or shown.
+// Preview as the sentence names the person. With `@batchedAI` (the card
+// turns on batched AI), the callout adds that a Preview submits no batch and
+// sends each batched AI request at once, at the normal price. Shown wherever
+// a Preview is started or shown.
 class PreviewOutsideCalls extends GlimmerComponent<{
-  Args: { tone: 'info' | 'warning'; payer: string };
+  Args: { tone: 'info' | 'warning'; payer: string; batchedAI?: boolean };
   Element: HTMLElement;
 }> {
   <template>
@@ -5133,6 +5135,10 @@ class PreviewOutsideCalls extends GlimmerComponent<{
       in any run, and charges
       {{@payer}}
       for the calls and the AI requests.
+      {{#if @batchedAI}}
+        <span data-test-automation-preview-batched-ai>A Preview sends each
+          Batched AI request right away, at the normal price.</span>
+      {{/if}}
     </Callout>
   </template>
 }
@@ -5156,6 +5162,9 @@ class RunDetail extends GlimmerComponent<{
     showRun?: (runId: string) => void;
     // When the run list was last read.
     now?: Date;
+    // Whether the card turns on batched AI, which a Preview's callout
+    // mentions.
+    batchedAI?: boolean;
   };
 }> {
   // A row's run is the same run for as long as the row is open.
@@ -5730,7 +5739,11 @@ class RunDetail extends GlimmerComponent<{
           />
           <p>A Preview saves nothing to the workspace.</p>
         </div>
-        <PreviewOutsideCalls @tone='info' @payer={{this.payer}} />
+        <PreviewOutsideCalls
+          @tone='info'
+          @payer={{this.payer}}
+          @batchedAI={{@batchedAI}}
+        />
       {{/if}}
       <p class='run-detail__note' data-test-automation-run-time-zone>
         All times are in the local time zone,
@@ -6359,6 +6372,9 @@ class AutomationRuns extends GlimmerComponent<{
     reveal?: RevealRequest;
     // Opens another run of the automation, whatever page lists the run.
     showRun?: (runId: string) => void;
+    // Whether the card turns on batched AI, which a Preview's callout
+    // mentions.
+    batchedAI?: boolean;
   };
 }> {
   get rows() {
@@ -6775,6 +6791,7 @@ class AutomationRuns extends GlimmerComponent<{
               @previous={{this.previousRun row.run}}
               @showRun={{@showRun}}
               @now={{@runs.readAt}}
+              @batchedAI={{@batchedAI}}
             />
           {{/if}}
         </:expanded>
@@ -9014,6 +9031,13 @@ class AutomationControls extends GlimmerComponent<{
   };
 }> {
   setLimit = () => this.args.setLimit();
+  // Whether the card turns on batched AI, which the Preview confirmation
+  // mentions.
+  get showsBatchedAI() {
+    return (
+      Boolean(this.args.model.batchedAI) && allowsAIRequests(this.args.model)
+    );
+  }
   @tracked confirming: ControlAction | undefined;
   // One click id per confirmation, so confirming again after a lost answer
   // names the run the first confirm started rather than starting another.
@@ -9511,7 +9535,11 @@ class AutomationControls extends GlimmerComponent<{
               files the script writes, for you to look at. Boxel charges you for
               running the Preview.
             </p>
-            <PreviewOutsideCalls @tone='warning' @payer='you' />
+            <PreviewOutsideCalls
+              @tone='warning'
+              @payer='you'
+              @batchedAI={{this.showsBatchedAI}}
+            />
           {{else if this.confirmingRunNow}}
             <p>
               Boxel runs the script now and saves what the script writes,
@@ -10143,6 +10171,7 @@ class Isolated extends Component<typeof Automation> {
             @tools={{this.tools}}
             @reveal={{this.revealRun}}
             @showRun={{this.showLinkedRun}}
+            @batchedAI={{this.showsBatchedAI}}
           />
         </PanelSection>
       {{/if}}
