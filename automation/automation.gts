@@ -2734,7 +2734,7 @@ const PAUSE_CANCELED: Record<string, string> = {
   'payer-lost-access':
     'Boxel canceled the run because the payer’s account can no longer pay for runs.',
   'realms-changed':
-    'Boxel canceled the run because someone gave the automation a workspace to read, or let the automation write a workspace, that the payer didn’t agree to.',
+    'Boxel canceled the run because someone gave the automation a workspace to read, or let the automation write a workspace, without the payer’s agreement.',
   'realm-access-lost':
     'Boxel canceled the run because the payer is no longer a realm administrator of a workspace the automation reads.',
   'read-realm-archived':
@@ -3027,7 +3027,7 @@ function stateSentence(status: ServerStatus): string {
         case 'webhook-owner-lost-access':
           return 'The person who made a trigger’s incoming webhook is no longer a realm administrator, so Boxel paused the automation. Boxel runs nothing until a realm administrator fixes the trigger’s webhook and resumes the automation.';
         case 'realms-changed':
-          return 'Someone gave the automation a workspace to read, or let the automation write a workspace, that the payer didn’t agree to, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads and writes.';
+          return 'Someone gave the automation a workspace to read, or let the automation write a workspace, without the payer’s agreement, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads and writes.';
         case 'realm-access-lost': {
           let named = pausedWorkspaces(status);
           return `The payer is no longer a realm administrator of ${named}, so Boxel paused the automation. A realm administrator of ${named} can make the payer a realm administrator again, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
@@ -8129,7 +8129,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
                     once the script finishes: each workspace below in the order
                     the card lists the workspaces, then the automation’s own
                     workspace. When Boxel can’t save one workspace’s files,
-                    Boxel saves nothing in the workspaces after that workspace,
+                    Boxel saves nothing in the workspaces later in the order,
                     and the run’s log names the workspaces Boxel saved. Boxel
                     turns the automation on only when the payer is a realm
                     administrator of each workspace.
