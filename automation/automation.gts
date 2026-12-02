@@ -5492,8 +5492,8 @@ function savedFileStateOf(status: number): SavedFileState | undefined {
 // One file a run saved, as a row of the Writes tab. The row asks the
 // workspace what the file is now: a card instance opens as the card, any
 // other file opens in code mode, a file no longer in the workspace says so,
-// and a file in a workspace the viewer can't read shows only the file's
-// path.
+// and a file the workspace refuses to the viewer says that. A file the row
+// can't ask about shows only the file's path.
 class SavedFileRow extends GlimmerComponent<{
   Args: {
     path: string;
@@ -5513,13 +5513,30 @@ class SavedFileRow extends GlimmerComponent<{
     this.check();
   }
 
+  @tracked openFailed = false;
+
+  get paths(): RealmPaths | undefined {
+    let { realmURL } = this.args;
+    return realmURL ? new RealmPaths(ri(realmURL)) : undefined;
+  }
+
   get url(): string | undefined {
-    let { realmURL, path } = this.args;
-    if (!realmURL) {
+    try {
+      return this.paths?.fileURL(this.args.path).href;
+    } catch {
+      return undefined;
+    }
+  }
+
+  // The card a `.json` file holds answers at the file's path without the
+  // extension.
+  get cardURL(): URL | undefined {
+    let { path } = this.args;
+    if (!path.endsWith('.json')) {
       return undefined;
     }
     try {
-      return new URL(path, realmURL).href;
+      return this.paths?.fileURL(path.slice(0, -'.json'.length));
     } catch {
       return undefined;
     }
@@ -5530,8 +5547,9 @@ class SavedFileRow extends GlimmerComponent<{
   }
 
   private async check() {
-    let { tools, path, realmURL } = this.args;
+    let { tools, realmURL } = this.args;
     let url = this.url;
+    let cardURL = this.cardURL;
     if (!tools || !url || !realmURL) {
       this.state = 'unknown';
       return;
@@ -5541,7 +5559,10 @@ class SavedFileRow extends GlimmerComponent<{
       // The host answers from the workspaces the session already knows,
       // without a request: a 401 or 403 through `authedFetch` sends the
       // host's auth-error event, which fails the loads in flight wherever a
-      // guard listens for the event.
+      // guard listens for the event. `false` also covers a workspace the
+      // session hasn't loaded yet, or one that admits the viewer only through
+      // its policy, so the row only shows the path then rather than claiming
+      // the viewer can't read the workspace.
       let { canRead } = await new CanReadRealmTool(tools).execute({
         realmIdentifier: realmURL,
       });
@@ -5549,14 +5570,14 @@ class SavedFileRow extends GlimmerComponent<{
         return;
       }
       if (!canRead) {
-        this.state = 'unreadable';
+        this.state = 'unknown';
         return;
       }
       // A card instance answers as a card at the file's URL without the
       // extension; a JSON file that holds no card instance doesn't.
-      if (path.endsWith('.json')) {
+      if (cardURL) {
         let card = await fetch.execute({
-          url: url.slice(0, -'.json'.length),
+          url: cardURL.href,
           acceptHeader: CARD_MIME_TYPE,
         });
         if (this.isDestroying || this.isDestroyed) {
@@ -5571,8 +5592,11 @@ class SavedFileRow extends GlimmerComponent<{
           return;
         }
       }
+      // A `HEAD` answers whether the file is there without sending the
+      // file's contents.
       let source = await fetch.execute({
         url,
+        method: 'HEAD',
         acceptHeader: SOURCE_MIME_TYPE,
       });
       if (this.isDestroying || this.isDestroyed) {
@@ -5599,20 +5623,23 @@ class SavedFileRow extends GlimmerComponent<{
       return;
     }
     let viewCard = this.cardCrudFunctions?.viewCard;
-    if (this.state === 'card' && viewCard) {
-      viewCard(new URL(url.slice(0, -'.json'.length)), 'isolated');
+    let cardURL = this.cardURL;
+    if (this.state === 'card' && viewCard && cardURL) {
+      viewCard(cardURL, 'isolated');
       return;
     }
     if (!tools) {
       return;
     }
     this.opening = true;
+    this.openFailed = false;
     try {
       await new ShowFileTool(tools).execute({ fileIdentifier: url });
     } catch (error) {
-      // The host reports a file that fails to open; the button only has to
-      // return to its idle state.
       console.error('The Writes tab could not open a saved file', error);
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.openFailed = true;
+      }
     } finally {
       if (!this.isDestroying && !this.isDestroyed) {
         this.opening = false;
@@ -5642,14 +5669,27 @@ class SavedFileRow extends GlimmerComponent<{
             {{on 'click' this.open}}
             data-test-automation-run-saved-open={{@path}}
           >Open</Button>
+          {{#if this.openFailed}}
+            <span
+              class='saved-file__note'
+              role='status'
+              data-test-automation-run-saved-open-failed
+            >Code mode couldn’t open the file.</span>
+          {{/if}}
         {{else if (eq this.state 'gone')}}
           <span class='saved-file__note'>The workspace no longer has the file.</span>
         {{else if (eq this.state 'unreadable')}}
-          <span class='saved-file__note'>You can’t read the workspace.</span>
+          <span class='saved-file__note'>The workspace doesn’t let you read the
+            file.</span>
         {{/if}}
       </td>
     </tr>
     <style scoped>
+      /* The path, the Open button and the note line up on one line, as in
+         the Staged table. */
+      td {
+        vertical-align: middle;
+      }
       .saved-file__path {
         min-width: 0;
         overflow-wrap: break-word;
@@ -5658,6 +5698,7 @@ class SavedFileRow extends GlimmerComponent<{
         text-align: end;
       }
       .saved-file__note {
+        display: block;
         font-size: var(--boxel-font-size-xs);
         color: var(--muted-foreground);
       }
