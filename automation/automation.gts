@@ -9058,9 +9058,9 @@ interface CostBar {
 // A stacked bar chart of what the automation cost per day or per month: one
 // bar a span split by charge kind, the limit as a labelled line once the
 // tallest bar comes near it, and a mark over each span where the payer, the
-// state or the limits changed. Hovering,
-// focusing or tapping a bar shows the span's total, each kind's credits and
-// share, the runs and the changes. A table holds the same numbers.
+// state or the limits changed. Hovering, focusing or tapping a bar shows the
+// span's total, each kind's credits and share, the runs and the changes. A
+// table holds the same numbers.
 class CostChart extends GlimmerComponent<{
   Args: {
     label: string;
