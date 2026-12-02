@@ -9032,8 +9032,10 @@ function niceAxis(n: number): { top: number; step: number } {
 // axis to take the limit in. Below it the axis follows the tallest bar alone,
 // so bars far under the limit fill the chart instead of a strip along its
 // baseline, and the legend names the limit instead. From it up, the limit
-// is near enough to matter, and taking it in leaves the tallest bar over
-// half the chart's height.
+// is near enough to matter. Taking the limit in, with the label's room and
+// the axis rounded up to a clean top, leaves the tallest bar at over two
+// fifths of the chart's height for a limit of 10 credits or more (a third
+// for the smallest limits, whose ticks stay whole credits).
 const COST_LIMIT_SHOWN_SHARE = 0.66;
 // Room above the tallest bar, so it doesn't touch the top of the chart.
 const COST_BAR_HEADROOM = 1.05;
@@ -9056,7 +9058,7 @@ interface CostBar {
 }
 
 // A stacked bar chart of what the automation cost per day or per month: one
-// bar a span split by charge kind, the limit as a labelled line once the
+// bar a span split by charge kind, the limit as a labeled line once the
 // tallest bar comes near it, and a mark over each span where the payer, the
 // state or the limits changed. Hovering, focusing or tapping a bar shows the
 // span's total, each kind's credits and share, the runs and the changes. A
