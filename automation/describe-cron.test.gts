@@ -164,6 +164,29 @@ export function runTests() {
       ]);
     });
 
+    test('a day field naming every day, beside a restricted one, makes it every day', function (assert) {
+      // Neither day field starts with `*`, so a day matches if either does.
+      for (let expression of [
+        '0 9 15 * 0-6',
+        '0 9 1 * 0-7',
+        '0 9 1-31 * MON',
+      ]) {
+        assert.strictEqual(
+          sentence(expression),
+          'Every day at 9:00 AM, Denver time',
+          expression,
+        );
+      }
+      assert.strictEqual(
+        sentence('0 9 1 6 SUN-SAT'),
+        'Every day at 9:00 AM, in June, Denver time',
+      );
+      assert.strictEqual(
+        sentence('0 9 1 6 *'),
+        'On June 1st at 9:00 AM, Denver time',
+      );
+    });
+
     test('an expression it can’t put plainly points at the cron', function (assert) {
       assert.strictEqual(
         sentence('0 9 */2 * FRI'),
@@ -263,6 +286,83 @@ export function runTests() {
         }),
         'Every day at 7:30 AM, Denver time, until the end of Dec 3, 2026, the last 2 at 7:30 AM on Dec 2 and Dec 3',
         'an end date lists the runs before it',
+      );
+    });
+
+    test('an end date or listed runs name the zone they are read in', function (assert) {
+      assert.strictEqual(
+        sentence('*/15 * * * *', { ...DENVER, count: 5 }),
+        'Every 15 minutes, 5 runs in all',
+        'a count alone reads the same in every zone',
+      );
+      assert.strictEqual(
+        sentence('*/15 * * * *', { ...DENVER, untilDate: '2030-01-15' }),
+        'Every 15 minutes, Denver time, until the end of Jan 15, 2030',
+      );
+      assert.strictEqual(
+        sentence('*/10 * * * *', {
+          ...DENVER,
+          count: 3,
+          runsLeft: 3,
+          nextRun: '2026-12-02T03:00:00Z',
+          now: '2026-12-02T02:00:00Z',
+        }),
+        'Every 10 minutes, Denver time, 3 runs in all: 8:00, 8:10 and 8:20 PM',
+      );
+      assert.strictEqual(
+        sentence('0 * * * *', {
+          ...DENVER,
+          timeZone: 'Asia/Kolkata',
+          now: '2026-12-02T02:00:00Z',
+        }),
+        'Every hour, Kolkata time',
+        'a zone half an hour off the viewer’s moves the minutes',
+      );
+    });
+
+    test('listed runs a year or more away name the year', function (assert) {
+      let options = {
+        ...DENVER,
+        count: 3,
+        runsLeft: 3,
+        now: '2026-12-02T02:00:00Z',
+      };
+      assert.strictEqual(
+        sentence('@yearly', { ...options, nextRun: '2027-01-01T07:00:00Z' }),
+        'On January 1st at midnight, Denver time, 3 runs in all: midnight on Jan 1, 2027, Jan 1, 2028 and Jan 1, 2029',
+      );
+      assert.strictEqual(
+        sentence('0 0 29 2 *', {
+          ...options,
+          count: 2,
+          runsLeft: 2,
+          nextRun: '2028-02-29T07:00:00Z',
+        }),
+        'On February 29th at midnight, Denver time, 2 runs in all: midnight on Feb 29, 2028 and Feb 29, 2032',
+      );
+    });
+
+    test('listed runs on days with more than one run', function (assert) {
+      assert.strictEqual(
+        sentence('0 9,17 * * *', {
+          ...DENVER,
+          count: 4,
+          runsLeft: 4,
+          nextRun: '2026-12-02T16:00:00Z',
+          now: '2026-12-02T02:00:00Z',
+        }),
+        'Every day at 9:00 AM and 5:00 PM, Denver time, 4 runs in all: 9:00 AM and 5:00 PM on Dec 2 and Dec 3',
+        'days with the same times read once',
+      );
+      assert.strictEqual(
+        sentence('0 9,17 * * *', {
+          ...DENVER,
+          count: 10,
+          runsLeft: 3,
+          nextRun: '2026-12-02T00:00:00Z',
+          now: '2026-12-01T23:00:00Z',
+        }),
+        'Every day at 9:00 AM and 5:00 PM, Denver time, 10 runs in all, the last 3 at 5:00 PM, then 9:00 AM and 5:00 PM on Dec 2',
       );
     });
   });

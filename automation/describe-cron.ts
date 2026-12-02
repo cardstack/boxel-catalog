@@ -508,6 +508,11 @@ function daysOfMonth(dom: Field): Days {
 }
 
 function describeDays(dom: Field, dow: Field): Days | undefined {
+  // With neither field starred a day matches if either does, so a field
+  // that names every value, such as `0-6` or `1-31`, makes it every day.
+  if (!dom.starred && !dow.starred && (dom.all || dow.all)) {
+    return { everyDay: true, phrase: 'Every day', qualifier: '' };
+  }
   let domLimits = !dom.all;
   let dowLimits = !dow.all;
   if (!domLimits && !dowLimits) {
@@ -598,6 +603,7 @@ export function describeCron(
     month.values.length === 1 &&
     dom.values.length === 1 &&
     dow.all &&
+    dow.starred &&
     !time.repeats &&
     !time.list
   ) {
@@ -716,8 +722,9 @@ export function upcomingWallTimes(
   let either = !dom.starred && !dow.starred;
   let found: WallTime[] = [];
   let date = new Date(Date.UTC(start.year, start.month - 1, start.day));
-  // A year of days finds the next runs of any schedule that fires at least
-  // once a year; one that fires less often lists none.
+  // Four years of days finds the next runs of any schedule that fires at
+  // least once in four years, February 29th included; one that fires less
+  // often lists none.
   for (let i = 0; i < 366 * 4 && found.length < limit; i++) {
     let y = date.getUTCFullYear();
     let m = date.getUTCMonth() + 1;
@@ -769,17 +776,24 @@ export interface ScheduleOptions {
 // The last runs are listed when this many or fewer are left.
 export const LIST_RUNS_LEFT = 5;
 
-function monthDay(t: WallTime): string {
-  return `${MONTHS[t.month - 1].slice(0, 3)} ${t.day}`;
+function monthDay(t: WallTime, withYear = false): string {
+  let day = `${MONTHS[t.month - 1].slice(0, 3)} ${t.day}`;
+  return withYear ? `${day}, ${t.year}` : day;
 }
 
 // The last runs as words: "8:45 and 8:55 PM", with the day named when it
-// isn't today in the trigger's zone: "7:30 AM on Dec 2 and Dec 3".
+// isn't today in the trigger's zone: "7:30 AM on Dec 2 and Dec 3". A day
+// names its year when a run is a year or more away, as `@yearly` runs are.
 function runsWords(
   runs: WallTime[],
   today: WallTime | undefined,
   style: ClockStyle,
 ): string {
+  let yearOut = today && { ...today, year: today.year + 1 };
+  let withYear = yearOut
+    ? runs.some((r) => compareWall(r, yearOut) >= 0)
+    : runs.some((r) => r.year !== runs[0].year);
+  let dayOf = (t: WallTime) => monthDay(t, withYear);
   let sameDay = (a: WallTime, b: WallTime) =>
     a.year === b.year && a.month === b.month && a.day === b.day;
   let days: WallTime[][] = [];
@@ -791,20 +805,31 @@ function runsWords(
       days.push([run]);
     }
   }
-  let sameTime = runs.every(
-    (r) => r.hour === runs[0].hour && r.minute === runs[0].minute,
-  );
-  if (days.length > 1 && sameTime) {
-    return `${clock(runs[0].hour, runs[0].minute, style)} on ${listOf(runs.map(monthDay))}`;
+  let at = (group: WallTime[]) => clockList(group, style);
+  // Days that run at the same times read once: "9:00 AM and 5:00 PM on
+  // Dec 2 and Dec 3".
+  if (days.length > 1 && days.every((group) => at(group) === at(days[0]))) {
+    return `${at(days[0])} on ${listOf(days.map((group) => dayOf(group[0])))}`;
   }
-  return listOf(
-    days.map((group) => {
-      let at = clockList(group, style);
-      return today && sameDay(group[0], today)
-        ? at
-        : `${at} on ${monthDay(group[0])}`;
-    }),
+  let words = days.map((group) =>
+    today && sameDay(group[0], today)
+      ? at(group)
+      : `${at(group)} on ${dayOf(group[0])}`,
   );
+  // A day with more than one run would blur into the next with "and":
+  // "8:45 and 8:55 PM, then 7:30 AM on Dec 3".
+  return days.some((group) => group.length > 1)
+    ? words.join(', then ')
+    : listOf(words);
+}
+
+// The trigger's zone sets the clock a viewer in another zone reads the
+// minutes by when the two are apart by a part of an hour, as Kolkata and
+// New York are.
+function offsetsSplitAnHour(zone: string, viewerZone: string, now: string) {
+  let a = wallTime(now, zone);
+  let b = wallTime(now, viewerZone);
+  return Boolean(a && b && a.minute !== b.minute);
 }
 
 function untilWords(
@@ -839,9 +864,7 @@ export function describeSchedule(
   let zone = options.timeZone;
   let viewerZone =
     options.viewerTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if (zone && zone !== viewerZone && (reading?.zoned ?? true)) {
-    parts.push(zoneWords(zone));
-  }
+  let now = options.now ?? new Date().toISOString();
   let count =
     typeof options.count === 'number' && options.count > 0
       ? options.count
@@ -884,8 +907,20 @@ export function describeSchedule(
       : undefined;
     listed = start ? upcomingWallTimes(expression, start, left, last) : [];
   }
+  // An end date and listed runs are wall times in the trigger's zone, even
+  // when the schedule alone reads the same in every zone.
+  if (
+    zone &&
+    zone !== viewerZone &&
+    ((reading?.zoned ?? true) ||
+      until !== undefined ||
+      listed.length > 0 ||
+      offsetsSplitAnHour(zone, viewerZone, now))
+  ) {
+    parts.push(zoneWords(zone));
+  }
   if (bound && listed.length) {
-    let today = wallTime(options.now ?? new Date().toISOString(), zone!);
+    let today = wallTime(now, zone!);
     let words = runsWords(listed, today, style);
     if (count && listed.length === count) {
       bound = `${bound}: ${words}`;
