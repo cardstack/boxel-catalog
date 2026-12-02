@@ -4594,6 +4594,13 @@ type AutomationReadArgs = () => {
   refresh?: string;
 };
 
+// How often a shown cost reads again on its own. Some charges land with no
+// change to the automation's last run or state: a run's indexing charge
+// once the index jobs its commit caused finish, after the run has ended, and
+// the daily storage charge. The UTC day can also roll over while the cost
+// shows.
+const COST_REREAD_MS = 5 * 60_000;
+
 // The automation's storage, read when a run opens or the isolated view's
 // Storage section shows, and again whenever `reread` is called or `refresh`
 // takes a new value: the run's log reads a new page, or the automation's last
@@ -4604,11 +4611,20 @@ function automationStorage(owner: object, args: AutomationReadArgs) {
 }
 
 // What the automation cost by day and by month, read when the isolated
-// view's Cost section or the embedded view's spark shows, and again whenever
-// `refresh` takes a new value: the automation's last run or state moves on,
-// so a run's charges show once the run ends.
-function automationCost(owner: object, args: AutomationReadArgs) {
-  return automationRead<AutomationCost>(owner, 'cost', args);
+// view's Cost section or the embedded view's spark shows, again whenever
+// `refresh` takes a new value (the automation's last run or state moves on,
+// which brings the run's own charges), and every `COST_REREAD_MS` while it
+// shows, which brings the charges that land later. With `span: 'days'` it
+// reads the last 30 days alone, all a spark draws.
+function automationCost(
+  owner: object,
+  args: AutomationReadArgs,
+  span?: 'days',
+) {
+  return automationRead<AutomationCost>(owner, 'cost', args, {
+    every: COST_REREAD_MS,
+    span,
+  });
 }
 
 // One of the automation's reads from the realm server, read once the realm,
@@ -4617,11 +4633,13 @@ function automationCost(owner: object, args: AutomationReadArgs) {
 // whenever anything `args` reads changes, such as each status read; a run
 // that changes neither the realm, the automation nor `refresh` reads
 // nothing. A read that fails on the way is tried again after
-// `RUN_LOG_FOLLOW_MS`; a refusal ends the reads.
+// `RUN_LOG_FOLLOW_MS`; a refusal ends the reads. With `every`, the answer is
+// also read again that often, for as long as the owner lives.
 function automationRead<T>(
   owner: object,
   read: 'storage' | 'cost',
   args: AutomationReadArgs,
+  { every, span }: { every?: number; span?: 'days' } = {},
 ) {
   // What lasts across the resource's runs for one realm and automation: the
   // answer, the `refresh` last read for, and the read in flight and its
@@ -4636,9 +4654,12 @@ function automationRead<T>(
   };
   let kept: Kept | undefined;
   let destroyed = false;
+  let timer =
+    every === undefined ? undefined : setInterval(() => kept?.reread(), every);
   registerDestructor(owner, () => {
     destroyed = true;
     clearTimeout(kept?.retry);
+    clearInterval(timer);
   });
   return use(
     owner,
@@ -4674,7 +4695,12 @@ function automationRead<T>(
         }
         let answer: ReadRunAnswer | undefined;
         try {
-          answer = await readRun(tools, { realm, automation, read });
+          answer = await readRun(tools, {
+            realm,
+            automation,
+            read,
+            ...(span ? { span } : {}),
+          });
         } catch {
           answer = undefined;
         }
@@ -8741,7 +8767,7 @@ interface CostSpan {
 interface CostChange {
   at: string;
   day: string;
-  kinds: ('switched-on' | 'state' | 'payer' | 'limits')[];
+  kinds: ('switched-on' | 'switched-off' | 'state' | 'payer' | 'limits')[];
   state: string;
   pauseReason: string | null;
   dailyCredits: number | null;
@@ -8758,9 +8784,12 @@ interface AutomationCost {
 }
 
 // The charge kinds, in the order a bar stacks them from the baseline up and
-// the legend lists them, each with its color. The five colors pass the
-// adjacent-pair color-vision checks in light and dark; a charge of a kind
-// the server adds later stacks on top in a neutral gray.
+// the legend lists them, each with its color. The chart opts out of the
+// theme's `--chart-1` to `--chart-5` on purpose: a theme's chart colors are
+// not checked for adjacent-pair color-vision separation, and these five are,
+// in this stacking order, in light and dark (the dark steps follow Boxel's
+// dark scheme). A charge of a kind the server adds later stacks on top in a
+// neutral gray.
 const COST_KINDS: { kind: CostKind; label: string }[] = [
   { kind: 'ai', label: 'AI' },
   { kind: 'runTime', label: 'Run time' },
@@ -8776,7 +8805,9 @@ function costChangeWords(change: CostChange): string[] {
   let words: string[] = [];
   for (let kind of change.kinds) {
     if (kind === 'switched-on') {
-      words.push('Turned on');
+      words.push('A realm administrator turned the automation on');
+    } else if (kind === 'switched-off') {
+      words.push('Turned off');
     } else if (kind === 'payer') {
       words.push('Another person became the payer');
     } else if (kind === 'state') {
@@ -8785,9 +8816,11 @@ function costChangeWords(change: CostChange): string[] {
           ? automationPausedReason(change.pauseReason)
           : change.state === 'waiting-for-credits'
             ? 'Waiting for credits'
-            : change.state === 'done'
-              ? 'Done'
-              : 'Running again',
+            : change.state === 'waiting-for-key-approval'
+              ? 'Waiting for key approval'
+              : change.state === 'done'
+                ? 'Done'
+                : 'Running again',
       );
     } else if (kind === 'limits') {
       let limits = [
@@ -8798,7 +8831,9 @@ function costChangeWords(change: CostChange): string[] {
           ? `monthly limit ${tally(change.monthlyCredits)}`
           : 'no monthly limit',
       ];
-      words.push(`Limits changed: ${limits.join(', ')}`);
+      words.push(
+        `A realm administrator changed the limits: ${limits.join(', ')}`,
+      );
     }
   }
   return words;
@@ -8869,7 +8904,9 @@ class CostChart extends GlimmerComponent<{
       0,
       ...this.args.bars.map(({ span, pace }) => span.total + (pace ?? 0)),
     );
-    return niceTop(Math.max(highest, this.args.limit ?? 0));
+    // Headroom above the limit, so the limit's label sits inside the plot,
+    // below the change marks, even when the limit is itself a clean number.
+    return niceTop(Math.max(highest, (this.args.limit ?? 0) * 1.1));
   }
   get ticks() {
     let top = this.top;
@@ -9019,6 +9056,19 @@ class CostChart extends GlimmerComponent<{
     this.active = undefined;
   };
   isActive = (index: number) => this.active === index;
+  isPinned = (index: number) => this.pinned && this.active === index;
+  // Escape lets go of a shown tip. It stops there, so operator mode doesn't
+  // also take it as closing the card.
+  keydown = (event: Event) => {
+    if (
+      (event as KeyboardEvent).key === 'Escape' &&
+      this.active !== undefined
+    ) {
+      event.stopPropagation();
+      this.pinned = false;
+      this.active = undefined;
+    }
+  };
 
   <template>
     <figure class='cost-chart' data-test-automation-cost-chart={{@spanHeader}}>
@@ -9047,7 +9097,7 @@ class CostChart extends GlimmerComponent<{
                   class='cost-chart__bar'
                   aria-label={{column.name}}
                   aria-pressed={{if
-                    (this.isActive column.index)
+                    (this.isPinned column.index)
                     'true'
                     'false'
                   }}
@@ -9058,6 +9108,7 @@ class CostChart extends GlimmerComponent<{
                   {{on 'focus' (fn this.show column.index)}}
                   {{on 'blur' this.blur}}
                   {{on 'click' (fn this.toggle column.index)}}
+                  {{on 'keydown' this.keydown}}
                 >
                   {{#if column.bar.changes.length}}
                     <span
@@ -9102,7 +9153,7 @@ class CostChart extends GlimmerComponent<{
               class='cost-chart__tip'
               data-align={{this.tip.align}}
               style={{this.tip.style}}
-              role='status'
+              aria-hidden='true'
               data-test-automation-cost-tip
             >
               <p class='cost-chart__tip-name'>{{this.tip.name}}</p>
@@ -9277,7 +9328,7 @@ class CostChart extends GlimmerComponent<{
         inset: 0;
         display: flex;
         align-items: stretch;
-        gap: 2px;
+        gap: var(--boxel-sp-6xs);
         margin: 0;
         padding: 0;
         list-style: none;
@@ -9293,18 +9344,17 @@ class CostChart extends GlimmerComponent<{
         display: flex;
         justify-content: center;
         width: 100%;
-        max-width: 24px;
+        max-width: 1.5rem;
         height: 100%;
         padding: 0;
         border: 0;
         background: none;
-        cursor: pointer;
         color: inherit;
       }
       .cost-chart__bar:focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
-        border-radius: 4px;
+        border-radius: var(--boxel-border-radius-xs);
       }
       .cost-chart__bar[data-active='true'] .cost-chart__column {
         opacity: 1;
@@ -9323,10 +9373,11 @@ class CostChart extends GlimmerComponent<{
       .cost-chart__stack {
         display: flex;
         flex-direction: column-reverse;
-        gap: 2px;
+        gap: var(--boxel-sp-6xs);
         min-height: 0;
         overflow: hidden;
-        border-radius: 4px 4px 0 0;
+        border-radius: var(--boxel-border-radius-xs)
+          var(--boxel-border-radius-xs) 0 0;
       }
       .cost-chart__segment {
         flex-basis: 0;
@@ -9337,8 +9388,9 @@ class CostChart extends GlimmerComponent<{
          the pace rides on top of the month's credits so far. */
       .cost-chart__pace {
         order: 1;
-        border-radius: 4px 4px 0 0;
-        margin-bottom: 2px;
+        border-radius: var(--boxel-border-radius-xs)
+          var(--boxel-border-radius-xs) 0 0;
+        margin-bottom: var(--boxel-sp-6xs);
         background: repeating-linear-gradient(
           45deg,
           var(--muted),
@@ -9352,9 +9404,9 @@ class CostChart extends GlimmerComponent<{
       }
       .cost-chart__mark {
         position: absolute;
-        top: -0.75rem;
-        width: 6px;
-        height: 6px;
+        top: -0.875rem;
+        width: 0.5rem;
+        height: 0.5rem;
         border-radius: 50%;
         background-color: var(--foreground);
         box-shadow: 0 0 0 2px var(--card);
@@ -9370,9 +9422,9 @@ class CostChart extends GlimmerComponent<{
       .cost-chart__limit-label {
         position: absolute;
         right: 0;
-        bottom: 2px;
+        bottom: var(--boxel-sp-6xs);
         padding: 0 var(--boxel-sp-5xs);
-        border-radius: 4px;
+        border-radius: var(--boxel-border-radius-xs);
         background-color: var(--card);
         font-size: var(--boxel-font-size-xs);
         color: var(--foreground);
@@ -9381,7 +9433,7 @@ class CostChart extends GlimmerComponent<{
       .cost-chart__ticks {
         grid-column: 2;
         display: flex;
-        gap: 2px;
+        gap: var(--boxel-sp-6xs);
         margin: 0;
         padding: 0;
         list-style: none;
@@ -9418,9 +9470,9 @@ class CostChart extends GlimmerComponent<{
         padding: var(--boxel-sp-xs);
         border: 1px solid var(--border);
         border-radius: var(--radius);
-        background-color: var(--popover, var(--card));
-        color: var(--popover-foreground, var(--foreground));
-        box-shadow: var(--boxel-box-shadow);
+        background-color: var(--popover);
+        color: var(--popover-foreground);
+        box-shadow: var(--shadow-md);
         font-size: var(--boxel-font-size-xs);
         pointer-events: none;
       }
@@ -9429,9 +9481,6 @@ class CostChart extends GlimmerComponent<{
       }
       .cost-chart__tip[data-align='before'] {
         transform: translateX(calc(-100% - 1.25rem));
-      }
-      .cost-chart__tip p {
-        margin: 0;
       }
       .cost-chart__tip-name {
         color: var(--muted-foreground);
@@ -9485,9 +9534,9 @@ class CostChart extends GlimmerComponent<{
       }
       .cost-chart__key {
         display: inline-block;
-        width: 10px;
-        height: 10px;
-        border-radius: 2px;
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: var(--boxel-border-radius-xxs);
         align-self: center;
       }
       [data-kind='ai'] {
@@ -9682,11 +9731,6 @@ class CostSection extends GlimmerComponent<{
     </div>
     <style scoped>
       .cost__lead,
-      .cost__summary,
-      .cost__empty {
-        margin: 0;
-      }
-      .cost__lead,
       .cost__empty {
         color: var(--muted-foreground);
       }
@@ -9724,12 +9768,13 @@ function longDay(day: string): string {
   });
 }
 
-// A YYYY-MM month as an axis tick: "Nov", with the year on January.
+// A YYYY-MM month as an axis tick: "Nov", with the year on January ("Jan
+// 2026"), which a two-digit year would make read as a day.
 function shortMonth(month: string): string {
   let date = new Date(`${month}-01T00:00:00Z`);
   return date.toLocaleDateString('en-US', {
     month: 'short',
-    ...(date.getUTCMonth() === 0 ? { year: '2-digit' } : {}),
+    ...(date.getUTCMonth() === 0 ? { year: 'numeric' } : {}),
     timeZone: 'UTC',
   });
 }
@@ -11315,7 +11360,8 @@ class Isolated extends Component<typeof Automation> {
     return this.directWriter && this.storageFailure !== 'refused';
   }
   // What the automation cost, read again whenever the automation's last run
-  // or state moves on, since a run's charges land as the run ends.
+  // or state moves on, which brings the run's own charges, and on a slow
+  // interval for the charges that land later (`automationCost`).
   private costRead = automationCost(this, () => ({
     realm: this.directWriter ? this.realmHref : undefined,
     automation: this.args.model.id,
@@ -14704,21 +14750,25 @@ class Embedded extends AtAGlance {
     return (this.milestones?.total ?? 0) <= 8;
   }
   // What the automation cost each of the last 30 days, for the realm's
-  // direct writers, read again as the automation's last run or state moves
-  // on.
-  private costRead = automationCost(this, () => ({
-    realm:
-      this.directWriter && this.status?.switchedOn
-        ? this.args.model[realmURL]?.href
-        : undefined,
-    automation: this.args.model.id,
-    tools: toolsOf(this.args.context),
-    refresh: [
-      this.status?.switchedOn ? this.status.state : 'off',
-      this.status?.lastRun?.runId,
-      this.status?.lastRun?.state,
-    ].join('|'),
-  }));
+  // direct writers: the days alone, read again as the automation's last run
+  // or state moves on, and on a slow interval (`automationCost`).
+  private costRead = automationCost(
+    this,
+    () => ({
+      realm:
+        this.directWriter && this.status?.switchedOn
+          ? this.args.model[realmURL]?.href
+          : undefined,
+      automation: this.args.model.id,
+      tools: toolsOf(this.args.context),
+      refresh: [
+        this.status?.switchedOn ? this.status.state : 'off',
+        this.status?.lastRun?.runId,
+        this.status?.lastRun?.state,
+      ].join('|'),
+    }),
+    'days',
+  );
   // The spark of daily totals, once any of the 30 days has a charge.
   get costSpark() {
     let days = this.costRead.current.state.value?.days;
