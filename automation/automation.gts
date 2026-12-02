@@ -9406,7 +9406,8 @@ class AutomationControls extends GlimmerComponent<{
     context: CardContext | undefined;
     // Opens the run's row in the Runs section.
     showRun: (runId: string) => void;
-    // Opens the automation's editor, where the limits are set.
+    // Opens the automation's editor, where the limits are set, or, where the
+    // view can't open an editor, takes the viewer to the Limits section.
     setLimit: () => void;
   };
 }> {
@@ -10319,13 +10320,27 @@ class Isolated extends Component<typeof Automation> {
     };
   });
   // Opens the automation's editor, where the monthly limit is set, or, where
-  // the view can't open an editor, scrolls to this view's Limits section.
+  // the view can't open an editor, scrolls to this view's Limits section and
+  // moves focus there, so keyboard and screen-reader users land on the
+  // section too. The scroll is instant for a viewer who asks for reduced
+  // motion.
   setLimit = () => {
     if (this.args.editCard) {
       this.args.editCard(this.args.model as Automation);
       return;
     }
-    this.limitsSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    let section = this.limitsSection;
+    if (!section) {
+      return;
+    }
+    let reduceMotion = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    section.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    section.focus({ preventScroll: true });
   };
   // A run a control just started: the Runs section opens on page 1, read
   // again so the page lists the new run, and the run's row opens.
@@ -10682,7 +10697,8 @@ class Isolated extends Component<typeof Automation> {
       <PanelSection
         @title='Limits'
         @collapsible={{false}}
-        data-automation-limits
+        tabindex='-1'
+        data-test-automation-limits
         {{this.holdLimitsSection}}
       >
         <p class='automation__lead'>
