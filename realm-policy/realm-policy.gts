@@ -14,6 +14,7 @@ import {
   realmInfo,
   realmURL,
   serializeCard,
+  type FieldsTypeFor,
 } from 'https://cardstack.com/base/card-api';
 import DefaultCardDefTemplate from 'https://cardstack.com/base/default-templates/isolated-and-edit';
 import CodeRefField from 'https://cardstack.com/base/code-ref';
@@ -2543,6 +2544,16 @@ export class RealmPolicy extends CardDef {
 
     hasPaths = (rule: PolicyRule): boolean => hasPaths(rule);
 
+    // A rule's paths, rendered by `PathSpecifierField`'s own view as a grant's
+    // are, so an invalid prefix is marked the same way. A card or field's
+    // component also hands out its fields' components by name.
+    rulePaths = (rule: PolicyRule) =>
+      (
+        (rule.constructor as typeof PolicyRule).getComponent(
+          rule,
+        ) as unknown as FieldsTypeFor<PolicyRule>
+      ).paths;
+
     <template>
       {{this.remembered}}
       <article class='realm-policy' data-test-realm-policy-isolated>
@@ -2591,12 +2602,9 @@ export class RealmPolicy extends CardDef {
                     {{/if}}
                     {{#if (this.hasPaths rule)}}
                       <span class='keyword'>under</span>
-                      {{#each rule.paths as |prefix|}}
-                        <code
-                          class='path'
-                          data-test-policy-rule-path
-                        >{{prefix}}</code>
-                      {{/each}}
+                      {{#let (this.rulePaths rule) as |Paths|}}
+                        <span data-test-policy-rule-paths><Paths /></span>
+                      {{/let}}
                     {{/if}}
                     {{#if (this.isRuleInactive ruleIndex)}}
                       <Pill
@@ -2795,11 +2803,6 @@ export class RealmPolicy extends CardDef {
         }
         .keyword {
           font-size: var(--boxel-font-size-sm);
-        }
-        .path {
-          font-family: var(--boxel-monospace-font-family, monospace);
-          font-size: var(--boxel-font-size-sm);
-          overflow-wrap: anywhere;
         }
         .grant-warnings[open] {
           flex-basis: 100%;
