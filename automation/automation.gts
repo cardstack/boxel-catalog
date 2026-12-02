@@ -5554,8 +5554,7 @@ class RunDetail extends GlimmerComponent<{
   get batchDue() {
     let at = now();
     return (this.report?.batches ?? []).some(
-      (batch) =>
-        batch.outcome === 'waiting' && Date.parse(batch.deadline) > at,
+      (batch) => batch.outcome === 'waiting' && Date.parse(batch.deadline) > at,
     );
   }
   // Counts the time of the milestone the run is in, and a waiting batch's
