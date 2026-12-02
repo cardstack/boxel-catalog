@@ -10306,16 +10306,26 @@ class Isolated extends Component<typeof Automation> {
       this.showRunsPage(page);
     }
   };
+  // This view's own Limits section. The page can show several Automation
+  // cards at once, such as two stack items or a code-mode preview beside a
+  // stack, so a search of the whole page could find another card's section.
+  private limitsSection: HTMLElement | undefined;
+  holdLimitsSection = modifier((element: HTMLElement) => {
+    this.limitsSection = element;
+    return () => {
+      if (this.limitsSection === element) {
+        this.limitsSection = undefined;
+      }
+    };
+  });
   // Opens the automation's editor, where the monthly limit is set, or, where
-  // the view can't open an editor, scrolls to the Limits section.
+  // the view can't open an editor, scrolls to this view's Limits section.
   setLimit = () => {
     if (this.args.editCard) {
       this.args.editCard(this.args.model as Automation);
       return;
     }
-    document
-      .querySelector('[data-automation-limits]')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.limitsSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   // A run a control just started: the Runs section opens on page 1, read
   // again so the page lists the new run, and the run's row opens.
@@ -10673,6 +10683,7 @@ class Isolated extends Component<typeof Automation> {
         @title='Limits'
         @collapsible={{false}}
         data-automation-limits
+        {{this.holdLimitsSection}}
       >
         <p class='automation__lead'>
           Boxel allows you to configure limits on what automations may do. Boxel
