@@ -3288,7 +3288,14 @@ function liveClock(owner: object, active: () => boolean) {
       if (!active() || !state.onScreen) {
         return state;
       }
+      // The tick also stops itself once the clock has nothing to count: a
+      // view that stops reading the clock then doesn't run the resource
+      // again, which is what would otherwise clear the timer.
       let timer = setInterval(() => {
+        if (!active()) {
+          clearInterval(timer);
+          return;
+        }
         state.now = now();
       }, LIVE_CLOCK_MS);
       on.cleanup(() => clearInterval(timer));
@@ -3890,6 +3897,7 @@ class MilestoneTimeline extends GlimmerComponent<{
       }
       .milestones__text {
         color: var(--muted-foreground);
+        font-variant-numeric: tabular-nums;
       }
       .milestones__earlier {
         margin-block-start: var(--boxel-sp-4xs);
@@ -5544,7 +5552,10 @@ class RunDetail extends GlimmerComponent<{
   private clock = liveClock(this, () => this.counting);
   get sinceRead() {
     let { now } = this.args;
-    return now && this.counting ? this.clock.since(now.getTime()) : 0;
+    // Reads the clock whether or not the run is counting, so the clock
+    // notices the run stop and stops its timer.
+    let since = now ? this.clock.since(now.getTime()) : 0;
+    return this.counting ? since : 0;
   }
   // The instant a batch's time left counts from: the run list's read, moved
   // on by the clock while the run is in a milestone.
@@ -12910,8 +12921,8 @@ class Fitted extends AtAGlance {
   <template>
     <div
       class='af'
-      {{this.clock.watch}}
       data-fit-root
+      {{this.clock.watch}}
       data-test-automation-fitted
     >
       <div class='af__body' data-fit-body>
