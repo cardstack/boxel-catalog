@@ -9,7 +9,7 @@ import { consume } from 'ember-provide-consume-context';
 import { resource, use } from 'ember-resources';
 import { TrackedObject, TrackedSet } from 'tracked-built-ins';
 import { markDefinition } from '@cardstack/base/mark-definition';
-import { nowDate } from '@cardstack/base/helpers/clock';
+import { now, nowDate } from '@cardstack/base/helpers/clock';
 import {
   CardDef,
   Component,
@@ -2171,6 +2171,9 @@ type StatusState = {
   known: boolean;
   visible: boolean;
   status: ServerStatus | undefined;
+  // When the status was read, in epoch milliseconds: a running milestone's
+  // time is the server's figure as of this read.
+  readAt: number;
 };
 
 const STATUS_PATH = '_automation-status';
@@ -2302,6 +2305,7 @@ function automationStatus(
             known: false,
             visible: false,
             status: undefined,
+            readAt: now(),
           }),
         };
       }
@@ -2351,6 +2355,7 @@ function automationStatus(
             status = { ...status, keyApprovals: shownKeys };
           }
           state.status = status;
+          state.readAt = now();
           state.visible = Boolean(status);
           state.known = true;
           if (checking) {
@@ -3256,6 +3261,73 @@ function durationText(ms: number): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
+// Whether the run is in a milestone whose time still counts: the run is
+// running or waiting on a batch, inside a milestone that hasn't ended.
+function inOpenMilestone(run: LastRun | null | undefined): boolean {
+  return Boolean(
+    run &&
+    (run.state === 'running' || run.state === 'waiting') &&
+    run.milestones.at(-1)?.endedAt === null,
+  );
+}
+
+// How often a view showing a running milestone reads the clock again, so the
+// milestone's time counts up a second at a time.
+const LIVE_CLOCK_MS = 1000;
+
+// The clock a view counts a running milestone's time on: one per view,
+// shared by all of the view's rows. It reads `now()` once a second while
+// `active` holds and the element `watch` marks is on screen, and keeps no
+// timer otherwise, so a view with nothing running, or out of sight, doesn't
+// redraw.
+function liveClock(owner: object, active: () => boolean) {
+  let state = new TrackedObject({ now: now(), onScreen: true });
+  let ticking = use(
+    owner,
+    resource(({ on }) => {
+      if (!active() || !state.onScreen) {
+        return state;
+      }
+      // The tick also stops itself once the clock has nothing to count: a
+      // view that stops reading the clock then doesn't run the resource
+      // again, which is what would otherwise clear the timer.
+      let timer = setInterval(() => {
+        if (!active()) {
+          clearInterval(timer);
+          return;
+        }
+        state.now = now();
+      }, LIVE_CLOCK_MS);
+      on.cleanup(() => clearInterval(timer));
+      return state;
+    }),
+  );
+  return {
+    // How long ago an answer read at `readAt` was read, as of this clock.
+    since(readAt: number) {
+      return Math.max(0, ticking.current.now - readAt);
+    },
+    // Marks the element whose being on screen keeps the clock going. Where
+    // there is no IntersectionObserver, such as a prerender, the element
+    // counts as on screen.
+    watch: modifier((element: Element) => {
+      if (typeof IntersectionObserver === 'undefined') {
+        return;
+      }
+      let observer = new IntersectionObserver((entries) => {
+        let entry = entries.at(-1);
+        if (entry) {
+          state.onScreen = entry.isIntersecting;
+        }
+      });
+      observer.observe(element);
+      return () => {
+        observer.disconnect();
+      };
+    }),
+  };
+}
+
 // Where a run stands at one milestone: reached and done, running now, where
 // the run ended with an error, where Boxel stopped the run, or not reached.
 type MilestoneState =
@@ -3298,8 +3370,14 @@ function milestoneTimes(run: LastRun | undefined): Map<string, number> {
 // milestone of the plan the run hasn't reached. With `previous`, the run
 // before this one, each row also says how long the milestone took on that
 // run, so a running run's current milestone and the ones ahead read against
-// the last run's pace.
-function runMilestoneRows(run: LastRun, previous?: LastRun): MilestoneRow[] {
+// the last run's pace. `sinceRead` is how long ago the run was read: the
+// server gives the time of the milestone the run is in as of that read, so
+// the time shown counts on from there.
+function runMilestoneRows(
+  run: LastRun,
+  previous?: LastRun,
+  sinceRead = 0,
+): MilestoneRow[] {
   let lastIndex = run.milestones.length - 1;
   let before = milestoneTimes(previous);
   let lastRunPart = (name: string) => {
@@ -3317,7 +3395,11 @@ function runMilestoneRows(run: LastRun, previous?: LastRun): MilestoneRow[] {
           : last && run.state === 'canceled'
             ? 'stopped'
             : 'reached';
-    let time = durationText(milestone.ms);
+    let time = durationText(
+      state === 'running' && milestone.endedAt === null
+        ? milestone.ms + sinceRead
+        : milestone.ms,
+    );
     let parts = [
       // The run's waiting time counts toward its last milestone too.
       state === 'running' && run.state === 'waiting'
@@ -3532,9 +3614,9 @@ function rowsWithBatches(
 class BatchFacts extends GlimmerComponent<{
   Args: {
     batch: RunBatch;
-    // When the run's details were last read, which the time left counts
-    // from: a realm component keeps no timer, so the time left moves on each
-    // read, as the run list's relative times do.
+    // The instant the time left counts from: when the run was read, moved
+    // on by the view's clock while the batch waits, so the time left counts
+    // down a minute at a time.
     now?: Date;
   };
 }> {
@@ -3665,7 +3747,7 @@ class MilestoneTimeline extends GlimmerComponent<{
   Args: {
     rows: MilestoneRow[];
     label: string;
-    // When the run was last read, which a batch's time left counts from.
+    // The instant a batch's time left counts from.
     now?: Date;
   };
 }> {
@@ -3815,6 +3897,7 @@ class MilestoneTimeline extends GlimmerComponent<{
       }
       .milestones__text {
         color: var(--muted-foreground);
+        font-variant-numeric: tabular-nums;
       }
       .milestones__earlier {
         margin-block-start: var(--boxel-sp-4xs);
@@ -5456,7 +5539,46 @@ class RunDetail extends GlimmerComponent<{
         ? { ...milestones, state: 'complete', failedIn: null, current: null }
         : milestones,
       this.args.previous,
+      this.sinceRead,
     );
+  }
+  // Whether the run is in a milestone whose time still counts. Once the run
+  // reaches its commit, the script is over.
+  get counting() {
+    let { milestones, step } = this.args.run;
+    return step !== 'commit' && inOpenMilestone(milestones);
+  }
+  // Whether a batch of the run's AI requests is waiting with its deadline
+  // ahead, so the batch's time left counts down. A run can wait on a batch
+  // outside any milestone, when its script marked none.
+  get batchDue() {
+    let at = now();
+    return (this.report?.batches ?? []).some(
+      (batch) => batch.outcome === 'waiting' && Date.parse(batch.deadline) > at,
+    );
+  }
+  // Counts the time of the milestone the run is in, and a waiting batch's
+  // time left.
+  private clock = liveClock(this, () => this.counting || this.batchDue);
+  // How long ago the run list read the run, on the clock. Reads the clock
+  // whether or not anything counts, so the clock notices the run stop and
+  // stops its timer.
+  get sinceListRead() {
+    let { now } = this.args;
+    return now ? this.clock.since(now.getTime()) : 0;
+  }
+  get sinceRead() {
+    let since = this.sinceListRead;
+    return this.counting ? since : 0;
+  }
+  // The instant a batch's time left counts from: the run list's read, moved
+  // on by the clock while the run is in a milestone or a batch waits.
+  get liveNow() {
+    let { now } = this.args;
+    let since = this.sinceListRead;
+    return now && (this.counting || this.batchDue)
+      ? new Date(now.getTime() + since)
+      : now;
   }
   // One serial timeline: admission, then the script's milestones in the
   // order the script runs them (the ones ahead included), then the steps
@@ -5955,7 +6077,11 @@ class RunDetail extends GlimmerComponent<{
   }
 
   <template>
-    <div class='run-detail' data-test-automation-run-timeline={{@run.id}}>
+    <div
+      class='run-detail'
+      {{this.clock.watch}}
+      data-test-automation-run-timeline={{@run.id}}
+    >
       {{#if this.isPreview}}
         <div class='run-detail__preview' data-test-automation-run-preview>
           <Chip
@@ -5980,7 +6106,7 @@ class RunDetail extends GlimmerComponent<{
         <MilestoneTimeline
           @rows={{this.timelineRows}}
           @label='Timeline of the run'
-          @now={{@now}}
+          @now={{this.liveNow}}
         />
       </div>
 
@@ -10414,8 +10540,18 @@ class Isolated extends Component<typeof Automation> {
       ? run
       : undefined;
   }
+  // Counts the time of the milestone the run in progress is in.
+  private clock = liveClock(this, () =>
+    inOpenMilestone(this.status?.currentRun),
+  );
   get shownRunRows() {
-    return this.shownRun ? runMilestoneRows(this.shownRun) : [];
+    return this.shownRun
+      ? runMilestoneRows(
+          this.shownRun,
+          undefined,
+          this.clock.since(this.server.current.readAt),
+        )
+      : [];
   }
   get shownRunLead() {
     return this.shownRun ? runLead(this.shownRun) : undefined;
@@ -10437,7 +10573,7 @@ class Isolated extends Component<typeof Automation> {
   triggerStatusAt = (index: number) =>
     statusOfTrigger(this.status, this.args.model.triggers?.[index]?.label);
   <template>
-    <article class='automation' data-test-automation>
+    <article class='automation' {{this.clock.watch}} data-test-automation>
       <header class='automation__header'>
         <span class='automation__badge' aria-hidden='true'>
           <CalendarClockIcon width='28' height='28' />
@@ -12347,6 +12483,10 @@ class AtAGlance extends Component<typeof Automation> {
       ? run
       : undefined;
   }
+  // Counts the time of the milestone the run in progress is in.
+  protected clock = liveClock(this, () =>
+    inOpenMilestone(this.status?.currentRun),
+  );
   @cached
   get milestones(): MilestoneGlance | undefined {
     if (!this.server.current.known) {
@@ -12354,7 +12494,14 @@ class AtAGlance extends Component<typeof Automation> {
     }
     let run = this.shownRun;
     if (run) {
-      return milestoneGlance(runMilestoneRows(run), run);
+      return milestoneGlance(
+        runMilestoneRows(
+          run,
+          undefined,
+          this.clock.since(this.server.current.readAt),
+        ),
+        run,
+      );
     }
     let text = this.script.current.text;
     let plan = text ? declaredMilestones(text) : undefined;
@@ -12814,7 +12961,12 @@ class Fitted extends AtAGlance {
     };
   });
   <template>
-    <div class='af' data-fit-root data-test-automation-fitted>
+    <div
+      class='af'
+      data-fit-root
+      {{this.clock.watch}}
+      data-test-automation-fitted
+    >
       <div class='af__body' data-fit-body>
         <div class='af__head'>
           <Indicator
@@ -13647,7 +13799,7 @@ class Embedded extends AtAGlance {
     return (this.milestones?.total ?? 0) <= 8;
   }
   <template>
-    <div class='ae' data-test-automation-embedded>
+    <div class='ae' {{this.clock.watch}} data-test-automation-embedded>
       <div class='ae__body'>
         {{! Item lays out an actions column whenever it gets an actions block,
             so the block is passed only to a viewer the action shows to. }}
