@@ -3296,10 +3296,6 @@ function liveClock(owner: object, active: () => boolean) {
     }),
   );
   return {
-    // The instant the view measures from, in epoch milliseconds.
-    get now() {
-      return ticking.current.now;
-    },
     // How long ago an answer read at `readAt` was read, as of this clock.
     since(readAt: number) {
       return Math.max(0, ticking.current.now - readAt);
