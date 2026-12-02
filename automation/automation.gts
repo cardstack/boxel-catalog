@@ -1,15 +1,16 @@
 import { concat, fn } from '@ember/helper';
 import { on } from '@ember/modifier';
+import { htmlSafe } from '@ember/template';
 import GlimmerComponent from '@glimmer/component';
 import type Owner from '@ember/owner';
 import { cached, tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { registerDestructor } from '@ember/destroyable';
-import { consume } from 'ember-provide-consume-context';
+import { consume, provide } from 'ember-provide-consume-context';
 import { resource, use } from 'ember-resources';
 import { TrackedObject, TrackedSet } from 'tracked-built-ins';
 import { markDefinition } from '@cardstack/base/mark-definition';
-import { nowDate } from '@cardstack/base/helpers/clock';
+import { now, nowDate } from '@cardstack/base/helpers/clock';
 import {
   CardDef,
   Component,
@@ -93,6 +94,7 @@ import { PanelSection } from '@cardstack/pretui/components/panel-section';
 import { SegmentedControl } from '@cardstack/pretui/components/segmented-control';
 import { Select } from '@cardstack/pretui/components/select';
 import { Switch } from '@cardstack/pretui/components/switch';
+import { Sparkline } from '@cardstack/pretui/components/sparkline';
 import { Stack } from '@cardstack/pretui/components/stack';
 import {
   Timeline,
@@ -135,7 +137,11 @@ import {
   automationPausedReason,
   showAutomationInConsole,
 } from '@cardstack/base/realm-automations';
-import { describeCron } from '@cardstack/catalog/automation/describe-cron';
+import {
+  describeCron,
+  describeSchedule,
+  viewerClock,
+} from '@cardstack/catalog/automation/describe-cron';
 import { cronTriggerProblem } from '@cardstack/runtime-common/automation-cron-rule';
 import { CodeEdit, CodeView } from '@cardstack/catalog/fields/code/code';
 
@@ -215,6 +221,9 @@ function isTimeZone(name: string): boolean {
 function localTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
+// The context a trigger's view reads its status from: a lookup by label that
+// the automation's isolated view provides.
+const TriggerStatusContextName = 'automation-trigger-status';
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
@@ -464,7 +473,7 @@ class CronHelp extends GlimmerComponent<{
   @tracked open = false;
   examples = CRON_EXAMPLES.map((expression) => ({
     expression,
-    reading: describeCron(expression)?.summary ?? '',
+    reading: describeCron(expression, viewerClock())?.summary ?? '',
   }));
   fields = CRON_FIELDS;
   symbols = CRON_SYMBOLS;
@@ -623,14 +632,33 @@ class CronHelp extends GlimmerComponent<{
   </template>
 }
 
-// A cron expression's plain reading: a one-line summary, then the times,
-// days or months it names as bulleted lists.
+// A cron trigger's plain reading, as the trigger's view reads it: one
+// sentence, then the times or days it names as bulleted lists when the
+// sentence only counts them. Shown only for an expression the editor accepts.
 class CronReading extends GlimmerComponent<{
-  Args: { expression?: string | null };
+  Args: {
+    expression?: string | null;
+    valid: boolean;
+    timeZone?: string | null;
+    count?: number | null;
+    untilDate?: Date | null;
+    untilTime?: string | null;
+  };
   Element: HTMLDivElement;
 }> {
   get reading() {
-    return describeCron(this.args.expression);
+    let { expression, valid, timeZone, count, untilDate, untilTime } =
+      this.args;
+    if (!valid || !expression?.trim()) {
+      return undefined;
+    }
+    let schedule = describeSchedule(expression, {
+      timeZone: timeZone && isTimeZone(timeZone) ? timeZone : undefined,
+      count,
+      untilDate: isoDate(untilDate),
+      untilTime,
+    });
+    return { summary: `${schedule.sentence}.`, groups: schedule.groups };
   }
   <template>
     {{#if this.reading}}
@@ -673,6 +701,158 @@ class CronReading extends GlimmerComponent<{
   </template>
 }
 
+// A trigger in words: its kind, its name, and when it fires.
+class TriggerEmbedded extends Component<typeof AutomationTrigger> {
+  // What the server says of each trigger, by label, when the automation's
+  // isolated view has read it: the runs left and the next run, so the
+  // sentence can list the last few runs.
+  @consume(TriggerStatusContextName) declare triggerStatus:
+    | ((label: string | null | undefined) => TriggerStatus | undefined)
+    | undefined;
+  get kindLabel() {
+    return (
+      TRIGGER_KINDS.find((k) => k.value === this.args.model.kind)?.label ??
+      'Unknown'
+    );
+  }
+  // When a schedule fires, as one sentence: the times in the trigger's
+  // zone, and how the trigger ends.
+  get schedule() {
+    let { expression, timeZone, count, untilDate, untilTime, label } =
+      this.args.model;
+    let status = this.triggerStatus?.(label);
+    let schedule = describeSchedule(expression, {
+      timeZone: timeZone && isTimeZone(timeZone) ? timeZone : undefined,
+      count,
+      untilDate: isoDate(untilDate),
+      untilTime,
+      runsLeft: status?.runsLeft,
+      nextRun: status?.nextRun,
+      now: nowDate().toISOString(),
+    });
+    // Each list leads in with its label: "At these times:", then "And on
+    // these days:".
+    let groups = schedule.groups.map((group, index) => ({
+      lead:
+        index === 0
+          ? `${group.label.charAt(0).toUpperCase()}${group.label.slice(1)}:`
+          : `And ${group.label}:`,
+      items: group.items,
+    }));
+    return { sentence: `${schedule.sentence}.`, groups };
+  }
+  get summary() {
+    let { kind } = this.args.model;
+    if (kind === 'cron') {
+      return 'On a schedule';
+    }
+    if (kind === 'once') {
+      return 'Once';
+    }
+    return 'When a delivery arrives at';
+  }
+  // A one-time run, as a sentence.
+  get once() {
+    let { date, time, timeZone } = this.args.model;
+    let when = [
+      time ? `at ${readableTime(time)}` : undefined,
+      `on ${readableDate(date) ?? 'a date not yet set'}`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return `This trigger fires once, ${when}, in ${timeZone} time.`;
+  }
+  <template>
+    <Item
+      @size='s'
+      @wrap={{true}}
+      @alignStart={{true}}
+      class='automation-trigger'
+    >
+      <:leading>
+        <span class='automation-trigger__icon' title={{this.kindLabel}}>
+          {{#if (eq @model.kind 'cron')}}
+            <RepeatIcon width='18' height='18' aria-hidden='true' />
+          {{else if (eq @model.kind 'once')}}
+            <CalendarCheckIcon width='18' height='18' aria-hidden='true' />
+          {{else}}
+            <ZapIcon width='18' height='18' aria-hidden='true' />
+          {{/if}}
+          <VisuallyHidden>{{this.kindLabel}}</VisuallyHidden>
+        </span>
+      </:leading>
+      <:title>{{@model.label}}</:title>
+      <:description>
+        {{this.summary}}
+        {{#if (eq @model.kind 'webhook')}}
+          <Token @value={{@model.webhookPath}} />
+        {{/if}}
+      </:description>
+      <:default>
+        {{#if (eq @model.kind 'webhook')}}
+          {{! A delivery carries no time of its own. }}
+        {{else}}
+          <div class='automation-trigger__detail'>
+            {{#if (eq @model.kind 'cron')}}
+              <p
+                class='automation-trigger__sentence'
+                data-test-automation-trigger-schedule
+              >{{this.schedule.sentence}}</p>
+              {{#each this.schedule.groups as |group|}}
+                <p class='automation-trigger__sentence'>{{group.lead}}</p>
+                <ul class='automation-trigger__list'>
+                  {{#each group.items as |item|}}
+                    <li>{{item}}</li>
+                  {{/each}}
+                </ul>
+              {{/each}}
+              <p class='automation-trigger__cron'>
+                Written as cron
+                <Token @value={{@model.expression}} />
+              </p>
+            {{else}}
+              <p class='automation-trigger__sentence'>{{this.once}}</p>
+            {{/if}}
+          </div>
+        {{/if}}
+      </:default>
+    </Item>
+    <style scoped>
+      .automation-trigger {
+        container-type: inline-size;
+      }
+      .automation-trigger__icon {
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: var(--radius);
+        background-color: var(--muted);
+        color: var(--muted-foreground);
+      }
+      .automation-trigger__detail {
+        display: grid;
+        justify-items: start;
+        gap: var(--boxel-sp-4xs);
+        margin-top: var(--boxel-sp-2xs);
+        font-size: var(--boxel-font-size-sm);
+      }
+      .automation-trigger__list {
+        margin: 0 0 var(--boxel-sp-4xs);
+        padding-inline-start: var(--boxel-sp-lg);
+      }
+      .automation-trigger__cron {
+        display: flex;
+        align-items: center;
+        gap: var(--boxel-sp-2xs);
+        margin: var(--boxel-sp-4xs) 0 0;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+    </style>
+  </template>
+}
+
 // When the automation runs. Which fields apply depends on `kind`:
 //
 // - `cron`: `expression` (five fields, or a macro such as `@daily`) in
@@ -702,165 +882,7 @@ export class AutomationTrigger extends FieldDef {
   @field time = contains(StringField);
   @field webhookPath = contains(StringField);
 
-  static embedded = class Embedded extends Component<typeof AutomationTrigger> {
-    get kindLabel() {
-      return (
-        TRIGGER_KINDS.find((k) => k.value === this.args.model.kind)?.label ??
-        'Unknown'
-      );
-    }
-    get schedule() {
-      return describeCron(this.args.model.expression);
-    }
-    get summary() {
-      let { kind } = this.args.model;
-      if (kind === 'cron') {
-        let summary = this.schedule?.summary;
-        return summary
-          ? `On a schedule: ${lowerFirst(summary)}`
-          : 'On a schedule';
-      }
-      if (kind === 'once') {
-        return 'Once';
-      }
-      return 'When a delivery arrives at';
-    }
-    // A one-time run, as a sentence.
-    get once() {
-      let { date, time, timeZone } = this.args.model;
-      let when = [
-        time ? `at ${readableTime(time)}` : undefined,
-        `on ${readableDate(date) ?? 'a date not yet set'}`,
-      ]
-        .filter(Boolean)
-        .join(' ');
-      return `This trigger fires once, ${when}, in ${timeZone} time.`;
-    }
-    // When a schedule stops, as a sentence, or '' when it runs indefinitely.
-    get stops() {
-      let { count, untilDate, untilTime } = this.args.model;
-      let runs =
-        typeof count === 'number'
-          ? `after ${count} run${count === 1 ? '' : 's'}`
-          : undefined;
-      let day = readableDate(untilDate);
-      let until = day
-        ? untilTime
-          ? `at ${readableTime(untilTime)} on ${day}`
-          : `at the end of ${day}`
-        : undefined;
-      if (runs && until) {
-        return `This trigger stops ${runs} or ${until}, whichever comes first.`;
-      }
-      return runs || until ? `This trigger stops ${runs ?? until}.` : '';
-    }
-    <template>
-      <Item
-        @size='s'
-        @wrap={{true}}
-        @alignStart={{true}}
-        class='automation-trigger'
-      >
-        <:leading>
-          <span class='automation-trigger__icon' title={{this.kindLabel}}>
-            {{#if (eq @model.kind 'cron')}}
-              <RepeatIcon width='18' height='18' aria-hidden='true' />
-            {{else if (eq @model.kind 'once')}}
-              <CalendarCheckIcon width='18' height='18' aria-hidden='true' />
-            {{else}}
-              <ZapIcon width='18' height='18' aria-hidden='true' />
-            {{/if}}
-            <VisuallyHidden>{{this.kindLabel}}</VisuallyHidden>
-          </span>
-        </:leading>
-        <:title>{{@model.label}}</:title>
-        <:description>
-          {{this.summary}}
-          {{#if (eq @model.kind 'webhook')}}
-            <Token @value={{@model.webhookPath}} />
-          {{/if}}
-        </:description>
-        <:default>
-          {{#if (eq @model.kind 'webhook')}}
-            {{! A delivery carries no time of its own. }}
-          {{else}}
-            <div class='automation-trigger__detail'>
-              {{#if (eq @model.kind 'cron')}}
-                {{#if this.schedule.groups.length}}
-                  {{#each this.schedule.groups as |group index|}}
-                    <p class='automation-trigger__sentence'>
-                      {{#if (eq index 0)}}
-                        This trigger fires in
-                        {{@model.timeZone}}
-                        time,
-                        {{group.label}}:
-                      {{else}}
-                        and
-                        {{group.label}}:
-                      {{/if}}
-                    </p>
-                    <ul class='automation-trigger__list'>
-                      {{#each group.items as |item|}}
-                        <li>{{item}}</li>
-                      {{/each}}
-                    </ul>
-                  {{/each}}
-                {{else}}
-                  <p class='automation-trigger__sentence'>
-                    This trigger fires in
-                    {{@model.timeZone}}
-                    time.
-                  </p>
-                {{/if}}
-                {{#if this.stops}}
-                  <p class='automation-trigger__sentence'>{{this.stops}}</p>
-                {{/if}}
-                <p class='automation-trigger__cron'>
-                  Written as cron
-                  <Token @value={{@model.expression}} />
-                </p>
-              {{else}}
-                <p class='automation-trigger__sentence'>{{this.once}}</p>
-              {{/if}}
-            </div>
-          {{/if}}
-        </:default>
-      </Item>
-      <style scoped>
-        .automation-trigger {
-          container-type: inline-size;
-        }
-        .automation-trigger__icon {
-          display: grid;
-          place-items: center;
-          width: 2rem;
-          height: 2rem;
-          border-radius: var(--radius);
-          background-color: var(--muted);
-          color: var(--muted-foreground);
-        }
-        .automation-trigger__detail {
-          display: grid;
-          justify-items: start;
-          gap: var(--boxel-sp-4xs);
-          margin-top: var(--boxel-sp-2xs);
-          font-size: var(--boxel-font-size-sm);
-        }
-        .automation-trigger__list {
-          margin: 0 0 var(--boxel-sp-4xs);
-          padding-inline-start: var(--boxel-sp-lg);
-        }
-        .automation-trigger__cron {
-          display: flex;
-          align-items: center;
-          gap: var(--boxel-sp-2xs);
-          margin: var(--boxel-sp-4xs) 0 0;
-          font-size: var(--boxel-font-size-xs);
-          color: var(--muted-foreground);
-        }
-      </style>
-    </template>
-  };
+  static embedded = TriggerEmbedded;
 
   static edit = class Edit extends Component<typeof AutomationTrigger> {
     constructor(owner: Owner, args: Edit['args']) {
@@ -1070,6 +1092,11 @@ export class AutomationTrigger extends FieldDef {
           </div>
           <CronReading
             @expression={{@model.expression}}
+            @valid={{if this.problems.expression false true}}
+            @timeZone={{@model.timeZone}}
+            @count={{@model.count}}
+            @untilDate={{@model.untilDate}}
+            @untilTime={{@model.untilTime}}
             class='automation-trigger-edit__reading'
           />
           <Fieldset
@@ -2171,6 +2198,9 @@ type StatusState = {
   known: boolean;
   visible: boolean;
   status: ServerStatus | undefined;
+  // When the status was read, in epoch milliseconds: a running milestone's
+  // time is the server's figure as of this read.
+  readAt: number;
 };
 
 const STATUS_PATH = '_automation-status';
@@ -2302,6 +2332,7 @@ function automationStatus(
             known: false,
             visible: false,
             status: undefined,
+            readAt: now(),
           }),
         };
       }
@@ -2351,6 +2382,7 @@ function automationStatus(
             status = { ...status, keyApprovals: shownKeys };
           }
           state.status = status;
+          state.readAt = now();
           state.visible = Boolean(status);
           state.known = true;
           if (checking) {
@@ -3256,6 +3288,73 @@ function durationText(ms: number): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
+// Whether the run is in a milestone whose time still counts: the run is
+// running or waiting on a batch, inside a milestone that hasn't ended.
+function inOpenMilestone(run: LastRun | null | undefined): boolean {
+  return Boolean(
+    run &&
+    (run.state === 'running' || run.state === 'waiting') &&
+    run.milestones.at(-1)?.endedAt === null,
+  );
+}
+
+// How often a view showing a running milestone reads the clock again, so the
+// milestone's time counts up a second at a time.
+const LIVE_CLOCK_MS = 1000;
+
+// The clock a view counts a running milestone's time on: one per view,
+// shared by all of the view's rows. It reads `now()` once a second while
+// `active` holds and the element `watch` marks is on screen, and keeps no
+// timer otherwise, so a view with nothing running, or out of sight, doesn't
+// redraw.
+function liveClock(owner: object, active: () => boolean) {
+  let state = new TrackedObject({ now: now(), onScreen: true });
+  let ticking = use(
+    owner,
+    resource(({ on }) => {
+      if (!active() || !state.onScreen) {
+        return state;
+      }
+      // The tick also stops itself once the clock has nothing to count: a
+      // view that stops reading the clock then doesn't run the resource
+      // again, which is what would otherwise clear the timer.
+      let timer = setInterval(() => {
+        if (!active()) {
+          clearInterval(timer);
+          return;
+        }
+        state.now = now();
+      }, LIVE_CLOCK_MS);
+      on.cleanup(() => clearInterval(timer));
+      return state;
+    }),
+  );
+  return {
+    // How long ago an answer read at `readAt` was read, as of this clock.
+    since(readAt: number) {
+      return Math.max(0, ticking.current.now - readAt);
+    },
+    // Marks the element whose being on screen keeps the clock going. Where
+    // there is no IntersectionObserver, such as a prerender, the element
+    // counts as on screen.
+    watch: modifier((element: Element) => {
+      if (typeof IntersectionObserver === 'undefined') {
+        return;
+      }
+      let observer = new IntersectionObserver((entries) => {
+        let entry = entries.at(-1);
+        if (entry) {
+          state.onScreen = entry.isIntersecting;
+        }
+      });
+      observer.observe(element);
+      return () => {
+        observer.disconnect();
+      };
+    }),
+  };
+}
+
 // Where a run stands at one milestone: reached and done, running now, where
 // the run ended with an error, where Boxel stopped the run, or not reached.
 type MilestoneState =
@@ -3298,8 +3397,14 @@ function milestoneTimes(run: LastRun | undefined): Map<string, number> {
 // milestone of the plan the run hasn't reached. With `previous`, the run
 // before this one, each row also says how long the milestone took on that
 // run, so a running run's current milestone and the ones ahead read against
-// the last run's pace.
-function runMilestoneRows(run: LastRun, previous?: LastRun): MilestoneRow[] {
+// the last run's pace. `sinceRead` is how long ago the run was read: the
+// server gives the time of the milestone the run is in as of that read, so
+// the time shown counts on from there.
+function runMilestoneRows(
+  run: LastRun,
+  previous?: LastRun,
+  sinceRead = 0,
+): MilestoneRow[] {
   let lastIndex = run.milestones.length - 1;
   let before = milestoneTimes(previous);
   let lastRunPart = (name: string) => {
@@ -3317,7 +3422,11 @@ function runMilestoneRows(run: LastRun, previous?: LastRun): MilestoneRow[] {
           : last && run.state === 'canceled'
             ? 'stopped'
             : 'reached';
-    let time = durationText(milestone.ms);
+    let time = durationText(
+      state === 'running' && milestone.endedAt === null
+        ? milestone.ms + sinceRead
+        : milestone.ms,
+    );
     let parts = [
       // The run's waiting time counts toward its last milestone too.
       state === 'running' && run.state === 'waiting'
@@ -3532,9 +3641,9 @@ function rowsWithBatches(
 class BatchFacts extends GlimmerComponent<{
   Args: {
     batch: RunBatch;
-    // When the run's details were last read, which the time left counts
-    // from: a realm component keeps no timer, so the time left moves on each
-    // read, as the run list's relative times do.
+    // The instant the time left counts from: when the run was read, moved
+    // on by the view's clock while the batch waits, so the time left counts
+    // down a minute at a time.
     now?: Date;
   };
 }> {
@@ -3665,7 +3774,7 @@ class MilestoneTimeline extends GlimmerComponent<{
   Args: {
     rows: MilestoneRow[];
     label: string;
-    // When the run was last read, which a batch's time left counts from.
+    // The instant a batch's time left counts from.
     now?: Date;
   };
 }> {
@@ -3815,6 +3924,7 @@ class MilestoneTimeline extends GlimmerComponent<{
       }
       .milestones__text {
         color: var(--muted-foreground);
+        font-variant-numeric: tabular-nums;
       }
       .milestones__earlier {
         margin-block-start: var(--boxel-sp-4xs);
@@ -4581,34 +4691,70 @@ interface StorageCharge {
   indexBytes?: number;
   credits: number;
 }
-type AutomationStorageState = {
-  storage: AutomationStorage | undefined;
+type AutomationReadState<T> = {
+  value: T | undefined;
   failure: RunReadFailure | undefined;
 };
+type AutomationReadArgs = () => {
+  realm: string | undefined;
+  automation: string | undefined;
+  tools: Tools | undefined;
+  refresh?: string;
+};
+
+// How often a shown cost reads again on its own. Some charges land with no
+// change to the automation's last run or state: a run's indexing charge
+// once the index jobs its commit caused finish, after the run has ended, and
+// the daily storage charge. The UTC day can also roll over while the cost
+// shows.
+const COST_REREAD_MS = 5 * 60_000;
 
 // The automation's storage, read when a run opens or the isolated view's
 // Storage section shows, and again whenever `reread` is called or `refresh`
 // takes a new value: the run's log reads a new page, or the automation's last
 // run or state moves on, so a commit that saved files shows in the storage
-// too. The resource also runs again whenever anything `args` reads changes,
-// such as each status read; a run that changes neither the realm, the
-// automation nor `refresh` reads nothing. A read that fails on the way is
-// tried again after `RUN_LOG_FOLLOW_MS`; a refusal ends the reads.
-function automationStorage(
+// too.
+function automationStorage(owner: object, args: AutomationReadArgs) {
+  return automationRead<AutomationStorage>(owner, 'storage', args);
+}
+
+// What the automation cost by day and by month, read when the isolated
+// view's Cost section or the embedded view's spark shows, again whenever
+// `refresh` takes a new value (the automation's last run or state moves on,
+// which brings the run's own charges), and every `COST_REREAD_MS` while it
+// shows, which brings the charges that land later. With `span: 'days'` it
+// reads the last 30 days alone, all a spark draws.
+function automationCost(
   owner: object,
-  args: () => {
-    realm: string | undefined;
-    automation: string | undefined;
-    tools: Tools | undefined;
-    refresh?: string;
-  },
+  args: AutomationReadArgs,
+  span?: 'days',
+) {
+  return automationRead<AutomationCost>(owner, 'cost', args, {
+    every: COST_REREAD_MS,
+    span,
+  });
+}
+
+// One of the automation's reads from the realm server, read once the realm,
+// the automation and the tools are known, and again whenever `reread` is
+// called or `refresh` takes a new value. The resource also runs again
+// whenever anything `args` reads changes, such as each status read; a run
+// that changes neither the realm, the automation nor `refresh` reads
+// nothing. A read that fails on the way is tried again after
+// `RUN_LOG_FOLLOW_MS`; a refusal ends the reads. With `every`, the answer is
+// also read again that often, for as long as the owner lives.
+function automationRead<T>(
+  owner: object,
+  read: 'storage' | 'cost',
+  args: AutomationReadArgs,
+  { every, span }: { every?: number; span?: 'days' } = {},
 ) {
   // What lasts across the resource's runs for one realm and automation: the
   // answer, the `refresh` last read for, and the read in flight and its
   // retry, which a run that reads nothing leaves going.
   type Kept = {
     key: string;
-    state: AutomationStorageState;
+    state: AutomationReadState<T>;
     reread: () => void;
     refresh: string | undefined;
     latest: number;
@@ -4616,9 +4762,12 @@ function automationStorage(
   };
   let kept: Kept | undefined;
   let destroyed = false;
+  let timer =
+    every === undefined ? undefined : setInterval(() => kept?.reread(), every);
   registerDestructor(owner, () => {
     destroyed = true;
     clearTimeout(kept?.retry);
+    clearInterval(timer);
   });
   return use(
     owner,
@@ -4629,8 +4778,8 @@ function automationStorage(
         clearTimeout(kept?.retry);
         kept = {
           key,
-          state: new TrackedObject<AutomationStorageState>({
-            storage: undefined,
+          state: new TrackedObject<AutomationReadState<T>>({
+            value: undefined,
             failure: undefined,
           }),
           reread: () => undefined,
@@ -4645,7 +4794,7 @@ function automationStorage(
         return current;
       }
       let gone = () => destroyed || kept !== current;
-      let read = async () => {
+      let load = async () => {
         let asked = ++current.latest;
         clearTimeout(current.retry);
         await Promise.resolve();
@@ -4654,7 +4803,12 @@ function automationStorage(
         }
         let answer: ReadRunAnswer | undefined;
         try {
-          answer = await readRun(tools, { realm, automation, read: 'storage' });
+          answer = await readRun(tools, {
+            realm,
+            automation,
+            read,
+            ...(span ? { span } : {}),
+          });
         } catch {
           answer = undefined;
         }
@@ -4663,21 +4817,21 @@ function automationStorage(
         }
         let attributes = answer?.ok ? answer.body.data?.attributes : undefined;
         if (attributes) {
-          state.storage = attributes as unknown as AutomationStorage;
+          state.value = attributes as unknown as T;
           state.failure = undefined;
         } else if (refused(answer)) {
           state.failure = 'refused';
         } else {
           state.failure = 'unreachable';
-          current.retry = setTimeout(() => read(), RUN_LOG_FOLLOW_MS);
+          current.retry = setTimeout(() => load(), RUN_LOG_FOLLOW_MS);
         }
       };
       current.reread = () => {
-        read();
+        load();
       };
       if (current.refresh !== refresh) {
         current.refresh = refresh;
-        read();
+        load();
       }
       return current;
     }),
@@ -5456,7 +5610,46 @@ class RunDetail extends GlimmerComponent<{
         ? { ...milestones, state: 'complete', failedIn: null, current: null }
         : milestones,
       this.args.previous,
+      this.sinceRead,
     );
+  }
+  // Whether the run is in a milestone whose time still counts. Once the run
+  // reaches its commit, the script is over.
+  get counting() {
+    let { milestones, step } = this.args.run;
+    return step !== 'commit' && inOpenMilestone(milestones);
+  }
+  // Whether a batch of the run's AI requests is waiting with its deadline
+  // ahead, so the batch's time left counts down. A run can wait on a batch
+  // outside any milestone, when its script marked none.
+  get batchDue() {
+    let at = now();
+    return (this.report?.batches ?? []).some(
+      (batch) => batch.outcome === 'waiting' && Date.parse(batch.deadline) > at,
+    );
+  }
+  // Counts the time of the milestone the run is in, and a waiting batch's
+  // time left.
+  private clock = liveClock(this, () => this.counting || this.batchDue);
+  // How long ago the run list read the run, on the clock. Reads the clock
+  // whether or not anything counts, so the clock notices the run stop and
+  // stops its timer.
+  get sinceListRead() {
+    let { now } = this.args;
+    return now ? this.clock.since(now.getTime()) : 0;
+  }
+  get sinceRead() {
+    let since = this.sinceListRead;
+    return this.counting ? since : 0;
+  }
+  // The instant a batch's time left counts from: the run list's read, moved
+  // on by the clock while the run is in a milestone or a batch waits.
+  get liveNow() {
+    let { now } = this.args;
+    let since = this.sinceListRead;
+    return now && (this.counting || this.batchDue)
+      ? new Date(now.getTime() + since)
+      : now;
   }
   // One serial timeline: admission, then the script's milestones in the
   // order the script runs them (the ones ahead included), then the steps
@@ -5714,7 +5907,7 @@ class RunDetail extends GlimmerComponent<{
   }
 
   get storage() {
-    return this.storageResource.current.state.storage;
+    return this.storageResource.current.state.value;
   }
   // The run's charges as a receipt: one line per kind of charge, and a
   // total that is the sum of the lines, so the total reads as their sum.
@@ -5955,7 +6148,11 @@ class RunDetail extends GlimmerComponent<{
   }
 
   <template>
-    <div class='run-detail' data-test-automation-run-timeline={{@run.id}}>
+    <div
+      class='run-detail'
+      {{this.clock.watch}}
+      data-test-automation-run-timeline={{@run.id}}
+    >
       {{#if this.isPreview}}
         <div class='run-detail__preview' data-test-automation-run-preview>
           <Chip
@@ -5980,7 +6177,7 @@ class RunDetail extends GlimmerComponent<{
         <MilestoneTimeline
           @rows={{this.timelineRows}}
           @label='Timeline of the run'
-          @now={{@now}}
+          @now={{this.liveNow}}
         />
       </div>
 
@@ -8699,6 +8896,1040 @@ function bytesADay(charges: StorageCharge[]): ChargeBytesCell {
     : undefined;
 }
 
+// What the automation cost, as the realm server's `_automation-cost` route
+// answers it: what Boxel charged the payer on each of the last 30 UTC days
+// and in each of the last 12 UTC months (oldest first, every span listed),
+// by kind, with the number of the automation's own runs; the daily and
+// monthly limits the payer agreed to; and the changes a chart marks. The
+// charges are the ones the limits count, so Previews and Run nows, which
+// Boxel charges to the person who clicks, are left out.
+type CostKind =
+  | 'ai'
+  | 'runTime'
+  | 'outsideCalls'
+  | 'storage'
+  | 'indexing'
+  | 'other';
+interface CostSpan {
+  credits: Partial<Record<CostKind, number>>;
+  total: number;
+  runs: number;
+}
+interface CostChange {
+  at: string;
+  day: string;
+  kinds: ('switched-on' | 'switched-off' | 'state' | 'payer' | 'limits')[];
+  state: string;
+  pauseReason: string | null;
+  dailyCredits: number | null;
+  monthlyCredits: number | null;
+}
+interface AutomationCost {
+  today: string;
+  switchedOn: boolean;
+  dailyCredits: number | null;
+  monthlyCredits: number | null;
+  days: (CostSpan & { day: string })[];
+  months: (CostSpan & { month: string })[];
+  changes: CostChange[];
+}
+
+// The charge kinds, in the order a bar stacks them from the baseline up and
+// the legend lists them, each with its color. The chart opts out of the
+// theme's `--chart-1` to `--chart-5` on purpose: a theme's chart colors are
+// not checked for adjacent-pair color-vision separation, and these five are,
+// in this stacking order, in light and dark (the dark steps follow Boxel's
+// dark scheme). A charge of a kind the server adds later stacks on top in a
+// neutral gray.
+const COST_KINDS: { kind: CostKind; label: string }[] = [
+  { kind: 'ai', label: 'AI' },
+  { kind: 'runTime', label: 'Run time' },
+  { kind: 'outsideCalls', label: 'Outside calls' },
+  { kind: 'storage', label: 'Storage' },
+  { kind: 'indexing', label: 'Indexing' },
+  { kind: 'other', label: 'Other charges' },
+];
+
+// A change in words, for a bar's tooltip and the table: what changed, with
+// the new limits where a limit changed.
+function costChangeWords(change: CostChange): string[] {
+  let words: string[] = [];
+  for (let kind of change.kinds) {
+    if (kind === 'switched-on') {
+      words.push('A realm administrator turned the automation on');
+    } else if (kind === 'switched-off') {
+      words.push('Turned off');
+    } else if (kind === 'payer') {
+      words.push('Another person became the payer');
+    } else if (kind === 'state') {
+      words.push(
+        change.state === 'paused'
+          ? automationPausedReason(change.pauseReason)
+          : change.state === 'waiting-for-credits'
+            ? 'Waiting for credits'
+            : change.state === 'waiting-for-key-approval'
+              ? 'Waiting for key approval'
+              : change.state === 'done'
+                ? 'Done'
+                : 'Running again',
+      );
+    } else if (kind === 'limits') {
+      let limits = [
+        change.dailyCredits != null
+          ? `daily limit ${tally(change.dailyCredits)}`
+          : 'no daily limit',
+        change.monthlyCredits != null
+          ? `monthly limit ${tally(change.monthlyCredits)}`
+          : 'no monthly limit',
+      ];
+      words.push(
+        `A realm administrator changed the limits: ${limits.join(', ')}`,
+      );
+    }
+  }
+  return words;
+}
+
+// A whole number of credits, as a bar's figures show them: charges split
+// between run time and outside calls in fractions of a credit.
+function wholeCredits(n: number): string {
+  return tally(Math.round(n));
+}
+
+// An axis tick in compact form past 10,000: 0 / 5K / 10K.
+function tickWords(n: number, top: number): string {
+  return top >= 10_000
+    ? n.toLocaleString('en-US', { notation: 'compact' })
+    : tally(n);
+}
+
+// The clean number at or above `n` an axis tops out at: 1, 2 or 5 times a
+// power of ten.
+function niceTop(n: number): number {
+  if (n <= 0) {
+    return 10;
+  }
+  let power = 10 ** Math.floor(Math.log10(n));
+  for (let step of [1, 2, 5, 10]) {
+    if (step * power >= n) {
+      return step * power;
+    }
+  }
+  return 10 * power;
+}
+
+// One bar of a cost chart: a day or a month.
+interface CostBar {
+  key: string;
+  // The axis label, shown on some bars only.
+  tick: string | undefined;
+  // A tick a narrow chart leaves out, so the ticks it keeps don't collide.
+  minorTick?: boolean;
+  // The bar's span in words, for the tooltip and the bar's name.
+  name: string;
+  span: CostSpan;
+  // The credits a month in progress is on pace to add by the month's end.
+  pace?: number;
+  changes: string[];
+}
+
+// A stacked bar chart of what the automation cost per day or per month: one
+// bar a span split by charge kind, the limit as a labelled line, and a mark
+// over each span where the payer, the state or the limits changed. Hovering,
+// focusing or tapping a bar shows the span's total, each kind's credits and
+// share, the runs and the changes. A table holds the same numbers.
+class CostChart extends GlimmerComponent<{
+  Args: {
+    label: string;
+    bars: CostBar[];
+    limit: number | null;
+    limitLabel: string;
+    spanHeader: string;
+  };
+}> {
+  @tracked active: number | undefined;
+  @tracked pinned = false;
+
+  get top() {
+    let highest = Math.max(
+      0,
+      ...this.args.bars.map(({ span, pace }) => span.total + (pace ?? 0)),
+    );
+    // Headroom above the limit, so the limit's label sits inside the plot,
+    // below the change marks, even when the limit is itself a clean number.
+    return niceTop(Math.max(highest, (this.args.limit ?? 0) * 1.1));
+  }
+  get ticks() {
+    let top = this.top;
+    return [top, top / 2, 0].map((value) => ({
+      value,
+      words: tickWords(value, top),
+      style: htmlSafe(`bottom: ${(value / top) * 100}%`),
+    }));
+  }
+  get limitStyle() {
+    let { limit } = this.args;
+    return limit == null
+      ? undefined
+      : htmlSafe(`bottom: ${(limit / this.top) * 100}%`);
+  }
+  get limitWords() {
+    let { limit, limitLabel } = this.args;
+    return limit == null ? undefined : `${limitLabel} ${tally(limit)}`;
+  }
+  get columns() {
+    let top = this.top;
+    return this.args.bars.map((bar, index) => {
+      let segments = COST_KINDS.map(({ kind, label }) => ({
+        kind,
+        label,
+        credits: bar.span.credits[kind] ?? 0,
+      })).filter(({ credits }) => credits > 0);
+      let total = bar.span.total;
+      let pace = bar.pace ?? 0;
+      return {
+        bar,
+        index,
+        segments: segments.map((segment) => ({
+          ...segment,
+          style: htmlSafe(`flex-grow: ${segment.credits}`),
+        })),
+        stackStyle: htmlSafe(`height: ${(total / top) * 100}%`),
+        paceStyle: htmlSafe(`height: ${(pace / top) * 100}%`),
+        hasPace: pace > 0,
+        name: this.barName(bar),
+      };
+    });
+  }
+  barName(bar: CostBar) {
+    let parts = [
+      `${bar.name}: ${wholeCredits(bar.span.total)} credits`,
+      ...COST_KINDS.filter(({ kind }) => bar.span.credits[kind]).map(
+        ({ kind, label }) =>
+          `${label} ${wholeCredits(bar.span.credits[kind] ?? 0)}`,
+      ),
+      `${tally(bar.span.runs)} ${bar.span.runs === 1 ? 'run' : 'runs'}`,
+    ];
+    if (bar.pace) {
+      parts.push(
+        `on pace for ${wholeCredits(bar.span.total + bar.pace)} credits`,
+      );
+    }
+    return [...parts, ...bar.changes].join(', ');
+  }
+  get legend() {
+    let shown = new Set(
+      this.args.bars.flatMap(({ span }) =>
+        (Object.keys(span.credits) as CostKind[]).filter(
+          (kind) => (span.credits[kind] ?? 0) > 0,
+        ),
+      ),
+    );
+    return COST_KINDS.filter(
+      ({ kind }) => kind !== 'other' || shown.has('other'),
+    );
+  }
+  get hasPace() {
+    return this.args.bars.some(({ pace }) => (pace ?? 0) > 0);
+  }
+  get tip() {
+    let index = this.active;
+    let bar = index === undefined ? undefined : this.args.bars[index];
+    if (!bar || index === undefined) {
+      return undefined;
+    }
+    let total = bar.span.total;
+    let n = this.args.bars.length;
+    // The tip sits beside its bar, on the side with more room, so it never
+    // hides the bar it describes.
+    let center = ((index + 0.5) / n) * 100;
+    let align = center < 50 ? 'after' : 'before';
+    return {
+      name: bar.name,
+      total: wholeCredits(total),
+      pace:
+        bar.pace && bar.pace > 0
+          ? wholeCredits(bar.span.total + bar.pace)
+          : undefined,
+      runs: `${tally(bar.span.runs)} ${bar.span.runs === 1 ? 'run' : 'runs'}`,
+      kinds: COST_KINDS.filter(({ kind }) => bar.span.credits[kind]).map(
+        ({ kind, label }) => {
+          let credits = bar.span.credits[kind] ?? 0;
+          return {
+            kind,
+            label,
+            credits: wholeCredits(credits),
+            share: total
+              ? `${Math.round((credits / total) * 100).toLocaleString('en-US')}%`
+              : '',
+          };
+        },
+      ),
+      changes: bar.changes,
+      align,
+      style: htmlSafe(`left: ${center}%`),
+    };
+  }
+  get tableRows() {
+    return this.args.bars.map((bar) => ({
+      key: bar.key,
+      name: bar.name,
+      kinds: COST_KINDS.map(({ kind }) =>
+        wholeCredits(bar.span.credits[kind] ?? 0),
+      ),
+      total: wholeCredits(bar.span.total),
+      runs: tally(bar.span.runs),
+      changes: bar.changes.join('; '),
+    }));
+  }
+  show = (index: number) => {
+    if (!this.pinned) {
+      this.active = index;
+    }
+  };
+  hide = () => {
+    if (!this.pinned) {
+      this.active = undefined;
+    }
+  };
+  // A tap pins the bar's tip, and a second tap on the same bar lets go.
+  toggle = (index: number) => {
+    if (this.pinned && this.active === index) {
+      this.pinned = false;
+      this.active = undefined;
+    } else {
+      this.pinned = true;
+      this.active = index;
+    }
+  };
+  blur = () => {
+    this.pinned = false;
+    this.active = undefined;
+  };
+  isActive = (index: number) => this.active === index;
+  isPinned = (index: number) => this.pinned && this.active === index;
+  // Escape lets go of a shown tip. It stops there, so operator mode doesn't
+  // also take it as closing the card.
+  keydown = (event: Event) => {
+    if (
+      (event as KeyboardEvent).key === 'Escape' &&
+      this.active !== undefined
+    ) {
+      event.stopPropagation();
+      this.pinned = false;
+      this.active = undefined;
+    }
+  };
+
+  <template>
+    <figure class='cost-chart' data-test-automation-cost-chart={{@spanHeader}}>
+      <figcaption class='cost-chart__label'>{{@label}}</figcaption>
+      <div class='cost-chart__frame'>
+        <div class='cost-chart__axis' aria-hidden='true'>
+          {{#each this.ticks as |tick|}}
+            <span class='cost-chart__tick' style={{tick.style}}>
+              {{tick.words}}
+            </span>
+          {{/each}}
+        </div>
+        <div class='cost-chart__plot'>
+          {{#each this.ticks as |tick|}}
+            <span
+              class='cost-chart__grid'
+              style={{tick.style}}
+              aria-hidden='true'
+            ></span>
+          {{/each}}
+          <ol class='cost-chart__bars'>
+            {{#each this.columns as |column|}}
+              <li class='cost-chart__slot'>
+                <button
+                  type='button'
+                  class='cost-chart__bar'
+                  aria-label={{column.name}}
+                  aria-pressed={{if
+                    (this.isPinned column.index)
+                    'true'
+                    'false'
+                  }}
+                  data-active={{if (this.isActive column.index) 'true'}}
+                  data-test-automation-cost-bar={{column.bar.key}}
+                  {{on 'mouseenter' (fn this.show column.index)}}
+                  {{on 'mouseleave' this.hide}}
+                  {{on 'focus' (fn this.show column.index)}}
+                  {{on 'blur' this.blur}}
+                  {{on 'click' (fn this.toggle column.index)}}
+                  {{on 'keydown' this.keydown}}
+                >
+                  {{#if column.bar.changes.length}}
+                    <span
+                      class='cost-chart__mark'
+                      aria-hidden='true'
+                      data-test-automation-cost-change={{column.bar.key}}
+                    ></span>
+                  {{/if}}
+                  <span class='cost-chart__column'>
+                    {{#if column.hasPace}}
+                      <span
+                        class='cost-chart__pace'
+                        style={{column.paceStyle}}
+                        data-test-automation-cost-pace
+                      ></span>
+                    {{/if}}
+                    <span class='cost-chart__stack' style={{column.stackStyle}}>
+                      {{#each column.segments as |segment|}}
+                        <span
+                          class='cost-chart__segment'
+                          data-kind={{segment.kind}}
+                          style={{segment.style}}
+                        ></span>
+                      {{/each}}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            {{/each}}
+          </ol>
+          {{#if this.limitStyle}}
+            <div
+              class='cost-chart__limit'
+              style={{this.limitStyle}}
+              data-test-automation-cost-limit
+            >
+              <span class='cost-chart__limit-label'>{{this.limitWords}}</span>
+            </div>
+          {{/if}}
+          {{#if this.tip}}
+            <div
+              class='cost-chart__tip'
+              data-align={{this.tip.align}}
+              style={{this.tip.style}}
+              aria-hidden='true'
+              data-test-automation-cost-tip
+            >
+              <p class='cost-chart__tip-name'>{{this.tip.name}}</p>
+              <p class='cost-chart__tip-total'>
+                {{this.tip.total}}
+                credits
+                {{#if this.tip.pace}}
+                  <span class='cost-chart__tip-note'>on pace for
+                    {{this.tip.pace}}</span>
+                {{/if}}
+              </p>
+              {{#if this.tip.kinds.length}}
+                <ul class='cost-chart__tip-kinds'>
+                  {{#each this.tip.kinds as |row|}}
+                    <li>
+                      <span
+                        class='cost-chart__key'
+                        data-kind={{row.kind}}
+                        aria-hidden='true'
+                      ></span>
+                      <span class='cost-chart__tip-kind'>{{row.label}}</span>
+                      <span
+                        class='cost-chart__tip-figure'
+                      >{{row.credits}}</span>
+                      <span class='cost-chart__tip-share'>{{row.share}}</span>
+                    </li>
+                  {{/each}}
+                </ul>
+              {{/if}}
+              <p class='cost-chart__tip-note'>{{this.tip.runs}}</p>
+              {{#each this.tip.changes as |change|}}
+                <p class='cost-chart__tip-change'>{{change}}</p>
+              {{/each}}
+            </div>
+          {{/if}}
+        </div>
+        <ol class='cost-chart__ticks' aria-hidden='true'>
+          {{#each @bars as |bar|}}
+            <li data-minor={{if bar.minorTick 'true'}}>{{bar.tick}}</li>
+          {{/each}}
+        </ol>
+      </div>
+      <ul class='cost-chart__legend'>
+        {{#each this.legend as |entry|}}
+          <li>
+            <span
+              class='cost-chart__key'
+              data-kind={{entry.kind}}
+              aria-hidden='true'
+            ></span>
+            {{entry.label}}
+          </li>
+        {{/each}}
+        {{#if this.hasPace}}
+          <li>
+            <span
+              class='cost-chart__key'
+              data-kind='pace'
+              aria-hidden='true'
+            ></span>
+            On pace by month’s end
+          </li>
+        {{/if}}
+        {{#if this.limitWords}}
+          <li>
+            <span
+              class='cost-chart__key'
+              data-kind='limit'
+              aria-hidden='true'
+            ></span>
+            {{@limitLabel}}
+          </li>
+        {{/if}}
+      </ul>
+      <details class='cost-chart__table'>
+        <summary>Show the numbers</summary>
+        <div class='cost-chart__table-scroll'>
+          <table>
+            <thead>
+              <tr>
+                <th scope='col'>{{@spanHeader}}</th>
+                {{#each COST_KINDS as |entry|}}
+                  <th scope='col'>{{entry.label}}</th>
+                {{/each}}
+                <th scope='col'>Total</th>
+                <th scope='col'>Runs</th>
+                <th scope='col'>Changes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each this.tableRows as |row|}}
+                <tr>
+                  <th scope='row'>{{row.name}}</th>
+                  {{#each row.kinds as |figure|}}
+                    <td>{{figure}}</td>
+                  {{/each}}
+                  <td>{{row.total}}</td>
+                  <td>{{row.runs}}</td>
+                  <td>{{row.changes}}</td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </figure>
+    <style scoped>
+      .cost-chart {
+        --cost-ai: #257de0;
+        --cost-run-time: #f47230;
+        --cost-outside-calls: #00b894;
+        --cost-storage: #f2a600;
+        --cost-indexing: #ee7fac;
+        --cost-other: #9c9c9c;
+        display: grid;
+        /* One column as wide as the section, so the table's width scrolls
+           inside the table instead of stretching the plot past the edge. */
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--boxel-sp-xs);
+        margin: 0;
+        min-width: 0;
+        container: cost-chart / inline-size;
+      }
+      /* The theme's dark scheme, which Boxel signals with an inherited
+         --boxel-color-scheme rather than the system setting. */
+      @container style(--boxel-color-scheme: dark) {
+        .cost-chart {
+          --cost-ai: #338ced;
+          --cost-run-time: #e76624;
+          --cost-outside-calls: #00a888;
+          --cost-storage: #d28e05;
+          --cost-indexing: #e24d8b;
+          --cost-other: #6b6b6b;
+        }
+      }
+      .cost-chart__label {
+        font-weight: 600;
+      }
+      .cost-chart__frame {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: 10rem auto;
+        column-gap: var(--boxel-sp-xs);
+        row-gap: var(--boxel-sp-5xs);
+      }
+      .cost-chart__axis {
+        position: relative;
+        min-width: 2.5rem;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+        font-variant-numeric: tabular-nums;
+      }
+      .cost-chart__tick {
+        position: absolute;
+        right: 0;
+        transform: translateY(50%);
+        line-height: 1;
+      }
+      .cost-chart__plot {
+        position: relative;
+        min-width: 0;
+      }
+      .cost-chart__grid {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background-color: var(--border);
+      }
+      .cost-chart__bars {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: stretch;
+        gap: var(--boxel-sp-6xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .cost-chart__slot {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        justify-content: center;
+      }
+      .cost-chart__bar {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        max-width: 1.5rem;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+      }
+      .cost-chart__bar:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+        border-radius: var(--boxel-border-radius-xs);
+      }
+      .cost-chart__bar[data-active='true'] .cost-chart__column {
+        opacity: 1;
+      }
+      .cost-chart__bars:has([data-active='true'])
+        .cost-chart__bar:not([data-active='true'])
+        .cost-chart__column {
+        opacity: 0.55;
+      }
+      .cost-chart__column {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column-reverse;
+      }
+      .cost-chart__stack {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: var(--boxel-sp-6xs);
+        min-height: 0;
+        overflow: hidden;
+        border-radius: var(--boxel-border-radius-xs)
+          var(--boxel-border-radius-xs) 0 0;
+      }
+      .cost-chart__segment {
+        flex-basis: 0;
+        flex-shrink: 1;
+        min-height: 1px;
+      }
+      /* The column stacks from the baseline up, so a later order sits higher:
+         the pace rides on top of the month's credits so far. */
+      .cost-chart__pace {
+        order: 1;
+        border-radius: var(--boxel-border-radius-xs)
+          var(--boxel-border-radius-xs) 0 0;
+        margin-bottom: var(--boxel-sp-6xs);
+        background: repeating-linear-gradient(
+          45deg,
+          var(--muted),
+          var(--muted) 3px,
+          var(--border) 3px,
+          var(--border) 5px
+        );
+      }
+      .cost-chart__column:has(.cost-chart__pace) .cost-chart__stack {
+        border-radius: 0;
+      }
+      .cost-chart__mark {
+        position: absolute;
+        top: -0.875rem;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background-color: var(--foreground);
+        box-shadow: 0 0 0 2px var(--card);
+      }
+      .cost-chart__limit {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 0;
+        border-top: 2px solid var(--foreground);
+        pointer-events: none;
+      }
+      .cost-chart__limit-label {
+        position: absolute;
+        right: 0;
+        bottom: var(--boxel-sp-6xs);
+        padding: 0 var(--boxel-sp-5xs);
+        border-radius: var(--boxel-border-radius-xs);
+        background-color: var(--card);
+        font-size: var(--boxel-font-size-xs);
+        color: var(--foreground);
+        white-space: nowrap;
+      }
+      .cost-chart__ticks {
+        grid-column: 2;
+        display: flex;
+        gap: var(--boxel-sp-6xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+      /* A tick centers under its bar; the first and last keep to the
+         chart's edges so a label wider than its bar isn't cut off. */
+      .cost-chart__ticks > li {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        justify-content: center;
+        overflow: visible;
+        white-space: nowrap;
+      }
+      .cost-chart__ticks > li:first-child {
+        justify-content: flex-start;
+      }
+      .cost-chart__ticks > li:last-child {
+        justify-content: flex-end;
+      }
+      @container cost-chart (width < 28rem) {
+        .cost-chart__ticks > li[data-minor] {
+          visibility: hidden;
+        }
+      }
+      .cost-chart__tip {
+        position: absolute;
+        top: 0;
+        z-index: 1;
+        min-width: 11rem;
+        max-width: 16rem;
+        padding: var(--boxel-sp-xs);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background-color: var(--popover);
+        color: var(--popover-foreground);
+        box-shadow: var(--shadow-md);
+        font-size: var(--boxel-font-size-xs);
+        pointer-events: none;
+      }
+      .cost-chart__tip[data-align='after'] {
+        transform: translateX(1.25rem);
+      }
+      .cost-chart__tip[data-align='before'] {
+        transform: translateX(calc(-100% - 1.25rem));
+      }
+      .cost-chart__tip-name {
+        color: var(--muted-foreground);
+      }
+      .cost-chart__tip-total {
+        font-weight: 600;
+        font-size: var(--boxel-font-size-sm);
+      }
+      .cost-chart__tip-note {
+        font-weight: normal;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+      .cost-chart__tip-kinds {
+        display: grid;
+        grid-template-columns: auto 1fr auto auto;
+        column-gap: var(--boxel-sp-xs);
+        margin: var(--boxel-sp-5xs) 0;
+        padding: 0;
+        list-style: none;
+      }
+      .cost-chart__tip-kinds > li {
+        display: contents;
+      }
+      .cost-chart__tip-figure,
+      .cost-chart__tip-share {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .cost-chart__tip-share {
+        color: var(--muted-foreground);
+      }
+      .cost-chart__tip-change {
+        margin-top: var(--boxel-sp-5xs);
+        font-weight: 600;
+      }
+      .cost-chart__legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--boxel-sp-4xs) var(--boxel-sp-sm);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+      .cost-chart__legend > li {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--boxel-sp-5xs);
+      }
+      .cost-chart__key {
+        display: inline-block;
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: var(--boxel-border-radius-xxs);
+        align-self: center;
+      }
+      [data-kind='ai'] {
+        background-color: var(--cost-ai);
+      }
+      [data-kind='runTime'] {
+        background-color: var(--cost-run-time);
+      }
+      [data-kind='outsideCalls'] {
+        background-color: var(--cost-outside-calls);
+      }
+      [data-kind='storage'] {
+        background-color: var(--cost-storage);
+      }
+      [data-kind='indexing'] {
+        background-color: var(--cost-indexing);
+      }
+      [data-kind='other'] {
+        background-color: var(--cost-other);
+      }
+      .cost-chart__key[data-kind='pace'] {
+        background: repeating-linear-gradient(
+          45deg,
+          var(--muted),
+          var(--muted) 2px,
+          var(--border) 2px,
+          var(--border) 4px
+        );
+      }
+      .cost-chart__key[data-kind='limit'] {
+        height: 2px;
+        border-radius: 0;
+        background-color: var(--foreground);
+      }
+      .cost-chart__table {
+        font-size: var(--boxel-font-size-xs);
+      }
+      .cost-chart__table summary {
+        cursor: pointer;
+        color: var(--muted-foreground);
+      }
+      .cost-chart__table-scroll {
+        overflow-x: auto;
+      }
+      .cost-chart__table table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      .cost-chart__table th,
+      .cost-chart__table td {
+        padding: var(--boxel-sp-5xs) var(--boxel-sp-xs);
+        border-bottom: 1px solid var(--border);
+        text-align: right;
+        white-space: nowrap;
+      }
+      .cost-chart__table th[scope='row'],
+      .cost-chart__table td:last-child,
+      .cost-chart__table th:first-child,
+      .cost-chart__table th:last-child {
+        text-align: left;
+      }
+      .cost-chart__table td:last-child {
+        white-space: normal;
+      }
+    </style>
+  </template>
+}
+
+// The isolated view's Cost section, for the realm's direct writers: a line
+// summing up this month, yesterday and an average day, then what Boxel
+// charged per day over the last 30 days and per month over the last 12, each
+// against its limit.
+class CostSection extends GlimmerComponent<{
+  Args: { cost: AutomationCost };
+}> {
+  get cost() {
+    return this.args.cost;
+  }
+  get dayBars(): CostBar[] {
+    let { days, changes } = this.cost;
+    let last = days.length - 1;
+    return days.map((day, index) => ({
+      key: day.day,
+      // Every seventh day back from today carries a tick.
+      tick: (last - index) % 7 === 0 ? shortDay(day.day) : undefined,
+      minorTick: (last - index) % 14 === 7,
+      name: index === last ? `Today, ${longDay(day.day)}` : longDay(day.day),
+      span: day,
+      changes: changes
+        .filter((change) => change.day === day.day)
+        .flatMap(costChangeWords),
+    }));
+  }
+  get monthBars(): CostBar[] {
+    let { months, changes } = this.cost;
+    let last = months.length - 1;
+    return months.map((month, index) => ({
+      key: month.month,
+      tick: index % 3 === last % 3 ? shortMonth(month.month) : undefined,
+      name:
+        index === last
+          ? `${monthWords(`${month.month}-01`)} so far`
+          : monthWords(`${month.month}-01`),
+      span: month,
+      pace: index === last ? this.monthPace : undefined,
+      changes: changes
+        .filter((change) => change.day.startsWith(`${month.month}-`))
+        .flatMap(costChangeWords),
+    }));
+  }
+  // What the current month adds by its end at the pace of its days so far,
+  // today counted whole.
+  get monthPace() {
+    let month = this.cost.months[this.cost.months.length - 1];
+    if (!month || month.total <= 0) {
+      return undefined;
+    }
+    let today = new Date(`${this.cost.today}T00:00:00Z`);
+    let elapsed = today.getUTCDate();
+    let length = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    return (month.total / elapsed) * length - month.total;
+  }
+  get thisMonth() {
+    return this.cost.months[this.cost.months.length - 1]?.total ?? 0;
+  }
+  get yesterday() {
+    let { days } = this.cost;
+    return days[days.length - 2]?.total ?? 0;
+  }
+  // The average of the whole days listed since the first day Boxel charged
+  // anything, leaving out today, which isn't over.
+  get averageDay() {
+    let whole = this.cost.days.slice(0, -1);
+    let first = whole.findIndex((day) => day.total > 0);
+    if (first < 0) {
+      return undefined;
+    }
+    let counted = whole.slice(first);
+    return counted.reduce((sum, day) => sum + day.total, 0) / counted.length;
+  }
+  get summary() {
+    let { monthlyCredits } = this.cost;
+    let parts = [
+      monthlyCredits != null
+        ? `This month: ${wholeCredits(this.thisMonth)} credits of ${tally(monthlyCredits)}`
+        : `This month: ${wholeCredits(this.thisMonth)} credits`,
+      `Yesterday: ${wholeCredits(this.yesterday)}`,
+    ];
+    let average = this.averageDay;
+    if (average !== undefined) {
+      parts.push(`Average day: ${wholeCredits(average)}`);
+    }
+    return parts.join(' · ');
+  }
+  get anyCharge() {
+    return this.cost.months.some((month) => month.total > 0);
+  }
+
+  <template>
+    <p class='cost__lead' data-test-automation-cost-lead>
+      What Boxel charged the automation’s payer for the automation, by UTC day
+      and month: the same days and months the daily and monthly limits count,
+      and the same charges. Boxel charges Previews and Run nows to the person
+      who clicks, so the charts leave Previews and Run nows out.
+    </p>
+    <p class='cost__summary' data-test-automation-cost-summary>
+      {{this.summary}}
+    </p>
+    {{#unless this.anyCharge}}
+      <p class='cost__empty' data-test-automation-cost-empty>
+        Boxel hasn’t charged anything for the automation in the last 12 months.
+      </p>
+    {{/unless}}
+    <div class='cost__charts'>
+      <CostChart
+        @label='By day, last 30 days'
+        @bars={{this.dayBars}}
+        @limit={{this.cost.dailyCredits}}
+        @limitLabel='Daily limit'
+        @spanHeader='Day'
+      />
+      <CostChart
+        @label='By month, last 12 months'
+        @bars={{this.monthBars}}
+        @limit={{this.cost.monthlyCredits}}
+        @limitLabel='Monthly limit'
+        @spanHeader='Month'
+      />
+    </div>
+    <style scoped>
+      .cost__lead,
+      .cost__empty {
+        color: var(--muted-foreground);
+      }
+      .cost__summary {
+        margin-top: var(--boxel-sp-xs);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .cost__charts {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--boxel-sp-xl);
+        margin-top: var(--boxel-sp-lg);
+      }
+    </style>
+  </template>
+}
+
+// A UTC day as an axis tick: "Nov 3".
+function shortDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+// A UTC day in words: "Tuesday, November 3".
+function longDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+// A YYYY-MM month as an axis tick: "Nov", with the year on January ("Jan
+// 2026"), which a two-digit year would make read as a day.
+function shortMonth(month: string): string {
+  let date = new Date(`${month}-01T00:00:00Z`);
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    ...(date.getUTCMonth() === 0 ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  });
+}
+
 // The isolated view's Storage section, for the realm's direct writers: every
 // file the automation's runs created that still exists, with totals, what a
 // day of that storage costs, and the storage charges from the ledger, one row
@@ -10270,7 +11501,7 @@ class Isolated extends Component<typeof Automation> {
     ].join('|'),
   }));
   get storage() {
-    return this.storageRead.current.state.storage;
+    return this.storageRead.current.state.value;
   }
   get storageFailure() {
     return this.storageRead.current.state.failure;
@@ -10279,6 +11510,34 @@ class Isolated extends Component<typeof Automation> {
   // anyone else, and the section stays hidden for them.
   get showsStorage() {
     return this.directWriter && this.storageFailure !== 'refused';
+  }
+  // What the automation cost, read again whenever the automation's last run
+  // or state moves on, which brings the run's own charges, and on a slow
+  // interval for the charges that land later (`automationCost`).
+  private costRead = automationCost(this, () => ({
+    realm: this.directWriter ? this.realmHref : undefined,
+    automation: this.args.model.id,
+    tools: toolsOf(this.args.context),
+    refresh: [
+      this.status?.switchedOn ? this.status.state : 'off',
+      this.status?.lastRun?.runId,
+      this.status?.lastRun?.state,
+    ].join('|'),
+  }));
+  get cost() {
+    return this.costRead.current.state.value;
+  }
+  get costFailure() {
+    return this.costRead.current.state.failure;
+  }
+  // Only the realm's direct writers read the cost, and only a switched-on
+  // automation has charges the limits count.
+  get showsCost() {
+    return (
+      this.directWriter &&
+      this.status?.switchedOn &&
+      this.costFailure !== 'refused'
+    );
   }
   // The automation's notice, when the viewer is someone the notice is for.
   get notice(): AutomationNotice | undefined {
@@ -10414,8 +11673,18 @@ class Isolated extends Component<typeof Automation> {
       ? run
       : undefined;
   }
+  // Counts the time of the milestone the run in progress is in.
+  private clock = liveClock(this, () =>
+    inOpenMilestone(this.status?.currentRun),
+  );
   get shownRunRows() {
-    return this.shownRun ? runMilestoneRows(this.shownRun) : [];
+    return this.shownRun
+      ? runMilestoneRows(
+          this.shownRun,
+          undefined,
+          this.clock.since(this.server.current.readAt),
+        )
+      : [];
   }
   get shownRunLead() {
     return this.shownRun ? runLead(this.shownRun) : undefined;
@@ -10434,10 +11703,16 @@ class Isolated extends Component<typeof Automation> {
   }
 
   timeZoneAt = (index: number) => this.args.model.triggers?.[index]?.timeZone;
+  // Each trigger's view reads its own status by label, to list its last runs.
+  @provide(TriggerStatusContextName)
+  get triggerStatus() {
+    let status = this.status;
+    return (label: string | null | undefined) => statusOfTrigger(status, label);
+  }
   triggerStatusAt = (index: number) =>
     statusOfTrigger(this.status, this.args.model.triggers?.[index]?.label);
   <template>
-    <article class='automation' data-test-automation>
+    <article class='automation' {{this.clock.watch}} data-test-automation>
       <header class='automation__header'>
         <span class='automation__badge' aria-hidden='true'>
           <CalendarClockIcon width='28' height='28' />
@@ -10668,6 +11943,28 @@ class Isolated extends Component<typeof Automation> {
           />
         {{/if}}
       </PanelSection>
+
+      {{#if this.showsCost}}
+        <PanelSection
+          @title='Cost'
+          @collapsible={{false}}
+          data-test-automation-cost
+        >
+          {{#if this.cost}}
+            <CostSection @cost={{this.cost}} />
+          {{else if this.costFailure}}
+            <Callout
+              @tone='warning'
+              @title='Boxel couldn’t read the cost'
+              data-test-automation-cost-unreachable
+            >
+              Boxel tries again every few seconds.
+            </Callout>
+          {{else}}
+            <LoadingState @label='Loading the cost' />
+          {{/if}}
+        </PanelSection>
+      {{/if}}
 
       {{#if this.showsStorage}}
         <PanelSection
@@ -12031,7 +13328,7 @@ class Edit extends Component<typeof Automation> {
 function triggerPhrase(trigger: AutomationTrigger): string {
   let { kind, expression, date, time, webhookPath } = trigger;
   if (kind === 'cron') {
-    return describeCron(expression)?.summary ?? 'On a schedule';
+    return describeCron(expression, viewerClock())?.summary ?? 'On a schedule';
   }
   if (kind === 'once') {
     let when = [
@@ -12347,6 +13644,10 @@ class AtAGlance extends Component<typeof Automation> {
       ? run
       : undefined;
   }
+  // Counts the time of the milestone the run in progress is in.
+  protected clock = liveClock(this, () =>
+    inOpenMilestone(this.status?.currentRun),
+  );
   @cached
   get milestones(): MilestoneGlance | undefined {
     if (!this.server.current.known) {
@@ -12354,7 +13655,14 @@ class AtAGlance extends Component<typeof Automation> {
     }
     let run = this.shownRun;
     if (run) {
-      return milestoneGlance(runMilestoneRows(run), run);
+      return milestoneGlance(
+        runMilestoneRows(
+          run,
+          undefined,
+          this.clock.since(this.server.current.readAt),
+        ),
+        run,
+      );
     }
     let text = this.script.current.text;
     let plan = text ? declaredMilestones(text) : undefined;
@@ -12814,7 +14122,12 @@ class Fitted extends AtAGlance {
     };
   });
   <template>
-    <div class='af' data-fit-root data-test-automation-fitted>
+    <div
+      class='af'
+      data-fit-root
+      {{this.clock.watch}}
+      data-test-automation-fitted
+    >
       <div class='af__body' data-fit-body>
         <div class='af__head'>
           <Indicator
@@ -13646,8 +14959,41 @@ class Embedded extends AtAGlance {
   get showsTrack() {
     return (this.milestones?.total ?? 0) <= 8;
   }
+  // What the automation cost each of the last 30 days, for the realm's
+  // direct writers: the days alone, read again as the automation's last run
+  // or state moves on, and on a slow interval (`automationCost`).
+  private costRead = automationCost(
+    this,
+    () => ({
+      realm:
+        this.directWriter && this.status?.switchedOn
+          ? this.args.model[realmURL]?.href
+          : undefined,
+      automation: this.args.model.id,
+      tools: toolsOf(this.args.context),
+      refresh: [
+        this.status?.switchedOn ? this.status.state : 'off',
+        this.status?.lastRun?.runId,
+        this.status?.lastRun?.state,
+      ].join('|'),
+    }),
+    'days',
+  );
+  // The spark of daily totals, once any of the 30 days has a charge.
+  get costSpark() {
+    let days = this.costRead.current.state.value?.days;
+    if (!days?.some((day) => day.total > 0)) {
+      return undefined;
+    }
+    let totals = days.map((day) => Math.round(day.total));
+    let today = totals[totals.length - 1] ?? 0;
+    return {
+      values: totals,
+      today: `${tally(today)} ${today === 1 ? 'credit' : 'credits'} today`,
+    };
+  }
   <template>
-    <div class='ae' data-test-automation-embedded>
+    <div class='ae' {{this.clock.watch}} data-test-automation-embedded>
       <div class='ae__body'>
         {{! Item lays out an actions column whenever it gets an actions block,
             so the block is passed only to a viewer the action shows to. }}
@@ -13842,6 +15188,21 @@ class Embedded extends AtAGlance {
           </div>
         {{/if}}
 
+        {{#if this.costSpark}}
+          <div class='ae__cost' data-test-automation-embedded-cost>
+            <span class='ae__label'>Cost, last 30 days</span>
+            <Sparkline
+              @kind='bar'
+              @tone='neutral'
+              @values={{this.costSpark.values}}
+              @label='Credits a day, last 30 days'
+              @width={{120}}
+              @height={{20}}
+            />
+            <span>{{this.costSpark.today}}</span>
+          </div>
+        {{/if}}
+
         {{#if this.hasWarnings}}
           <div class='ae__chips'>
             {{#unless this.hasScript}}
@@ -13901,6 +15262,12 @@ class Embedded extends AtAGlance {
       }
       .ae__label {
         color: var(--muted-foreground);
+      }
+      .ae__cost {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--boxel-sp-4xs) var(--boxel-sp-xs);
       }
       .ae__fact[data-result='error'] .ae__label {
         color: var(--destructive-ink);
