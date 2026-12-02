@@ -482,11 +482,18 @@ function daysOfMonth(dom: Field): Days {
   let values = dom.values;
   let step = stepOf(values);
   if (step !== undefined && step > 1 && values.length > INLINE_ITEMS) {
-    // `*/2` is the odd days; any other step counts from its first day.
+    // `*/2` is the odd days; any other step counts from its first day. A
+    // step that stops short of the month's end, as `1-15/2` does, says
+    // where it stops.
+    let first = values[0];
+    let last = values[values.length - 1];
+    let every = step === 2 ? 'every other day' : `every ${ordinal(step)} day`;
     let phrase =
-      step === 2 && values[0] <= 2
-        ? `${values[0] === 1 ? 'odd' : 'even'} days of the month`
-        : `every ${ordinal(step)} day of the month from the ${ordinal(values[0])}`;
+      last + step <= 31
+        ? `${every} of the month from the ${ordinal(first)} through the ${ordinal(last)}`
+        : step === 2 && first <= 2
+          ? `${first === 1 ? 'odd' : 'even'} days of the month`
+          : `${every} of the month from the ${ordinal(first)}`;
     return {
       everyDay: false,
       phrase: `On ${phrase}`,

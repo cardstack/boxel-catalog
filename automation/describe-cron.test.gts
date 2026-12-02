@@ -98,6 +98,19 @@ export function runTests() {
         ['5 4 * * sun', 'Every Sunday at 4:05 AM'],
         ['0 9 1,15 * *', 'On the 1st and 15th of every month at 9:00 AM'],
         ['0 9 */2 * *', 'On odd days of the month at 9:00 AM'],
+        ['0 9 2-31/2 * *', 'On even days of the month at 9:00 AM'],
+        [
+          '0 9 1-15/2 * *',
+          'On every other day of the month from the 1st through the 15th at 9:00 AM',
+        ],
+        [
+          '0 9 1-10/3 * *',
+          'On every 3rd day of the month from the 1st through the 10th at 9:00 AM',
+        ],
+        [
+          '0 9 */3 * *',
+          'On every 3rd day of the month from the 1st at 9:00 AM',
+        ],
         ['0 9 * JAN-MAR *', 'Every day at 9:00 AM, from January through March'],
         [
           '0 0 1 */3 *',
