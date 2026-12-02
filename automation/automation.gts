@@ -8,7 +8,7 @@ import { modifier } from 'ember-modifier';
 import { registerDestructor } from '@ember/destroyable';
 import { consume, provide } from 'ember-provide-consume-context';
 import { resource, use } from 'ember-resources';
-import { TrackedObject, TrackedSet } from 'tracked-built-ins';
+import { TrackedMap, TrackedObject, TrackedSet } from 'tracked-built-ins';
 import { markDefinition } from '@cardstack/base/mark-definition';
 import { now, nowDate } from '@cardstack/base/helpers/clock';
 import {
@@ -5462,17 +5462,11 @@ class PreviewOutsideCalls extends GlimmerComponent<{
   </template>
 }
 
-// What a saved file is now, as the viewer may read the file: a card
-// instance, any other file, a file no longer in the workspace, or a file in
-// a workspace the viewer can't read. `unknown` covers the time before the
-// answer, and an answer Boxel can't read.
-type SavedFileState =
-  | 'checking'
-  | 'card'
-  | 'file'
-  | 'gone'
-  | 'unreadable'
-  | 'unknown';
+// What a saved file is now, as the viewer may read the file: a file the
+// workspace has, a file no longer in the workspace, or a file the workspace
+// refuses to the viewer. `unknown` covers a file the row can't ask about,
+// and an answer Boxel can't read.
+type SavedFileState = 'checking' | 'found' | 'gone' | 'unreadable' | 'unknown';
 
 const SOURCE_MIME_TYPE = 'application/vnd.card+source';
 const CARD_MIME_TYPE = 'application/vnd.card+json';
@@ -5490,30 +5484,43 @@ function savedFileStateOf(status: number): SavedFileState | undefined {
 }
 
 // One file a run saved, as a row of the Writes tab. The row asks the
-// workspace what the file is now: a card instance opens as the card, any
-// other file opens in code mode, a file no longer in the workspace says so,
-// and a file the workspace refuses to the viewer says that. A file the row
-// can't ask about shows only the file's path.
+// workspace whether the file is still there: a file the workspace has opens,
+// a file no longer in the workspace says so, and a file the workspace
+// refuses to the viewer says that. A file the row can't ask about shows only
+// the file's path.
+//
+// The answers live in `@states`, which outlives the row, so a row that
+// mounts again (the report re-read, the viewer coming back to the tab)
+// reads the answer it already has instead of asking again.
 class SavedFileRow extends GlimmerComponent<{
   Args: {
     path: string;
     // The URL of the workspace the run saved the file in, ending in a slash.
     realmURL: string | undefined;
     tools: Tools | undefined;
+    states: TrackedMap<string, SavedFileState>;
   };
 }> {
   @consume(CardCrudFunctionsContextName)
   declare cardCrudFunctions: CardCrudFunctions | undefined;
 
-  @tracked state: SavedFileState = 'checking';
   @tracked opening = false;
+  @tracked openFailed = false;
 
   constructor(owner: Owner, args: SavedFileRow['args']) {
     super(owner, args);
-    this.check();
+    if (!this.args.states.has(this.key)) {
+      this.check();
+    }
   }
 
-  @tracked openFailed = false;
+  get key() {
+    return `${this.args.realmURL ?? ''}|${this.args.path}`;
+  }
+
+  get state(): SavedFileState {
+    return this.args.states.get(this.key) ?? 'checking';
+  }
 
   get paths(): RealmPaths | undefined {
     let { realmURL } = this.args;
@@ -5543,18 +5550,20 @@ class SavedFileRow extends GlimmerComponent<{
   }
 
   get opens() {
-    return this.state === 'card' || this.state === 'file';
+    return this.state === 'found';
   }
 
+  // The answer goes in `@states` even when the row unmounts before the
+  // answer comes, so the next row for the same file reads it.
   private async check() {
-    let { tools, realmURL } = this.args;
+    let { tools, realmURL, states } = this.args;
+    let key = this.key;
     let url = this.url;
-    let cardURL = this.cardURL;
     if (!tools || !url || !realmURL) {
-      this.state = 'unknown';
+      states.set(key, 'unknown');
       return;
     }
-    let fetch = new AuthedFetchTool(tools);
+    states.set(key, 'checking');
     try {
       // The host answers from the workspaces the session already knows,
       // without a request: a 401 or 403 through `authedFetch` sends the
@@ -5566,49 +5575,39 @@ class SavedFileRow extends GlimmerComponent<{
       let { canRead } = await new CanReadRealmTool(tools).execute({
         realmIdentifier: realmURL,
       });
-      if (this.isDestroying || this.isDestroyed) {
-        return;
-      }
       if (!canRead) {
-        this.state = 'unknown';
+        states.set(key, 'unknown');
         return;
-      }
-      // A card instance answers as a card at the file's URL without the
-      // extension; a JSON file that holds no card instance doesn't.
-      if (cardURL) {
-        let card = await fetch.execute({
-          url: cardURL.href,
-          acceptHeader: CARD_MIME_TYPE,
-        });
-        if (this.isDestroying || this.isDestroyed) {
-          return;
-        }
-        if (card.ok) {
-          this.state = 'card';
-          return;
-        }
-        if (savedFileStateOf(card.status) === 'unreadable') {
-          this.state = 'unreadable';
-          return;
-        }
       }
       // A `HEAD` answers whether the file is there without sending the
       // file's contents.
-      let source = await fetch.execute({
+      let source = await new AuthedFetchTool(tools).execute({
         url,
         method: 'HEAD',
         acceptHeader: SOURCE_MIME_TYPE,
       });
-      if (this.isDestroying || this.isDestroyed) {
-        return;
-      }
-      this.state = source.ok
-        ? 'file'
-        : (savedFileStateOf(source.status) ?? 'unknown');
+      states.set(
+        key,
+        source.ok ? 'found' : (savedFileStateOf(source.status) ?? 'unknown'),
+      );
     } catch {
-      if (!this.isDestroying && !this.isDestroyed) {
-        this.state = 'unknown';
-      }
+      states.set(key, 'unknown');
+    }
+  }
+
+  // Whether a `.json` file holds a card instance, which answers as a card at
+  // the card's URL; a JSON file that holds no card instance doesn't. Asked
+  // only when the viewer opens the file, since reading a card costs the
+  // workspace more than the `HEAD` the row checks with.
+  private async holdsCard(tools: Tools, cardURL: URL) {
+    try {
+      let card = await new AuthedFetchTool(tools).execute({
+        url: cardURL.href,
+        acceptHeader: CARD_MIME_TYPE,
+      });
+      return card.ok;
+    } catch {
+      return false;
     }
   }
 
@@ -5619,21 +5618,18 @@ class SavedFileRow extends GlimmerComponent<{
   open = async () => {
     let url = this.url;
     let tools = this.args.tools;
-    if (!url || this.opening) {
-      return;
-    }
-    let viewCard = this.cardCrudFunctions?.viewCard;
-    let cardURL = this.cardURL;
-    if (this.state === 'card' && viewCard && cardURL) {
-      viewCard(cardURL, 'isolated');
-      return;
-    }
-    if (!tools) {
+    if (!url || !tools || this.opening) {
       return;
     }
     this.opening = true;
     this.openFailed = false;
     try {
+      let viewCard = this.cardCrudFunctions?.viewCard;
+      let cardURL = this.cardURL;
+      if (viewCard && cardURL && (await this.holdsCard(tools, cardURL))) {
+        viewCard(cardURL, 'isolated');
+        return;
+      }
       await new ShowFileTool(tools).execute({ fileIdentifier: url });
     } catch (error) {
       console.error('The Writes tab could not open a saved file', error);
@@ -5806,6 +5802,9 @@ class RunDetail extends GlimmerComponent<{
   // The URL of the workspace a group of saved files is in: the other
   // workspace the group names, or the automation's own workspace.
   savedRealmURL = (realm: string | undefined) => realm ?? this.ownRealmURL;
+  // What each saved file is now, by workspace URL and path, kept for as
+  // long as the run's detail is open so the rows don't ask again.
+  savedFileStates = new TrackedMap<string, SavedFileState>();
   // The least severe level the log shows; every more severe level shows too.
   @tracked leastLevel: RunLogLevel = 'log';
   get levels(): RunLogLevel[] {
@@ -6829,6 +6828,7 @@ class RunDetail extends GlimmerComponent<{
                             @path={{path}}
                             @realmURL={{this.savedRealmURL group.realm}}
                             @tools={{@tools}}
+                            @states={{this.savedFileStates}}
                           />
                         {{/each}}
                       </:body>
