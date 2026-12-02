@@ -5,7 +5,7 @@ import type Owner from '@ember/owner';
 import { cached, tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { registerDestructor } from '@ember/destroyable';
-import { consume } from 'ember-provide-consume-context';
+import { consume, provide } from 'ember-provide-consume-context';
 import { resource, use } from 'ember-resources';
 import { TrackedObject, TrackedSet } from 'tracked-built-ins';
 import { markDefinition } from '@cardstack/base/mark-definition';
@@ -135,7 +135,11 @@ import {
   automationPausedReason,
   showAutomationInConsole,
 } from '@cardstack/base/realm-automations';
-import { describeCron } from '@cardstack/catalog/automation/describe-cron';
+import {
+  describeCron,
+  describeSchedule,
+  viewerClock,
+} from '@cardstack/catalog/automation/describe-cron';
 import { cronTriggerProblem } from '@cardstack/runtime-common/automation-cron-rule';
 import { CodeEdit, CodeView } from '@cardstack/catalog/fields/code/code';
 
@@ -215,6 +219,9 @@ function isTimeZone(name: string): boolean {
 function localTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
+// The context a trigger's view reads its status from: a lookup by label that
+// the automation's isolated view provides.
+const TriggerStatusContextName = 'automation-trigger-status';
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
@@ -464,7 +471,7 @@ class CronHelp extends GlimmerComponent<{
   @tracked open = false;
   examples = CRON_EXAMPLES.map((expression) => ({
     expression,
-    reading: describeCron(expression)?.summary ?? '',
+    reading: describeCron(expression, viewerClock())?.summary ?? '',
   }));
   fields = CRON_FIELDS;
   symbols = CRON_SYMBOLS;
@@ -623,14 +630,33 @@ class CronHelp extends GlimmerComponent<{
   </template>
 }
 
-// A cron expression's plain reading: a one-line summary, then the times,
-// days or months it names as bulleted lists.
+// A cron trigger's plain reading, as the trigger's view reads it: one
+// sentence, then the times or days it names as bulleted lists when the
+// sentence only counts them. Shown only for an expression the editor accepts.
 class CronReading extends GlimmerComponent<{
-  Args: { expression?: string | null };
+  Args: {
+    expression?: string | null;
+    valid: boolean;
+    timeZone?: string | null;
+    count?: number | null;
+    untilDate?: Date | null;
+    untilTime?: string | null;
+  };
   Element: HTMLDivElement;
 }> {
   get reading() {
-    return describeCron(this.args.expression);
+    let { expression, valid, timeZone, count, untilDate, untilTime } =
+      this.args;
+    if (!valid || !expression?.trim()) {
+      return undefined;
+    }
+    let schedule = describeSchedule(expression, {
+      timeZone: timeZone && isTimeZone(timeZone) ? timeZone : undefined,
+      count,
+      untilDate: isoDate(untilDate),
+      untilTime,
+    });
+    return { summary: `${schedule.sentence}.`, groups: schedule.groups };
   }
   <template>
     {{#if this.reading}}
@@ -673,6 +699,158 @@ class CronReading extends GlimmerComponent<{
   </template>
 }
 
+// A trigger in words: its kind, its name, and when it fires.
+class TriggerEmbedded extends Component<typeof AutomationTrigger> {
+  // What the server says of each trigger, by label, when the automation's
+  // isolated view has read it: the runs left and the next run, so the
+  // sentence can list the last few runs.
+  @consume(TriggerStatusContextName) declare triggerStatus:
+    | ((label: string | null | undefined) => TriggerStatus | undefined)
+    | undefined;
+  get kindLabel() {
+    return (
+      TRIGGER_KINDS.find((k) => k.value === this.args.model.kind)?.label ??
+      'Unknown'
+    );
+  }
+  // When a schedule fires, as one sentence: the times in the trigger's
+  // zone, and how the trigger ends.
+  get schedule() {
+    let { expression, timeZone, count, untilDate, untilTime, label } =
+      this.args.model;
+    let status = this.triggerStatus?.(label);
+    let schedule = describeSchedule(expression, {
+      timeZone: timeZone && isTimeZone(timeZone) ? timeZone : undefined,
+      count,
+      untilDate: isoDate(untilDate),
+      untilTime,
+      runsLeft: status?.runsLeft,
+      nextRun: status?.nextRun,
+      now: nowDate().toISOString(),
+    });
+    // Each list leads in with its label: "At these times:", then "And on
+    // these days:".
+    let groups = schedule.groups.map((group, index) => ({
+      lead:
+        index === 0
+          ? `${group.label.charAt(0).toUpperCase()}${group.label.slice(1)}:`
+          : `And ${group.label}:`,
+      items: group.items,
+    }));
+    return { sentence: `${schedule.sentence}.`, groups };
+  }
+  get summary() {
+    let { kind } = this.args.model;
+    if (kind === 'cron') {
+      return 'On a schedule';
+    }
+    if (kind === 'once') {
+      return 'Once';
+    }
+    return 'When a delivery arrives at';
+  }
+  // A one-time run, as a sentence.
+  get once() {
+    let { date, time, timeZone } = this.args.model;
+    let when = [
+      time ? `at ${readableTime(time)}` : undefined,
+      `on ${readableDate(date) ?? 'a date not yet set'}`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return `This trigger fires once, ${when}, in ${timeZone} time.`;
+  }
+  <template>
+    <Item
+      @size='s'
+      @wrap={{true}}
+      @alignStart={{true}}
+      class='automation-trigger'
+    >
+      <:leading>
+        <span class='automation-trigger__icon' title={{this.kindLabel}}>
+          {{#if (eq @model.kind 'cron')}}
+            <RepeatIcon width='18' height='18' aria-hidden='true' />
+          {{else if (eq @model.kind 'once')}}
+            <CalendarCheckIcon width='18' height='18' aria-hidden='true' />
+          {{else}}
+            <ZapIcon width='18' height='18' aria-hidden='true' />
+          {{/if}}
+          <VisuallyHidden>{{this.kindLabel}}</VisuallyHidden>
+        </span>
+      </:leading>
+      <:title>{{@model.label}}</:title>
+      <:description>
+        {{this.summary}}
+        {{#if (eq @model.kind 'webhook')}}
+          <Token @value={{@model.webhookPath}} />
+        {{/if}}
+      </:description>
+      <:default>
+        {{#if (eq @model.kind 'webhook')}}
+          {{! A delivery carries no time of its own. }}
+        {{else}}
+          <div class='automation-trigger__detail'>
+            {{#if (eq @model.kind 'cron')}}
+              <p
+                class='automation-trigger__sentence'
+                data-test-automation-trigger-schedule
+              >{{this.schedule.sentence}}</p>
+              {{#each this.schedule.groups as |group|}}
+                <p class='automation-trigger__sentence'>{{group.lead}}</p>
+                <ul class='automation-trigger__list'>
+                  {{#each group.items as |item|}}
+                    <li>{{item}}</li>
+                  {{/each}}
+                </ul>
+              {{/each}}
+              <p class='automation-trigger__cron'>
+                Written as cron
+                <Token @value={{@model.expression}} />
+              </p>
+            {{else}}
+              <p class='automation-trigger__sentence'>{{this.once}}</p>
+            {{/if}}
+          </div>
+        {{/if}}
+      </:default>
+    </Item>
+    <style scoped>
+      .automation-trigger {
+        container-type: inline-size;
+      }
+      .automation-trigger__icon {
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: var(--radius);
+        background-color: var(--muted);
+        color: var(--muted-foreground);
+      }
+      .automation-trigger__detail {
+        display: grid;
+        justify-items: start;
+        gap: var(--boxel-sp-4xs);
+        margin-top: var(--boxel-sp-2xs);
+        font-size: var(--boxel-font-size-sm);
+      }
+      .automation-trigger__list {
+        margin: 0 0 var(--boxel-sp-4xs);
+        padding-inline-start: var(--boxel-sp-lg);
+      }
+      .automation-trigger__cron {
+        display: flex;
+        align-items: center;
+        gap: var(--boxel-sp-2xs);
+        margin: var(--boxel-sp-4xs) 0 0;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+    </style>
+  </template>
+}
+
 // When the automation runs. Which fields apply depends on `kind`:
 //
 // - `cron`: `expression` (five fields, or a macro such as `@daily`) in
@@ -702,165 +880,7 @@ export class AutomationTrigger extends FieldDef {
   @field time = contains(StringField);
   @field webhookPath = contains(StringField);
 
-  static embedded = class Embedded extends Component<typeof AutomationTrigger> {
-    get kindLabel() {
-      return (
-        TRIGGER_KINDS.find((k) => k.value === this.args.model.kind)?.label ??
-        'Unknown'
-      );
-    }
-    get schedule() {
-      return describeCron(this.args.model.expression);
-    }
-    get summary() {
-      let { kind } = this.args.model;
-      if (kind === 'cron') {
-        let summary = this.schedule?.summary;
-        return summary
-          ? `On a schedule: ${lowerFirst(summary)}`
-          : 'On a schedule';
-      }
-      if (kind === 'once') {
-        return 'Once';
-      }
-      return 'When a delivery arrives at';
-    }
-    // A one-time run, as a sentence.
-    get once() {
-      let { date, time, timeZone } = this.args.model;
-      let when = [
-        time ? `at ${readableTime(time)}` : undefined,
-        `on ${readableDate(date) ?? 'a date not yet set'}`,
-      ]
-        .filter(Boolean)
-        .join(' ');
-      return `This trigger fires once, ${when}, in ${timeZone} time.`;
-    }
-    // When a schedule stops, as a sentence, or '' when it runs indefinitely.
-    get stops() {
-      let { count, untilDate, untilTime } = this.args.model;
-      let runs =
-        typeof count === 'number'
-          ? `after ${count} run${count === 1 ? '' : 's'}`
-          : undefined;
-      let day = readableDate(untilDate);
-      let until = day
-        ? untilTime
-          ? `at ${readableTime(untilTime)} on ${day}`
-          : `at the end of ${day}`
-        : undefined;
-      if (runs && until) {
-        return `This trigger stops ${runs} or ${until}, whichever comes first.`;
-      }
-      return runs || until ? `This trigger stops ${runs ?? until}.` : '';
-    }
-    <template>
-      <Item
-        @size='s'
-        @wrap={{true}}
-        @alignStart={{true}}
-        class='automation-trigger'
-      >
-        <:leading>
-          <span class='automation-trigger__icon' title={{this.kindLabel}}>
-            {{#if (eq @model.kind 'cron')}}
-              <RepeatIcon width='18' height='18' aria-hidden='true' />
-            {{else if (eq @model.kind 'once')}}
-              <CalendarCheckIcon width='18' height='18' aria-hidden='true' />
-            {{else}}
-              <ZapIcon width='18' height='18' aria-hidden='true' />
-            {{/if}}
-            <VisuallyHidden>{{this.kindLabel}}</VisuallyHidden>
-          </span>
-        </:leading>
-        <:title>{{@model.label}}</:title>
-        <:description>
-          {{this.summary}}
-          {{#if (eq @model.kind 'webhook')}}
-            <Token @value={{@model.webhookPath}} />
-          {{/if}}
-        </:description>
-        <:default>
-          {{#if (eq @model.kind 'webhook')}}
-            {{! A delivery carries no time of its own. }}
-          {{else}}
-            <div class='automation-trigger__detail'>
-              {{#if (eq @model.kind 'cron')}}
-                {{#if this.schedule.groups.length}}
-                  {{#each this.schedule.groups as |group index|}}
-                    <p class='automation-trigger__sentence'>
-                      {{#if (eq index 0)}}
-                        This trigger fires in
-                        {{@model.timeZone}}
-                        time,
-                        {{group.label}}:
-                      {{else}}
-                        and
-                        {{group.label}}:
-                      {{/if}}
-                    </p>
-                    <ul class='automation-trigger__list'>
-                      {{#each group.items as |item|}}
-                        <li>{{item}}</li>
-                      {{/each}}
-                    </ul>
-                  {{/each}}
-                {{else}}
-                  <p class='automation-trigger__sentence'>
-                    This trigger fires in
-                    {{@model.timeZone}}
-                    time.
-                  </p>
-                {{/if}}
-                {{#if this.stops}}
-                  <p class='automation-trigger__sentence'>{{this.stops}}</p>
-                {{/if}}
-                <p class='automation-trigger__cron'>
-                  Written as cron
-                  <Token @value={{@model.expression}} />
-                </p>
-              {{else}}
-                <p class='automation-trigger__sentence'>{{this.once}}</p>
-              {{/if}}
-            </div>
-          {{/if}}
-        </:default>
-      </Item>
-      <style scoped>
-        .automation-trigger {
-          container-type: inline-size;
-        }
-        .automation-trigger__icon {
-          display: grid;
-          place-items: center;
-          width: 2rem;
-          height: 2rem;
-          border-radius: var(--radius);
-          background-color: var(--muted);
-          color: var(--muted-foreground);
-        }
-        .automation-trigger__detail {
-          display: grid;
-          justify-items: start;
-          gap: var(--boxel-sp-4xs);
-          margin-top: var(--boxel-sp-2xs);
-          font-size: var(--boxel-font-size-sm);
-        }
-        .automation-trigger__list {
-          margin: 0 0 var(--boxel-sp-4xs);
-          padding-inline-start: var(--boxel-sp-lg);
-        }
-        .automation-trigger__cron {
-          display: flex;
-          align-items: center;
-          gap: var(--boxel-sp-2xs);
-          margin: var(--boxel-sp-4xs) 0 0;
-          font-size: var(--boxel-font-size-xs);
-          color: var(--muted-foreground);
-        }
-      </style>
-    </template>
-  };
+  static embedded = TriggerEmbedded;
 
   static edit = class Edit extends Component<typeof AutomationTrigger> {
     constructor(owner: Owner, args: Edit['args']) {
@@ -1070,6 +1090,11 @@ export class AutomationTrigger extends FieldDef {
           </div>
           <CronReading
             @expression={{@model.expression}}
+            @valid={{if this.problems.expression false true}}
+            @timeZone={{@model.timeZone}}
+            @count={{@model.count}}
+            @untilDate={{@model.untilDate}}
+            @untilTime={{@model.untilTime}}
             class='automation-trigger-edit__reading'
           />
           <Fieldset
@@ -10409,6 +10434,12 @@ class Isolated extends Component<typeof Automation> {
   }
 
   timeZoneAt = (index: number) => this.args.model.triggers?.[index]?.timeZone;
+  // Each trigger's view reads its own status by label, to list its last runs.
+  @provide(TriggerStatusContextName)
+  get triggerStatus() {
+    let status = this.status;
+    return (label: string | null | undefined) => statusOfTrigger(status, label);
+  }
   triggerStatusAt = (index: number) =>
     statusOfTrigger(this.status, this.args.model.triggers?.[index]?.label);
   <template>
@@ -12004,7 +12035,7 @@ class Edit extends Component<typeof Automation> {
 function triggerPhrase(trigger: AutomationTrigger): string {
   let { kind, expression, date, time, webhookPath } = trigger;
   if (kind === 'cron') {
-    return describeCron(expression)?.summary ?? 'On a schedule';
+    return describeCron(expression, viewerClock())?.summary ?? 'On a schedule';
   }
   if (kind === 'once') {
     let when = [
