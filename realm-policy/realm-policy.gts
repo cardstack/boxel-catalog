@@ -504,9 +504,9 @@ export class PolicyRule extends FieldDef {
           color: var(--muted-foreground, var(--boxel-450));
         }
         .hint {
-          margin: var(--boxel-sp-xxs) 0 0;
+          margin: var(--boxel-sp-2xs) 0 0;
           font-size: var(--boxel-font-size-sm);
-          color: var(--muted-foreground, var(--boxel-450));
+          color: var(--muted-foreground);
         }
       </style>
     </template>
