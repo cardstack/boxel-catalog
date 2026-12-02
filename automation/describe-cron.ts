@@ -1,12 +1,22 @@
-// A cron expression in plain words, for people reading an automation. The
-// summary is one short phrase (`0 7 * * MON` is "Every Monday at 7:00 AM"),
-// and where the expression names several times, days or months, they are
-// listed in groups rather than joined into a long sentence: `30 8,12,18 * * *`
-// is "3 times a day" with the three times listed. It covers the shapes people
-// write (steps, lists and ranges of minutes and hours, days of the week, days
-// of the month, months) and returns undefined for anything it can't put
-// plainly, so a view falls back to the expression alone. Display only: whether
-// an expression is valid, and when it fires, is the server's to decide.
+// A cron trigger in plain words, for people reading an automation.
+//
+// `describeCron` reads an expression alone: a short summary (`0 7 * * MON`
+// is "Every Monday at 7:00 AM"), plus lists for the times, days or months
+// a summary only counts ("6 times a day", then the six times). It reads every
+// form the server accepts: lists, ranges, steps over `*` or over a range,
+// month and day names, the `@hourly` … `@yearly` macros, and both day fields
+// restricted, where a day matches if either field does. It returns undefined
+// for the rare combination it can't put plainly, such as a step over `*` in
+// one day field with the other restricted.
+//
+// `describeSchedule` makes the trigger's one sentence: the summary, the
+// trigger's time zone when the schedule depends on it and it isn't the
+// viewer's own, and how the trigger ends, with its last few runs listed when
+// the server says only a few are left. Times read on the viewer's clock, 12-
+// or 24-hour.
+//
+// Display only: whether an expression is valid, and when it fires, is the
+// server's to decide.
 
 export interface CronDescriptionGroup {
   // Leads into the list as part of a sentence: "at these times", "on these
@@ -18,7 +28,13 @@ export interface CronDescriptionGroup {
 export interface CronDescription {
   summary: string;
   groups: CronDescriptionGroup[];
+  // Whether the summary depends on the time zone: a time of day, a day or a
+  // month. "Every 15 minutes" doesn't.
+  zoned: boolean;
 }
+
+// How a view reads times: 12-hour ("8:05 PM") or 24-hour ("20:05").
+export type ClockStyle = '12' | '24';
 
 const MACROS: Record<string, string> = {
   '@yearly': '0 0 1 1 *',
@@ -56,70 +72,91 @@ const DAYS = [
 const MONTH_NAMES = MONTHS.map((m) => m.slice(0, 3).toUpperCase());
 const DAY_NAMES = DAYS.map((d) => d.slice(0, 3).toUpperCase());
 
-interface Parsed {
-  any: boolean; // `*`
-  step?: number; // `*/n`
-  values: number[]; // every value the field names, sorted
+// A list longer than this is counted in the summary and listed apart.
+const INLINE_ITEMS = 3;
+
+interface Field {
+  // Every value the field names, sorted. Days of the week fold 7 into 0.
+  values: number[];
+  // The field names every value in its range.
+  all: boolean;
+  // The field starts with `*`, so it doesn't restrict the day (cron's rule
+  // for the two day fields).
+  starred: boolean;
 }
 
 function parseField(
-  field: string,
+  text: string,
   min: number,
   max: number,
   names?: string[],
-): Parsed | undefined {
-  if (field === '*') {
-    return { any: true, values: [] };
-  }
-  let stepMatch = /^\*\/(\d+)$/.exec(field);
-  if (stepMatch) {
-    let step = Number(stepMatch[1]);
-    return step > 0 ? { any: false, step, values: [] } : undefined;
-  }
+): Field | undefined {
   let value = (token: string): number | undefined => {
     let index = names?.indexOf(token.toUpperCase()) ?? -1;
-    let n = index >= 0 ? index + (min === 1 ? 1 : 0) : Number(token);
-    if (names === DAY_NAMES && n === 7) {
-      n = 0;
-    }
+    let n =
+      index >= 0
+        ? index + (names === MONTH_NAMES ? 1 : 0)
+        : /^\d+$/.test(token)
+          ? Number(token)
+          : NaN;
     return Number.isInteger(n) && n >= min && n <= max ? n : undefined;
   };
   let values = new Set<number>();
-  for (let part of field.split(',')) {
-    let range = /^([A-Za-z0-9]+)-([A-Za-z0-9]+)$/.exec(part);
-    if (range) {
-      let from = value(range[1]);
-      let to = value(range[2]);
-      // Sunday is both 0 and 7, so a range of days that ends on Sunday
-      // (FRI-SUN, 5-7) runs up to 7 and wraps back to 0.
-      // `0-7` names every day, so a 7 at the end of a range stays a 7.
+  for (let item of text.split(',')) {
+    let [rangeText, stepText, extra] = item.split('/');
+    if (extra !== undefined || rangeText === undefined) {
+      return undefined;
+    }
+    let step = 1;
+    if (stepText !== undefined) {
+      step = /^\d+$/.test(stepText) ? Number(stepText) : 0;
+      if (step < 1) {
+        return undefined;
+      }
+    }
+    let start: number | undefined;
+    let end: number | undefined;
+    if (rangeText === '*') {
+      start = min;
+      end = max;
+    } else if (rangeText.includes('-')) {
+      let bounds = rangeText.split('-');
+      if (bounds.length !== 2) {
+        return undefined;
+      }
+      start = value(bounds[0]);
+      end = value(bounds[1]);
+      // Sunday ends a range as 7: `FRI-SUN`.
       if (
         names === DAY_NAMES &&
-        to === 0 &&
-        from !== undefined &&
-        (from > 0 || range[2] === '7')
+        end === 0 &&
+        start !== undefined &&
+        start > 0
       ) {
-        to = 7;
-      }
-      if (from === undefined || to === undefined || to < from) {
-        return undefined;
-      }
-      for (let n = from; n <= to; n++) {
-        values.add(names === DAY_NAMES ? n % 7 : n);
+        end = 7;
       }
     } else {
-      let n = value(part);
-      if (n === undefined) {
-        return undefined;
-      }
-      values.add(n);
+      start = value(rangeText);
+      end = stepText === undefined ? start : max;
+    }
+    if (start === undefined || end === undefined || start > end) {
+      return undefined;
+    }
+    for (let v = start; v <= end; v += step) {
+      values.add(names === DAY_NAMES ? v % 7 : v);
     }
   }
-  return { any: false, values: [...values].sort((a, b) => a - b) };
+  let sorted = [...values].sort((a, b) => a - b);
+  let size = names === DAY_NAMES ? 7 : max - min + 1;
+  return {
+    values: sorted,
+    all: sorted.length === size,
+    starred: text.startsWith('*'),
+  };
 }
 
 // "A", "A and B", "A, B and C".
-function listOf(items: string[]): string {
+export function listOf(items: string[]): string {
   return items.length < 2
     ? (items[0] ?? '')
     : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
@@ -135,7 +172,17 @@ function ordinal(n: number): string {
   return `${n}${suffix}`;
 }
 
-function clock(hour: number, minute: number): string {
+function upper(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// A time of day on the viewer's clock: "8:05 PM" or "20:05". On a 12-hour
+// clock, midnight and noon read as words.
+function clock(hour: number, minute: number, style: ClockStyle): string {
+  let mm = String(minute).padStart(2, '0');
+  if (style === '24') {
+    return `${String(hour).padStart(2, '0')}:${mm}`;
+  }
   if (minute === 0 && hour === 0) {
     return 'midnight';
   }
@@ -143,27 +190,231 @@ function clock(hour: number, minute: number): string {
     return 'noon';
   }
   let h = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+  return `${h}:${mm} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+// Several times of day, sharing AM or PM where they can: "8:05, 8:15 and
+// 8:25 PM", "9:00 AM and 5:00 PM".
+export function clockList(
+  times: { hour: number; minute: number }[],
+  style: ClockStyle,
+): string {
+  let words = times.map((t) => clock(t.hour, t.minute, style));
+  if (style === '12') {
+    let half = (w: string) => / (AM|PM)$/.exec(w)?.[1];
+    let halves = new Set(words.map(half));
+    if (halves.size === 1 && !halves.has(undefined)) {
+      words = words.map((w, i) =>
+        i === words.length - 1 ? w : w.replace(/ (AM|PM)$/, ''),
+      );
+    }
+  }
+  return listOf(words);
+}
+
+function span(
+  from: { hour: number; minute: number },
+  to: { hour: number; minute: number },
+  style: ClockStyle,
+): string {
+  return `from ${clockList([from, to], style).replace(' and ', ' to ')}`;
+}
+
+// The step of an evenly spaced list of three or more values, else undefined.
+function stepOf(values: number[]): number | undefined {
+  if (values.length < 3) {
+    return undefined;
+  }
+  let step = values[1] - values[0];
+  return values.every((v, i) => i === 0 || v - values[i - 1] === step)
+    ? step
+    : undefined;
+}
+
+// Evenly spaced values that carry on at the same spacing into the next
+// cycle: minutes 5, 15 … 55 (the next is 5 past the next hour, 10 minutes
+// on), or hours 0, 4 … 20.
+function cycleStep(values: number[], size: number): number | undefined {
+  if (values.length === 1) {
+    return undefined;
+  }
+  let step = values.length === 2 ? values[1] - values[0] : stepOf(values);
+  return step !== undefined &&
+    values[0] + size - values[values.length - 1] === step
+    ? step
+    : undefined;
+}
+
+// Runs of consecutive values: [8, 9, 10, 14] is [[8, 10], [14, 14]].
+function runsOf(values: number[]): [number, number][] {
+  let runs: [number, number][] = [];
+  for (let v of values) {
+    let last = runs[runs.length - 1];
+    if (last && v === last[1] + 1) {
+      last[1] = v;
+    } else {
+      runs.push([v, v]);
+    }
+  }
+  return runs;
 }
 
 function pastTheHour(minute: number): string {
-  return minute === 0 ? 'On the hour' : `${minute} minutes past the hour`;
+  return minute === 0
+    ? 'on the hour'
+    : `${minute} minute${minute === 1 ? '' : 's'} past the hour`;
 }
 
 function times(n: number, unit: 'an hour' | 'a day'): string {
   return n === 2 ? `Twice ${unit}` : `${n} times ${unit}`;
 }
 
-// A run of three or more consecutive values reads as a range.
-function isRun(values: number[]): boolean {
-  return (
-    values.length > 2 &&
-    values.every((v, i) => i === 0 || v === values[i - 1] + 1)
-  );
+// Within a day. A repeating phrase ("Every 10 minutes from 8:05 to 9:55 PM")
+// stands first in the summary; a time ("at 7:30 AM") follows the days.
+interface TimeOfDay {
+  repeats: boolean;
+  phrase: string;
+  zoned: boolean;
+  list?: CronDescriptionGroup;
 }
 
-// Days of the week as a run of three or more, starting wherever the run
-// starts, so one that passes the end of the week (5, 6, 0) still counts.
+function describeTime(
+  minute: Field,
+  hour: Field,
+  style: ClockStyle,
+): TimeOfDay {
+  let minutes = minute.values;
+  let hours = hour.values;
+  let minuteStep = minute.all ? 1 : cycleStep(minutes, 60);
+  if (minuteStep !== undefined) {
+    // Evenly through each hour it fires in.
+    let every =
+      minuteStep === 1 ? 'Every minute' : `Every ${minuteStep} minutes`;
+    let first = minutes[0];
+    let last = minutes[minutes.length - 1];
+    if (hour.all) {
+      return {
+        repeats: true,
+        zoned: false,
+        phrase: first === 0 ? every : `${every}, from ${pastTheHour(first)}`,
+      };
+    }
+    let windows = runsOf(hours).map(([from, to]) =>
+      span({ hour: from, minute: first }, { hour: to, minute: last }, style),
+    );
+    if (windows.length <= INLINE_ITEMS) {
+      return {
+        repeats: true,
+        zoned: true,
+        phrase: `${every} ${listOf(windows)}`,
+      };
+    }
+    return {
+      repeats: true,
+      zoned: true,
+      phrase: `${every}, in ${windows.length} stretches of the day`,
+      list: {
+        label: 'in these stretches',
+        items: windows.map((w) => upper(w.replace(/^from /, ''))),
+      },
+    };
+  }
+  // Several minutes of each hour, by number: "0, 20 and 45".
+  let minuteNumbers = listOf(minutes.map(String));
+  let pastList =
+    minutes.length > INLINE_ITEMS
+      ? {
+          label: 'at these points in each hour',
+          items: minutes.map((m) => upper(pastTheHour(m))),
+        }
+      : undefined;
+  let perHour =
+    minutes.length === 1
+      ? undefined
+      : pastList
+        ? times(minutes.length, 'an hour')
+        : `${times(minutes.length, 'an hour')}, at ${minuteNumbers} minutes past the hour`;
+  if (hour.all) {
+    return {
+      repeats: true,
+      zoned: false,
+      phrase:
+        perHour ??
+        (minutes[0] === 0
+          ? 'Every hour'
+          : `Every hour, ${pastTheHour(minutes[0])}`),
+      list: pastList,
+    };
+  }
+  let hourStep = cycleStep(hours, 24) ?? stepOf(hours);
+  if (hourStep !== undefined && minutes.length === 1) {
+    let unit = hourStep === 1 ? 'Every hour' : `Every ${hourStep} hours`;
+    // Hours spaced through the whole day from midnight, on the hour, read as
+    // a plain interval: "Every 4 hours".
+    if (
+      hours[0] === 0 &&
+      minutes[0] === 0 &&
+      cycleStep(hours, 24) === hourStep
+    ) {
+      return { repeats: true, zoned: true, phrase: unit };
+    }
+    let from = { hour: hours[0], minute: minutes[0] };
+    let to = { hour: hours[hours.length - 1], minute: minutes[0] };
+    return {
+      repeats: true,
+      zoned: true,
+      phrase: `${unit} ${span(from, to, style)}`,
+    };
+  }
+  if (hourStep === 1 && perHour) {
+    // "Twice an hour from 9:00 AM to 5:45 PM, at 0 and 45 minutes past the
+    // hour".
+    let [count, ...rest] = perHour.split(', ');
+    let from = { hour: hours[0], minute: minutes[0] };
+    let to = {
+      hour: hours[hours.length - 1],
+      minute: minutes[minutes.length - 1],
+    };
+    return {
+      repeats: true,
+      zoned: true,
+      phrase: [`${count} ${span(from, to, style)}`, ...rest].join(', '),
+      list: pastList,
+    };
+  }
+  let all: { hour: number; minute: number }[] = [];
+  for (let h of hours) {
+    for (let m of minutes) {
+      all.push({ hour: h, minute: m });
+    }
+  }
+  if (all.length <= INLINE_ITEMS) {
+    return {
+      repeats: false,
+      zoned: true,
+      phrase: `at ${clockList(all, style)}`,
+    };
+  }
+  return {
+    repeats: false,
+    zoned: true,
+    phrase: times(all.length, 'a day').toLowerCase(),
+    list: {
+      label: 'at these times',
+      items: all.map((t) => clock(t.hour, t.minute, style)),
+    },
+  };
+}
+
+// Which days. `phrase` leads a summary ("Every Monday"), `qualifier` trails
+// a repeating one ("on Mondays").
+interface Days {
+  everyDay: boolean;
+  phrase: string;
+  qualifier: string;
+  list?: CronDescriptionGroup;
+}
+
 function weekRun(values: number[]): number[] | undefined {
   for (let i = 0; i < values.length; i++) {
     let rotated = [...values.slice(i), ...values.slice(0, i)];
@@ -177,194 +428,158 @@ function weekRun(values: number[]): number[] | undefined {
   return undefined;
 }
 
-// Within a day: `phrase` repeats through the day ("Every 5 minutes"), or is
-// the time it fires at ("at 7:00 AM"); several times are listed instead.
-interface TimeOfDay {
-  repeats: boolean;
-  phrase: string;
-  list?: CronDescriptionGroup;
-}
-
-function describeTime(minute: Parsed, hour: Parsed): TimeOfDay | undefined {
-  let window = (from: number, to: number, m0: number, m1: number) =>
-    `from ${clock(from, m0)} to ${clock(to, m1)}`;
-  if (minute.any || minute.step) {
-    let every = minute.any ? 'Every minute' : `Every ${minute.step} minutes`;
-    if (hour.any) {
-      return { repeats: true, phrase: every };
-    }
-    if (!hour.step && isRun(hour.values)) {
-      let hs = hour.values;
-      return {
-        repeats: true,
-        phrase: `${every} ${window(hs[0], hs[hs.length - 1], 0, 59)}`,
-      };
-    }
-    return undefined;
-  }
-  let minutes = minute.values;
-  let pastList =
-    minutes.length > 1
-      ? {
-          label: 'at these points in each hour',
-          items: minutes.map(pastTheHour),
-        }
-      : undefined;
-  let hourly = (prefix: string) =>
-    minutes.length === 1
-      ? minutes[0] === 0
-        ? prefix
-        : `${prefix}, ${pastTheHour(minutes[0]).toLowerCase()}`
-      : `${prefix}, ${times(minutes.length, 'an hour').toLowerCase()}`;
-  if (hour.any) {
-    return {
-      repeats: true,
-      phrase:
-        minutes.length > 1
-          ? times(minutes.length, 'an hour')
-          : hourly('Every hour'),
-      list: pastList,
-    };
-  }
-  if (hour.step) {
-    return {
-      repeats: true,
-      phrase: hourly(`Every ${hour.step} hours`),
-      list: pastList,
-    };
-  }
-  let hours = hour.values;
-  if (isRun(hours)) {
-    return {
-      repeats: true,
-      phrase: hourly(
-        `Every hour ${window(hours[0], hours[hours.length - 1], minutes[0], minutes[0])}`,
-      ),
-      list: pastList,
-    };
-  }
-  let all: string[] = [];
-  for (let h of hours) {
-    for (let m of minutes) {
-      all.push(clock(h, m));
-    }
-  }
-  if (all.length === 1) {
-    return { repeats: false, phrase: `at ${all[0]}` };
-  }
-  return {
-    repeats: false,
-    phrase: times(all.length, 'a day').toLowerCase(),
-    list: { label: 'at these times', items: all },
-  };
-}
-
-// Which days: `phrase` names them when one phrase does ("Every Monday",
-// "Weekdays"); several are listed instead, and `phrase` counts them.
-interface Days {
-  everyDay: boolean;
-  phrase: string;
-  // The days as a trailing qualifier: "on weekdays", "on Mondays".
-  qualifier: string;
-  list?: CronDescriptionGroup;
-}
-
-function describeDays(dom: Parsed, dow: Parsed): Days | undefined {
-  if (dom.step || dow.step) {
-    return undefined;
-  }
-  let weekdayItems = (values: number[]) => values.map((d) => DAYS[d]);
-  let dayOfWeek = (): Days => {
-    let values = dow.values;
-    let key = values.join(',');
-    if (key === '1,2,3,4,5') {
-      return { everyDay: false, phrase: 'Weekdays', qualifier: 'on weekdays' };
-    }
-    if (key === '0,6') {
-      return { everyDay: false, phrase: 'Weekends', qualifier: 'on weekends' };
-    }
-    if (values.length === 7) {
-      return { everyDay: true, phrase: 'Every day', qualifier: '' };
-    }
-    // The week wraps, so Friday, Saturday and Sunday are a run too.
-    let run = weekRun(values);
-    if (run) {
-      let range = `${DAYS[run[0]]} through ${DAYS[run[run.length - 1]]}`;
-      return { everyDay: false, phrase: range, qualifier: range };
-    }
-    if (values.length === 1) {
-      return {
-        everyDay: false,
-        phrase: `Every ${DAYS[values[0]]}`,
-        qualifier: `on ${DAYS[values[0]]}s`,
-      };
-    }
-    let count = `${values.length} days a week`;
-    return {
-      everyDay: false,
-      phrase: count,
-      qualifier: count,
-      list: { label: 'on these days', items: weekdayItems(values) },
-    };
-  };
-  let dayOfMonth = (): Days => {
-    let values = dom.values;
-    if (values.length === 1) {
-      let day = `the ${ordinal(values[0])} of the month`;
-      return { everyDay: false, phrase: `On ${day}`, qualifier: `on ${day}` };
-    }
-    let count = `${values.length} days a month`;
-    return {
-      everyDay: false,
-      phrase: count,
-      qualifier: count,
-      list: {
-        label: 'on these days of the month',
-        items: values.map((d) => ordinal(d)),
-      },
-    };
-  };
-  if (dom.any && dow.any) {
+function daysOfWeek(dow: Field): Days {
+  let values = dow.values;
+  let key = values.join(',');
+  if (dow.all) {
     return { everyDay: true, phrase: 'Every day', qualifier: '' };
   }
-  if (dom.any) {
-    return dayOfWeek();
+  if (key === '1,2,3,4,5') {
+    return { everyDay: false, phrase: 'Weekdays', qualifier: 'on weekdays' };
   }
-  if (dow.any) {
-    return dayOfMonth();
+  if (key === '0,6') {
+    return { everyDay: false, phrase: 'Weekends', qualifier: 'on weekends' };
   }
-  // Both day fields restricted: a day matches if either does.
+  let run = weekRun(values);
+  if (run) {
+    let range = `${DAYS[run[0]]} through ${DAYS[run[run.length - 1]]}`;
+    return { everyDay: false, phrase: range, qualifier: range };
+  }
+  if (values.length <= INLINE_ITEMS) {
+    let names = listOf(values.map((d) => DAYS[d]));
+    return {
+      everyDay: false,
+      phrase: `Every ${names}`,
+      qualifier: `on ${listOf(values.map((d) => `${DAYS[d]}s`))}`,
+    };
+  }
+  let count = `${values.length} days a week`;
   return {
     everyDay: false,
-    phrase: 'On any of these days',
-    qualifier: 'on any of these days',
-    list: {
-      label: 'on any of these days',
-      items: [
-        ...dom.values.map((d) => `${ordinal(d)} of the month`),
-        ...weekdayItems(dow.values),
-      ],
-    },
+    phrase: count,
+    qualifier: count,
+    list: { label: 'on these days', items: values.map((d) => DAYS[d]) },
   };
 }
 
-function describeMonths(month: Parsed): CronDescriptionGroup | undefined {
-  if (month.any) {
+// The days of the month as a phrase that follows "the": "13th", "1st and
+// 15th", "1st through 7th", "1st, 3rd, 5th … 31st".
+function daysOfMonthWords(dom: Field): { words: string; list?: string[] } {
+  let values = dom.values;
+  let step = stepOf(values);
+  if (step === 1) {
+    return {
+      words: `${ordinal(values[0])} through ${ordinal(values[values.length - 1])}`,
+    };
+  }
+  if (values.length <= INLINE_ITEMS) {
+    return { words: listOf(values.map(ordinal)) };
+  }
+  return { words: '', list: values.map(ordinal) };
+}
+
+function daysOfMonth(dom: Field): Days {
+  let values = dom.values;
+  let step = stepOf(values);
+  if (step !== undefined && step > 1 && values.length > INLINE_ITEMS) {
+    // `*/2` is the odd days; any other step counts from its first day. A
+    // step that stops short of the month's end, as `1-15/2` does, says
+    // where it stops.
+    let first = values[0];
+    let last = values[values.length - 1];
+    let every = step === 2 ? 'every other day' : `every ${ordinal(step)} day`;
+    let phrase =
+      last + step <= 31
+        ? `${every} of the month from the ${ordinal(first)} through the ${ordinal(last)}`
+        : step === 2 && first <= 2
+          ? `${first === 1 ? 'odd' : 'even'} days of the month`
+          : `${every} of the month from the ${ordinal(first)}`;
+    return {
+      everyDay: false,
+      phrase: `On ${phrase}`,
+      qualifier: `on ${phrase}`,
+    };
+  }
+  let { words, list } = daysOfMonthWords(dom);
+  if (list) {
+    let count = `${list.length} days a month`;
+    return {
+      everyDay: false,
+      phrase: count,
+      qualifier: count,
+      list: { label: 'on these days of the month', items: list },
+    };
+  }
+  let phrase = `the ${words} of every month`;
+  return { everyDay: false, phrase: `On ${phrase}`, qualifier: `on ${phrase}` };
+}
+
+function describeDays(dom: Field, dow: Field): Days | undefined {
+  // With neither field starred a day matches if either does, so a field
+  // that names every value, such as `0-6` or `1-31`, makes it every day.
+  if (!dom.starred && !dow.starred && (dom.all || dow.all)) {
+    return { everyDay: true, phrase: 'Every day', qualifier: '' };
+  }
+  let domLimits = !dom.all;
+  let dowLimits = !dow.all;
+  if (!domLimits && !dowLimits) {
+    return { everyDay: true, phrase: 'Every day', qualifier: '' };
+  }
+  if (!domLimits) {
+    return daysOfWeek(dow);
+  }
+  if (!dowLimits) {
+    return daysOfMonth(dom);
+  }
+  if (dom.starred || dow.starred) {
+    // A step over `*` in one day field with the other restricted: a day
+    // must match both, which reads too awkwardly to say.
+    return undefined;
+  }
+  // Both restricted: a day matches if either does.
+  let week = daysOfWeek(dow);
+  let month = daysOfMonthWords(dom);
+  if (week.list || month.list) {
+    let items = [
+      ...(month.list ?? [month.words]).map((d) => `The ${d} of every month`),
+      ...(week.list?.items ?? [week.phrase]),
+    ];
+    return {
+      everyDay: false,
+      phrase: 'On any of these days',
+      qualifier: 'on any of these days',
+      list: { label: 'on any of these days', items },
+    };
+  }
+  let phrase = `${week.phrase}, and the ${month.words} of every month`;
+  return {
+    everyDay: false,
+    phrase,
+    qualifier: `${week.qualifier}, and on the ${month.words} of every month`,
+  };
+}
+
+function describeMonths(month: Field): string | undefined {
+  if (month.all) {
     return undefined;
   }
   let values = month.values;
-  return {
-    label: 'in these months',
-    items: isRun(values)
-      ? [
-          `${MONTHS[values[0] - 1]} through ${MONTHS[values[values.length - 1] - 1]}`,
-        ]
-      : values.map((m) => MONTHS[m - 1]),
-  };
+  return stepOf(values) === 1
+    ? `from ${MONTHS[values[0] - 1]} through ${MONTHS[values[values.length - 1] - 1]}`
+    : `in ${listOf(values.map((m) => MONTHS[m - 1]))}`;
+}
+
+// The viewer's clock, as this runtime formats times for them.
+export function viewerClock(): ClockStyle {
+  let cycle = new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+  }).resolvedOptions().hourCycle;
+  return cycle === 'h23' || cycle === 'h24' ? '24' : '12';
 }
 
 export function describeCron(
   expression: string | null | undefined,
+  style: ClockStyle = '12',
 ): CronDescription | undefined {
   if (typeof expression !== 'string') {
     return undefined;
@@ -380,54 +595,348 @@ export function describeCron(
   let dom = parseField(fields[2], 1, 31);
   let month = parseField(fields[3], 1, 12, MONTH_NAMES);
   let dow = parseField(fields[4], 0, 7, DAY_NAMES);
-  if (!minute || !hour || !dom || !month || !dow || month.step) {
+  if (!minute || !hour || !dom || !month || !dow) {
     return undefined;
   }
-  let time = describeTime(minute, hour);
+  let time = describeTime(minute, hour, style);
   let days = describeDays(dom, dow);
-  if (!time || !days) {
+  if (!days) {
     return undefined;
   }
-  let lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-  let upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
   let months = describeMonths(month);
-  // One day in one month reads as a date: "On January 1st".
+  let zoned = time.zoned || !days.everyDay || months !== undefined;
+  // One day in one month reads as a date: "On January 1st at midnight".
   if (
-    months?.items.length === 1 &&
     month.values.length === 1 &&
     dom.values.length === 1 &&
-    dow.any &&
+    dow.all &&
+    dow.starred &&
     !time.repeats &&
     !time.list
   ) {
     return {
       summary: `On ${MONTHS[month.values[0] - 1]} ${ordinal(dom.values[0])} ${time.phrase}`,
       groups: [],
+      zoned,
     };
   }
   let summary: string;
   if (time.repeats) {
     summary = days.everyDay ? time.phrase : `${time.phrase}, ${days.qualifier}`;
-  } else if (days.everyDay) {
-    summary = time.list ? upper(time.phrase) : `Every day ${time.phrase}`;
-  } else if (days.list) {
-    summary = `${upper(time.phrase)}, ${lower(days.phrase)}`;
+  } else if (time.list) {
+    summary = days.everyDay
+      ? upper(time.phrase)
+      : `${upper(time.phrase)}, ${days.qualifier}`;
   } else {
-    summary = time.list
+    // Two day fields joined with ", and" take a comma before the time too.
+    summary = days.phrase.includes(', and ')
       ? `${days.phrase}, ${time.phrase}`
       : `${days.phrase} ${time.phrase}`;
   }
-  // Restricted months qualify the summary, so a short reading never says
-  // "every day" for a schedule that runs only part of the year.
   if (months) {
-    let values = month.values;
-    let phrase = isRun(values)
-      ? `from ${MONTHS[values[0] - 1]} through ${MONTHS[values[values.length - 1] - 1]}`
-      : `in ${listOf(values.map((m) => MONTHS[m - 1]))}`;
-    summary = `${summary}, ${phrase}`;
+    // Days of the month in only some months: "the 1st of the month".
+    summary = `${summary.replace(/ of every month/g, ' of the month')}, ${months}`;
   }
-  let groups = [time.list, days.list, months].filter(
-    (g): g is CronDescriptionGroup => Boolean(g),
+  let groups = [time.list, days.list].filter((g): g is CronDescriptionGroup =>
+    Boolean(g),
   );
-  return { summary, groups };
+  return { summary, groups, zoned };
+}
+
+// "America/Denver" as "Denver time"; a zone without a city, such as "UTC",
+// by its name.
+export function zoneWords(timeZone: string): string {
+  let city = timeZone.split('/').pop()!.replace(/_/g, ' ');
+  return timeZone.includes('/') && !timeZone.startsWith('Etc/')
+    ? `${city} time`
+    : `${timeZone} time`;
+}
+
+// A moment as the wall clock in a zone reads it.
+export interface WallTime {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+}
+
+export function wallTime(iso: string, timeZone: string): WallTime | undefined {
+  let ms = Date.parse(iso);
+  if (Number.isNaN(ms)) {
+    return undefined;
+  }
+  let parts: Record<string, number> = {};
+  try {
+    for (let part of new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+    }).formatToParts(new Date(ms))) {
+      if (part.type !== 'literal') {
+        parts[part.type] = Number(part.value);
+      }
+    }
+  } catch {
+    return undefined;
+  }
+  return {
+    year: parts.year,
+    month: parts.month,
+    day: parts.day,
+    hour: parts.hour % 24,
+    minute: parts.minute,
+  };
+}
+
+function compareWall(a: WallTime, b: WallTime): number {
+  return (
+    a.year - b.year ||
+    a.month - b.month ||
+    a.day - b.day ||
+    a.hour - b.hour ||
+    a.minute - b.minute
+  );
+}
+
+// The wall times an expression names from `start` on, at most `limit` of
+// them and none after `last`. Wall-clock arithmetic: a daylight-saving change
+// can move a run the server makes, so the first of these is the server's next
+// run and the rest are what the clock on the wall reads.
+export function upcomingWallTimes(
+  expression: string,
+  start: WallTime,
+  limit: number,
+  last?: WallTime,
+): WallTime[] {
+  let source = expression.trim();
+  let fields = (MACROS[source.toLowerCase()] ?? source).split(/\s+/);
+  if (fields.length !== 5) {
+    return [];
+  }
+  let minute = parseField(fields[0], 0, 59);
+  let hour = parseField(fields[1], 0, 23);
+  let dom = parseField(fields[2], 1, 31);
+  let month = parseField(fields[3], 1, 12, MONTH_NAMES);
+  let dow = parseField(fields[4], 0, 7, DAY_NAMES);
+  if (!minute || !hour || !dom || !month || !dow) {
+    return [];
+  }
+  let either = !dom.starred && !dow.starred;
+  let found: WallTime[] = [];
+  let date = new Date(Date.UTC(start.year, start.month - 1, start.day));
+  // Four years of days finds the next runs of any schedule that fires at
+  // least once in four years, February 29th included; one that fires less
+  // often lists none.
+  for (let i = 0; i < 366 * 4 && found.length < limit; i++) {
+    let y = date.getUTCFullYear();
+    let m = date.getUTCMonth() + 1;
+    let d = date.getUTCDate();
+    let domHit = dom.values.includes(d);
+    let dowHit = dow.values.includes(date.getUTCDay());
+    let dayHit = either ? domHit || dowHit : domHit && dowHit;
+    if (month.values.includes(m) && dayHit) {
+      for (let h of hour.values) {
+        for (let min of minute.values) {
+          let t = { year: y, month: m, day: d, hour: h, minute: min };
+          if (compareWall(t, start) < 0) {
+            continue;
+          }
+          if ((last && compareWall(t, last) > 0) || found.length >= limit) {
+            return found;
+          }
+          found.push(t);
+        }
+      }
+    }
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  return found;
+}
+
+export interface ScheduleOptions {
+  // The trigger's zone, an IANA name.
+  timeZone?: string | null;
+  // The viewer's zone. The sentence names the trigger's zone only when it
+  // differs.
+  viewerTimeZone?: string;
+  clock?: ClockStyle;
+  // The runs the trigger makes before it stops.
+  count?: number | null;
+  // The last day it runs, `yyyy-mm-dd`, and the time it stops on that day,
+  // `HH:MM`; without a time it runs to the end of that day.
+  untilDate?: string | null;
+  untilTime?: string | null;
+  // What the server says of the trigger, once the automation is on: the runs
+  // left (when it ends) and the next run, an ISO instant.
+  runsLeft?: number;
+  nextRun?: string;
+  // "Today" for listing the last runs, an ISO instant; defaults to the
+  // present.
+  now?: string;
+}
+
+// The last runs are listed when this many or fewer are left.
+export const LIST_RUNS_LEFT = 5;
+
+function monthDay(t: WallTime, withYear = false): string {
+  let day = `${MONTHS[t.month - 1].slice(0, 3)} ${t.day}`;
+  return withYear ? `${day}, ${t.year}` : day;
+}
+
+// The last runs as words: "8:45 and 8:55 PM", with the day named when it
+// isn't today in the trigger's zone: "7:30 AM on Dec 2 and Dec 3". A day
+// names its year when a run is a year or more away, as `@yearly` runs are.
+function runsWords(
+  runs: WallTime[],
+  today: WallTime | undefined,
+  style: ClockStyle,
+): string {
+  let yearOut = today && { ...today, year: today.year + 1 };
+  let withYear = yearOut
+    ? runs.some((r) => compareWall(r, yearOut) >= 0)
+    : runs.some((r) => r.year !== runs[0].year);
+  let dayOf = (t: WallTime) => monthDay(t, withYear);
+  let sameDay = (a: WallTime, b: WallTime) =>
+    a.year === b.year && a.month === b.month && a.day === b.day;
+  let days: WallTime[][] = [];
+  for (let run of runs) {
+    let group = days[days.length - 1];
+    if (group && sameDay(group[0], run)) {
+      group.push(run);
+    } else {
+      days.push([run]);
+    }
+  }
+  let at = (group: WallTime[]) => clockList(group, style);
+  // Days that run at the same times read once: "9:00 AM and 5:00 PM on
+  // Dec 2 and Dec 3".
+  if (days.length > 1 && days.every((group) => at(group) === at(days[0]))) {
+    return `${at(days[0])} on ${listOf(days.map((group) => dayOf(group[0])))}`;
+  }
+  let words = days.map((group) =>
+    today && sameDay(group[0], today)
+      ? at(group)
+      : `${at(group)} on ${dayOf(group[0])}`,
+  );
+  // A day with more than one run would blur into the next with "and":
+  // "8:45 and 8:55 PM, then 7:30 AM on Dec 3".
+  return days.some((group) => group.length > 1)
+    ? words.join(', then ')
+    : listOf(words);
+}
+
+// The trigger's zone sets the clock a viewer in another zone reads the
+// minutes by when the two are apart by a part of an hour, as Kolkata and
+// New York are.
+function offsetsSplitAnHour(zone: string, viewerZone: string, now: string) {
+  let a = wallTime(now, zone);
+  let b = wallTime(now, viewerZone);
+  return Boolean(a && b && a.minute !== b.minute);
+}
+
+function untilWords(
+  untilDate: string,
+  untilTime: string | null | undefined,
+  style: ClockStyle,
+): string {
+  let [y, m, d] = untilDate.split('-').map(Number);
+  let day = `${MONTHS[m - 1].slice(0, 3)} ${d}, ${y}`;
+  let time = /^(\d{1,2}):(\d{2})$/.exec(untilTime?.trim() ?? '');
+  return time
+    ? `until ${clock(Number(time[1]), Number(time[2]), style)} on ${day}`
+    : `until the end of ${day}`;
+}
+
+export interface ScheduleDescription {
+  sentence: string;
+  groups: CronDescriptionGroup[];
+}
+
+// A cron trigger's one sentence: when it fires, in which zone, and how it
+// ends. An expression `describeCron` can't put plainly reads "On the
+// schedule written as cron below", for a view that shows the expression
+// under the sentence.
+export function describeSchedule(
+  expression: string | null | undefined,
+  options: ScheduleOptions = {},
+): ScheduleDescription {
+  let style = options.clock ?? viewerClock();
+  let reading = describeCron(expression, style);
+  let parts = [reading?.summary ?? 'On the schedule written as cron below'];
+  let zone = options.timeZone;
+  let viewerZone =
+    options.viewerTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  let now = options.now ?? new Date().toISOString();
+  let count =
+    typeof options.count === 'number' && options.count > 0
+      ? options.count
+      : undefined;
+  let until = /^\d{4}-\d{2}-\d{2}$/.test(options.untilDate ?? '')
+    ? untilWords(options.untilDate!, options.untilTime, style)
+    : undefined;
+  let runsInAll = count
+    ? `${count} run${count === 1 ? '' : 's'} in all`
+    : undefined;
+  let bound =
+    runsInAll && until
+      ? `${runsInAll} or ${until}, whichever comes first`
+      : (runsInAll ?? until);
+  // The last few runs, from the server's next run on.
+  let left = options.runsLeft;
+  let listed: WallTime[] = [];
+  if (
+    bound &&
+    zone &&
+    expression &&
+    options.nextRun &&
+    typeof left === 'number' &&
+    left > 0 &&
+    left <= LIST_RUNS_LEFT
+  ) {
+    let start = wallTime(options.nextRun, zone);
+    let last = options.untilDate
+      ? (() => {
+          let [y, m, d] = options.untilDate!.split('-').map(Number);
+          let t = /^(\d{1,2}):(\d{2})$/.exec(options.untilTime?.trim() ?? '');
+          return {
+            year: y,
+            month: m,
+            day: d,
+            hour: t ? Number(t[1]) : 23,
+            minute: t ? Number(t[2]) : 59,
+          };
+        })()
+      : undefined;
+    listed = start ? upcomingWallTimes(expression, start, left, last) : [];
+  }
+  // An end date and listed runs are wall times in the trigger's zone, even
+  // when the schedule alone reads the same in every zone.
+  if (
+    zone &&
+    zone !== viewerZone &&
+    ((reading?.zoned ?? true) ||
+      until !== undefined ||
+      listed.length > 0 ||
+      offsetsSplitAnHour(zone, viewerZone, now))
+  ) {
+    parts.push(zoneWords(zone));
+  }
+  if (bound && listed.length) {
+    let today = wallTime(now, zone!);
+    let words = runsWords(listed, today, style);
+    if (count && listed.length === count) {
+      bound = `${bound}: ${words}`;
+    } else {
+      bound = `${bound}, the last ${listed.length === 1 ? 'one' : listed.length} at ${words}`;
+    }
+  }
+  if (bound) {
+    parts.push(bound);
+  }
+  return { sentence: parts.join(', '), groups: reading?.groups ?? [] };
 }
