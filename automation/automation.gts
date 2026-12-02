@@ -21,6 +21,7 @@ import {
   instanceRealmId,
   linksTo,
   type CardContext,
+  type CardCrudFunctions,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
@@ -36,6 +37,7 @@ import {
 } from '@cardstack/base/operations';
 import {
   baseCardRef,
+  CardCrudFunctionsContextName,
   chooseCard,
   isAbsoluteIdentifier,
   chooseFile,
@@ -53,6 +55,8 @@ import OpenSecureWindowTool from '@cardstack/boxel-host/tools/open-secure-window
 import AutomationRequestTool from '@cardstack/boxel-host/tools/automation-request';
 import ReadAutomationRunTool from '@cardstack/boxel-host/tools/read-automation-run';
 import ReadSourceTool from '@cardstack/boxel-host/tools/read-source';
+import ShowFileTool from '@cardstack/boxel-host/tools/show-file';
+import CanReadRealmTool from '@cardstack/boxel-host/tools/can-read-realm';
 import WriteTextFileTool from '@cardstack/boxel-host/tools/write-text-file';
 import { Button } from '@cardstack/pretui/components/button';
 import { Indicator } from '@cardstack/pretui/components/indicator';
@@ -60,6 +64,7 @@ import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { List } from '@cardstack/pretui/components/list';
 import { LoadingState } from '@cardstack/pretui/components/loading-state';
 import { Pagination } from '@cardstack/pretui/components/pagination';
+import { BrokenLink } from '@cardstack/pretui/components/broken-link';
 import { Callout } from '@cardstack/pretui/components/callout';
 import { CodeBlock } from '@cardstack/pretui/components/code-block';
 import { Image } from '@cardstack/pretui/components/image';
@@ -5457,6 +5462,209 @@ class PreviewOutsideCalls extends GlimmerComponent<{
   </template>
 }
 
+// What a saved file is now, as the viewer may read the file: a card
+// instance, any other file, a file no longer in the workspace, or a file in
+// a workspace the viewer can't read. `unknown` covers the time before the
+// answer, and an answer Boxel can't read.
+type SavedFileState =
+  | 'checking'
+  | 'card'
+  | 'file'
+  | 'gone'
+  | 'unreadable'
+  | 'unknown';
+
+const SOURCE_MIME_TYPE = 'application/vnd.card+source';
+const CARD_MIME_TYPE = 'application/vnd.card+json';
+
+// What a status from the workspace says about a saved file the viewer
+// asked for, when the status says anything.
+function savedFileStateOf(status: number): SavedFileState | undefined {
+  if (status === 404) {
+    return 'gone';
+  }
+  if (status === 401 || status === 403) {
+    return 'unreadable';
+  }
+  return undefined;
+}
+
+// One file a run saved, as a row of the Writes tab. The row asks the
+// workspace what the file is now: a card instance opens as the card, any
+// other file opens in code mode, a file no longer in the workspace says so,
+// and a file in a workspace the viewer can't read shows only the file's
+// path.
+class SavedFileRow extends GlimmerComponent<{
+  Args: {
+    path: string;
+    // The URL of the workspace the run saved the file in, ending in a slash.
+    realmURL: string | undefined;
+    tools: Tools | undefined;
+  };
+}> {
+  @consume(CardCrudFunctionsContextName)
+  declare cardCrudFunctions: CardCrudFunctions | undefined;
+
+  @tracked state: SavedFileState = 'checking';
+  @tracked opening = false;
+
+  constructor(owner: Owner, args: SavedFileRow['args']) {
+    super(owner, args);
+    this.check();
+  }
+
+  get url(): string | undefined {
+    let { realmURL, path } = this.args;
+    if (!realmURL) {
+      return undefined;
+    }
+    try {
+      return new URL(path, realmURL).href;
+    } catch {
+      return undefined;
+    }
+  }
+
+  get opens() {
+    return this.state === 'card' || this.state === 'file';
+  }
+
+  private async check() {
+    let { tools, path, realmURL } = this.args;
+    let url = this.url;
+    if (!tools || !url || !realmURL) {
+      this.state = 'unknown';
+      return;
+    }
+    let fetch = new AuthedFetchTool(tools);
+    try {
+      // The host answers from the workspaces the session already knows,
+      // without a request: a 401 or 403 through `authedFetch` sends the
+      // host's auth-error event, which fails the loads in flight wherever a
+      // guard listens for the event.
+      let { canRead } = await new CanReadRealmTool(tools).execute({
+        realmIdentifier: realmURL,
+      });
+      if (this.isDestroying || this.isDestroyed) {
+        return;
+      }
+      if (!canRead) {
+        this.state = 'unreadable';
+        return;
+      }
+      // A card instance answers as a card at the file's URL without the
+      // extension; a JSON file that holds no card instance doesn't.
+      if (path.endsWith('.json')) {
+        let card = await fetch.execute({
+          url: url.slice(0, -'.json'.length),
+          acceptHeader: CARD_MIME_TYPE,
+        });
+        if (this.isDestroying || this.isDestroyed) {
+          return;
+        }
+        if (card.ok) {
+          this.state = 'card';
+          return;
+        }
+        if (savedFileStateOf(card.status) === 'unreadable') {
+          this.state = 'unreadable';
+          return;
+        }
+      }
+      let source = await fetch.execute({
+        url,
+        acceptHeader: SOURCE_MIME_TYPE,
+      });
+      if (this.isDestroying || this.isDestroyed) {
+        return;
+      }
+      this.state = source.ok
+        ? 'file'
+        : (savedFileStateOf(source.status) ?? 'unknown');
+    } catch {
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.state = 'unknown';
+      }
+    }
+  }
+
+  // A card instance opens as the card, through the host's own way of
+  // showing a card, so the card opens where the viewer is: on the stack in
+  // interact mode, or in code mode's preview. Any other file opens in code
+  // mode at the file.
+  open = async () => {
+    let url = this.url;
+    let tools = this.args.tools;
+    if (!url || this.opening) {
+      return;
+    }
+    let viewCard = this.cardCrudFunctions?.viewCard;
+    if (this.state === 'card' && viewCard) {
+      viewCard(new URL(url.slice(0, -'.json'.length)), 'isolated');
+      return;
+    }
+    if (!tools) {
+      return;
+    }
+    this.opening = true;
+    try {
+      await new ShowFileTool(tools).execute({ fileIdentifier: url });
+    } catch (error) {
+      // The host reports a file that fails to open; the button only has to
+      // return to its idle state.
+      console.error('The Writes tab could not open a saved file', error);
+    } finally {
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.opening = false;
+      }
+    }
+  };
+
+  <template>
+    <tr
+      data-test-automation-run-saved={{@path}}
+      data-test-automation-run-saved-state={{this.state}}
+    >
+      <td class='saved-file__path'>
+        {{#if (eq this.state 'gone')}}
+          <BrokenLink @label={{@path}} data-test-automation-run-saved-gone />
+        {{else}}
+          <Token @value={{@path}} @wrap={{true}} />
+        {{/if}}
+      </td>
+      <td class='saved-file__action'>
+        {{#if this.opens}}
+          <Button
+            @appearance='plain'
+            @size='s'
+            @busy={{this.opening}}
+            aria-label={{concat 'Open ' @path}}
+            {{on 'click' this.open}}
+            data-test-automation-run-saved-open={{@path}}
+          >Open</Button>
+        {{else if (eq this.state 'gone')}}
+          <span class='saved-file__note'>The workspace no longer has the file.</span>
+        {{else if (eq this.state 'unreadable')}}
+          <span class='saved-file__note'>You can’t read the workspace.</span>
+        {{/if}}
+      </td>
+    </tr>
+    <style scoped>
+      .saved-file__path {
+        min-width: 0;
+        overflow-wrap: break-word;
+      }
+      .saved-file__action {
+        text-align: end;
+      }
+      .saved-file__note {
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+    </style>
+  </template>
+}
+
 class RunDetail extends GlimmerComponent<{
   Args: {
     run: ListedRun;
@@ -5554,6 +5762,9 @@ class RunDetail extends GlimmerComponent<{
   get savedInOtherRealms() {
     return (this.report?.writes.committedRealms ?? []).length > 0;
   }
+  // The URL of the workspace a group of saved files is in: the other
+  // workspace the group names, or the automation's own workspace.
+  savedRealmURL = (realm: string | undefined) => realm ?? this.ownRealmURL;
   // The least severe level the log shows; every more severe level shows too.
   @tracked leastLevel: RunLogLevel = 'log';
   get levels(): RunLogLevel[] {
@@ -6565,16 +6776,19 @@ class RunDetail extends GlimmerComponent<{
                       @striped={{false}}
                     >
                       <:head>
-                        <tr><th scope='col'>File</th></tr>
+                        <tr>
+                          <th scope='col'>File</th>
+                          <th scope='col'><VisuallyHidden
+                            >Open</VisuallyHidden></th>
+                        </tr>
                       </:head>
                       <:body>
                         {{#each group.paths as |path|}}
-                          <tr data-test-automation-run-saved={{path}}>
-                            <td class='run-detail__message'><Token
-                                @value={{path}}
-                                @wrap={{true}}
-                              /></td>
-                          </tr>
+                          <SavedFileRow
+                            @path={{path}}
+                            @realmURL={{this.savedRealmURL group.realm}}
+                            @tools={{@tools}}
+                          />
                         {{/each}}
                       </:body>
                     </Table>
