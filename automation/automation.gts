@@ -3615,8 +3615,8 @@ class BatchFacts extends GlimmerComponent<{
   Args: {
     batch: RunBatch;
     // The instant the time left counts from: when the run was read, moved
-    // on by the view's clock while the run is in a milestone, so the time
-    // left counts down.
+    // on by the view's clock while the batch waits, so the time left counts
+    // down a minute at a time.
     now?: Date;
   };
 }> {
@@ -5548,21 +5548,37 @@ class RunDetail extends GlimmerComponent<{
     let { milestones, step } = this.args.run;
     return step !== 'commit' && inOpenMilestone(milestones);
   }
-  // Counts the time of the milestone the run is in, and a batch's time left.
-  private clock = liveClock(this, () => this.counting);
-  get sinceRead() {
+  // Whether a batch of the run's AI requests is waiting with its deadline
+  // ahead, so the batch's time left counts down. A run can wait on a batch
+  // outside any milestone, when its script marked none.
+  get batchDue() {
+    let at = now();
+    return (this.report?.batches ?? []).some(
+      (batch) =>
+        batch.outcome === 'waiting' && Date.parse(batch.deadline) > at,
+    );
+  }
+  // Counts the time of the milestone the run is in, and a waiting batch's
+  // time left.
+  private clock = liveClock(this, () => this.counting || this.batchDue);
+  // How long ago the run list read the run, on the clock. Reads the clock
+  // whether or not anything counts, so the clock notices the run stop and
+  // stops its timer.
+  get sinceListRead() {
     let { now } = this.args;
-    // Reads the clock whether or not the run is counting, so the clock
-    // notices the run stop and stops its timer.
-    let since = now ? this.clock.since(now.getTime()) : 0;
+    return now ? this.clock.since(now.getTime()) : 0;
+  }
+  get sinceRead() {
+    let since = this.sinceListRead;
     return this.counting ? since : 0;
   }
   // The instant a batch's time left counts from: the run list's read, moved
-  // on by the clock while the run is in a milestone.
+  // on by the clock while the run is in a milestone or a batch waits.
   get liveNow() {
     let { now } = this.args;
-    return now && this.counting
-      ? new Date(now.getTime() + this.sinceRead)
+    let since = this.sinceListRead;
+    return now && (this.counting || this.batchDue)
+      ? new Date(now.getTime() + since)
       : now;
   }
   // One serial timeline: admission, then the script's milestones in the
