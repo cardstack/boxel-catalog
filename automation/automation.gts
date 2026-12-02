@@ -5559,6 +5559,13 @@ class SavedFileRow extends GlimmerComponent<{
     let { tools, realmURL, states } = this.args;
     let key = this.key;
     let url = this.url;
+    // The row reads `@states` while rendering, so the first write waits for
+    // the render to finish; a row for the same file that mounted meanwhile
+    // has already started asking.
+    await Promise.resolve();
+    if (states.has(key)) {
+      return;
+    }
     if (!tools || !url || !realmURL) {
       states.set(key, 'unknown');
       return;
