@@ -8996,27 +8996,49 @@ function wholeCredits(n: number): string {
   return tally(Math.round(n));
 }
 
-// An axis tick in compact form past 10,000: 0 / 5K / 10K.
+// An axis tick in compact form past 10,000: 0 / 5K / 10K. The fraction digits
+// keep a tick a step of 2.5 lands on exact: 12.5K, never a rounded 13K.
 function tickWords(n: number, top: number): string {
   return top >= 10_000
-    ? n.toLocaleString('en-US', { notation: 'compact' })
+    ? n.toLocaleString('en-US', {
+        notation: 'compact',
+        maximumFractionDigits: 2,
+      })
     : tally(n);
 }
 
-// The clean number at or above `n` an axis tops out at: 1, 2 or 5 times a
-// power of ten.
-function niceTop(n: number): number {
+// A y axis that reaches at least `n`: a clean step between ticks (1, 2 or 5
+// times a power of ten, or 2.5 times one from 25 up, so every tick is a whole
+// number of credits) and the top tick, at most five steps up. The step is the
+// smallest that fits `n` in five, which keeps the top within a step of `n`.
+// An axis with nothing to reach goes from 0 to 10.
+const MOST_AXIS_STEPS = 5;
+function niceAxis(n: number): { top: number; step: number } {
   if (n <= 0) {
-    return 10;
+    return { top: 10, step: 5 };
   }
-  let power = 10 ** Math.floor(Math.log10(n));
-  for (let step of [1, 2, 5, 10]) {
-    if (step * power >= n) {
-      return step * power;
-    }
-  }
-  return 10 * power;
+  let rough = n / MOST_AXIS_STEPS;
+  let power = 10 ** Math.floor(Math.log10(rough));
+  let step =
+    [1, 2, 2.5, 5, 10]
+      .map((factor) => factor * power)
+      .find((candidate) => candidate >= rough && Number.isInteger(candidate)) ??
+    10 * power;
+  step = Math.max(1, step);
+  return { top: Math.ceil(n / step) * step, step };
 }
+
+// The share of the limit from which a chart draws the limit, stretching its
+// axis to take the limit in. Below it the axis follows the tallest bar alone,
+// so bars far under the limit fill the chart instead of a strip along its
+// baseline, and the legend names the limit instead. From it up, the limit
+// is near enough to matter, and taking it in leaves the tallest bar over
+// half the chart's height.
+const COST_LIMIT_SHOWN_SHARE = 0.66;
+// Room above the tallest bar, so it doesn't touch the top of the chart.
+const COST_BAR_HEADROOM = 1.05;
+// Room above the limit for the limit's label, which sits on the line.
+const COST_LIMIT_HEADROOM = 1.15;
 
 // One bar of a cost chart: a day or a month.
 interface CostBar {
@@ -9034,8 +9056,9 @@ interface CostBar {
 }
 
 // A stacked bar chart of what the automation cost per day or per month: one
-// bar a span split by charge kind, the limit as a labelled line, and a mark
-// over each span where the payer, the state or the limits changed. Hovering,
+// bar a span split by charge kind, the limit as a labelled line once the
+// tallest bar comes near it, and a mark over each span where the payer, the
+// state or the limits changed. Hovering,
 // focusing or tapping a bar shows the span's total, each kind's credits and
 // share, the runs and the changes. A table holds the same numbers.
 class CostChart extends GlimmerComponent<{
@@ -9050,18 +9073,39 @@ class CostChart extends GlimmerComponent<{
   @tracked active: number | undefined;
   @tracked pinned = false;
 
-  get top() {
-    let highest = Math.max(
+  // The tallest bar, a month in progress counted with its pace.
+  get highest() {
+    return Math.max(
       0,
       ...this.args.bars.map(({ span, pace }) => span.total + (pace ?? 0)),
     );
-    // Headroom above the limit, so the limit's label sits inside the plot,
-    // below the change marks, even when the limit is itself a clean number.
-    return niceTop(Math.max(highest, (this.args.limit ?? 0) * 1.1));
+  }
+  // Whether the chart draws the limit: when the tallest bar comes near it or
+  // past it, or when there are no bars to squash.
+  get showsLimit() {
+    let { limit } = this.args;
+    if (limit == null) {
+      return false;
+    }
+    let highest = this.highest;
+    return highest === 0 || highest >= limit * COST_LIMIT_SHOWN_SHARE;
+  }
+  get axis() {
+    let reach = this.highest * COST_BAR_HEADROOM;
+    if (this.showsLimit) {
+      reach = Math.max(reach, (this.args.limit ?? 0) * COST_LIMIT_HEADROOM);
+    }
+    return niceAxis(reach);
+  }
+  get top() {
+    return this.axis.top;
   }
   get ticks() {
-    let top = this.top;
-    return [top, top / 2, 0].map((value) => ({
+    let { top, step } = this.axis;
+    return Array.from(
+      { length: Math.round(top / step) + 1 },
+      (_, index) => top - index * step,
+    ).map((value) => ({
       value,
       words: tickWords(value, top),
       style: htmlSafe(`bottom: ${(value / top) * 100}%`),
@@ -9069,13 +9113,23 @@ class CostChart extends GlimmerComponent<{
   }
   get limitStyle() {
     let { limit } = this.args;
-    return limit == null
+    return limit == null || !this.showsLimit
       ? undefined
       : htmlSafe(`bottom: ${(limit / this.top) * 100}%`);
   }
   get limitWords() {
     let { limit, limitLabel } = this.args;
-    return limit == null ? undefined : `${limitLabel} ${tally(limit)}`;
+    return limit == null || !this.showsLimit
+      ? undefined
+      : `${limitLabel} ${tally(limit)}`;
+  }
+  // The legend names a limit the chart leaves off its axis, so the chart
+  // names every limit the payer agreed to.
+  get limitAboveWords() {
+    let { limit, limitLabel } = this.args;
+    return limit == null || this.showsLimit
+      ? undefined
+      : `${limitLabel} ${tally(limit)}, above the top of the chart`;
   }
   get columns() {
     let top = this.top;
@@ -9227,7 +9281,11 @@ class CostChart extends GlimmerComponent<{
       <div class='cost-chart__frame'>
         <div class='cost-chart__axis' aria-hidden='true'>
           {{#each this.ticks as |tick|}}
-            <span class='cost-chart__tick' style={{tick.style}}>
+            <span
+              class='cost-chart__tick'
+              style={{tick.style}}
+              data-test-automation-cost-tick
+            >
               {{tick.words}}
             </span>
           {{/each}}
@@ -9376,6 +9434,11 @@ class CostChart extends GlimmerComponent<{
               aria-hidden='true'
             ></span>
             {{@limitLabel}}
+          </li>
+        {{/if}}
+        {{#if this.limitAboveWords}}
+          <li data-test-automation-cost-limit-above>
+            {{this.limitAboveWords}}
           </li>
         {{/if}}
       </ul>
