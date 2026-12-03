@@ -14774,7 +14774,11 @@ class Fitted extends AtAGlance {
           </div>
         {{/if}}
 
-        <p class='af__focus' data-test-automation-fitted-focus>
+        <p
+          class='af__focus'
+          title={{this.focusLine}}
+          data-test-automation-fitted-focus
+        >
           {{this.focusLine}}
         </p>
 
@@ -15368,6 +15372,25 @@ class Fitted extends AtAGlance {
           display: none;
         }
       }
+      /* A narrow card with room for more than one line wraps the schedule
+         and the next run onto a second line, so the zone that ends each one
+         still shows. */
+      @container (max-width: 239px) and (min-height: 100px) {
+        .af__when > span {
+          display: -webkit-box;
+          white-space: normal;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
+      }
+      @container (max-width: 239px) and (min-height: 240px) {
+        .af__fact--next {
+          display: -webkit-box;
+          white-space: normal;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
+      }
       /* A tall, narrow tile has no room for the milestones' list, so it
          spends the height on the description. */
       @container (min-height: 270px) and (max-width: 239px) {
@@ -15447,7 +15470,8 @@ class Fitted extends AtAGlance {
         .af__fact--payer,
         .af__summary,
         .af__chips,
-        .af__hint {
+        .af__hint,
+        .af__aside {
           display: none;
         }
       }
