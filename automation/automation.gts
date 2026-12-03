@@ -3061,8 +3061,8 @@ function runProgress(run: ListedRun): string | undefined {
 }
 
 // A time in a row's accessible name, as the row shows the time: "Nov 20,
-// 10:00 AM EST" in the viewer's own zone, named. One formatter serves every row, since
-// each formatter holds native memory the engine never frees.
+// 10:00 AM EST" in the viewer's own zone, named. One formatter serves every
+// row, since each formatter holds native memory the engine never frees.
 const ROW_TIME = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
