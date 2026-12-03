@@ -2089,6 +2089,9 @@ interface LastRun {
   runId: string;
   // A running run names the milestone it is in.
   current?: string | null;
+  // The run's script is over and Boxel is committing what the script wrote:
+  // a running run in no milestone, whose last milestone has ended.
+  committing?: boolean;
   state: RunState;
   startedAt: string | null;
   finishedAt: string | null;
@@ -3080,6 +3083,11 @@ function runProgress(run: ListedRun): string | undefined {
       ? `Waiting for batched AI in milestone ${tally(reached)} of ${tally(total)}: ${last.name}`
       : 'Waiting for batched AI';
   }
+  if (run.state === 'running' && m.committing) {
+    return `Reached ${tally(reached)} of ${tally(total)} ${
+      total === 1 ? 'milestone' : 'milestones'
+    }; Boxel is saving the script’s changes`;
+  }
   if (run.state === 'running') {
     let task = last?.tasks?.at(-1)?.text;
     return m.current
@@ -3467,12 +3475,21 @@ function durationText(ms: number): string {
 }
 
 // Whether the run is in a milestone whose time still counts: the run is
-// running or waiting on a batch, inside a milestone that hasn't ended.
+// running its script or waiting on a batch, inside a milestone that hasn't
+// ended.
 function inOpenMilestone(run: LastRun | null | undefined): boolean {
   return Boolean(
     run &&
-    (run.state === 'running' || run.state === 'waiting') &&
+    inScript(run) &&
     run.milestones.at(-1)?.endedAt === null,
+  );
+}
+
+// Whether the run's script is still going: the run is running and hasn't
+// reached its commit, or is waiting on a batch.
+function inScript(run: LastRun): boolean {
+  return (
+    (run.state === 'running' && !run.committing) || run.state === 'waiting'
   );
 }
 
@@ -3591,9 +3608,10 @@ function runMilestoneRows(
   };
   let rows: MilestoneRow[] = run.milestones.map((milestone, index) => {
     let last = index === lastIndex;
-    // A run waiting on a batch is still in its last milestone.
+    // A run waiting on a batch is still in its last milestone. A run
+    // committing is past its script, so its last milestone is done.
     let state: MilestoneState =
-      last && (run.state === 'running' || run.state === 'waiting')
+      last && inScript(run)
         ? 'running'
         : last && run.failedIn !== null
           ? 'failed'
@@ -13978,10 +13996,12 @@ function milestoneGlance(
     kind = 'planned';
     headline = `${tally(total)} ${milestoneWord(total)} planned`;
   } else if (run.state === 'running' || run.state === 'pending') {
-    // A run that has reached no milestone yet has no running row.
+    // A run that has reached no milestone yet has no running row, and
+    // neither has a run whose script is over.
     kind = 'running';
-    headline =
-      focusRow?.state === 'running'
+    headline = run.committing
+      ? 'Saving the script’s changes'
+      : focusRow?.state === 'running'
         ? `Running ${focusRow.name}`
         : 'Running, before the first milestone';
   } else if (run.state === 'error') {
