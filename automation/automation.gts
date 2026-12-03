@@ -2120,12 +2120,25 @@ type RunUsage = {
   writes: number;
   seconds: number | null;
 };
+// The per-run limits the automation's last run was held to: the card's
+// limits when the run started, lowered to what the payer agreed to.
+type RunLimits = {
+  callApiCalls: number;
+  responseBytes: number;
+  resolveCalls: number;
+  aiCredits: number;
+  writes: number;
+  seconds: number;
+};
 type ServerStatus =
   | {
       switchedOn: false;
       lastRun?: LastRun | null;
       currentRun?: LastRun | null;
       lastRunUsage?: RunUsage | null;
+      // Absent from a server that doesn't report them, and null for a run
+      // that ended before it was admitted.
+      lastRunLimits?: RunLimits | null;
     }
   | {
       switchedOn: true;
@@ -2158,6 +2171,7 @@ type ServerStatus =
       dailyCredits?: number | null;
       spentToday?: number;
       lastRunUsage?: RunUsage | null;
+      lastRunLimits?: RunLimits | null;
       triggers: TriggerStatus[];
       // Each declared operation's key approvals, read only by a view that
       // asks for them (`keyApprovals=true`). Absent when the realm can't
@@ -14381,22 +14395,23 @@ class AtAGlance extends Component<typeof Automation> {
     return status.failuresInARow && error ? `Last error: ${error}` : undefined;
   }
   // Each per-run limit the automation's last run came near or reached: what
-  // that run used against the limit the card sets, near from 80% of the
-  // limit, reached at 100%. Most severe first. The status reports what the
-  // run used, not the limits the run was held to, so a limit edited after
-  // the run is measured as the card sets it now. Only the last run counts,
-  // so a run that stays within its limits clears what an earlier run came
-  // near or reached. The last run is the
-  // status's `lastRun`: the latest run that started and ended, leaving out a
-  // run in progress, a run Boxel didn't start and a Preview. This month's and
-  // today's spend add up every run, so neither is in this list; the
-  // spending line and its bar show this month's.
+  // that run used against the limit that run was held to, near from 80% of
+  // the limit, reached at 100%. Most severe first. The status reports the
+  // limits the run was held to (`lastRunLimits`), so a limit edited after the
+  // run changes later runs and not how this one reads; for a server that
+  // doesn't report them, or a run that has none, the run is judged by the
+  // limits the card sets. Only the last run counts, so a run that stays
+  // within its limits clears what an earlier run came near or reached. The
+  // last run is the status's `lastRun`: the latest run that started and
+  // ended, leaving out a run in progress, a run Boxel didn't start and a
+  // Preview. This month's and today's spend add up every run, so neither is
+  // in this list; the spending line and its bar show this month's.
   get limitsNear(): LimitNear[] {
     let usage = this.status?.lastRunUsage;
     if (!usage) {
       return [];
     }
-    let caps = this.args.model.caps;
+    let caps = this.status?.lastRunLimits ?? this.args.model.caps;
     let near: LimitNear[] = [];
     let consider = (
       name: string,
