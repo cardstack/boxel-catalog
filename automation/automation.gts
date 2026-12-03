@@ -14088,11 +14088,19 @@ class AtAGlance extends Component<typeof Automation> {
     let error = status.lastFailure?.message || status.lastFailure?.reason;
     return status.failuresInARow && error ? `Last error: ${error}` : undefined;
   }
-  // Each limit the automation is near or at: this month's and today's spend
-  // against the credit caps, and what the last run used of each per-run
-  // limit. Near from 80% of a limit, reached at 100%. Most severe first.
+  // Each per-run limit the automation's last run came near or reached, by
+  // what that run used: near from 80% of a limit, reached at 100%. Most
+  // severe first. Only the last run counts, so a run that stays within its
+  // limits clears what an earlier run came near. The last run is the
+  // status's `lastRun`: the latest run that started and ended, leaving out a
+  // run in progress, a run Boxel didn't start and a Preview. This month's and
+  // today's spend add up every run, so neither is in this list; the
+  // spending line and its bar show this month's.
   get limitsNear(): LimitNear[] {
-    let status = this.status;
+    let usage = this.status?.lastRunUsage;
+    if (!usage) {
+      return [];
+    }
     let caps = this.args.model.caps;
     let near: LimitNear[] = [];
     let consider = (
@@ -14100,7 +14108,6 @@ class AtAGlance extends Component<typeof Automation> {
       short: string,
       used: number | null | undefined,
       cap: number | null | undefined,
-      period: string,
       show: (n: number) => string = tally,
     ) => {
       if (typeof used !== 'number' || typeof cap !== 'number' || cap <= 0) {
@@ -14115,72 +14122,32 @@ class AtAGlance extends Component<typeof Automation> {
         short,
         reached: share >= 1,
         share,
-        text: `${name}: ${show(used)} of ${show(cap)} ${period}`,
+        text: `${name}: ${show(used)} of ${show(cap)} last run`,
       });
     };
-    if (status?.switchedOn) {
-      consider(
-        'Monthly credits',
-        'Monthly',
-        status.spentThisMonth,
-        status.monthlyCredits,
-        'this month',
-      );
-      consider(
-        'Daily credits',
-        'Daily',
-        status.spentToday,
-        status.dailyCredits,
-        'today',
-      );
-    }
-    let usage = status?.lastRunUsage;
-    if (usage) {
-      consider(
-        'Outside calls',
-        'Calls',
-        usage.callApiCalls,
-        caps?.callApiCalls,
-        'last run',
-      );
-      consider(
-        'Response size',
-        'Response size',
-        usage.responseBytes,
-        caps?.responseBytes,
-        'last run',
-        bytes,
-      );
-      consider(
-        'AI requests',
-        'AI requests',
-        usage.resolveCalls,
-        caps?.resolveCalls,
-        'last run',
-      );
-      consider(
-        'AI credits',
-        'AI credits',
-        usage.aiCredits,
-        caps?.aiCredits,
-        'last run',
-      );
-      consider('Saves', 'Saves', usage.writes, caps?.writes, 'last run');
-      consider(
-        'Run time',
-        'Run time',
-        usage.seconds,
-        caps?.seconds,
-        'last run',
-        duration,
-      );
-    }
+    consider('Outside calls', 'Calls', usage.callApiCalls, caps?.callApiCalls);
+    consider(
+      'Response size',
+      'Response size',
+      usage.responseBytes,
+      caps?.responseBytes,
+      bytes,
+    );
+    consider(
+      'AI requests',
+      'AI requests',
+      usage.resolveCalls,
+      caps?.resolveCalls,
+    );
+    consider('AI credits', 'AI credits', usage.aiCredits, caps?.aiCredits);
+    consider('Saves', 'Saves', usage.writes, caps?.writes);
+    consider('Run time', 'Run time', usage.seconds, caps?.seconds, duration);
     return near.sort(
       (a, b) => Number(b.reached) - Number(a.reached) || b.share - a.share,
     );
   }
-  // The limits as one short chip naming the most pressing one: "AI
-  // requests at limit", "Monthly near limit", with "+2" for the others.
+  // The last run's limits as one short chip naming the most pressing one:
+  // "AI requests at limit", "Saves near limit", with "+2" for the others.
   get limitLook():
     | { label: string; tone: 'warning' | 'danger'; hue: string }
     | undefined {
@@ -14195,16 +14162,19 @@ class AtAGlance extends Component<typeof Automation> {
       ? { label, tone: 'danger', hue: 'var(--destructive)' }
       : { label, tone: 'warning', hue: 'var(--warning)' };
   }
-  // The monthly spend bar's color: red at the monthly cap, amber near it.
+  // The monthly spend bar's color: red at the monthly cap, amber from 80% of
+  // the cap.
   get spendHue() {
-    let monthly = this.limitsNear.find(
-      (limit) => limit.name === 'Monthly credits',
-    );
-    return monthly
-      ? monthly.reached
-        ? 'var(--destructive)'
-        : 'var(--warning)'
-      : undefined;
+    let spend = this.spendShare;
+    if (!spend) {
+      return undefined;
+    }
+    let share = spend.spent / spend.max;
+    return share >= 1
+      ? 'var(--destructive)'
+      : share >= LIMIT_NEAR_SHARE
+        ? 'var(--warning)'
+        : undefined;
   }
   // This month's spend against the monthly cap, as a share for a bar.
   get spendShare() {
@@ -15530,8 +15500,15 @@ class Embedded extends AtAGlance {
           </div>
         {{/if}}
 
-        {{#if this.hasWarnings}}
+        {{#if (or this.hasWarnings (bool this.limitLook))}}
           <div class='ae__chips'>
+            {{#if this.limitLook}}
+              <Chip
+                @label={{this.limitLook.label}}
+                @tone={{this.limitLook.tone}}
+                data-test-automation-embedded-limit={{this.limitLook.tone}}
+              />
+            {{/if}}
             {{#unless this.hasScript}}
               <Chip
                 @label='No script yet'
