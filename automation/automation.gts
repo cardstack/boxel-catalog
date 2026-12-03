@@ -2120,8 +2120,9 @@ type RunUsage = {
   writes: number;
   seconds: number | null;
 };
-// The per-run limits the automation's last run was held to: the card's
-// limits when the run started, lowered to what the payer agreed to.
+// The per-run limits a run was held to: the card's limits as the run's
+// admission read them, lowered to what the payer agreed to. The server
+// records them when it admits a run.
 type RunLimits = {
   callApiCalls: number;
   responseBytes: number;
@@ -2136,8 +2137,10 @@ type ServerStatus =
       lastRun?: LastRun | null;
       currentRun?: LastRun | null;
       lastRunUsage?: RunUsage | null;
-      // Absent from a server that doesn't report them, and null for a run
-      // that ended before it was admitted.
+      // Absent from a server that doesn't report them. Null without a last
+      // run, for a run no attempt admitted, for a run the server has no
+      // limits recorded for, and when the recorded limits aren't six
+      // numbers.
       lastRunLimits?: RunLimits | null;
     }
   | {
@@ -4712,6 +4715,10 @@ interface RunReport {
     aiCreditsSpent: number;
     aiCreditsReserved: number;
   };
+  // The per-run limits the run was held to, which `cost` is measured
+  // against. Absent from a server that doesn't report them, and null for a
+  // run that has none recorded.
+  heldCaps?: RunLimits | null;
 }
 interface ReadRunAnswer {
   ok: boolean;
@@ -6551,9 +6558,12 @@ class RunDetail extends GlimmerComponent<{
     }
     return sentences.join(' ');
   }
-  // How far the run went toward each limit the automation sets for a run, in
-  // the order the card's limits list them. A limit the card leaves unset
-  // reads as no limit; a limit of 0 allows none of that use.
+  // How far the run went toward each per-run limit the run was held to, in
+  // the order the card's limits list them: the limits the report says the
+  // run was held to (`heldCaps`), so a limit edited after the run doesn't
+  // change how the run reads, or the limits the card sets for a run the
+  // report has none for. A limit the card leaves unset reads as no limit; a
+  // limit of 0 allows none of that use.
   get limitRows(): {
     key: string;
     label: string;
@@ -6568,7 +6578,7 @@ class RunDetail extends GlimmerComponent<{
       return [];
     }
     let { cost, timings } = report;
-    let caps = this.args.caps;
+    let caps = report.heldCaps ?? this.args.caps;
     let ranMs =
       timings.runMs ??
       (this.args.run.startedAt
@@ -14400,7 +14410,9 @@ class AtAGlance extends Component<typeof Automation> {
   // limits the run was held to (`lastRunLimits`), so a limit edited after the
   // run changes later runs and not how this one reads; for a server that
   // doesn't report them, or a run that has none, the run is judged by the
-  // limits the card sets. Only the last run counts, so a run that stays
+  // limits the card sets. The run's Limits tab under Runs measures the run
+  // against the same limits (`limitRows`), so the two agree. Only the last
+  // run counts, so a run that stays
   // within its limits clears what an earlier run came near or reached. The
   // last run is the status's `lastRun`: the latest run that started and
   // ended, leaving out a run in progress, a run Boxel didn't start and a
