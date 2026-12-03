@@ -8,7 +8,7 @@ import { modifier } from 'ember-modifier';
 import { registerDestructor } from '@ember/destroyable';
 import { consume, provide } from 'ember-provide-consume-context';
 import { resource, use } from 'ember-resources';
-import { TrackedObject, TrackedSet } from 'tracked-built-ins';
+import { TrackedMap, TrackedObject, TrackedSet } from 'tracked-built-ins';
 import { markDefinition } from '@cardstack/base/mark-definition';
 import { now, nowDate } from '@cardstack/base/helpers/clock';
 import {
@@ -21,6 +21,7 @@ import {
   instanceRealmId,
   linksTo,
   type CardContext,
+  type CardCrudFunctions,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
@@ -36,6 +37,7 @@ import {
 } from '@cardstack/base/operations';
 import {
   baseCardRef,
+  CardCrudFunctionsContextName,
   chooseCard,
   isAbsoluteIdentifier,
   chooseFile,
@@ -53,6 +55,8 @@ import OpenSecureWindowTool from '@cardstack/boxel-host/tools/open-secure-window
 import AutomationRequestTool from '@cardstack/boxel-host/tools/automation-request';
 import ReadAutomationRunTool from '@cardstack/boxel-host/tools/read-automation-run';
 import ReadSourceTool from '@cardstack/boxel-host/tools/read-source';
+import ShowFileTool from '@cardstack/boxel-host/tools/show-file';
+import CanReadRealmTool from '@cardstack/boxel-host/tools/can-read-realm';
 import WriteTextFileTool from '@cardstack/boxel-host/tools/write-text-file';
 import { Button } from '@cardstack/pretui/components/button';
 import { Indicator } from '@cardstack/pretui/components/indicator';
@@ -60,6 +64,7 @@ import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { List } from '@cardstack/pretui/components/list';
 import { LoadingState } from '@cardstack/pretui/components/loading-state';
 import { Pagination } from '@cardstack/pretui/components/pagination';
+import { BrokenLink } from '@cardstack/pretui/components/broken-link';
 import { Callout } from '@cardstack/pretui/components/callout';
 import { CodeBlock } from '@cardstack/pretui/components/code-block';
 import { Image } from '@cardstack/pretui/components/image';
@@ -5457,6 +5462,253 @@ class PreviewOutsideCalls extends GlimmerComponent<{
   </template>
 }
 
+// What a saved file is now, as the viewer may read the file: a file the
+// workspace has, a file no longer in the workspace, or a file the workspace
+// refuses to the viewer. `unknown` covers a file the row can't ask about,
+// and an answer Boxel can't read.
+type SavedFileState = 'checking' | 'found' | 'gone' | 'unreadable' | 'unknown';
+
+const SOURCE_MIME_TYPE = 'application/vnd.card+source';
+const CARD_MIME_TYPE = 'application/vnd.card+json';
+
+// What a status from the workspace says about a saved file the viewer
+// asked for, when the status says anything.
+function savedFileStateOf(status: number): SavedFileState | undefined {
+  if (status === 404) {
+    return 'gone';
+  }
+  if (status === 401 || status === 403) {
+    return 'unreadable';
+  }
+  return undefined;
+}
+
+// One file a run saved, as a row of the Writes tab. The row asks the
+// workspace whether the file is still there: a file the workspace has opens,
+// a file no longer in the workspace says so, and a file the workspace
+// refuses to the viewer says that. A file the row can't ask about shows only
+// the file's path.
+//
+// The answers live in `@states`, which outlives the row, so a row that
+// mounts again (the report re-read, the viewer coming back to the tab)
+// reads the answer it already has instead of asking again.
+class SavedFileRow extends GlimmerComponent<{
+  Args: {
+    path: string;
+    // The URL of the workspace the run saved the file in, ending in a slash.
+    realmURL: string | undefined;
+    tools: Tools | undefined;
+    states: TrackedMap<string, SavedFileState>;
+  };
+}> {
+  @consume(CardCrudFunctionsContextName)
+  declare cardCrudFunctions: CardCrudFunctions | undefined;
+
+  @tracked opening = false;
+  @tracked openFailed = false;
+
+  constructor(owner: Owner, args: SavedFileRow['args']) {
+    super(owner, args);
+    if (!this.args.states.has(this.key)) {
+      this.check();
+    }
+  }
+
+  get key() {
+    return `${this.args.realmURL ?? ''}|${this.args.path}`;
+  }
+
+  get state(): SavedFileState {
+    return this.args.states.get(this.key) ?? 'checking';
+  }
+
+  get paths(): RealmPaths | undefined {
+    let { realmURL } = this.args;
+    return realmURL ? new RealmPaths(ri(realmURL)) : undefined;
+  }
+
+  get url(): string | undefined {
+    try {
+      return this.paths?.fileURL(this.args.path).href;
+    } catch {
+      return undefined;
+    }
+  }
+
+  // The card a `.json` file holds answers at the file's path without the
+  // extension.
+  get cardURL(): URL | undefined {
+    let { path } = this.args;
+    if (!path.endsWith('.json')) {
+      return undefined;
+    }
+    try {
+      return this.paths?.fileURL(path.slice(0, -'.json'.length));
+    } catch {
+      return undefined;
+    }
+  }
+
+  get opens() {
+    return this.state === 'found';
+  }
+
+  // The answer goes in `@states` even when the row unmounts before the
+  // answer comes, so the next row for the same file reads it.
+  private async check() {
+    let { tools, realmURL, states } = this.args;
+    let key = this.key;
+    let url = this.url;
+    // The row reads `@states` while rendering, so the first write waits for
+    // the render to finish; a row for the same file that mounted meanwhile
+    // has already started asking.
+    await Promise.resolve();
+    if (states.has(key)) {
+      return;
+    }
+    if (!tools || !url || !realmURL) {
+      states.set(key, 'unknown');
+      return;
+    }
+    states.set(key, 'checking');
+    try {
+      // The host answers from the workspaces the session already knows,
+      // without a request: a 401 or 403 through `authedFetch` sends the
+      // host's auth-error event, which fails the loads in flight wherever a
+      // guard listens for the event. `false` also covers a workspace the
+      // session hasn't loaded yet, or one that admits the viewer only through
+      // its policy, so the row only shows the path then rather than claiming
+      // the viewer can't read the workspace.
+      let { canRead } = await new CanReadRealmTool(tools).execute({
+        realmIdentifier: realmURL,
+      });
+      if (!canRead) {
+        states.set(key, 'unknown');
+        return;
+      }
+      // A `HEAD` answers whether the file is there without sending the
+      // file's contents.
+      let source = await new AuthedFetchTool(tools).execute({
+        url,
+        method: 'HEAD',
+        acceptHeader: SOURCE_MIME_TYPE,
+      });
+      states.set(
+        key,
+        source.ok ? 'found' : (savedFileStateOf(source.status) ?? 'unknown'),
+      );
+    } catch {
+      states.set(key, 'unknown');
+    }
+  }
+
+  // Whether a `.json` file holds a card instance, which answers as a card at
+  // the card's URL; a JSON file that holds no card instance doesn't. Asked
+  // only when the viewer opens the file, since reading a card costs the
+  // workspace more than the `HEAD` the row checks with.
+  private async holdsCard(tools: Tools, cardURL: URL) {
+    try {
+      let card = await new AuthedFetchTool(tools).execute({
+        url: cardURL.href,
+        acceptHeader: CARD_MIME_TYPE,
+      });
+      return card.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // A card instance opens as the card, through the host's own way of
+  // showing a card, so the card opens where the viewer is: on the stack in
+  // interact mode, or in code mode's preview. Any other file opens in code
+  // mode at the file.
+  open = async () => {
+    let url = this.url;
+    let tools = this.args.tools;
+    if (!url || !tools || this.opening) {
+      return;
+    }
+    this.opening = true;
+    this.openFailed = false;
+    try {
+      let viewCard = this.cardCrudFunctions?.viewCard;
+      let cardURL = this.cardURL;
+      if (viewCard && cardURL && (await this.holdsCard(tools, cardURL))) {
+        viewCard(cardURL, 'isolated');
+        return;
+      }
+      await new ShowFileTool(tools).execute({ fileIdentifier: url });
+    } catch (error) {
+      console.error('The Writes tab could not open a saved file', error);
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.openFailed = true;
+      }
+    } finally {
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.opening = false;
+      }
+    }
+  };
+
+  <template>
+    <tr
+      data-test-automation-run-saved={{@path}}
+      data-test-automation-run-saved-state={{this.state}}
+    >
+      <td class='saved-file__path'>
+        {{#if (eq this.state 'gone')}}
+          <BrokenLink @label={{@path}} data-test-automation-run-saved-gone />
+        {{else}}
+          <Token @value={{@path}} @wrap={{true}} />
+        {{/if}}
+      </td>
+      <td class='saved-file__action'>
+        {{#if this.opens}}
+          <Button
+            @appearance='plain'
+            @size='s'
+            @busy={{this.opening}}
+            aria-label={{concat 'Open ' @path}}
+            {{on 'click' this.open}}
+            data-test-automation-run-saved-open={{@path}}
+          >Open</Button>
+          {{#if this.openFailed}}
+            <span
+              class='saved-file__note'
+              role='status'
+              data-test-automation-run-saved-open-failed
+            >Code mode couldn’t open the file.</span>
+          {{/if}}
+        {{else if (eq this.state 'gone')}}
+          <span class='saved-file__note'>The workspace no longer has the file.</span>
+        {{else if (eq this.state 'unreadable')}}
+          <span class='saved-file__note'>The workspace doesn’t let you read the
+            file.</span>
+        {{/if}}
+      </td>
+    </tr>
+    <style scoped>
+      /* The path, the Open button and the note line up on one line, as in
+         the Staged table. */
+      td {
+        vertical-align: middle;
+      }
+      .saved-file__path {
+        min-width: 0;
+        overflow-wrap: break-word;
+      }
+      .saved-file__action {
+        text-align: end;
+      }
+      .saved-file__note {
+        display: block;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+    </style>
+  </template>
+}
+
 class RunDetail extends GlimmerComponent<{
   Args: {
     run: ListedRun;
@@ -5554,6 +5806,12 @@ class RunDetail extends GlimmerComponent<{
   get savedInOtherRealms() {
     return (this.report?.writes.committedRealms ?? []).length > 0;
   }
+  // The URL of the workspace a group of saved files is in: the other
+  // workspace the group names, or the automation's own workspace.
+  savedRealmURL = (realm: string | undefined) => realm ?? this.ownRealmURL;
+  // What each saved file is now, by workspace URL and path, kept for as
+  // long as the run's detail is open so the rows don't ask again.
+  savedFileStates = new TrackedMap<string, SavedFileState>();
   // The least severe level the log shows; every more severe level shows too.
   @tracked leastLevel: RunLogLevel = 'log';
   get levels(): RunLogLevel[] {
@@ -6565,16 +6823,20 @@ class RunDetail extends GlimmerComponent<{
                       @striped={{false}}
                     >
                       <:head>
-                        <tr><th scope='col'>File</th></tr>
+                        <tr>
+                          <th scope='col'>File</th>
+                          <th scope='col'><VisuallyHidden
+                            >Open</VisuallyHidden></th>
+                        </tr>
                       </:head>
                       <:body>
                         {{#each group.paths as |path|}}
-                          <tr data-test-automation-run-saved={{path}}>
-                            <td class='run-detail__message'><Token
-                                @value={{path}}
-                                @wrap={{true}}
-                              /></td>
-                          </tr>
+                          <SavedFileRow
+                            @path={{path}}
+                            @realmURL={{this.savedRealmURL group.realm}}
+                            @tools={{@tools}}
+                            @states={{this.savedFileStates}}
+                          />
                         {{/each}}
                       </:body>
                     </Table>
