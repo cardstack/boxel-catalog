@@ -14,6 +14,7 @@ import {
   realmInfo,
   realmURL,
   serializeCard,
+  type FieldsTypeFor,
 } from 'https://cardstack.com/base/card-api';
 import DefaultCardDefTemplate from 'https://cardstack.com/base/default-templates/isolated-and-edit';
 import CodeRefField from 'https://cardstack.com/base/code-ref';
@@ -106,10 +107,11 @@ function rateLimitLine(grant: OperationGrant | undefined): string {
   }`;
 }
 
-// Whether a grant is limited to some realm paths. A grant with none applies
-// wherever its rule does, so its one-line view says nothing about paths.
-function hasPaths(grant: OperationGrant | undefined): boolean {
-  return (grant?.paths?.length ?? 0) > 0;
+// Whether a rule or a grant is limited to some realm paths. A grant with none
+// applies wherever its rule does, and a rule with none wherever its type is,
+// so neither one's view says anything about paths.
+function hasPaths(part: OperationGrant | PolicyRule | undefined): boolean {
+  return (part?.paths?.length ?? 0) > 0;
 }
 
 // A grant in one line: its operation, then the paths it is limited to where it
@@ -373,6 +375,12 @@ export class PolicyRule extends FieldDef {
 
   // The card type this rule governs. It also governs that type's subtypes.
   @field targetType = contains(CodeRefField);
+  // The realm paths every grant in this rule applies to, as a grant's own
+  // paths are written. A target, or the card a create would store, must be
+  // under one of these and under one of its grant's. Empty means no path
+  // limit. A list holding a prefix the realm can't read leaves the whole rule
+  // out.
+  @field paths = contains(PathSpecifierField);
   @field grants = containsMany(OperationGrant);
 
   // Base doesn't edit a list of fields held inside another field, so the rule
@@ -402,6 +410,19 @@ export class PolicyRule extends FieldDef {
           data-test-policy-rule-target-type
         >
           <@fields.targetType />
+        </FieldContainer>
+        <FieldContainer
+          @label='Paths'
+          @vertical={{true}}
+          data-test-policy-rule-paths-field
+        >
+          <@fields.paths />
+          <p class='hint'>
+            Where in the realm every grant below applies: a directory such as
+            blog/, a single file such as blog/post-1.json, or / for the whole
+            realm. A grant's own paths narrow this further. Left empty, the
+            grants apply wherever this card type is.
+          </p>
         </FieldContainer>
         <FieldContainer @label='Grants' @vertical={{true}}>
           <div class='grants-edit'>
@@ -482,11 +503,20 @@ export class PolicyRule extends FieldDef {
           margin: 0;
           color: var(--muted-foreground, var(--boxel-450));
         }
+        .hint {
+          margin: var(--boxel-sp-2xs) 0 0;
+          font-size: var(--boxel-font-size-sm);
+          color: var(--muted-foreground);
+        }
       </style>
     </template>
   };
 
   static embedded = class Embedded extends Component<typeof PolicyRule> {
+    get hasPaths() {
+      return hasPaths(this.args.model as PolicyRule);
+    }
+
     <template>
       <section class='policy-rule' data-test-policy-rule>
         <header class='target'>
@@ -499,6 +529,10 @@ export class PolicyRule extends FieldDef {
             </span>
           {{else}}
             <span class='type-name missing'>No target type</span>
+          {{/if}}
+          {{#if this.hasPaths}}
+            <span class='keyword'>under</span>
+            <span data-test-policy-rule-paths><@fields.paths /></span>
           {{/if}}
         </header>
         {{#if @model.grants.length}}
@@ -527,6 +561,7 @@ export class PolicyRule extends FieldDef {
         }
         .type-name.missing,
         .type-module,
+        .keyword,
         .empty {
           color: var(--muted-foreground, var(--boxel-450));
         }
@@ -534,6 +569,9 @@ export class PolicyRule extends FieldDef {
           font-family: var(--boxel-monospace-font-family, monospace);
           font-size: var(--boxel-font-size-xs);
           overflow-wrap: anywhere;
+        }
+        .keyword {
+          font-size: var(--boxel-font-size-sm);
         }
         .grants {
           list-style: none;
@@ -565,7 +603,7 @@ const REASONS: Record<
   granted: 'A grant in this policy allows it.',
   'no-grant': "No rule for this card's type grants this operation.",
   'outside-paths':
-    "This policy has grants for this operation on this card's type, but none of their paths includes this card, or where a new card would be stored.",
+    "This policy has grants for this operation on this card's type, but none of their paths includes this card, or where a new card would be stored. A grant applies only where both its own paths and its rule's include it.",
   'predicate-false':
     'This policy has grants for this operation on this card, but none of their conditions is met.',
   'predicate-threw':
@@ -935,6 +973,11 @@ type ExplainedGrantDetail =
     issues?: DraftIssue[];
     paths?: string[];
   };
+// A rule as an explanation reports it, with the paths every grant in it is
+// limited to, which a realm on an earlier platform version doesn't report.
+type ExplainedRuleDetail = PolicyExplanation['rules'][number] & {
+  paths?: string[];
+};
 
 // `1 request`, `2 requests`.
 function counted(count: number, noun: string): string {
@@ -987,6 +1030,10 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
   grantDetail = (
     grant: PolicyExplanation['rules'][number]['grants'][number],
   ): ExplainedGrantDetail => grant as ExplainedGrantDetail;
+
+  ruleDetail = (
+    rule: PolicyExplanation['rules'][number],
+  ): ExplainedRuleDetail => rule as ExplainedRuleDetail;
 
   // How a grant whose condition names callers who aren't signed in treats
   // them: who their writes are made as, how many requests it lets one address
@@ -1193,6 +1240,17 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
             <li class='matched-rule' data-test-explanation-rule>
               <span class='type-name'>{{rule.targetType.name}}</span>
               <span class='type-module'>{{rule.targetType.module}}</span>
+              {{#let (this.ruleDetail rule) as |ruleDetail|}}
+                {{#if ruleDetail.paths.length}}
+                  <span class='keyword'>under</span>
+                  {{#each ruleDetail.paths as |prefix|}}
+                    <code
+                      class='path'
+                      data-test-explanation-rule-path
+                    >{{prefix}}</code>
+                  {{/each}}
+                {{/if}}
+              {{/let}}
               {{#if rule.grants.length}}
                 <ul class='matched-grants'>
                   {{#each rule.grants as |grant grantIndex|}}
@@ -2484,6 +2542,18 @@ export class RealmPolicy extends CardDef {
     grantComponent = (grant: OperationGrant) =>
       (grant.constructor as typeof OperationGrant).getComponent(grant);
 
+    hasPaths = (rule: PolicyRule): boolean => hasPaths(rule);
+
+    // A rule's paths, rendered by `PathSpecifierField`'s own view as a grant's
+    // are, so an invalid prefix is marked the same way. A card or field's
+    // component also hands out its fields' components by name.
+    rulePaths = (rule: PolicyRule) =>
+      (
+        (rule.constructor as typeof PolicyRule).getComponent(
+          rule,
+        ) as unknown as FieldsTypeFor<PolicyRule>
+      ).paths;
+
     <template>
       {{this.remembered}}
       <article class='realm-policy' data-test-realm-policy-isolated>
@@ -2529,6 +2599,12 @@ export class RealmPolicy extends CardDef {
                       </span>
                     {{else}}
                       <span class='type-name missing'>No target type</span>
+                    {{/if}}
+                    {{#if (this.hasPaths rule)}}
+                      <span class='keyword'>under</span>
+                      {{#let (this.rulePaths rule) as |Paths|}}
+                        <span data-test-policy-rule-paths><Paths /></span>
+                      {{/let}}
                     {{/if}}
                     {{#if (this.isRuleInactive ruleIndex)}}
                       <Pill
@@ -2721,8 +2797,12 @@ export class RealmPolicy extends CardDef {
           font-weight: 600;
         }
         .type-name.missing,
-        .type-module {
+        .type-module,
+        .keyword {
           color: var(--muted-foreground, var(--boxel-450));
+        }
+        .keyword {
+          font-size: var(--boxel-font-size-sm);
         }
         .grant-warnings[open] {
           flex-basis: 100%;
