@@ -12924,11 +12924,11 @@ const ALWAYS_READ_WORKSPACES = ['@cardstack/base/', '@cardstack/catalog/'];
 
 // Adds another workspace for the runs to reach: one of the workspaces the
 // viewer can write, other than the automation's own and the ones already
-// listed. The new entry's access is `read`; the switch on the entry's row
-// sets the access to `write`. The server checks that the payer is a realm
-// administrator of the workspace when the automation is turned on. Without
-// the host's tools (a prerendered view), or for a workspace the list doesn't
-// show, the person types the workspace's URL.
+// listed. The new entry's access is `read`; the Read / Read and write
+// control on the entry's row sets either access. The server checks that the
+// payer is a realm administrator of the workspace when the automation is
+// turned on. Without the host's tools (a prerendered view), or for a
+// workspace the list doesn't show, the person types the workspace's URL.
 interface AddRealmSignature {
   Args: {
     realm: string | undefined;
@@ -13642,7 +13642,7 @@ class Edit extends Component<typeof Automation> {
       </FormSection>
       <FormSection
         @title='Other workspaces'
-        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. Boxel adds each workspace set to Read, and the switch on the workspace’s row sets Read or Read and write. Outside the automation’s own workspace, the runs save cards and files only in a workspace set to Read and write. The payer must be a realm administrator of each workspace.'
+        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. Boxel adds a new workspace with Read access. Choose Read or Read and write on the workspace’s row to change the access. Outside the automation’s own workspace, the runs save cards and files only in a workspace with Read and write access. The payer must be a realm administrator of each workspace.'
         data-test-automation-edit-realms
       >
         {{#if @model.realms.length}}
