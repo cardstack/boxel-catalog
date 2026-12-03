@@ -215,14 +215,26 @@ function isoDate(date: Date | null | undefined): string | undefined {
   let pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
-// Whether this runtime knows the time zone by that IANA name.
+// Whether this runtime knows the time zone by that IANA name. Each answer
+// is kept, since asking builds a formatter.
+const KNOWN_ZONES = new Map<string, boolean>();
 function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: name });
-    return true;
-  } catch {
-    return false;
+  let known = KNOWN_ZONES.get(name);
+  if (known === undefined) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: name });
+      known = true;
+    } catch {
+      known = false;
+    }
+    KNOWN_ZONES.set(name, known);
   }
+  return known;
+}
+// Whether the viewer reads a 12-hour clock, for a time pinned to the card's
+// English wording that still follows the viewer's own clock.
+function viewerHour12(): boolean {
+  return viewerClock() === '12';
 }
 // The time zone of whoever is looking, as an IANA name.
 function localTimeZone(): string {
@@ -247,6 +259,33 @@ function zoneAbbreviation(timeZone: string, at: Date = nowDate()): string {
     .formatToParts(at)
     .find((p) => p.type === 'timeZoneName');
   return part?.value ?? timeZone;
+}
+// The moment a wall clock in a zone reads a date and an "HH:MM" time.
+function zonedMoment(
+  date: Date | null | undefined,
+  time: string | null | undefined,
+  timeZone: string,
+): Date | undefined {
+  let match = /^(\d{1,2}):(\d{2})$/.exec(time?.trim() ?? '');
+  if (!isoDate(date) || !match) {
+    return undefined;
+  }
+  let d = date as Date;
+  let asUTC = Date.UTC(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate(),
+    Number(match[1]),
+    Number(match[2]),
+  );
+  let wall = wallTime(new Date(asUTC).toISOString(), timeZone);
+  if (!wall) {
+    return undefined;
+  }
+  let offset =
+    Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute) -
+    asUTC;
+  return new Date(asUTC - offset);
 }
 // A zone by name for a sentence ("Denver time") and by abbreviation for a
 // tight space ("MST").
@@ -4323,6 +4362,8 @@ class StatusFacts extends GlimmerComponent<{
               @year='numeric'
               @hour='numeric'
               @minute='2-digit'
+              @locale='en-US'
+              @hour12={{(viewerHour12)}}
               @timeZoneName='short'
               @timeZone={{fact.timeZone}}
             />{{#if fact.aside}}
@@ -7518,6 +7559,8 @@ class AutomationRuns extends GlimmerComponent<{
                   @day='numeric'
                   @hour='numeric'
                   @minute='2-digit'
+                  @locale='en-US'
+                  @hour12={{(viewerHour12)}}
                   @timeZoneName='short'
                 />
                 slot because the
@@ -7532,6 +7575,8 @@ class AutomationRuns extends GlimmerComponent<{
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
                       @timeZoneName='short'
                     />
                   {{/if}}
@@ -7579,6 +7624,8 @@ class AutomationRuns extends GlimmerComponent<{
                         @day='numeric'
                         @hour='numeric'
                         @minute='2-digit'
+                        @locale='en-US'
+                        @hour12={{(viewerHour12)}}
                         @timeZoneName='short'
                       />
                     {{/if}}
@@ -7610,6 +7657,8 @@ class AutomationRuns extends GlimmerComponent<{
                                 @day='numeric'
                                 @hour='numeric'
                                 @minute='2-digit'
+                                @locale='en-US'
+                                @hour12={{(viewerHour12)}}
                                 @timeZoneName='short'
                               />
                             {{/if}}
@@ -10647,6 +10696,8 @@ class StorageSection extends GlimmerComponent<{
                   @year='numeric'
                   @hour='numeric'
                   @minute='2-digit'
+                  @locale='en-US'
+                  @hour12={{(viewerHour12)}}
                   @timeZoneName='short'
                 /></td>
               <td data-test-automation-storage-file-bytes><FormatBytes
@@ -11560,6 +11611,8 @@ class AutomationControls extends GlimmerComponent<{
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
                       @timeZoneName='short'
                     />
                   </:description>
@@ -11781,12 +11834,16 @@ class OpenBatches extends GlimmerComponent<{
   costText = (batch: OpenBatch) => batchCostText(batch.cost);
   pending = (batch: OpenBatch) => !batch.cost || batch.cost.kind === 'pending';
   showRun = (runId: string) => this.args.showRun?.(runId);
+  get timeZone() {
+    return localTimeZone();
+  }
   <template>
     <div class='open-batches' data-test-automation-open-batches>
       {{#if @batches.length}}
         <p class='open-batches__lead'>
           Each batch of AI requests a run waits on, earliest deadline first. All
-          times are in the local time zone.
+          times are in the local time zone,
+          {{this.timeZone}}.
         </p>
         <Table @label='Open Batched AI requests'>
           <:head>
@@ -13802,7 +13859,8 @@ class Edit extends Component<typeof Automation> {
 // When a trigger fires, as a short phrase for the at-a-glance views, and
 // the zone the phrase's times read in, for a phrase with a time of day, a
 // day or a month. The zone's abbreviation is the one the trigger's next run
-// goes by, when the server names the next run.
+// goes by, when the server names the next run, and for a one-time run, the
+// one its own date goes by.
 interface TriggerWords {
   kind: AutomationTrigger['kind'];
   text: string;
@@ -13832,7 +13890,12 @@ function triggerWords(
     return {
       kind,
       text: when ? `Once, ${when}` : 'Once',
-      zone: time ? zoneLabel(triggerZone(trigger), at) : undefined,
+      zone: time
+        ? zoneLabel(
+            triggerZone(trigger),
+            at ?? zonedMoment(date, time, triggerZone(trigger)),
+          )
+        : undefined,
     };
   }
   return {
@@ -14791,8 +14854,12 @@ class Fitted extends AtAGlance {
             <ZapIcon width='13' height='13' aria-hidden='true' />
           {{/if}}
           <span>{{this.when.text}}{{#if this.when.zone}}
-              <span class='af__zone-long'>{{this.when.zone.long}}</span><span
+              <span
+                class='af__zone-long'
+                data-test-automation-zone='long'
+              >{{this.when.zone.long}}</span><span
                 class='af__zone-short'
+                data-test-automation-zone='short'
               >{{this.when.zone.short}}</span>{{/if}}</span>
         </p>
         {{#if this.moreTriggers}}
@@ -14811,8 +14878,12 @@ class Fitted extends AtAGlance {
                 <ZapIcon width='13' height='13' aria-hidden='true' />
               {{/if}}
               <span>{{line.text}}{{#if line.zone}}
-                  <span class='af__zone-long'>{{line.zone.long}}</span><span
+                  <span
+                    class='af__zone-long'
+                    data-test-automation-zone='long'
+                  >{{line.zone.long}}</span><span
                     class='af__zone-short'
+                    data-test-automation-zone='short'
                   >{{line.zone.short}}</span>{{/if}}</span>
             </li>
           {{/each}}
@@ -14844,6 +14915,8 @@ class Fitted extends AtAGlance {
                 @day='numeric'
                 @hour='numeric'
                 @minute='2-digit'
+                @locale='en-US'
+                @hour12={{(viewerHour12)}}
                 @timeZoneName='short'
                 @timeZone={{this.ownZone}}
               />{{#if this.batchDeadlineAside}}
@@ -14862,6 +14935,8 @@ class Fitted extends AtAGlance {
               @day='numeric'
               @hour='numeric'
               @minute='2-digit'
+              @locale='en-US'
+              @hour12={{(viewerHour12)}}
               @timeZoneName='short'
               @timeZone={{this.nextRunZone}}
             />{{#if this.nextRunAside}}
@@ -15698,6 +15773,8 @@ class Embedded extends AtAGlance {
                         @day='numeric'
                         @hour='numeric'
                         @minute='2-digit'
+                        @locale='en-US'
+                        @hour12={{(viewerHour12)}}
                         @timeZoneName='short'
                         @timeZone={{this.ownZone}}
                       />{{#if this.batchDeadlineAside}}
@@ -15720,6 +15797,8 @@ class Embedded extends AtAGlance {
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
                       @timeZoneName='short'
                       @timeZone={{this.nextRunZone}}
                     />{{#if this.nextRunAside}}
