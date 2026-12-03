@@ -6602,7 +6602,7 @@ class RunDetail extends GlimmerComponent<{
             : tally(n);
     return RUN_LIMITS.map(({ key, label }) => {
       let n = used[key] ?? 0;
-      let cap = caps?.[key as keyof AutomationCaps] as
+      let cap = caps?.[key as keyof RunLimits] as
         | number
         | null
         | undefined;
