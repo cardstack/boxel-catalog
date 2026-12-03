@@ -569,12 +569,17 @@ function describeMonths(month: Field): string | undefined {
     : `in ${listOf(values.map((m) => MONTHS[m - 1]))}`;
 }
 
-// The viewer's clock, as this runtime formats times for them.
+// The viewer's clock, as this runtime formats times for them. Read once,
+// since reading builds a formatter.
+let VIEWER_CLOCK: ClockStyle | undefined;
 export function viewerClock(): ClockStyle {
-  let cycle = new Intl.DateTimeFormat(undefined, {
-    hour: 'numeric',
-  }).resolvedOptions().hourCycle;
-  return cycle === 'h23' || cycle === 'h24' ? '24' : '12';
+  if (!VIEWER_CLOCK) {
+    let cycle = new Intl.DateTimeFormat(undefined, {
+      hour: 'numeric',
+    }).resolvedOptions().hourCycle;
+    VIEWER_CLOCK = cycle === 'h23' || cycle === 'h24' ? '24' : '12';
+  }
+  return VIEWER_CLOCK;
 }
 
 export function describeCron(
@@ -661,14 +666,13 @@ export interface WallTime {
   minute: number;
 }
 
-export function wallTime(iso: string, timeZone: string): WallTime | undefined {
-  let ms = Date.parse(iso);
-  if (Number.isNaN(ms)) {
-    return undefined;
-  }
-  let parts: Record<string, number> = {};
-  try {
-    for (let part of new Intl.DateTimeFormat('en-US', {
+// One wall-clock formatter for each zone, since each formatter holds native
+// memory the engine never frees.
+const WALL_FORMATS = new Map<string, Intl.DateTimeFormat>();
+function wallFormat(timeZone: string): Intl.DateTimeFormat {
+  let format = WALL_FORMATS.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
       timeZone,
       hourCycle: 'h23',
       year: 'numeric',
@@ -676,7 +680,20 @@ export function wallTime(iso: string, timeZone: string): WallTime | undefined {
       day: 'numeric',
       hour: 'numeric',
       minute: 'numeric',
-    }).formatToParts(new Date(ms))) {
+    });
+    WALL_FORMATS.set(timeZone, format);
+  }
+  return format;
+}
+
+export function wallTime(iso: string, timeZone: string): WallTime | undefined {
+  let ms = Date.parse(iso);
+  if (Number.isNaN(ms)) {
+    return undefined;
+  }
+  let parts: Record<string, number> = {};
+  try {
+    for (let part of wallFormat(timeZone).formatToParts(new Date(ms))) {
       if (part.type !== 'literal') {
         parts[part.type] = Number(part.value);
       }

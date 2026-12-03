@@ -146,6 +146,8 @@ import {
   describeCron,
   describeSchedule,
   viewerClock,
+  wallTime,
+  zoneWords,
 } from '@cardstack/catalog/automation/describe-cron';
 import { cronTriggerProblem } from '@cardstack/runtime-common/automation-cron-rule';
 import { CodeEdit, CodeView } from '@cardstack/catalog/fields/code/code';
@@ -213,18 +215,167 @@ function isoDate(date: Date | null | undefined): string | undefined {
   let pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
-// Whether this runtime knows the time zone by that IANA name.
+// Whether this runtime knows the time zone by that IANA name. Each answer
+// is kept, since asking builds a formatter.
+const KNOWN_ZONES = new Map<string, boolean>();
 function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: name });
-    return true;
-  } catch {
-    return false;
+  let known = KNOWN_ZONES.get(name);
+  if (known === undefined) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: name });
+      known = true;
+    } catch {
+      known = false;
+    }
+    KNOWN_ZONES.set(name, known);
   }
+  return known;
+}
+// Whether the viewer reads a 12-hour clock, for a time pinned to the card's
+// English wording that still follows the viewer's own clock.
+function viewerHour12(): boolean {
+  return viewerClock() === '12';
 }
 // The time zone of whoever is looking, as an IANA name.
 function localTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+// One formatter for each set of options, since each formatter holds native
+// memory the engine never frees.
+const ZONE_FORMATS = new Map<string, Intl.DateTimeFormat>();
+function zoneFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  let key = JSON.stringify(options);
+  let format = ZONE_FORMATS.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', options);
+    ZONE_FORMATS.set(key, format);
+  }
+  return format;
+}
+// The short name a zone goes by at a moment: "MST" in a Denver winter,
+// "MDT" in a Denver summer, "GMT+5:30" for a zone with no letters of its own.
+function zoneAbbreviation(timeZone: string, at: Date = nowDate()): string {
+  let part = zoneFormat({ timeZone, timeZoneName: 'short' })
+    .formatToParts(at)
+    .find((p) => p.type === 'timeZoneName');
+  return part?.value ?? timeZone;
+}
+// The moment a wall clock in a zone reads a date and an "HH:MM" time.
+function zonedMoment(
+  date: Date | null | undefined,
+  time: string | null | undefined,
+  timeZone: string,
+): Date | undefined {
+  let match = /^(\d{1,2}):(\d{2})$/.exec(time?.trim() ?? '');
+  if (!isoDate(date) || !match) {
+    return undefined;
+  }
+  let d = date as Date;
+  let asUTC = Date.UTC(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate(),
+    Number(match[1]),
+    Number(match[2]),
+  );
+  let wall = wallTime(new Date(asUTC).toISOString(), timeZone);
+  if (!wall) {
+    return undefined;
+  }
+  let offset =
+    Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute) -
+    asUTC;
+  return new Date(asUTC - offset);
+}
+// A zone by name for a sentence ("Denver time") and by abbreviation for a
+// tight space ("MST").
+interface ZoneLabel {
+  long: string;
+  short: string;
+}
+function zoneLabel(timeZone: string, at?: Date): ZoneLabel {
+  return { long: zoneWords(timeZone), short: zoneAbbreviation(timeZone, at) };
+}
+// How the viewer's own clock reads a moment that a view shows in another
+// zone: "9:30 AM your time", with the day when the viewer's day differs:
+// "Dec 3, 1:30 AM your time". Undefined when the viewer's wall clock reads
+// the moment the same as the zone's.
+function viewerReading(
+  iso: string | null | undefined,
+  timeZone: string | undefined,
+): string | undefined {
+  let viewerZone = localTimeZone();
+  if (!iso || !timeZone || timeZone === viewerZone) {
+    return undefined;
+  }
+  let there = wallTime(iso, timeZone);
+  let here = wallTime(iso, viewerZone);
+  if (!there || !here) {
+    return undefined;
+  }
+  let sameDay =
+    there.year === here.year &&
+    there.month === here.month &&
+    there.day === here.day;
+  if (sameDay && there.hour === here.hour && there.minute === here.minute) {
+    return undefined;
+  }
+  let time = zoneFormat({
+    timeZone: viewerZone,
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: viewerClock() === '24' ? 'h23' : 'h12',
+    ...(sameDay ? {} : { month: 'short', day: 'numeric' }),
+  }).format(new Date(iso));
+  return `${time} your time`;
+}
+// The zone a trigger's times read in: the trigger's own, or the viewer's
+// for a trigger that names no zone this runtime knows.
+function triggerZone(trigger: { timeZone?: string | null }): string {
+  let zone = trigger.timeZone;
+  return zone && isTimeZone(zone) ? zone : localTimeZone();
+}
+// The triggers whose times depend on a zone: schedules and one-time runs.
+// A webhook fires whenever a delivery arrives.
+function clockTriggers<T extends { kind?: string | null }>(
+  triggers: T[] | null | undefined,
+): T[] {
+  return (triggers ?? []).filter((t) => t.kind === 'cron' || t.kind === 'once');
+}
+// The zone an automation's own times read in, such as the last run: the
+// zone every schedule and one-time run shares, or the viewer's own when the
+// triggers name different zones or none.
+function automationZone(
+  triggers: { kind?: string | null; timeZone?: string | null }[] | undefined,
+): string {
+  let zones = new Set(clockTriggers(triggers).map(triggerZone));
+  return zones.size === 1 ? [...zones][0] : localTimeZone();
+}
+// The zone the automation's next run reads in: the zone of the trigger the
+// server says fires that run, otherwise the automation's own.
+function nextRunZone(
+  triggers:
+    | {
+        kind?: string | null;
+        label?: string | null;
+        timeZone?: string | null;
+      }[]
+    | undefined,
+  status: ServerStatus | undefined,
+): string {
+  if (status?.switchedOn && status.nextRun) {
+    let at = Date.parse(status.nextRun);
+    let firing = status.triggers.find(
+      (t) => t.nextRun && Date.parse(t.nextRun) === at,
+    );
+    let trigger = firing
+      ? (triggers ?? []).find((t) => t.label === firing.label)
+      : undefined;
+    if (trigger) {
+      return triggerZone(trigger);
+    }
+  }
+  return automationZone(triggers);
 }
 // The context a trigger's view reads its status from: a lookup by label that
 // the automation's isolated view provides.
@@ -2949,13 +3100,14 @@ function runProgress(run: ListedRun): string | undefined {
 }
 
 // A time in a row's accessible name, as the row shows the time: "Nov 20,
-// 10:00 AM" in the viewer's own zone. One formatter serves every row, since
-// each formatter holds native memory the engine never frees.
+// 10:00 AM EST" in the viewer's own zone, named. One formatter serves every
+// row, since each formatter holds native memory the engine never frees.
 const ROW_TIME = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
   hour: 'numeric',
   minute: '2-digit',
+  timeZoneName: 'short',
 });
 function rowTime(iso: string): string {
   let date = new Date(iso);
@@ -3216,10 +3368,18 @@ interface StatusItem {
   date?: string;
   // The zone a `date` reads in; the viewer's own when absent.
   timeZone?: string;
+  // How the viewer's own clock reads a `date` shown in another zone.
+  aside?: string;
   look?: StateLook;
 }
 
-function statusItems(status: ServerStatus): StatusItem[] {
+// The automation's times read in the zone of its triggers: the next run in
+// the zone of the trigger that fires the run, the last run in the zone the
+// triggers share.
+function statusItems(
+  status: ServerStatus,
+  triggers: AutomationTrigger[] | undefined,
+): StatusItem[] {
   let items: StatusItem[] = [
     { label: 'State', look: stateLook(status) },
     { label: 'Payer', value: payerText(status) },
@@ -3231,13 +3391,21 @@ function statusItems(status: ServerStatus): StatusItem[] {
         : status.state === 'waiting-for-key-approval'
           ? { label: 'Next run', value: 'None while waiting for key approval' }
           : status.nextRun
-            ? { label: 'Next run', date: status.nextRun }
+            ? zonedItem(
+                'Next run',
+                status.nextRun,
+                nextRunZone(triggers, status),
+              )
             : { label: 'Next run', value: 'None' },
     );
     let last = lastRunText(status);
     items.push(
       last && status.lastFinishedAt
-        ? { label: `Last run: ${last}`, date: status.lastFinishedAt }
+        ? zonedItem(
+            `Last run: ${last}`,
+            status.lastFinishedAt,
+            automationZone(triggers),
+          )
         : { label: 'Last run', value: 'No runs yet' },
     );
     let error = status.lastFailure?.message || status.lastFailure?.reason;
@@ -3246,6 +3414,11 @@ function statusItems(status: ServerStatus): StatusItem[] {
     }
   }
   return items;
+}
+
+function zonedItem(label: string, date: string, timeZone: string): StatusItem {
+  let aside = viewerReading(date, timeZone);
+  return { label, date, timeZone, ...(aside ? { aside } : {}) };
 }
 
 // The milestones a script declares with `realm.progress.plan([...])`: the
@@ -4139,7 +4312,7 @@ function triggerItems(
   trigger: TriggerStatus,
   timeZone: string | null | undefined,
 ): StatusItem[] {
-  let zone = timeZone && isTimeZone(timeZone) ? timeZone : undefined;
+  let zone = triggerZone({ timeZone });
   let items: StatusItem[] = [
     { label: 'Runs so far', value: tally(trigger.runs) },
   ];
@@ -4148,14 +4321,10 @@ function triggerItems(
     items.push({ label: 'Runs left', value: left });
   }
   if (trigger.until) {
-    items.push({
-      label: 'Ends no later than',
-      date: trigger.until,
-      timeZone: zone,
-    });
+    items.push(zonedItem('Ends no later than', trigger.until, zone));
   }
   if (trigger.nextRun) {
-    items.push({ label: 'Next run', date: trigger.nextRun, timeZone: zone });
+    items.push(zonedItem('Next run', trigger.nextRun, zone));
   }
   return items;
 }
@@ -4193,15 +4362,27 @@ class StatusFacts extends GlimmerComponent<{
               @year='numeric'
               @hour='numeric'
               @minute='2-digit'
+              @locale='en-US'
+              @hour12={{(viewerHour12)}}
               @timeZoneName='short'
               @timeZone={{fact.timeZone}}
-            />
+            />{{#if fact.aside}}
+              <span
+                class='status-facts__aside'
+                data-test-automation-status-local
+              >({{fact.aside}})</span>
+            {{/if}}
           {{else}}
             {{fact.value}}
           {{/if}}
         {{/let}}
       </:value>
     </Descriptions>
+    <style scoped>
+      .status-facts__aside {
+        color: var(--muted-foreground);
+      }
+    </style>
   </template>
 }
 
@@ -7378,6 +7559,9 @@ class AutomationRuns extends GlimmerComponent<{
                   @day='numeric'
                   @hour='numeric'
                   @minute='2-digit'
+                  @locale='en-US'
+                  @hour12={{(viewerHour12)}}
+                  @timeZoneName='short'
                 />
                 slot because the
                 {{this.startedBy row.run}}
@@ -7391,6 +7575,9 @@ class AutomationRuns extends GlimmerComponent<{
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
+                      @timeZoneName='short'
                     />
                   {{/if}}
                 {{/let}}
@@ -7437,6 +7624,9 @@ class AutomationRuns extends GlimmerComponent<{
                         @day='numeric'
                         @hour='numeric'
                         @minute='2-digit'
+                        @locale='en-US'
+                        @hour12={{(viewerHour12)}}
+                        @timeZoneName='short'
                       />
                     {{/if}}
                   {{/let}}
@@ -7467,6 +7657,9 @@ class AutomationRuns extends GlimmerComponent<{
                                 @day='numeric'
                                 @hour='numeric'
                                 @minute='2-digit'
+                                @locale='en-US'
+                                @hour12={{(viewerHour12)}}
+                                @timeZoneName='short'
                               />
                             {{/if}}
                           {{/let}}
@@ -10503,6 +10696,9 @@ class StorageSection extends GlimmerComponent<{
                   @year='numeric'
                   @hour='numeric'
                   @minute='2-digit'
+                  @locale='en-US'
+                  @hour12={{(viewerHour12)}}
+                  @timeZoneName='short'
                 /></td>
               <td data-test-automation-storage-file-bytes><FormatBytes
                   @value={{file.fileBytes}}
@@ -11415,6 +11611,9 @@ class AutomationControls extends GlimmerComponent<{
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
+                      @timeZoneName='short'
                     />
                   </:description>
                 </Item>
@@ -11635,12 +11834,16 @@ class OpenBatches extends GlimmerComponent<{
   costText = (batch: OpenBatch) => batchCostText(batch.cost);
   pending = (batch: OpenBatch) => !batch.cost || batch.cost.kind === 'pending';
   showRun = (runId: string) => this.args.showRun?.(runId);
+  get timeZone() {
+    return localTimeZone();
+  }
   <template>
     <div class='open-batches' data-test-automation-open-batches>
       {{#if @batches.length}}
         <p class='open-batches__lead'>
           Each batch of AI requests a run waits on, earliest deadline first. All
-          times are in the local time zone.
+          times are in the local time zone,
+          {{this.timeZone}}.
         </p>
         <Table @label='Open Batched AI requests'>
           <:head>
@@ -11964,7 +12167,9 @@ class Isolated extends Component<typeof Automation> {
     return this.status ? (stateSteps(this.status)?.steps ?? []) : [];
   }
   get statusItems() {
-    return this.status ? statusItems(this.status) : [];
+    return this.status
+      ? statusItems(this.status, this.args.model.triggers)
+      : [];
   }
   get pauseProblems() {
     return pauseProblemRows(
@@ -13651,11 +13856,29 @@ class Edit extends Component<typeof Automation> {
   </template>
 }
 
-// When a trigger fires, as a short phrase for the fitted view.
-function triggerPhrase(trigger: AutomationTrigger): string {
+// When a trigger fires, as a short phrase for the at-a-glance views, and
+// the zone the phrase's times read in, for a phrase with a time of day, a
+// day or a month. The zone's abbreviation is the one the trigger's next run
+// goes by, when the server names the next run, and for a one-time run, the
+// one its own date goes by.
+interface TriggerWords {
+  kind: AutomationTrigger['kind'];
+  text: string;
+  zone?: ZoneLabel;
+}
+function triggerWords(
+  trigger: AutomationTrigger,
+  nextRun?: string,
+): TriggerWords {
   let { kind, expression, date, time, webhookPath } = trigger;
+  let at = nextRun ? new Date(nextRun) : undefined;
   if (kind === 'cron') {
-    return describeCron(expression, viewerClock())?.summary ?? 'On a schedule';
+    let reading = describeCron(expression, viewerClock());
+    return {
+      kind,
+      text: reading?.summary ?? 'On a schedule',
+      zone: reading?.zoned ? zoneLabel(triggerZone(trigger), at) : undefined,
+    };
   }
   if (kind === 'once') {
     let when = [
@@ -13664,11 +13887,28 @@ function triggerPhrase(trigger: AutomationTrigger): string {
     ]
       .filter(Boolean)
       .join(' ');
-    return when ? `Once, ${when}` : 'Once';
+    return {
+      kind,
+      text: when ? `Once, ${when}` : 'Once',
+      zone: time
+        ? zoneLabel(
+            triggerZone(trigger),
+            at ?? zonedMoment(date, time, triggerZone(trigger)),
+          )
+        : undefined,
+    };
   }
-  return webhookPath
-    ? `When a delivery arrives at ${webhookPath}`
-    : 'When a delivery arrives';
+  return {
+    kind,
+    text: webhookPath
+      ? `When a delivery arrives at ${webhookPath}`
+      : 'When a delivery arrives',
+  };
+}
+// The words as one line: "Every day at 7:30 AM Denver time", or with the
+// zone's abbreviation for a tight space: "Every day at 7:30 AM MST".
+function triggerLine(words: TriggerWords, size: 'long' | 'short'): string {
+  return words.zone ? `${words.text} ${words.zone[size]}` : words.text;
 }
 
 // What the fitted and embedded views show of the automation's milestones:
@@ -13891,9 +14131,36 @@ class AtAGlance extends Component<typeof Automation> {
   get triggers() {
     return this.args.model.triggers ?? [];
   }
-  get when() {
-    let first = this.triggers[0];
-    return first ? triggerPhrase(first) : 'No triggers yet';
+  // Each trigger in words, its times in the trigger's own zone.
+  @cached
+  get triggerWords(): TriggerWords[] {
+    let status = this.status;
+    let served = status?.switchedOn ? status.triggers : [];
+    return this.triggers.map((trigger) =>
+      triggerWords(
+        trigger,
+        served.find((t) => t.label === trigger.label)?.nextRun,
+      ),
+    );
+  }
+  get when(): TriggerWords {
+    return this.triggerWords[0] ?? { kind: undefined, text: 'No triggers yet' };
+  }
+  // The zone the next run reads in, and how the viewer's own clock reads
+  // the next run when the two differ.
+  get nextRunZone() {
+    return nextRunZone(this.triggers, this.status);
+  }
+  get nextRunAside() {
+    return viewerReading(this.nextRun, this.nextRunZone);
+  }
+  // The automation's own zone, for a time no one trigger sets, such as a
+  // batch deadline.
+  get ownZone() {
+    return automationZone(this.triggers);
+  }
+  get batchDeadlineAside() {
+    return viewerReading(this.batchDeadline, this.ownZone);
   }
   get firstKind() {
     return this.triggers[0]?.kind;
@@ -14006,10 +14273,7 @@ class AtAGlance extends Component<typeof Automation> {
   }
   // Each trigger in words, for a view with room for more than the first.
   get triggerSummary() {
-    let lines = this.triggers.slice(0, 3).map((trigger) => ({
-      kind: trigger.kind,
-      text: triggerPhrase(trigger),
-    }));
+    let lines = this.triggerWords.slice(0, 3);
     let more = this.triggers.length - lines.length;
     return {
       lines,
@@ -14271,7 +14535,7 @@ class Fitted extends AtAGlance {
     let m = this.milestones;
     return m && (m.kind === 'running' || m.kind === 'failed')
       ? m.headline
-      : this.when;
+      : triggerLine(this.when, 'short');
   }
   // The milestones as the fitted lists show them: each step's detail ends
   // with the milestone's last task, joined by index here once, so the lists
@@ -14573,7 +14837,11 @@ class Fitted extends AtAGlance {
           </div>
         {{/if}}
 
-        <p class='af__focus' data-test-automation-fitted-focus>
+        <p
+          class='af__focus'
+          title={{this.focusLine}}
+          data-test-automation-fitted-focus
+        >
           {{this.focusLine}}
         </p>
 
@@ -14585,7 +14853,14 @@ class Fitted extends AtAGlance {
           {{else if this.firstKind}}
             <ZapIcon width='13' height='13' aria-hidden='true' />
           {{/if}}
-          <span>{{this.when}}</span>
+          <span>{{this.when.text}}{{#if this.when.zone}}
+              <span
+                class='af__zone-long'
+                data-test-automation-zone='long'
+              >{{this.when.zone.long}}</span><span
+                class='af__zone-short'
+                data-test-automation-zone='short'
+              >{{this.when.zone.short}}</span>{{/if}}</span>
         </p>
         {{#if this.moreTriggers}}
           <p class='af__more' data-test-automation-fitted-more>
@@ -14602,7 +14877,14 @@ class Fitted extends AtAGlance {
               {{else if line.kind}}
                 <ZapIcon width='13' height='13' aria-hidden='true' />
               {{/if}}
-              <span>{{line.text}}</span>
+              <span>{{line.text}}{{#if line.zone}}
+                  <span
+                    class='af__zone-long'
+                    data-test-automation-zone='long'
+                  >{{line.zone.long}}</span><span
+                    class='af__zone-short'
+                    data-test-automation-zone='short'
+                  >{{line.zone.short}}</span>{{/if}}</span>
             </li>
           {{/each}}
           {{#if this.triggerSummary.more}}
@@ -14633,7 +14915,13 @@ class Fitted extends AtAGlance {
                 @day='numeric'
                 @hour='numeric'
                 @minute='2-digit'
-              />
+                @locale='en-US'
+                @hour12={{(viewerHour12)}}
+                @timeZoneName='short'
+                @timeZone={{this.ownZone}}
+              />{{#if this.batchDeadlineAside}}
+                <span class='af__aside'>({{this.batchDeadlineAside}})</span>
+              {{/if}}
             {{else}}
               Waiting for the run to go on after batched AI
             {{/if}}
@@ -14647,7 +14935,16 @@ class Fitted extends AtAGlance {
               @day='numeric'
               @hour='numeric'
               @minute='2-digit'
-            />
+              @locale='en-US'
+              @hour12={{(viewerHour12)}}
+              @timeZoneName='short'
+              @timeZone={{this.nextRunZone}}
+            />{{#if this.nextRunAside}}
+              <span
+                class='af__aside'
+                data-test-automation-fitted-next-local
+              >({{this.nextRunAside}})</span>
+            {{/if}}
           </p>
         {{/if}}
         {{#if this.serviceNames.length}}
@@ -14781,6 +15078,25 @@ class Fitted extends AtAGlance {
          squeezed into the lines above it. */
       .af__body > * {
         flex-shrink: 0;
+      }
+      /* A time names its zone by abbreviation ("MST") where space is tight,
+         and by city ("Denver time") where a line has room, adding the
+         viewer's own clock when the viewer's zone reads the time apart. */
+      .af__zone-long,
+      .af__aside {
+        display: none;
+      }
+      @container (min-width: 390px) {
+        .af__zone-long,
+        .af__aside {
+          display: inline;
+        }
+        .af__zone-short {
+          display: none;
+        }
+      }
+      .af__aside {
+        color: var(--muted-foreground);
       }
       .af__head {
         display: flex;
@@ -15131,6 +15447,25 @@ class Fitted extends AtAGlance {
           display: none;
         }
       }
+      /* A narrow card with room for more than one line wraps the schedule
+         and the next run onto a second line, so the zone that ends each one
+         still shows. */
+      @container (max-width: 239px) and (min-height: 100px) {
+        .af__when > span {
+          display: -webkit-box;
+          white-space: normal;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
+      }
+      @container (max-width: 239px) and (min-height: 240px) {
+        .af__fact--next {
+          display: -webkit-box;
+          white-space: normal;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
+      }
       /* A tall, narrow tile has no room for the milestones' list, so it
          spends the height on the description. */
       @container (min-height: 270px) and (max-width: 239px) {
@@ -15210,7 +15545,8 @@ class Fitted extends AtAGlance {
         .af__fact--payer,
         .af__summary,
         .af__chips,
-        .af__hint {
+        .af__hint,
+        .af__aside {
           display: none;
         }
       }
@@ -15276,9 +15612,9 @@ class Fitted extends AtAGlance {
 // it.
 class Embedded extends AtAGlance {
   get triggerLines() {
-    return this.triggers.map((trigger) => ({
-      kind: trigger.kind,
-      phrase: triggerPhrase(trigger),
+    return this.triggerWords.map((words) => ({
+      kind: words.kind,
+      phrase: triggerLine(words, 'long'),
     }));
   }
   // A track of more than eight milestones is too dense to read, so a longer
@@ -15437,8 +15773,15 @@ class Embedded extends AtAGlance {
                         @day='numeric'
                         @hour='numeric'
                         @minute='2-digit'
+                        @locale='en-US'
+                        @hour12={{(viewerHour12)}}
                         @timeZoneName='short'
-                      />
+                        @timeZone={{this.ownZone}}
+                      />{{#if this.batchDeadlineAside}}
+                        <span
+                          class='ae__aside'
+                        >({{this.batchDeadlineAside}})</span>
+                      {{/if}}
                     {{else}}
                       <span class='ae__label'>Waiting for the run to go on after
                         batched AI</span>
@@ -15454,8 +15797,16 @@ class Embedded extends AtAGlance {
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
                       @timeZoneName='short'
-                    />
+                      @timeZone={{this.nextRunZone}}
+                    />{{#if this.nextRunAside}}
+                      <span
+                        class='ae__aside'
+                        data-test-automation-embedded-next-local
+                      >({{this.nextRunAside}})</span>
+                    {{/if}}
                   </p>
                 {{/if}}
                 {{#if this.lastRun}}
@@ -15587,7 +15938,8 @@ class Embedded extends AtAGlance {
         flex-wrap: wrap;
         gap: var(--boxel-sp-5xs);
       }
-      .ae__label {
+      .ae__label,
+      .ae__aside {
         color: var(--muted-foreground);
       }
       .ae__cost {
