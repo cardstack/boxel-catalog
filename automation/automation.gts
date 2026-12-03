@@ -8,7 +8,7 @@ import { modifier } from 'ember-modifier';
 import { registerDestructor } from '@ember/destroyable';
 import { consume, provide } from 'ember-provide-consume-context';
 import { resource, use } from 'ember-resources';
-import { TrackedObject, TrackedSet } from 'tracked-built-ins';
+import { TrackedMap, TrackedObject, TrackedSet } from 'tracked-built-ins';
 import { markDefinition } from '@cardstack/base/mark-definition';
 import { now, nowDate } from '@cardstack/base/helpers/clock';
 import {
@@ -21,6 +21,7 @@ import {
   instanceRealmId,
   linksTo,
   type CardContext,
+  type CardCrudFunctions,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
@@ -36,6 +37,7 @@ import {
 } from '@cardstack/base/operations';
 import {
   baseCardRef,
+  CardCrudFunctionsContextName,
   chooseCard,
   isAbsoluteIdentifier,
   chooseFile,
@@ -53,6 +55,8 @@ import OpenSecureWindowTool from '@cardstack/boxel-host/tools/open-secure-window
 import AutomationRequestTool from '@cardstack/boxel-host/tools/automation-request';
 import ReadAutomationRunTool from '@cardstack/boxel-host/tools/read-automation-run';
 import ReadSourceTool from '@cardstack/boxel-host/tools/read-source';
+import ShowFileTool from '@cardstack/boxel-host/tools/show-file';
+import CanReadRealmTool from '@cardstack/boxel-host/tools/can-read-realm';
 import WriteTextFileTool from '@cardstack/boxel-host/tools/write-text-file';
 import { Button } from '@cardstack/pretui/components/button';
 import { Indicator } from '@cardstack/pretui/components/indicator';
@@ -60,6 +64,7 @@ import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { List } from '@cardstack/pretui/components/list';
 import { LoadingState } from '@cardstack/pretui/components/loading-state';
 import { Pagination } from '@cardstack/pretui/components/pagination';
+import { BrokenLink } from '@cardstack/pretui/components/broken-link';
 import { Callout } from '@cardstack/pretui/components/callout';
 import { CodeBlock } from '@cardstack/pretui/components/code-block';
 import { Image } from '@cardstack/pretui/components/image';
@@ -141,6 +146,8 @@ import {
   describeCron,
   describeSchedule,
   viewerClock,
+  wallTime,
+  zoneWords,
 } from '@cardstack/catalog/automation/describe-cron';
 import { cronTriggerProblem } from '@cardstack/runtime-common/automation-cron-rule';
 import { CodeEdit, CodeView } from '@cardstack/catalog/fields/code/code';
@@ -208,18 +215,167 @@ function isoDate(date: Date | null | undefined): string | undefined {
   let pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
-// Whether this runtime knows the time zone by that IANA name.
+// Whether this runtime knows the time zone by that IANA name. Each answer
+// is kept, since asking builds a formatter.
+const KNOWN_ZONES = new Map<string, boolean>();
 function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: name });
-    return true;
-  } catch {
-    return false;
+  let known = KNOWN_ZONES.get(name);
+  if (known === undefined) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: name });
+      known = true;
+    } catch {
+      known = false;
+    }
+    KNOWN_ZONES.set(name, known);
   }
+  return known;
+}
+// Whether the viewer reads a 12-hour clock, for a time pinned to the card's
+// English wording that still follows the viewer's own clock.
+function viewerHour12(): boolean {
+  return viewerClock() === '12';
 }
 // The time zone of whoever is looking, as an IANA name.
 function localTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+// One formatter for each set of options, since each formatter holds native
+// memory the engine never frees.
+const ZONE_FORMATS = new Map<string, Intl.DateTimeFormat>();
+function zoneFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  let key = JSON.stringify(options);
+  let format = ZONE_FORMATS.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', options);
+    ZONE_FORMATS.set(key, format);
+  }
+  return format;
+}
+// The short name a zone goes by at a moment: "MST" in a Denver winter,
+// "MDT" in a Denver summer, "GMT+5:30" for a zone with no letters of its own.
+function zoneAbbreviation(timeZone: string, at: Date = nowDate()): string {
+  let part = zoneFormat({ timeZone, timeZoneName: 'short' })
+    .formatToParts(at)
+    .find((p) => p.type === 'timeZoneName');
+  return part?.value ?? timeZone;
+}
+// The moment a wall clock in a zone reads a date and an "HH:MM" time.
+function zonedMoment(
+  date: Date | null | undefined,
+  time: string | null | undefined,
+  timeZone: string,
+): Date | undefined {
+  let match = /^(\d{1,2}):(\d{2})$/.exec(time?.trim() ?? '');
+  if (!isoDate(date) || !match) {
+    return undefined;
+  }
+  let d = date as Date;
+  let asUTC = Date.UTC(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate(),
+    Number(match[1]),
+    Number(match[2]),
+  );
+  let wall = wallTime(new Date(asUTC).toISOString(), timeZone);
+  if (!wall) {
+    return undefined;
+  }
+  let offset =
+    Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute) -
+    asUTC;
+  return new Date(asUTC - offset);
+}
+// A zone by name for a sentence ("Denver time") and by abbreviation for a
+// tight space ("MST").
+interface ZoneLabel {
+  long: string;
+  short: string;
+}
+function zoneLabel(timeZone: string, at?: Date): ZoneLabel {
+  return { long: zoneWords(timeZone), short: zoneAbbreviation(timeZone, at) };
+}
+// How the viewer's own clock reads a moment that a view shows in another
+// zone: "9:30 AM your time", with the day when the viewer's day differs:
+// "Dec 3, 1:30 AM your time". Undefined when the viewer's wall clock reads
+// the moment the same as the zone's.
+function viewerReading(
+  iso: string | null | undefined,
+  timeZone: string | undefined,
+): string | undefined {
+  let viewerZone = localTimeZone();
+  if (!iso || !timeZone || timeZone === viewerZone) {
+    return undefined;
+  }
+  let there = wallTime(iso, timeZone);
+  let here = wallTime(iso, viewerZone);
+  if (!there || !here) {
+    return undefined;
+  }
+  let sameDay =
+    there.year === here.year &&
+    there.month === here.month &&
+    there.day === here.day;
+  if (sameDay && there.hour === here.hour && there.minute === here.minute) {
+    return undefined;
+  }
+  let time = zoneFormat({
+    timeZone: viewerZone,
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: viewerClock() === '24' ? 'h23' : 'h12',
+    ...(sameDay ? {} : { month: 'short', day: 'numeric' }),
+  }).format(new Date(iso));
+  return `${time} your time`;
+}
+// The zone a trigger's times read in: the trigger's own, or the viewer's
+// for a trigger that names no zone this runtime knows.
+function triggerZone(trigger: { timeZone?: string | null }): string {
+  let zone = trigger.timeZone;
+  return zone && isTimeZone(zone) ? zone : localTimeZone();
+}
+// The triggers whose times depend on a zone: schedules and one-time runs.
+// A webhook fires whenever a delivery arrives.
+function clockTriggers<T extends { kind?: string | null }>(
+  triggers: T[] | null | undefined,
+): T[] {
+  return (triggers ?? []).filter((t) => t.kind === 'cron' || t.kind === 'once');
+}
+// The zone an automation's own times read in, such as the last run: the
+// zone every schedule and one-time run shares, or the viewer's own when the
+// triggers name different zones or none.
+function automationZone(
+  triggers: { kind?: string | null; timeZone?: string | null }[] | undefined,
+): string {
+  let zones = new Set(clockTriggers(triggers).map(triggerZone));
+  return zones.size === 1 ? [...zones][0] : localTimeZone();
+}
+// The zone the automation's next run reads in: the zone of the trigger the
+// server says fires that run, otherwise the automation's own.
+function nextRunZone(
+  triggers:
+    | {
+        kind?: string | null;
+        label?: string | null;
+        timeZone?: string | null;
+      }[]
+    | undefined,
+  status: ServerStatus | undefined,
+): string {
+  if (status?.switchedOn && status.nextRun) {
+    let at = Date.parse(status.nextRun);
+    let firing = status.triggers.find(
+      (t) => t.nextRun && Date.parse(t.nextRun) === at,
+    );
+    let trigger = firing
+      ? (triggers ?? []).find((t) => t.label === firing.label)
+      : undefined;
+    if (trigger) {
+      return triggerZone(trigger);
+    }
+  }
+  return automationZone(triggers);
 }
 // The context a trigger's view reads its status from: a lookup by label that
 // the automation's isolated view provides.
@@ -2944,13 +3100,14 @@ function runProgress(run: ListedRun): string | undefined {
 }
 
 // A time in a row's accessible name, as the row shows the time: "Nov 20,
-// 10:00 AM" in the viewer's own zone. One formatter serves every row, since
-// each formatter holds native memory the engine never frees.
+// 10:00 AM EST" in the viewer's own zone, named. One formatter serves every
+// row, since each formatter holds native memory the engine never frees.
 const ROW_TIME = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
   hour: 'numeric',
   minute: '2-digit',
+  timeZoneName: 'short',
 });
 function rowTime(iso: string): string {
   let date = new Date(iso);
@@ -3211,10 +3368,18 @@ interface StatusItem {
   date?: string;
   // The zone a `date` reads in; the viewer's own when absent.
   timeZone?: string;
+  // How the viewer's own clock reads a `date` shown in another zone.
+  aside?: string;
   look?: StateLook;
 }
 
-function statusItems(status: ServerStatus): StatusItem[] {
+// The automation's times read in the zone of its triggers: the next run in
+// the zone of the trigger that fires the run, the last run in the zone the
+// triggers share.
+function statusItems(
+  status: ServerStatus,
+  triggers: AutomationTrigger[] | undefined,
+): StatusItem[] {
   let items: StatusItem[] = [
     { label: 'State', look: stateLook(status) },
     { label: 'Payer', value: payerText(status) },
@@ -3226,13 +3391,21 @@ function statusItems(status: ServerStatus): StatusItem[] {
         : status.state === 'waiting-for-key-approval'
           ? { label: 'Next run', value: 'None while waiting for key approval' }
           : status.nextRun
-            ? { label: 'Next run', date: status.nextRun }
+            ? zonedItem(
+                'Next run',
+                status.nextRun,
+                nextRunZone(triggers, status),
+              )
             : { label: 'Next run', value: 'None' },
     );
     let last = lastRunText(status);
     items.push(
       last && status.lastFinishedAt
-        ? { label: `Last run: ${last}`, date: status.lastFinishedAt }
+        ? zonedItem(
+            `Last run: ${last}`,
+            status.lastFinishedAt,
+            automationZone(triggers),
+          )
         : { label: 'Last run', value: 'No runs yet' },
     );
     let error = status.lastFailure?.message || status.lastFailure?.reason;
@@ -3241,6 +3414,11 @@ function statusItems(status: ServerStatus): StatusItem[] {
     }
   }
   return items;
+}
+
+function zonedItem(label: string, date: string, timeZone: string): StatusItem {
+  let aside = viewerReading(date, timeZone);
+  return { label, date, timeZone, ...(aside ? { aside } : {}) };
 }
 
 // The milestones a script declares with `realm.progress.plan([...])`: the
@@ -4134,7 +4312,7 @@ function triggerItems(
   trigger: TriggerStatus,
   timeZone: string | null | undefined,
 ): StatusItem[] {
-  let zone = timeZone && isTimeZone(timeZone) ? timeZone : undefined;
+  let zone = triggerZone({ timeZone });
   let items: StatusItem[] = [
     { label: 'Runs so far', value: tally(trigger.runs) },
   ];
@@ -4143,14 +4321,10 @@ function triggerItems(
     items.push({ label: 'Runs left', value: left });
   }
   if (trigger.until) {
-    items.push({
-      label: 'Ends no later than',
-      date: trigger.until,
-      timeZone: zone,
-    });
+    items.push(zonedItem('Ends no later than', trigger.until, zone));
   }
   if (trigger.nextRun) {
-    items.push({ label: 'Next run', date: trigger.nextRun, timeZone: zone });
+    items.push(zonedItem('Next run', trigger.nextRun, zone));
   }
   return items;
 }
@@ -4188,15 +4362,27 @@ class StatusFacts extends GlimmerComponent<{
               @year='numeric'
               @hour='numeric'
               @minute='2-digit'
+              @locale='en-US'
+              @hour12={{(viewerHour12)}}
               @timeZoneName='short'
               @timeZone={{fact.timeZone}}
-            />
+            />{{#if fact.aside}}
+              <span
+                class='status-facts__aside'
+                data-test-automation-status-local
+              >({{fact.aside}})</span>
+            {{/if}}
           {{else}}
             {{fact.value}}
           {{/if}}
         {{/let}}
       </:value>
     </Descriptions>
+    <style scoped>
+      .status-facts__aside {
+        color: var(--muted-foreground);
+      }
+    </style>
   </template>
 }
 
@@ -5457,6 +5643,253 @@ class PreviewOutsideCalls extends GlimmerComponent<{
   </template>
 }
 
+// What a saved file is now, as the viewer may read the file: a file the
+// workspace has, a file no longer in the workspace, or a file the workspace
+// refuses to the viewer. `unknown` covers a file the row can't ask about,
+// and an answer Boxel can't read.
+type SavedFileState = 'checking' | 'found' | 'gone' | 'unreadable' | 'unknown';
+
+const SOURCE_MIME_TYPE = 'application/vnd.card+source';
+const CARD_MIME_TYPE = 'application/vnd.card+json';
+
+// What a status from the workspace says about a saved file the viewer
+// asked for, when the status says anything.
+function savedFileStateOf(status: number): SavedFileState | undefined {
+  if (status === 404) {
+    return 'gone';
+  }
+  if (status === 401 || status === 403) {
+    return 'unreadable';
+  }
+  return undefined;
+}
+
+// One file a run saved, as a row of the Writes tab. The row asks the
+// workspace whether the file is still there: a file the workspace has opens,
+// a file no longer in the workspace says so, and a file the workspace
+// refuses to the viewer says that. A file the row can't ask about shows only
+// the file's path.
+//
+// The answers live in `@states`, which outlives the row, so a row that
+// mounts again (the report re-read, the viewer coming back to the tab)
+// reads the answer it already has instead of asking again.
+class SavedFileRow extends GlimmerComponent<{
+  Args: {
+    path: string;
+    // The URL of the workspace the run saved the file in, ending in a slash.
+    realmURL: string | undefined;
+    tools: Tools | undefined;
+    states: TrackedMap<string, SavedFileState>;
+  };
+}> {
+  @consume(CardCrudFunctionsContextName)
+  declare cardCrudFunctions: CardCrudFunctions | undefined;
+
+  @tracked opening = false;
+  @tracked openFailed = false;
+
+  constructor(owner: Owner, args: SavedFileRow['args']) {
+    super(owner, args);
+    if (!this.args.states.has(this.key)) {
+      this.check();
+    }
+  }
+
+  get key() {
+    return `${this.args.realmURL ?? ''}|${this.args.path}`;
+  }
+
+  get state(): SavedFileState {
+    return this.args.states.get(this.key) ?? 'checking';
+  }
+
+  get paths(): RealmPaths | undefined {
+    let { realmURL } = this.args;
+    return realmURL ? new RealmPaths(ri(realmURL)) : undefined;
+  }
+
+  get url(): string | undefined {
+    try {
+      return this.paths?.fileURL(this.args.path).href;
+    } catch {
+      return undefined;
+    }
+  }
+
+  // The card a `.json` file holds answers at the file's path without the
+  // extension.
+  get cardURL(): URL | undefined {
+    let { path } = this.args;
+    if (!path.endsWith('.json')) {
+      return undefined;
+    }
+    try {
+      return this.paths?.fileURL(path.slice(0, -'.json'.length));
+    } catch {
+      return undefined;
+    }
+  }
+
+  get opens() {
+    return this.state === 'found';
+  }
+
+  // The answer goes in `@states` even when the row unmounts before the
+  // answer comes, so the next row for the same file reads it.
+  private async check() {
+    let { tools, realmURL, states } = this.args;
+    let key = this.key;
+    let url = this.url;
+    // The row reads `@states` while rendering, so the first write waits for
+    // the render to finish; a row for the same file that mounted meanwhile
+    // has already started asking.
+    await Promise.resolve();
+    if (states.has(key)) {
+      return;
+    }
+    if (!tools || !url || !realmURL) {
+      states.set(key, 'unknown');
+      return;
+    }
+    states.set(key, 'checking');
+    try {
+      // The host answers from the workspaces the session already knows,
+      // without a request: a 401 or 403 through `authedFetch` sends the
+      // host's auth-error event, which fails the loads in flight wherever a
+      // guard listens for the event. `false` also covers a workspace the
+      // session hasn't loaded yet, or one that admits the viewer only through
+      // its policy, so the row only shows the path then rather than claiming
+      // the viewer can't read the workspace.
+      let { canRead } = await new CanReadRealmTool(tools).execute({
+        realmIdentifier: realmURL,
+      });
+      if (!canRead) {
+        states.set(key, 'unknown');
+        return;
+      }
+      // A `HEAD` answers whether the file is there without sending the
+      // file's contents.
+      let source = await new AuthedFetchTool(tools).execute({
+        url,
+        method: 'HEAD',
+        acceptHeader: SOURCE_MIME_TYPE,
+      });
+      states.set(
+        key,
+        source.ok ? 'found' : (savedFileStateOf(source.status) ?? 'unknown'),
+      );
+    } catch {
+      states.set(key, 'unknown');
+    }
+  }
+
+  // Whether a `.json` file holds a card instance, which answers as a card at
+  // the card's URL; a JSON file that holds no card instance doesn't. Asked
+  // only when the viewer opens the file, since reading a card costs the
+  // workspace more than the `HEAD` the row checks with.
+  private async holdsCard(tools: Tools, cardURL: URL) {
+    try {
+      let card = await new AuthedFetchTool(tools).execute({
+        url: cardURL.href,
+        acceptHeader: CARD_MIME_TYPE,
+      });
+      return card.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // A card instance opens as the card, through the host's own way of
+  // showing a card, so the card opens where the viewer is: on the stack in
+  // interact mode, or in code mode's preview. Any other file opens in code
+  // mode at the file.
+  open = async () => {
+    let url = this.url;
+    let tools = this.args.tools;
+    if (!url || !tools || this.opening) {
+      return;
+    }
+    this.opening = true;
+    this.openFailed = false;
+    try {
+      let viewCard = this.cardCrudFunctions?.viewCard;
+      let cardURL = this.cardURL;
+      if (viewCard && cardURL && (await this.holdsCard(tools, cardURL))) {
+        viewCard(cardURL, 'isolated');
+        return;
+      }
+      await new ShowFileTool(tools).execute({ fileIdentifier: url });
+    } catch (error) {
+      console.error('The Writes tab could not open a saved file', error);
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.openFailed = true;
+      }
+    } finally {
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.opening = false;
+      }
+    }
+  };
+
+  <template>
+    <tr
+      data-test-automation-run-saved={{@path}}
+      data-test-automation-run-saved-state={{this.state}}
+    >
+      <td class='saved-file__path'>
+        {{#if (eq this.state 'gone')}}
+          <BrokenLink @label={{@path}} data-test-automation-run-saved-gone />
+        {{else}}
+          <Token @value={{@path}} @wrap={{true}} />
+        {{/if}}
+      </td>
+      <td class='saved-file__action'>
+        {{#if this.opens}}
+          <Button
+            @appearance='plain'
+            @size='s'
+            @busy={{this.opening}}
+            aria-label={{concat 'Open ' @path}}
+            {{on 'click' this.open}}
+            data-test-automation-run-saved-open={{@path}}
+          >Open</Button>
+          {{#if this.openFailed}}
+            <span
+              class='saved-file__note'
+              role='status'
+              data-test-automation-run-saved-open-failed
+            >Code mode couldn’t open the file.</span>
+          {{/if}}
+        {{else if (eq this.state 'gone')}}
+          <span class='saved-file__note'>The workspace no longer has the file.</span>
+        {{else if (eq this.state 'unreadable')}}
+          <span class='saved-file__note'>The workspace doesn’t let you read the
+            file.</span>
+        {{/if}}
+      </td>
+    </tr>
+    <style scoped>
+      /* The path, the Open button and the note line up on one line, as in
+         the Staged table. */
+      td {
+        vertical-align: middle;
+      }
+      .saved-file__path {
+        min-width: 0;
+        overflow-wrap: break-word;
+      }
+      .saved-file__action {
+        text-align: end;
+      }
+      .saved-file__note {
+        display: block;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+    </style>
+  </template>
+}
+
 class RunDetail extends GlimmerComponent<{
   Args: {
     run: ListedRun;
@@ -5554,6 +5987,12 @@ class RunDetail extends GlimmerComponent<{
   get savedInOtherRealms() {
     return (this.report?.writes.committedRealms ?? []).length > 0;
   }
+  // The URL of the workspace a group of saved files is in: the other
+  // workspace the group names, or the automation's own workspace.
+  savedRealmURL = (realm: string | undefined) => realm ?? this.ownRealmURL;
+  // What each saved file is now, by workspace URL and path, kept for as
+  // long as the run's detail is open so the rows don't ask again.
+  savedFileStates = new TrackedMap<string, SavedFileState>();
   // The least severe level the log shows; every more severe level shows too.
   @tracked leastLevel: RunLogLevel = 'log';
   get levels(): RunLogLevel[] {
@@ -6565,16 +7004,20 @@ class RunDetail extends GlimmerComponent<{
                       @striped={{false}}
                     >
                       <:head>
-                        <tr><th scope='col'>File</th></tr>
+                        <tr>
+                          <th scope='col'>File</th>
+                          <th scope='col'><VisuallyHidden
+                            >Open</VisuallyHidden></th>
+                        </tr>
                       </:head>
                       <:body>
                         {{#each group.paths as |path|}}
-                          <tr data-test-automation-run-saved={{path}}>
-                            <td class='run-detail__message'><Token
-                                @value={{path}}
-                                @wrap={{true}}
-                              /></td>
-                          </tr>
+                          <SavedFileRow
+                            @path={{path}}
+                            @realmURL={{this.savedRealmURL group.realm}}
+                            @tools={{@tools}}
+                            @states={{this.savedFileStates}}
+                          />
                         {{/each}}
                       </:body>
                     </Table>
@@ -7116,6 +7559,9 @@ class AutomationRuns extends GlimmerComponent<{
                   @day='numeric'
                   @hour='numeric'
                   @minute='2-digit'
+                  @locale='en-US'
+                  @hour12={{(viewerHour12)}}
+                  @timeZoneName='short'
                 />
                 slot because the
                 {{this.startedBy row.run}}
@@ -7129,6 +7575,9 @@ class AutomationRuns extends GlimmerComponent<{
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
+                      @timeZoneName='short'
                     />
                   {{/if}}
                 {{/let}}
@@ -7175,6 +7624,9 @@ class AutomationRuns extends GlimmerComponent<{
                         @day='numeric'
                         @hour='numeric'
                         @minute='2-digit'
+                        @locale='en-US'
+                        @hour12={{(viewerHour12)}}
+                        @timeZoneName='short'
                       />
                     {{/if}}
                   {{/let}}
@@ -7205,6 +7657,9 @@ class AutomationRuns extends GlimmerComponent<{
                                 @day='numeric'
                                 @hour='numeric'
                                 @minute='2-digit'
+                                @locale='en-US'
+                                @hour12={{(viewerHour12)}}
+                                @timeZoneName='short'
                               />
                             {{/if}}
                           {{/let}}
@@ -8996,27 +9451,51 @@ function wholeCredits(n: number): string {
   return tally(Math.round(n));
 }
 
-// An axis tick in compact form past 10,000: 0 / 5K / 10K.
+// An axis tick in compact form past 10,000: 0 / 5K / 10K. The fraction digits
+// keep a tick a step of 2.5 lands on exact: 12.5K, never a rounded 13K.
 function tickWords(n: number, top: number): string {
   return top >= 10_000
-    ? n.toLocaleString('en-US', { notation: 'compact' })
+    ? n.toLocaleString('en-US', {
+        notation: 'compact',
+        maximumFractionDigits: 2,
+      })
     : tally(n);
 }
 
-// The clean number at or above `n` an axis tops out at: 1, 2 or 5 times a
-// power of ten.
-function niceTop(n: number): number {
+// A y axis that reaches at least `n`: a clean step between ticks (1, 2 or 5
+// times a power of ten, or 2.5 times one from 25 up, so every tick is a whole
+// number of credits) and the top tick, at most five steps up. The step is the
+// smallest that fits `n` in five, which keeps the top within a step of `n`.
+// An axis with nothing to reach goes from 0 to 10.
+const MOST_AXIS_STEPS = 5;
+function niceAxis(n: number): { top: number; step: number } {
   if (n <= 0) {
-    return 10;
+    return { top: 10, step: 5 };
   }
-  let power = 10 ** Math.floor(Math.log10(n));
-  for (let step of [1, 2, 5, 10]) {
-    if (step * power >= n) {
-      return step * power;
-    }
-  }
-  return 10 * power;
+  let rough = n / MOST_AXIS_STEPS;
+  let power = 10 ** Math.floor(Math.log10(rough));
+  let step =
+    [1, 2, 2.5, 5, 10]
+      .map((factor) => factor * power)
+      .find((candidate) => candidate >= rough && Number.isInteger(candidate)) ??
+    10 * power;
+  step = Math.max(1, step);
+  return { top: Math.ceil(n / step) * step, step };
 }
+
+// The share of the limit from which a chart draws the limit, stretching its
+// axis to take the limit in. Below it the axis follows the tallest bar alone,
+// so bars far under the limit fill the chart instead of a strip along its
+// baseline, and the legend names the limit instead. From it up, the limit
+// is near enough to matter. Taking the limit in, with the label's room and
+// the axis rounded up to a clean top, leaves the tallest bar at over two
+// fifths of the chart's height for a limit of 10 credits or more (a third
+// for the smallest limits, whose ticks stay whole credits).
+const COST_LIMIT_SHOWN_SHARE = 0.66;
+// Room above the tallest bar, so it doesn't touch the top of the chart.
+const COST_BAR_HEADROOM = 1.05;
+// Room above the limit for the limit's label, which sits on the line.
+const COST_LIMIT_HEADROOM = 1.15;
 
 // One bar of a cost chart: a day or a month.
 interface CostBar {
@@ -9034,10 +9513,11 @@ interface CostBar {
 }
 
 // A stacked bar chart of what the automation cost per day or per month: one
-// bar a span split by charge kind, the limit as a labelled line, and a mark
-// over each span where the payer, the state or the limits changed. Hovering,
-// focusing or tapping a bar shows the span's total, each kind's credits and
-// share, the runs and the changes. A table holds the same numbers.
+// bar a span split by charge kind, the limit as a labeled line once the
+// tallest bar comes near it, and a mark over each span where the payer, the
+// state or the limits changed. Hovering, focusing or tapping a bar shows the
+// span's total, each kind's credits and share, the runs and the changes. A
+// table holds the same numbers.
 class CostChart extends GlimmerComponent<{
   Args: {
     label: string;
@@ -9050,18 +9530,39 @@ class CostChart extends GlimmerComponent<{
   @tracked active: number | undefined;
   @tracked pinned = false;
 
-  get top() {
-    let highest = Math.max(
+  // The tallest bar, a month in progress counted with its pace.
+  get highest() {
+    return Math.max(
       0,
       ...this.args.bars.map(({ span, pace }) => span.total + (pace ?? 0)),
     );
-    // Headroom above the limit, so the limit's label sits inside the plot,
-    // below the change marks, even when the limit is itself a clean number.
-    return niceTop(Math.max(highest, (this.args.limit ?? 0) * 1.1));
+  }
+  // Whether the chart draws the limit: when the tallest bar comes near it or
+  // past it, or when there are no bars to squash.
+  get showsLimit() {
+    let { limit } = this.args;
+    if (limit == null) {
+      return false;
+    }
+    let highest = this.highest;
+    return highest === 0 || highest >= limit * COST_LIMIT_SHOWN_SHARE;
+  }
+  get axis() {
+    let reach = this.highest * COST_BAR_HEADROOM;
+    if (this.showsLimit) {
+      reach = Math.max(reach, (this.args.limit ?? 0) * COST_LIMIT_HEADROOM);
+    }
+    return niceAxis(reach);
+  }
+  get top() {
+    return this.axis.top;
   }
   get ticks() {
-    let top = this.top;
-    return [top, top / 2, 0].map((value) => ({
+    let { top, step } = this.axis;
+    return Array.from(
+      { length: Math.round(top / step) + 1 },
+      (_, index) => top - index * step,
+    ).map((value) => ({
       value,
       words: tickWords(value, top),
       style: htmlSafe(`bottom: ${(value / top) * 100}%`),
@@ -9069,13 +9570,23 @@ class CostChart extends GlimmerComponent<{
   }
   get limitStyle() {
     let { limit } = this.args;
-    return limit == null
+    return limit == null || !this.showsLimit
       ? undefined
       : htmlSafe(`bottom: ${(limit / this.top) * 100}%`);
   }
   get limitWords() {
     let { limit, limitLabel } = this.args;
-    return limit == null ? undefined : `${limitLabel} ${tally(limit)}`;
+    return limit == null || !this.showsLimit
+      ? undefined
+      : `${limitLabel} ${tally(limit)}`;
+  }
+  // The legend names a limit the chart leaves off its axis, so the chart
+  // names every limit the payer agreed to.
+  get limitAboveWords() {
+    let { limit, limitLabel } = this.args;
+    return limit == null || this.showsLimit
+      ? undefined
+      : `${limitLabel} ${tally(limit)}, above the top of the chart`;
   }
   get columns() {
     let top = this.top;
@@ -9227,7 +9738,11 @@ class CostChart extends GlimmerComponent<{
       <div class='cost-chart__frame'>
         <div class='cost-chart__axis' aria-hidden='true'>
           {{#each this.ticks as |tick|}}
-            <span class='cost-chart__tick' style={{tick.style}}>
+            <span
+              class='cost-chart__tick'
+              style={{tick.style}}
+              data-test-automation-cost-tick
+            >
               {{tick.words}}
             </span>
           {{/each}}
@@ -9376,6 +9891,11 @@ class CostChart extends GlimmerComponent<{
               aria-hidden='true'
             ></span>
             {{@limitLabel}}
+          </li>
+        {{/if}}
+        {{#if this.limitAboveWords}}
+          <li data-test-automation-cost-limit-above>
+            {{this.limitAboveWords}}
           </li>
         {{/if}}
       </ul>
@@ -10176,6 +10696,9 @@ class StorageSection extends GlimmerComponent<{
                   @year='numeric'
                   @hour='numeric'
                   @minute='2-digit'
+                  @locale='en-US'
+                  @hour12={{(viewerHour12)}}
+                  @timeZoneName='short'
                 /></td>
               <td data-test-automation-storage-file-bytes><FormatBytes
                   @value={{file.fileBytes}}
@@ -11088,6 +11611,9 @@ class AutomationControls extends GlimmerComponent<{
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
+                      @timeZoneName='short'
                     />
                   </:description>
                 </Item>
@@ -11308,12 +11834,16 @@ class OpenBatches extends GlimmerComponent<{
   costText = (batch: OpenBatch) => batchCostText(batch.cost);
   pending = (batch: OpenBatch) => !batch.cost || batch.cost.kind === 'pending';
   showRun = (runId: string) => this.args.showRun?.(runId);
+  get timeZone() {
+    return localTimeZone();
+  }
   <template>
     <div class='open-batches' data-test-automation-open-batches>
       {{#if @batches.length}}
         <p class='open-batches__lead'>
           Each batch of AI requests a run waits on, earliest deadline first. All
-          times are in the local time zone.
+          times are in the local time zone,
+          {{this.timeZone}}.
         </p>
         <Table @label='Open Batched AI requests'>
           <:head>
@@ -11637,7 +12167,9 @@ class Isolated extends Component<typeof Automation> {
     return this.status ? (stateSteps(this.status)?.steps ?? []) : [];
   }
   get statusItems() {
-    return this.status ? statusItems(this.status) : [];
+    return this.status
+      ? statusItems(this.status, this.args.model.triggers)
+      : [];
   }
   get pauseProblems() {
     return pauseProblemRows(
@@ -13324,11 +13856,29 @@ class Edit extends Component<typeof Automation> {
   </template>
 }
 
-// When a trigger fires, as a short phrase for the fitted view.
-function triggerPhrase(trigger: AutomationTrigger): string {
+// When a trigger fires, as a short phrase for the at-a-glance views, and
+// the zone the phrase's times read in, for a phrase with a time of day, a
+// day or a month. The zone's abbreviation is the one the trigger's next run
+// goes by, when the server names the next run, and for a one-time run, the
+// one its own date goes by.
+interface TriggerWords {
+  kind: AutomationTrigger['kind'];
+  text: string;
+  zone?: ZoneLabel;
+}
+function triggerWords(
+  trigger: AutomationTrigger,
+  nextRun?: string,
+): TriggerWords {
   let { kind, expression, date, time, webhookPath } = trigger;
+  let at = nextRun ? new Date(nextRun) : undefined;
   if (kind === 'cron') {
-    return describeCron(expression, viewerClock())?.summary ?? 'On a schedule';
+    let reading = describeCron(expression, viewerClock());
+    return {
+      kind,
+      text: reading?.summary ?? 'On a schedule',
+      zone: reading?.zoned ? zoneLabel(triggerZone(trigger), at) : undefined,
+    };
   }
   if (kind === 'once') {
     let when = [
@@ -13337,11 +13887,28 @@ function triggerPhrase(trigger: AutomationTrigger): string {
     ]
       .filter(Boolean)
       .join(' ');
-    return when ? `Once, ${when}` : 'Once';
+    return {
+      kind,
+      text: when ? `Once, ${when}` : 'Once',
+      zone: time
+        ? zoneLabel(
+            triggerZone(trigger),
+            at ?? zonedMoment(date, time, triggerZone(trigger)),
+          )
+        : undefined,
+    };
   }
-  return webhookPath
-    ? `When a delivery arrives at ${webhookPath}`
-    : 'When a delivery arrives';
+  return {
+    kind,
+    text: webhookPath
+      ? `When a delivery arrives at ${webhookPath}`
+      : 'When a delivery arrives',
+  };
+}
+// The words as one line: "Every day at 7:30 AM Denver time", or with the
+// zone's abbreviation for a tight space: "Every day at 7:30 AM MST".
+function triggerLine(words: TriggerWords, size: 'long' | 'short'): string {
+  return words.zone ? `${words.text} ${words.zone[size]}` : words.text;
 }
 
 // What the fitted and embedded views show of the automation's milestones:
@@ -13564,9 +14131,36 @@ class AtAGlance extends Component<typeof Automation> {
   get triggers() {
     return this.args.model.triggers ?? [];
   }
-  get when() {
-    let first = this.triggers[0];
-    return first ? triggerPhrase(first) : 'No triggers yet';
+  // Each trigger in words, its times in the trigger's own zone.
+  @cached
+  get triggerWords(): TriggerWords[] {
+    let status = this.status;
+    let served = status?.switchedOn ? status.triggers : [];
+    return this.triggers.map((trigger) =>
+      triggerWords(
+        trigger,
+        served.find((t) => t.label === trigger.label)?.nextRun,
+      ),
+    );
+  }
+  get when(): TriggerWords {
+    return this.triggerWords[0] ?? { kind: undefined, text: 'No triggers yet' };
+  }
+  // The zone the next run reads in, and how the viewer's own clock reads
+  // the next run when the two differ.
+  get nextRunZone() {
+    return nextRunZone(this.triggers, this.status);
+  }
+  get nextRunAside() {
+    return viewerReading(this.nextRun, this.nextRunZone);
+  }
+  // The automation's own zone, for a time no one trigger sets, such as a
+  // batch deadline.
+  get ownZone() {
+    return automationZone(this.triggers);
+  }
+  get batchDeadlineAside() {
+    return viewerReading(this.batchDeadline, this.ownZone);
   }
   get firstKind() {
     return this.triggers[0]?.kind;
@@ -13679,10 +14273,7 @@ class AtAGlance extends Component<typeof Automation> {
   }
   // Each trigger in words, for a view with room for more than the first.
   get triggerSummary() {
-    let lines = this.triggers.slice(0, 3).map((trigger) => ({
-      kind: trigger.kind,
-      text: triggerPhrase(trigger),
-    }));
+    let lines = this.triggerWords.slice(0, 3);
     let more = this.triggers.length - lines.length;
     return {
       lines,
@@ -13944,7 +14535,7 @@ class Fitted extends AtAGlance {
     let m = this.milestones;
     return m && (m.kind === 'running' || m.kind === 'failed')
       ? m.headline
-      : this.when;
+      : triggerLine(this.when, 'short');
   }
   // The milestones as the fitted lists show them: each step's detail ends
   // with the milestone's last task, joined by index here once, so the lists
@@ -14246,7 +14837,11 @@ class Fitted extends AtAGlance {
           </div>
         {{/if}}
 
-        <p class='af__focus' data-test-automation-fitted-focus>
+        <p
+          class='af__focus'
+          title={{this.focusLine}}
+          data-test-automation-fitted-focus
+        >
           {{this.focusLine}}
         </p>
 
@@ -14258,7 +14853,14 @@ class Fitted extends AtAGlance {
           {{else if this.firstKind}}
             <ZapIcon width='13' height='13' aria-hidden='true' />
           {{/if}}
-          <span>{{this.when}}</span>
+          <span>{{this.when.text}}{{#if this.when.zone}}
+              <span
+                class='af__zone-long'
+                data-test-automation-zone='long'
+              >{{this.when.zone.long}}</span><span
+                class='af__zone-short'
+                data-test-automation-zone='short'
+              >{{this.when.zone.short}}</span>{{/if}}</span>
         </p>
         {{#if this.moreTriggers}}
           <p class='af__more' data-test-automation-fitted-more>
@@ -14275,7 +14877,14 @@ class Fitted extends AtAGlance {
               {{else if line.kind}}
                 <ZapIcon width='13' height='13' aria-hidden='true' />
               {{/if}}
-              <span>{{line.text}}</span>
+              <span>{{line.text}}{{#if line.zone}}
+                  <span
+                    class='af__zone-long'
+                    data-test-automation-zone='long'
+                  >{{line.zone.long}}</span><span
+                    class='af__zone-short'
+                    data-test-automation-zone='short'
+                  >{{line.zone.short}}</span>{{/if}}</span>
             </li>
           {{/each}}
           {{#if this.triggerSummary.more}}
@@ -14306,7 +14915,13 @@ class Fitted extends AtAGlance {
                 @day='numeric'
                 @hour='numeric'
                 @minute='2-digit'
-              />
+                @locale='en-US'
+                @hour12={{(viewerHour12)}}
+                @timeZoneName='short'
+                @timeZone={{this.ownZone}}
+              />{{#if this.batchDeadlineAside}}
+                <span class='af__aside'>({{this.batchDeadlineAside}})</span>
+              {{/if}}
             {{else}}
               Waiting for the run to go on after batched AI
             {{/if}}
@@ -14320,7 +14935,16 @@ class Fitted extends AtAGlance {
               @day='numeric'
               @hour='numeric'
               @minute='2-digit'
-            />
+              @locale='en-US'
+              @hour12={{(viewerHour12)}}
+              @timeZoneName='short'
+              @timeZone={{this.nextRunZone}}
+            />{{#if this.nextRunAside}}
+              <span
+                class='af__aside'
+                data-test-automation-fitted-next-local
+              >({{this.nextRunAside}})</span>
+            {{/if}}
           </p>
         {{/if}}
         {{#if this.serviceNames.length}}
@@ -14454,6 +15078,25 @@ class Fitted extends AtAGlance {
          squeezed into the lines above it. */
       .af__body > * {
         flex-shrink: 0;
+      }
+      /* A time names its zone by abbreviation ("MST") where space is tight,
+         and by city ("Denver time") where a line has room, adding the
+         viewer's own clock when the viewer's zone reads the time apart. */
+      .af__zone-long,
+      .af__aside {
+        display: none;
+      }
+      @container (min-width: 390px) {
+        .af__zone-long,
+        .af__aside {
+          display: inline;
+        }
+        .af__zone-short {
+          display: none;
+        }
+      }
+      .af__aside {
+        color: var(--muted-foreground);
       }
       .af__head {
         display: flex;
@@ -14804,6 +15447,25 @@ class Fitted extends AtAGlance {
           display: none;
         }
       }
+      /* A narrow card with room for more than one line wraps the schedule
+         and the next run onto a second line, so the zone that ends each one
+         still shows. */
+      @container (max-width: 239px) and (min-height: 100px) {
+        .af__when > span {
+          display: -webkit-box;
+          white-space: normal;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
+      }
+      @container (max-width: 239px) and (min-height: 240px) {
+        .af__fact--next {
+          display: -webkit-box;
+          white-space: normal;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
+      }
       /* A tall, narrow tile has no room for the milestones' list, so it
          spends the height on the description. */
       @container (min-height: 270px) and (max-width: 239px) {
@@ -14883,7 +15545,8 @@ class Fitted extends AtAGlance {
         .af__fact--payer,
         .af__summary,
         .af__chips,
-        .af__hint {
+        .af__hint,
+        .af__aside {
           display: none;
         }
       }
@@ -14949,9 +15612,9 @@ class Fitted extends AtAGlance {
 // it.
 class Embedded extends AtAGlance {
   get triggerLines() {
-    return this.triggers.map((trigger) => ({
-      kind: trigger.kind,
-      phrase: triggerPhrase(trigger),
+    return this.triggerWords.map((words) => ({
+      kind: words.kind,
+      phrase: triggerLine(words, 'long'),
     }));
   }
   // A track of more than eight milestones is too dense to read, so a longer
@@ -15110,8 +15773,15 @@ class Embedded extends AtAGlance {
                         @day='numeric'
                         @hour='numeric'
                         @minute='2-digit'
+                        @locale='en-US'
+                        @hour12={{(viewerHour12)}}
                         @timeZoneName='short'
-                      />
+                        @timeZone={{this.ownZone}}
+                      />{{#if this.batchDeadlineAside}}
+                        <span
+                          class='ae__aside'
+                        >({{this.batchDeadlineAside}})</span>
+                      {{/if}}
                     {{else}}
                       <span class='ae__label'>Waiting for the run to go on after
                         batched AI</span>
@@ -15127,8 +15797,16 @@ class Embedded extends AtAGlance {
                       @day='numeric'
                       @hour='numeric'
                       @minute='2-digit'
+                      @locale='en-US'
+                      @hour12={{(viewerHour12)}}
                       @timeZoneName='short'
-                    />
+                      @timeZone={{this.nextRunZone}}
+                    />{{#if this.nextRunAside}}
+                      <span
+                        class='ae__aside'
+                        data-test-automation-embedded-next-local
+                      >({{this.nextRunAside}})</span>
+                    {{/if}}
                   </p>
                 {{/if}}
                 {{#if this.lastRun}}
@@ -15260,7 +15938,8 @@ class Embedded extends AtAGlance {
         flex-wrap: wrap;
         gap: var(--boxel-sp-5xs);
       }
-      .ae__label {
+      .ae__label,
+      .ae__aside {
         color: var(--muted-foreground);
       }
       .ae__cost {
