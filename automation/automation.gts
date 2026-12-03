@@ -2089,9 +2089,10 @@ interface LastRun {
   runId: string;
   // A running run names the milestone it is in.
   current?: string | null;
-  // The run's script is over and Boxel is committing what the script wrote:
-  // a running run in no milestone, whose last milestone has ended.
-  committing?: boolean;
+  // The run reached its commit, so its script is over: the run is in no
+  // milestone and its last milestone has ended. It stays set once the run
+  // ends, so a run whose commit failed says so.
+  commitStarted?: boolean;
   state: RunState;
   startedAt: string | null;
   finishedAt: string | null;
@@ -3068,8 +3069,9 @@ function runLook(run: ListedRun): { label: string; tone: RunTone } {
 
 // How far a run got through the script's milestones, in a line: the
 // milestone a running run is in with the last task the script reported in
-// it, the one a failed run failed in, or how many a run that ended reached.
-// Undefined when the script reported none.
+// it, how many a run past its script reached while Boxel saves the script's
+// changes, the one a failed run failed in, or how many a run that ended
+// reached. Undefined when the script reported none.
 function runProgress(run: ListedRun): string | undefined {
   let m = run.milestones;
   if (!m || (m.milestones.length === 0 && m.plan.length === 0)) {
@@ -3083,10 +3085,15 @@ function runProgress(run: ListedRun): string | undefined {
       ? `Waiting for batched AI in milestone ${tally(reached)} of ${tally(total)}: ${last.name}`
       : 'Waiting for batched AI';
   }
-  if (run.state === 'running' && m.committing) {
-    return `Reached ${tally(reached)} of ${tally(total)} ${
-      total === 1 ? 'milestone' : 'milestones'
-    }; Boxel is saving the script’s changes`;
+  // The run's step says it reached its commit even when the milestones
+  // don't, so this line agrees with the run's timeline.
+  let pastScript = run.step === 'commit' || Boolean(m.commitStarted);
+  if (run.state === 'running' && pastScript) {
+    let reachedPart =
+      reached === 0
+        ? 'The run reached no milestone'
+        : `The run reached ${tally(reached)} of ${tally(total)} ${milestoneWord(total)}`;
+    return `${reachedPart}; Boxel is saving the script’s changes.`;
   }
   if (run.state === 'running') {
     let task = last?.tasks?.at(-1)?.text;
@@ -3094,7 +3101,7 @@ function runProgress(run: ListedRun): string | undefined {
       ? `Milestone ${tally(reached)} of ${tally(total)}: ${m.current}${task ? ` — ${task}` : ''}`
       : `The run has reached no milestone yet; the script plans ${tally(total)}.`;
   }
-  if (run.state === 'error' && m.failedIn) {
+  if (run.state === 'error' && m.failedIn && !pastScript) {
     return `Failed in milestone ${tally(reached)} of ${tally(total)}: ${m.failedIn}`;
   }
   if (run.state === 'canceled' && last) {
@@ -3479,9 +3486,7 @@ function durationText(ms: number): string {
 // ended.
 function inOpenMilestone(run: LastRun | null | undefined): boolean {
   return Boolean(
-    run &&
-    inScript(run) &&
-    run.milestones.at(-1)?.endedAt === null,
+    run && inScript(run) && run.milestones.at(-1)?.endedAt === null,
   );
 }
 
@@ -3489,7 +3494,7 @@ function inOpenMilestone(run: LastRun | null | undefined): boolean {
 // reached its commit, or is waiting on a batch.
 function inScript(run: LastRun): boolean {
   return (
-    (run.state === 'running' && !run.committing) || run.state === 'waiting'
+    (run.state === 'running' && !run.commitStarted) || run.state === 'waiting'
   );
 }
 
@@ -3689,7 +3694,9 @@ const MILESTONE_LOOKS: Record<
 function runLead(run: LastRun): string {
   let lead: string;
   if (run.state === 'running') {
-    lead = 'The milestones the script has reported on the run in progress.';
+    lead = run.commitStarted
+      ? 'The milestones the script reported on the run in progress. The script has ended, and Boxel is saving the script’s changes.'
+      : 'The milestones the script has reported on the run in progress.';
   } else {
     let ended =
       run.state === 'complete'
@@ -13999,15 +14006,16 @@ function milestoneGlance(
     // A run that has reached no milestone yet has no running row, and
     // neither has a run whose script is over.
     kind = 'running';
-    headline = run.committing
+    headline = run.commitStarted
       ? 'Saving the script’s changes'
       : focusRow?.state === 'running'
         ? `Running ${focusRow.name}`
         : 'Running, before the first milestone';
   } else if (run.state === 'error') {
     kind = 'failed';
-    headline =
-      focusRow?.state === 'failed'
+    headline = run.commitStarted
+      ? 'Failed while saving the script’s changes'
+      : focusRow?.state === 'failed'
         ? `Failed in ${focusRow.name}`
         : 'Failed before the first milestone';
   } else if (run.state === 'canceled') {
