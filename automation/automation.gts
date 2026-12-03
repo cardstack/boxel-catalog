@@ -14352,10 +14352,13 @@ class AtAGlance extends Component<typeof Automation> {
     let error = status.lastFailure?.message || status.lastFailure?.reason;
     return status.failuresInARow && error ? `Last error: ${error}` : undefined;
   }
-  // Each per-run limit the automation's last run came near or reached, by
-  // what that run used: near from 80% of a limit, reached at 100%. Most
-  // severe first. Only the last run counts, so a run that stays within its
-  // limits clears what an earlier run came near. The last run is the
+  // Each per-run limit the automation's last run came near or reached: what
+  // that run used against the limit the card sets, near from 80% of the
+  // limit, reached at 100%. Most severe first. The status reports what the
+  // run used, not the limits the run was held to, so a limit edited after
+  // the run is measured as the card sets it now. Only the last run counts,
+  // so a run that stays within its limits clears what an earlier run came
+  // near or reached. The last run is the
   // status's `lastRun`: the latest run that started and ended, leaving out a
   // run in progress, a run Boxel didn't start and a Preview. This month's and
   // today's spend add up every run, so neither is in this list; the
@@ -14411,20 +14414,24 @@ class AtAGlance extends Component<typeof Automation> {
     );
   }
   // The last run's limits as one short chip naming the most pressing one:
-  // "AI requests at limit", "Saves near limit", with "+2" for the others.
+  // "AI requests at limit", "Saves near limit", with "+2" for the others,
+  // and every limit in words for the chip's tooltip.
   get limitLook():
-    | { label: string; tone: 'warning' | 'danger'; hue: string }
+    | { label: string; tone: 'warning' | 'danger'; detail: string }
     | undefined {
-    let [first, ...rest] = this.limitsNear;
+    let near = this.limitsNear;
+    let [first, ...rest] = near;
     if (!first) {
       return undefined;
     }
     let label = `${first.short} ${first.reached ? 'at' : 'near'} limit${
       rest.length ? ` +${tally(rest.length)}` : ''
     }`;
-    return first.reached
-      ? { label, tone: 'danger', hue: 'var(--destructive)' }
-      : { label, tone: 'warning', hue: 'var(--warning)' };
+    return {
+      label,
+      tone: first.reached ? 'danger' : 'warning',
+      detail: near.map((limit) => limit.text).join('. '),
+    };
   }
   // The monthly spend bar's color: red at the monthly cap, amber from 80% of
   // the cap.
@@ -14997,6 +15004,7 @@ class Fitted extends AtAGlance {
               <Chip
                 @label={{this.limitLook.label}}
                 @tone={{this.limitLook.tone}}
+                title={{this.limitLook.detail}}
                 data-test-automation-fitted-limit={{this.limitLook.tone}}
               />
             {{/if}}
@@ -15581,6 +15589,12 @@ class Fitted extends AtAGlance {
 // root is the inline-size container, so the padding sits on the body inside
 // it.
 class Embedded extends AtAGlance {
+  // The limit chip's label, naming the run the chip describes: "Last run:
+  // Saves at limit +1".
+  get limitLabel() {
+    let look = this.limitLook;
+    return look ? `Last run: ${look.label}` : undefined;
+  }
   get triggerLines() {
     return this.triggerWords.map((words) => ({
       kind: words.kind,
@@ -15854,9 +15868,12 @@ class Embedded extends AtAGlance {
         {{#if (or this.hasWarnings (bool this.limitLook))}}
           <div class='ae__chips'>
             {{#if this.limitLook}}
+              {{! The embedded view lists no limits and may show no last run,
+                  so the chip names the run, and its tooltip every limit. }}
               <Chip
-                @label={{this.limitLook.label}}
+                @label={{this.limitLabel}}
                 @tone={{this.limitLook.tone}}
+                title={{this.limitLook.detail}}
                 data-test-automation-embedded-limit={{this.limitLook.tone}}
               />
             {{/if}}
