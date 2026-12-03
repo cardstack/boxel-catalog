@@ -2862,6 +2862,11 @@ type RunTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 // The credit-limit refusals, in a sentence that names the limit. The
 // server's explanation under it says what counts toward the limit and what
 // lets runs start again.
+//
+// A refusal recorded in the server's log-line wording ("The automation was
+// charged …") explains neither, so it keeps the full sentence in
+// `NOT_STARTED` with the message as a code-box detail.
+const LOG_LINE_CAP_REFUSAL = 'The automation was charged ';
 const CREDIT_LIMIT_REACHED: Record<string, string> = {
   'daily-credit-cap-reached':
     'Boxel didn’t start the run because the automation reached the daily credit limit.',
@@ -3046,7 +3051,7 @@ function runReason(run: ListedRun): RunReason | undefined {
   // automation spent, what holds credits against the limit, and what lets
   // runs start again, so the card's sentence only names the limit.
   let capReached = CREDIT_LIMIT_REACHED[reason];
-  if (capReached && message) {
+  if (capReached && message && !message.startsWith(LOG_LINE_CAP_REFUSAL)) {
     return { text: capReached, explanation: message };
   }
   let notStarted = NOT_STARTED[reason];
@@ -3760,7 +3765,7 @@ function batchCostText(cost: BatchCharge | undefined): string {
   if (!cost || cost.kind === 'pending') {
     return 'Pending';
   }
-  return `${credits(cost.credits)} ${Math.round(cost.credits) === 1 ? 'credit' : 'credits'}`;
+  return creditsPhrase(cost.credits);
 }
 
 // How a batch reads on the milestone the run's pass sent the batch in:
@@ -5397,9 +5402,28 @@ const CREDIT_KINDS: { kind: string; label: string }[] = [
   { kind: 'run_indexing', label: 'Indexing the saved files' },
 ];
 
-// A credit figure as the card shows every one: whole credits.
-function credits(n: number): string {
-  return wholeCredits(n);
+// A charge or hold in whole credits, with its unit: "1 credit", "3,828
+// credits". A charge of a fraction of a credit reads as less than 1 credit
+// rather than as 0. `roundUp` is for a most-it-can-cost figure.
+function creditsPhrase(
+  n: number,
+  { roundUp = false }: { roundUp?: boolean } = {},
+): string {
+  if (n > 0 && n < (roundUp ? 0 : 0.5)) {
+    return 'less than 1 credit';
+  }
+  let whole = (roundUp ? Math.ceil(n) : Math.round(n)) || 0;
+  return `${tally(whole)} ${whole === 1 ? 'credit' : 'credits'}`;
+}
+
+// Credits spent toward a limit, rounded down, so a figure under the limit
+// never reads as reaching it: "4 of 5", never "5 of 5" for 4.6. Under one
+// credit reads as less than 1.
+function spentCredits(n: number): string {
+  if (n > 0 && n < 1) {
+    return 'less than 1';
+  }
+  return tally(Math.floor(n) || 0);
 }
 
 // Whole credits for figures that are shown together with their sum: each
@@ -6517,7 +6541,7 @@ class RunDetail extends GlimmerComponent<{
   // Rounded up, as a hold is the most the answers can cost.
   get heldCredits() {
     let held = this.report?.cost.aiCreditsReserved ?? 0;
-    return held > 0 ? tally(Math.ceil(held)) : undefined;
+    return held > 0 ? creditsPhrase(held, { roundUp: true }) : undefined;
   }
   // The batches of AI requests the run submitted that Boxel hasn't charged
   // for yet, which the receipt leaves out.
@@ -6607,7 +6631,7 @@ class RunDetail extends GlimmerComponent<{
         : key === 'seconds'
           ? durationText(n * 1000)
           : key === 'aiCredits'
-            ? `${wholeCredits(n)} ${Math.round(n) === 1 ? 'credit' : 'credits'}`
+            ? `${spentCredits(n)} ${n === 1 ? 'credit' : 'credits'}`
             : tally(n);
     return RUN_LIMITS.map(({ key, label }) => {
       let n = used[key] ?? 0;
@@ -6628,7 +6652,7 @@ class RunDetail extends GlimmerComponent<{
             ? n > 0
               ? `${show(key, n)} of none allowed`
               : 'None allowed'
-            : `${key === 'aiCredits' ? wholeCredits(n) : show(key, n)} of ${show(
+            : `${key === 'aiCredits' ? spentCredits(n) : show(key, n)} of ${show(
                 key,
                 limit,
               )}`,
@@ -7163,9 +7187,8 @@ class RunDetail extends GlimmerComponent<{
                   <p class='run-detail__note' data-test-automation-run-held>
                     Boxel also holds
                     {{this.heldCredits}}
-                    credits for AI answers still to come. Boxel charges what the
-                    answers cost once the answers arrive, and the hold goes
-                    away.
+                    for AI answers still to come. Boxel charges what the answers
+                    cost once the answers arrive, and the hold goes away.
                   </p>
                 {{/if}}
 
@@ -8416,7 +8439,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
       {
         key: 'estimate',
         label: 'Estimate',
-        value: `${tally(Math.ceil(e.credits))} credits a month`,
+        value: `${creditsPhrase(e.credits, { roundUp: true })} a month`,
         hint: 'The most each run can cost, times the runs the triggers make in a month.',
       },
       {
@@ -8442,7 +8465,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
         value:
           e.recentPreviewCredits === undefined
             ? 'No Preview yet'
-            : `${wholeCredits(e.recentPreviewCredits)} credits`,
+            : creditsPhrase(e.recentPreviewCredits),
         hint: 'Boxel charges a Preview to the person who runs the Preview, so the estimate leaves Previews out.',
       },
     ];
@@ -9520,14 +9543,9 @@ function wholeCredits(n: number): string {
 }
 
 // A daily charge in whole credits, with its unit. A few small files cost a
-// fraction of a credit a day, which reads as less than 1 credit rather than
-// as 0.
+// fraction of a credit a day, which reads as less than 1 credit.
 function creditsADay(n: number): string {
-  if (n > 0 && n < 0.5) {
-    return 'less than 1 credit';
-  }
-  let whole = Math.round(n);
-  return `${tally(whole)} ${whole === 1 ? 'credit' : 'credits'}`;
+  return creditsPhrase(n);
 }
 
 // An axis tick in compact form past 10,000: 0 / 5K / 10K. The fraction digits
@@ -10609,7 +10627,7 @@ class StorageSection extends GlimmerComponent<{
       { label: 'Daily charge', value: this.dailyCharge },
       {
         label: 'Boxel charged this month',
-        value: `${wholeCredits(month)} ${Math.round(month) === 1 ? 'credit' : 'credits'}`,
+        value: creditsPhrase(month),
       },
     ];
   }
@@ -14485,7 +14503,13 @@ class AtAGlance extends Component<typeof Automation> {
       usage.resolveCalls,
       caps?.resolveCalls,
     );
-    consider('AI credits', 'AI credits', usage.aiCredits, caps?.aiCredits);
+    consider(
+      'AI credits',
+      'AI credits',
+      usage.aiCredits,
+      caps?.aiCredits,
+      spentCredits,
+    );
     consider('Saves', 'Saves', usage.writes, caps?.writes);
     consider('Run time', 'Run time', usage.seconds, caps?.seconds, duration);
     return near.sort(
@@ -14569,10 +14593,10 @@ class AtAGlance extends Component<typeof Automation> {
     if (typeof status.spentThisMonth !== 'number') {
       return undefined;
     }
-    let spent = wholeCredits(status.spentThisMonth);
+    let spent = spentCredits(status.spentThisMonth);
     return typeof status.monthlyCredits === 'number'
       ? `${spent} of ${tally(status.monthlyCredits)} credits`
-      : `${spent} credits, with no monthly limit`;
+      : `${spent} ${status.spentThisMonth === 1 ? 'credit' : 'credits'}, with no monthly limit`;
   }
 }
 
