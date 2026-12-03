@@ -2905,11 +2905,11 @@ const NOT_STARTED: Record<string, string> = {
   'run-admission-unavailable':
     'Boxel didn’t start the run because a published workspace doesn’t run automations.',
   'realm-not-administered':
-    'Boxel didn’t start the run because the person the run acts as isn’t a realm administrator of every workspace the automation reads. A realm administrator of each workspace the automation reads can start the run, or someone who edits the automation can remove the workspace from the automation.',
+    'Boxel didn’t start the run because the person the run acts as isn’t a realm administrator of every workspace the automation reads or writes. A realm administrator of each workspace the automation reads or writes can start the run, or someone who edits the automation can remove the workspace from the automation.',
   'read-realm-archived':
-    'Boxel didn’t start the run because someone archived a workspace the automation reads. A realm administrator of that workspace can restore the workspace, or someone who edits the automation can remove the workspace from the automation.',
+    'Boxel didn’t start the run because someone archived a workspace the automation reads or writes. A realm administrator of that workspace can restore the workspace, or someone who edits the automation can remove the workspace from the automation.',
   'read-realm-deleted':
-    'Boxel didn’t start the run because someone deleted a workspace the automation reads. Someone who edits the automation can remove the workspace from the automation.',
+    'Boxel didn’t start the run because someone deleted a workspace the automation reads or writes. Someone who edits the automation can remove the workspace from the automation.',
 };
 
 // Why Boxel stopped the automation, for a run a pause canceled when no
@@ -2928,11 +2928,11 @@ const PAUSE_CANCELED: Record<string, string> = {
   'realms-changed':
     'Boxel canceled the run because someone gave the automation a workspace to read, or let the automation save cards and files in a workspace, without the payer’s agreement.',
   'realm-access-lost':
-    'Boxel canceled the run because the payer is no longer a realm administrator of a workspace the automation reads.',
+    'Boxel canceled the run because the payer is no longer a realm administrator of a workspace the automation reads or writes.',
   'read-realm-archived':
-    'Boxel canceled the run because someone archived a workspace the automation reads.',
+    'Boxel canceled the run because someone archived a workspace the automation reads or writes.',
   'read-realm-deleted':
-    'Boxel canceled the run because someone deleted a workspace the automation reads.',
+    'Boxel canceled the run because someone deleted a workspace the automation reads or writes.',
   'realm-archived':
     'Boxel canceled the run because someone archived this workspace.',
   'repeated-failures':
@@ -3243,15 +3243,15 @@ function stateSentence(status: ServerStatus): string {
           return 'Someone gave the automation a workspace to read, or let the automation save cards and files in a workspace, without the payer’s agreement, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads and writes.';
         case 'realm-access-lost': {
           let named = pausedWorkspaces(status);
-          return `The payer is no longer a realm administrator of ${named}, so Boxel paused the automation. A realm administrator of ${named} can make the payer a realm administrator again, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+          return `The payer is no longer a realm administrator of ${named}, so Boxel paused the automation. A realm administrator of ${named} can make the payer a realm administrator again, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads or writes can resume the automation.`;
         }
         case 'read-realm-archived': {
           let named = pausedWorkspaces(status);
-          return `Someone archived ${named}, which the automation reads, so Boxel paused the automation. A realm administrator of ${named} can restore ${named}, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+          return `Someone archived ${named}, which the automation reads or writes, so Boxel paused the automation. A realm administrator of ${named} can restore ${named}, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads or writes can resume the automation.`;
         }
         case 'read-realm-deleted': {
           let named = pausedWorkspaces(status);
-          return `Someone deleted ${named}, which the automation reads, so Boxel paused the automation. Someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads can resume the automation.`;
+          return `Someone deleted ${named}, which the automation reads or writes, so Boxel paused the automation. Someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads or writes can resume the automation.`;
         }
         case 'repeated-failures':
           return repeatedFailuresSentence(status);
@@ -3270,8 +3270,8 @@ function listed(names: string[]): string {
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-// The workspaces a pause about the workspaces the automation reads names, as
-// the pause recorded them, in a sentence: “A”, “A and B”, “A, B and C”.
+// The workspaces the automation reads or writes that a pause names, as the
+// pause recorded them, in a sentence: “A”, “A and B”, “A, B and C”.
 function pausedWorkspaces(
   status: Extract<ServerStatus, { switchedOn: true }>,
 ): string {
@@ -3283,7 +3283,7 @@ function pausedWorkspaces(
     ),
   ];
   if (realms.length === 0) {
-    return 'a workspace the automation reads';
+    return 'a workspace the automation reads or writes';
   }
   return listed(realms);
 }
