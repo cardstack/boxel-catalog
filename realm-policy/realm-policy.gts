@@ -704,8 +704,8 @@ function parseObject(text: string, what: string): Record<string, unknown> {
 
 // A draft to start from: the rules this card holds, as the card stores them.
 function startingDraft(policy: RealmPolicy): string {
-  let rules = serializeCard(policy, {}).data.attributes?.rules ?? [];
-  return asJson({ rules });
+  let policyRules = serializeCard(policy, {}).data.attributes?.rules ?? [];
+  return asJson({ rules: policyRules });
 }
 
 function durationLabel(ms: number): string {
@@ -975,7 +975,7 @@ type ExplainedGrantDetail =
   };
 // A rule as an explanation reports it, with the paths every grant in it is
 // limited to, which a realm on an earlier platform version doesn't report.
-type ExplainedRuleDetail = PolicyExplanation['rules'][number] & {
+type ExplainedPolicyRuleDetail = PolicyExplanation['rules'][number] & {
   paths?: string[];
 };
 
@@ -1031,9 +1031,9 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
     grant: PolicyExplanation['rules'][number]['grants'][number],
   ): ExplainedGrantDetail => grant as ExplainedGrantDetail;
 
-  ruleDetail = (
-    rule: PolicyExplanation['rules'][number],
-  ): ExplainedRuleDetail => rule as ExplainedRuleDetail;
+  policyRuleDetail = (
+    policyRule: PolicyExplanation['rules'][number],
+  ): ExplainedPolicyRuleDetail => policyRule as ExplainedPolicyRuleDetail;
 
   // How a grant whose condition names callers who aren't signed in treats
   // them: who their writes are made as, how many requests it lets one address
@@ -1138,8 +1138,8 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
     return `${passes} yet to land, so the search can answer from cards as they were before those changes.${waited}`;
   }
 
-  isAdmitting = (ruleIndex: number, grantIndex: number): boolean =>
-    this.explanation.admittedBy?.rule === ruleIndex &&
+  isAdmitting = (policyRuleIndex: number, grantIndex: number): boolean =>
+    this.explanation.admittedBy?.rule === policyRuleIndex &&
     this.explanation.admittedBy?.grant === grantIndex;
 
   tierLabel = (
@@ -1236,14 +1236,14 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
       {{/if}}
       {{#if this.explanation.rules.length}}
         <ol class='matched' data-test-explanation-rules>
-          {{#each this.explanation.rules as |rule ruleIndex|}}
+          {{#each this.explanation.rules as |policyRule policyRuleIndex|}}
             <li class='matched-rule' data-test-explanation-rule>
-              <span class='type-name'>{{rule.targetType.name}}</span>
-              <span class='type-module'>{{rule.targetType.module}}</span>
-              {{#let (this.ruleDetail rule) as |ruleDetail|}}
-                {{#if ruleDetail.paths.length}}
+              <span class='type-name'>{{policyRule.targetType.name}}</span>
+              <span class='type-module'>{{policyRule.targetType.module}}</span>
+              {{#let (this.policyRuleDetail policyRule) as |policyRuleDetail|}}
+                {{#if policyRuleDetail.paths.length}}
                   <span class='keyword'>under</span>
-                  {{#each ruleDetail.paths as |prefix|}}
+                  {{#each policyRuleDetail.paths as |prefix|}}
                     <code
                       class='path'
                       data-test-explanation-rule-path
@@ -1251,13 +1251,13 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
                   {{/each}}
                 {{/if}}
               {{/let}}
-              {{#if rule.grants.length}}
+              {{#if policyRule.grants.length}}
                 <ul class='matched-grants'>
-                  {{#each rule.grants as |grant grantIndex|}}
+                  {{#each policyRule.grants as |grant grantIndex|}}
                     <li
                       class='matched-grant
                         {{if
-                          (this.isAdmitting ruleIndex grantIndex)
+                          (this.isAdmitting policyRuleIndex grantIndex)
                           "admitting"
                         }}'
                       data-test-explanation-grant={{grant.outcome}}
@@ -1292,7 +1292,7 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
                         class='outcome'
                         data-test-explanation-grant-label
                       >{{this.grantLabel grant}}</span>
-                      {{#if (this.isAdmitting ruleIndex grantIndex)}}
+                      {{#if (this.isAdmitting policyRuleIndex grantIndex)}}
                         <Pill
                           @variant='primary'
                           data-test-explanation-admitting
@@ -2448,28 +2448,30 @@ export class RealmPolicy extends CardDef {
 
     // A rule that did not compile, with every grant in it. An uncompilable
     // policy says so once, above the rules, rather than on each of them.
-    isRuleInactive = (ruleIndex: number): boolean => {
+    isPolicyRuleInactive = (policyRuleIndex: number): boolean => {
       let validation = this.validation;
       return (
         validation !== undefined &&
         !validation.uncompilable &&
-        !validation.rules.some((rule) => rule.path === `rules[${ruleIndex}]`)
+        !validation.rules.some(
+          (policyRule) => policyRule.path === `rules[${policyRuleIndex}]`,
+        )
       );
     };
 
-    isRuleOutOfForce = (ruleIndex: number): boolean =>
-      this.uncompilable || this.isRuleInactive(ruleIndex);
+    isPolicyRuleOutOfForce = (policyRuleIndex: number): boolean =>
+      this.uncompilable || this.isPolicyRuleInactive(policyRuleIndex);
 
     // The grant as the realm compiled it, or undefined for one that did not
     // compile.
     compiledGrant = (
-      ruleIndex: number,
+      policyRuleIndex: number,
       grantIndex: number,
     ): PolicyValidation['rules'][number]['grants'][number] | undefined => {
-      let rulePath = `rules[${ruleIndex}]`;
-      let grantPath = `${rulePath}.grants[${grantIndex}]`;
+      let policyRulePath = `rules[${policyRuleIndex}]`;
+      let grantPath = `${policyRulePath}.grants[${grantIndex}]`;
       return this.validation?.rules
-        .find((rule) => rule.path === rulePath)
+        .find((policyRule) => policyRule.path === policyRulePath)
         ?.grants.find((grant) => grant.path === grantPath);
     };
 
@@ -2477,25 +2479,28 @@ export class RealmPolicy extends CardDef {
     // because it did not compile or because it compiled and admits nothing.
     // Undefined before the realm answers.
     grantStatus = (
-      ruleIndex: number,
+      policyRuleIndex: number,
       grantIndex: number,
     ): 'live' | 'inactive' | undefined => {
       if (!this.validation) {
         return undefined;
       }
-      let grant = this.compiledGrant(ruleIndex, grantIndex);
+      let grant = this.compiledGrant(policyRuleIndex, grantIndex);
       return grant && !grant.admitsNothing ? 'live' : 'inactive';
     };
 
     // A grant left out on its own. One in a rule left out, or in a policy
     // that did not compile, is marked where the rule or the policy is.
-    isGrantInactive = (ruleIndex: number, grantIndex: number): boolean =>
-      !this.isRuleOutOfForce(ruleIndex) &&
-      this.grantStatus(ruleIndex, grantIndex) === 'inactive';
+    isGrantInactive = (policyRuleIndex: number, grantIndex: number): boolean =>
+      !this.isPolicyRuleOutOfForce(policyRuleIndex) &&
+      this.grantStatus(policyRuleIndex, grantIndex) === 'inactive';
 
-    isGrantOutOfForce = (ruleIndex: number, grantIndex: number): boolean =>
-      this.isRuleOutOfForce(ruleIndex) ||
-      this.grantStatus(ruleIndex, grantIndex) === 'inactive';
+    isGrantOutOfForce = (
+      policyRuleIndex: number,
+      grantIndex: number,
+    ): boolean =>
+      this.isPolicyRuleOutOfForce(policyRuleIndex) ||
+      this.grantStatus(policyRuleIndex, grantIndex) === 'inactive';
 
     // The warnings on a live grant: what it hands over that its author should
     // know about, such as cards of a type no rule grants. A warning leaves its
@@ -2503,14 +2508,14 @@ export class RealmPolicy extends CardDef {
     // admits nothing describes cards that grant never hands over, and is only
     // listed with the issues.
     grantWarnings = (
-      ruleIndex: number,
+      policyRuleIndex: number,
       grantIndex: number,
     ): PolicyValidation['issues'] =>
-      this.grantStatus(ruleIndex, grantIndex) === 'live'
+      this.grantStatus(policyRuleIndex, grantIndex) === 'live'
         ? this.issues.filter(
             (issue) =>
               this.isWarning(issue) &&
-              issue.rule === ruleIndex &&
+              issue.rule === policyRuleIndex &&
               issue.grant === grantIndex,
           )
         : [];
@@ -2523,7 +2528,7 @@ export class RealmPolicy extends CardDef {
 
     // The rule and the grant an issue is about, named as the card names them,
     // so an author can find the one bad grant among many.
-    issueRuleName = (
+    issuePolicyRuleName = (
       issue: PolicyValidation['issues'][number],
     ): string | undefined =>
       issue.rule === undefined
@@ -2542,15 +2547,15 @@ export class RealmPolicy extends CardDef {
     grantComponent = (grant: OperationGrant) =>
       (grant.constructor as typeof OperationGrant).getComponent(grant);
 
-    hasPaths = (rule: PolicyRule): boolean => hasPaths(rule);
+    hasPaths = (policyRule: PolicyRule): boolean => hasPaths(policyRule);
 
     // A rule's paths, rendered by `PathSpecifierField`'s own view as a grant's
     // are, so an invalid prefix is marked the same way. A card or field's
     // component also hands out its fields' components by name.
-    rulePaths = (rule: PolicyRule) =>
+    policyRulePaths = (policyRule: PolicyRule) =>
       (
-        (rule.constructor as typeof PolicyRule).getComponent(
-          rule,
+        (policyRule.constructor as typeof PolicyRule).getComponent(
+          policyRule,
         ) as unknown as FieldsTypeFor<PolicyRule>
       ).paths;
 
@@ -2580,50 +2585,55 @@ export class RealmPolicy extends CardDef {
           {{/if}}
           {{#if this.rules.length}}
             <ol class='rules' data-test-realm-policy-rules>
-              {{#each this.rules as |rule ruleIndex|}}
+              {{#each this.rules as |policyRule policyRuleIndex|}}
                 <li
                   class='rule
-                    {{if (this.isRuleOutOfForce ruleIndex) "inactive"}}'
+                    {{if
+                      (this.isPolicyRuleOutOfForce policyRuleIndex)
+                      "inactive"
+                    }}'
                   data-test-policy-rule
                 >
                   <header class='target'>
-                    {{#if rule.targetType}}
+                    {{#if policyRule.targetType}}
                       <span class='type-name' data-test-policy-rule-type-name>
-                        {{rule.targetType.name}}
+                        {{policyRule.targetType.name}}
                       </span>
                       <span
                         class='type-module'
                         data-test-policy-rule-type-module
                       >
-                        {{rule.targetType.module}}
+                        {{policyRule.targetType.module}}
                       </span>
                     {{else}}
                       <span class='type-name missing'>No target type</span>
                     {{/if}}
-                    {{#if (this.hasPaths rule)}}
+                    {{#if (this.hasPaths policyRule)}}
                       <span class='keyword'>under</span>
-                      {{#let (this.rulePaths rule) as |Paths|}}
+                      {{#let (this.policyRulePaths policyRule) as |Paths|}}
                         <span data-test-policy-rule-paths><Paths /></span>
                       {{/let}}
                     {{/if}}
-                    {{#if (this.isRuleInactive ruleIndex)}}
+                    {{#if (this.isPolicyRuleInactive policyRuleIndex)}}
                       <Pill
                         @variant='destructive'
                         data-test-policy-rule-inactive
                       >inactive</Pill>
                     {{/if}}
                   </header>
-                  {{#if rule.grants.length}}
+                  {{#if policyRule.grants.length}}
                     <ul class='grants'>
-                      {{#each rule.grants as |grant grantIndex|}}
+                      {{#each policyRule.grants as |grant grantIndex|}}
                         <li
                           class='grant
                             {{if
-                              (this.isGrantOutOfForce ruleIndex grantIndex)
+                              (this.isGrantOutOfForce
+                                policyRuleIndex grantIndex
+                              )
                               "inactive"
                             }}'
                           data-test-policy-grant-status={{this.grantStatus
-                            ruleIndex
+                            policyRuleIndex
                             grantIndex
                           }}
                         >
@@ -2632,14 +2642,16 @@ export class RealmPolicy extends CardDef {
                               <Grant @format='embedded' />
                             {{/let}}
                           </span>
-                          {{#if (this.isGrantInactive ruleIndex grantIndex)}}
+                          {{#if
+                            (this.isGrantInactive policyRuleIndex grantIndex)
+                          }}
                             <Pill
                               @variant='destructive'
                               data-test-policy-grant-inactive
                             >inactive</Pill>
                           {{/if}}
                           {{#let
-                            (this.grantWarnings ruleIndex grantIndex)
+                            (this.grantWarnings policyRuleIndex grantIndex)
                             as |warnings|
                           }}
                             {{#if warnings.length}}
@@ -2696,9 +2708,9 @@ export class RealmPolicy extends CardDef {
                 <li class='issue' data-test-policy-issue={{issue.code}}>
                   <header class='issue-heading'>
                     <code class='issue-code'>{{issue.code}}</code>
-                    {{#if (this.issueRuleName issue)}}
+                    {{#if (this.issuePolicyRuleName issue)}}
                       <span class='type-name' data-test-policy-issue-rule>
-                        {{this.issueRuleName issue}}
+                        {{this.issuePolicyRuleName issue}}
                       </span>
                     {{/if}}
                     {{#if (this.issueOperation issue)}}
@@ -2949,30 +2961,30 @@ export class RealmPolicy extends CardDef {
     }
 
     get summary(): string {
-      let ruleCount = this.rules.length;
-      if (!ruleCount) {
+      let policyRuleCount = this.rules.length;
+      if (!policyRuleCount) {
         return 'No rules, so it grants nothing';
       }
       // A grant that names no operation grants nothing, and the rule lines
       // leave it out, so it is not counted.
       let grantCount = this.rules.reduce(
-        (count, rule) =>
+        (count, policyRule) =>
           count +
-          (rule?.grants ?? []).filter((grant) => grant?.operation).length,
+          (policyRule?.grants ?? []).filter((grant) => grant?.operation).length,
         0,
       );
-      return `${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'} · ${grantCount} ${grantCount === 1 ? 'grant' : 'grants'}`;
+      return `${policyRuleCount} ${policyRuleCount === 1 ? 'rule' : 'rules'} · ${grantCount} ${grantCount === 1 ? 'grant' : 'grants'}`;
     }
 
     // Each rule as the type it governs and the operations it grants, each
     // operation once.
-    get ruleLines(): { type: string; operations: string }[] {
-      return this.rules.map((rule) => ({
-        type: rule?.targetType?.name ?? 'No target type',
+    get policyRuleLines(): { type: string; operations: string }[] {
+      return this.rules.map((policyRule) => ({
+        type: policyRule?.targetType?.name ?? 'No target type',
         operations:
           [
             ...new Set(
-              (rule?.grants ?? [])
+              (policyRule?.grants ?? [])
                 .map((grant) => grant?.operation)
                 .filter((operation): operation is string => Boolean(operation)),
             ),
@@ -2990,9 +3002,9 @@ export class RealmPolicy extends CardDef {
         <span class='f-summary' data-test-realm-policy-fitted-summary>
           {{this.summary}}
         </span>
-        {{#if this.ruleLines.length}}
+        {{#if this.policyRuleLines.length}}
           <ul class='f-rules' data-test-realm-policy-fitted-rules>
-            {{#each this.ruleLines as |line|}}
+            {{#each this.policyRuleLines as |line|}}
               <li class='f-rule'>
                 <span class='f-rule-type'>{{line.type}}</span>
                 {{line.operations}}
