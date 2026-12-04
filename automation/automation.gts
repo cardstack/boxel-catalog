@@ -8002,8 +8002,8 @@ const CAP_SAVED_POLL_MS = 500;
 // Whether a paused automation waits for someone to agree to what its card
 // asks for beyond the payer's agreement: a limit raised above what the payer
 // agreed to, batched AI turned on, or another workspace for the runs to
-// read. Resuming such an automation goes through the switch-on screen, which
-// shows the estimate, the workspaces the runs read and the monthly limit
+// read or write. Resuming such an automation goes through the switch-on screen, which
+// shows the estimate, the workspaces the runs read or write and the monthly limit
 // again.
 function needsReconfirm(status: ServerStatus | undefined): boolean {
   return (
@@ -12968,13 +12968,14 @@ interface OutsideCall {
 // The workspaces every run reads, which the list never names.
 const ALWAYS_READ_WORKSPACES = ['@cardstack/base/', '@cardstack/catalog/'];
 
-// Adds another workspace for the runs to read: one of the workspaces the
+// Adds another workspace for the runs to reach: one of the workspaces the
 // viewer can write, other than the automation's own and the ones already
-// listed. The server checks that the payer is a realm administrator of the
-// workspace when the automation is turned on. Without the host's tools (a
-// prerendered view), or for a workspace the list doesn't show, the person
-// types the workspace's URL.
-interface AddReadRealmSignature {
+// listed. The new entry's access is `read`; the Read / Read and write
+// control on the entry's row sets either access. The server checks that the
+// payer is a realm administrator of the workspace when the automation is
+// turned on. Without the host's tools (a prerendered view), or for a
+// workspace the list doesn't show, the person types the workspace's URL.
+interface AddRealmSignature {
   Args: {
     realm: string | undefined;
     chosen: string[];
@@ -12983,13 +12984,13 @@ interface AddReadRealmSignature {
   };
 }
 
-class AddReadRealm extends GlimmerComponent<AddReadRealmSignature> {
+class AddRealm extends GlimmerComponent<AddRealmSignature> {
   @tracked writable: { value: string; label: string; description: string }[] =
     [];
   @tracked picked: string | undefined;
   @tracked typed = '';
 
-  constructor(owner: Owner, args: AddReadRealmSignature['Args']) {
+  constructor(owner: Owner, args: AddRealmSignature['Args']) {
     super(owner, args);
     this.loadWorkspaces();
   }
@@ -13062,14 +13063,10 @@ class AddReadRealm extends GlimmerComponent<AddReadRealmSignature> {
   };
 
   <template>
-    <div class='add-read-realm'>
+    <div class='add-realm'>
       {{#if this.options.length}}
-        <Field
-          @label='Add a workspace the runs read'
-          @reserveMessage={{false}}
-          as |id|
-        >
-          <div class='add-read-realm__row'>
+        <Field @label='Add a workspace' @reserveMessage={{false}} as |id|>
+          <div class='add-realm__row'>
             <Select
               @controlId={{id}}
               @options={{this.options}}
@@ -13077,7 +13074,7 @@ class AddReadRealm extends GlimmerComponent<AddReadRealmSignature> {
               @placeholder='Pick a workspace'
               @searchEnabled={{true}}
               @onValueChange={{this.pick}}
-              data-test-automation-read-realm-picker
+              data-test-automation-realm-picker
             />
             <Button
               @icon={{PlusIcon}}
@@ -13085,7 +13082,7 @@ class AddReadRealm extends GlimmerComponent<AddReadRealmSignature> {
               @appearance='outlined'
               @disabled={{if this.picked false true}}
               {{on 'click' this.addPicked}}
-              data-test-automation-add-read-realm
+              data-test-automation-add-realm
             >Add</Button>
           </div>
         </Field>
@@ -13096,13 +13093,13 @@ class AddReadRealm extends GlimmerComponent<AddReadRealmSignature> {
         @error={{this.typedProblem}}
         as |id|
       >
-        <div class='add-read-realm__row'>
+        <div class='add-realm__row'>
           <Input
             @controlId={{id}}
             @value={{this.typed}}
             @placeholder='https://…'
             @onInput={{this.type}}
-            data-test-automation-read-realm-url
+            data-test-automation-realm-url
           />
           <Button
             @icon={{PlusIcon}}
@@ -13110,20 +13107,20 @@ class AddReadRealm extends GlimmerComponent<AddReadRealmSignature> {
             @appearance='outlined'
             @disabled={{if this.typedURL false true}}
             {{on 'click' this.addTyped}}
-            data-test-automation-add-read-realm-url
+            data-test-automation-add-realm-url
           >Add</Button>
         </div>
       </Field>
     </div>
     <style scoped>
-      .add-read-realm {
+      .add-realm {
         display: grid;
         gap: var(--boxel-sp-sm);
       }
       /* A field's control area takes the width of what it holds, so the row
          sets its own: wide enough for a workspace URL, never wider than the
          section. */
-      .add-read-realm__row {
+      .add-realm__row {
         inline-size: 36rem;
         max-inline-size: 100%;
         display: grid;
@@ -13376,9 +13373,9 @@ class Edit extends Component<typeof Automation> {
   // workspaces and a workspace named twice. The editor flags each one the
   // card's own identifiers can tell, as the person picks; the server judges
   // any other spelling when the automation is turned on.
-  get readRealmsIssue() {
+  get realmsIssue() {
     let own = this.realmId;
-    let realms = this.readRealms.map((realm) =>
+    let realms = this.chosenRealms.map((realm) =>
       realm.endsWith('/') ? realm : `${realm}/`,
     );
     if (own && realms.includes(own.endsWith('/') ? own : `${own}/`)) {
@@ -13460,7 +13457,7 @@ class Edit extends Component<typeof Automation> {
       (_, i) => i !== index,
     );
   };
-  addReadRealm = (realm: string) => {
+  addRealm = (realm: string) => {
     this.args.model.realms = [
       ...(this.args.model.realms ?? []),
       new AutomationRealm({ realm, access: 'read' }),
@@ -13478,18 +13475,18 @@ class Edit extends Component<typeof Automation> {
       ? `What the runs do in ${realm}`
       : `What the runs do in workspace ${index + 1}`;
   };
-  removeReadRealm = (index: number) => {
+  removeRealm = (index: number) => {
     this.args.model.realms = (this.args.model.realms ?? []).filter(
       (_, i) => i !== index,
     );
   };
-  removeReadRealmLabel = (index: number) => {
+  removeRealmLabel = (index: number) => {
     let realm = this.args.model.realms?.[index]?.realm?.trim();
     return realm
       ? `Remove the workspace ${realm}`
       : `Remove workspace ${index + 1}`;
   };
-  get readRealms(): string[] {
+  get chosenRealms(): string[] {
     return (this.args.model.realms ?? [])
       .map((entry) => entry.realm?.trim())
       .filter((realm): realm is string => Boolean(realm));
@@ -13691,15 +13688,15 @@ class Edit extends Component<typeof Automation> {
       </FormSection>
       <FormSection
         @title='Other workspaces'
-        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. Outside the automation’s own workspace, the runs save cards and files only in a workspace set to Read and write. The payer must be a realm administrator of each workspace.'
-        data-test-automation-edit-read-realms
+        @description='Workspaces the runs read, or read and write, besides the automation’s own workspace. Boxel adds a new workspace with Read access. Choose Read or Read and write on the workspace’s row to change the access. Outside the automation’s own workspace, the runs save cards and files only in a workspace with Read and write access. The payer must be a realm administrator of each workspace.'
+        data-test-automation-edit-realms
       >
         {{#if @model.realms.length}}
           <div class='automation-edit__rows'>
             {{#each @model.realms as |entry index|}}
               <div
-                class='automation-edit__read-realm'
-                data-test-automation-edit-read-realm={{index}}
+                class='automation-edit__realm'
+                data-test-automation-edit-realm={{index}}
               >
                 <Token @value={{entry.realm}} @wrap={{true}} />
                 <SegmentedControl
@@ -13710,28 +13707,28 @@ class Edit extends Component<typeof Automation> {
                   data-test-automation-edit-realm-access={{index}}
                 />
                 <IconButton
-                  @label={{this.removeReadRealmLabel index}}
+                  @label={{this.removeRealmLabel index}}
                   @icon={{TrashIcon}}
                   @tone='neutral'
                   @appearance='plain'
                   @size='s'
-                  {{on 'click' (fn this.removeReadRealm index)}}
-                  data-test-automation-remove-read-realm={{index}}
+                  {{on 'click' (fn this.removeRealm index)}}
+                  data-test-automation-remove-realm={{index}}
                 />
               </div>
             {{/each}}
           </div>
         {{/if}}
-        <AddReadRealm
+        <AddRealm
           @realm={{this.realmId}}
-          @chosen={{this.readRealms}}
+          @chosen={{this.chosenRealms}}
           @context={{@context}}
-          @onAdd={{this.addReadRealm}}
+          @onAdd={{this.addRealm}}
         />
-        {{#if this.readRealmsIssue}}
+        {{#if this.realmsIssue}}
           <FieldError
-            @issue={{this.readRealmsIssue}}
-            data-test-automation-read-realms-problem
+            @issue={{this.realmsIssue}}
+            data-test-automation-realms-problem
           />
         {{/if}}
       </FormSection>
@@ -13824,7 +13821,7 @@ class Edit extends Component<typeof Automation> {
         display: grid;
         gap: var(--boxel-sp-xs);
       }
-      .automation-edit__read-realm {
+      .automation-edit__realm {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -13832,7 +13829,7 @@ class Edit extends Component<typeof Automation> {
         gap: var(--boxel-sp-xs);
         min-inline-size: 0;
       }
-      .automation-edit__read-realm > :first-child {
+      .automation-edit__realm > :first-child {
         flex: 1 1 12rem;
         min-inline-size: 0;
       }
@@ -16069,7 +16066,7 @@ export class Automation extends CardDef {
   @field operations = containsMany(AutomationOperation);
   @field caps = contains(AutomationCaps);
   @field params = containsMany(AutomationParam);
-  // Other workspaces the runs read, besides this card's own.
+  // Other workspaces the runs read, or read and write, besides this card's own.
   @field realms = containsMany(AutomationRealm);
   // Lets a run hand its AI requests to a provider's batch API: the run waits
   // on the batch, and goes on with the batch's results when the batch
