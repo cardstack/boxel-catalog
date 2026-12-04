@@ -9541,9 +9541,9 @@ interface CostBar {
 // bar a span split by charge kind, the limit as a labeled line once the
 // tallest bar comes near it, the credits a month in progress is on pace for as
 // a labeled line when they fit under the top of the axis, and a mark over each
-// span where the payer, the state or the limits changed. Hovering, focusing or tapping a bar shows the
-// span's total, each kind's credits and share, the runs and the changes. A
-// table holds the same numbers.
+// span where the payer, the state or the limits changed. Hovering, focusing or
+// tapping a bar shows the span's total, each kind's credits and share, the
+// runs and the changes. A table holds the same numbers.
 class CostChart extends GlimmerComponent<{
   Args: {
     label: string;
