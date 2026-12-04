@@ -9540,7 +9540,7 @@ interface CostBar {
 // A stacked bar chart of what the automation cost per day or per month: one
 // bar a span split by charge kind, the limit as a labeled line once the
 // tallest bar comes near it, the credits a month in progress is on pace for as
-// a labeled line when they fit under the top of the axis, and a mark over each
+// a dashed line when they fit under the top of the axis, and a mark over each
 // span where the payer, the state or the limits changed. Hovering, focusing or
 // tapping a bar shows the span's total, each kind's credits and share, the
 // runs and the changes. A table holds the same numbers.
@@ -9610,11 +9610,21 @@ class CostChart extends GlimmerComponent<{
       ? undefined
       : htmlSafe(`bottom: ${(paceTotal / this.top) * 100}%`);
   }
+  // The legend carries the pace's figure, so no label on the line covers the
+  // bars or rises past the top of the chart.
   get paceWords() {
     let paceTotal = this.paceTotal;
     return paceTotal == null || !this.showsPace
       ? undefined
-      : `On pace for ${wholeCredits(paceTotal)}`;
+      : `On pace for ${wholeCredits(paceTotal)} by month’s end`;
+  }
+  // The legend names a pace the chart leaves off its axis, as it names a
+  // limit above the chart, so the month's projection stays in view.
+  get paceAboveWords() {
+    let paceTotal = this.paceTotal;
+    return paceTotal == null || this.showsPace
+      ? undefined
+      : `On pace for ${wholeCredits(paceTotal)} by month’s end, above the top of the chart`;
   }
   get limitStyle() {
     let { limit } = this.args;
@@ -9844,10 +9854,9 @@ class CostChart extends GlimmerComponent<{
             <div
               class='cost-chart__pace'
               style={{this.paceStyle}}
+              aria-hidden='true'
               data-test-automation-cost-pace
-            >
-              <span class='cost-chart__pace-label'>{{this.paceWords}}</span>
-            </div>
+            ></div>
           {{/if}}
           {{#if this.limitStyle}}
             <div
@@ -9917,14 +9926,14 @@ class CostChart extends GlimmerComponent<{
             {{entry.label}}
           </li>
         {{/each}}
-        {{#if this.showsPace}}
-          <li>
+        {{#if this.paceWords}}
+          <li data-test-automation-cost-pace-legend>
             <span
               class='cost-chart__key'
               data-kind='pace'
               aria-hidden='true'
             ></span>
-            On pace by month’s end
+            {{this.paceWords}}
           </li>
         {{/if}}
         {{#if this.limitWords}}
@@ -9940,6 +9949,11 @@ class CostChart extends GlimmerComponent<{
         {{#if this.limitAboveWords}}
           <li data-test-automation-cost-limit-above>
             {{this.limitAboveWords}}
+          </li>
+        {{/if}}
+        {{#if this.paceAboveWords}}
+          <li data-test-automation-cost-pace-above>
+            {{this.paceAboveWords}}
           </li>
         {{/if}}
       </ul>
@@ -10128,8 +10142,7 @@ class CostChart extends GlimmerComponent<{
         white-space: nowrap;
       }
       /* The pace line is dashed, so it reads apart from the limit's solid
-         line. Its label keeps to the left, clear of the limit's label and of
-         the month in progress, which is the last bar. */
+         line. The legend carries its figure. */
       .cost-chart__pace {
         position: absolute;
         left: 0;
@@ -10137,17 +10150,6 @@ class CostChart extends GlimmerComponent<{
         height: 0;
         border-top: 2px dashed var(--muted-foreground);
         pointer-events: none;
-      }
-      .cost-chart__pace-label {
-        position: absolute;
-        left: 0;
-        bottom: var(--boxel-sp-6xs);
-        padding: 0 var(--boxel-sp-5xs);
-        border-radius: var(--boxel-border-radius-xs);
-        background-color: var(--card);
-        font-size: var(--boxel-font-size-xs);
-        color: var(--muted-foreground);
-        white-space: nowrap;
       }
       .cost-chart__ticks {
         grid-column: 2;
