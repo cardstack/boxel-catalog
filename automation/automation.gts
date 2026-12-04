@@ -3240,7 +3240,7 @@ function stateSentence(status: ServerStatus): string {
         case 'webhook-owner-lost-access':
           return 'The person who made a trigger’s incoming webhook is no longer a realm administrator, so Boxel paused the automation. Boxel runs nothing until a realm administrator fixes the trigger’s webhook and resumes the automation.';
         case 'realms-changed':
-          return 'Someone added a workspace to the automation, or set a workspace to Read and write, without the payer’s agreement, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads and writes.';
+          return 'Someone added a workspace to the automation, or set a workspace to Read and write, without the payer’s agreement, so Boxel paused the automation. Boxel runs nothing until a realm administrator resumes the automation and agrees to the workspaces the automation reads or writes.';
         case 'realm-access-lost': {
           let named = pausedWorkspaces(status);
           return `The payer is no longer a realm administrator of ${named}, so Boxel paused the automation. A realm administrator of ${named} can make the payer a realm administrator again, or someone who edits the automation can remove ${named} from the automation. Then someone who administers this workspace and each workspace the automation reads or writes can resume the automation.`;
