@@ -9632,10 +9632,11 @@ interface CostBar {
 
 // A stacked bar chart of what the automation cost per day or per month: one
 // bar a span split by charge kind, the limit as a labeled line once the
-// tallest bar comes near it, and a mark over each span where the payer, the
-// state or the limits changed. Hovering, focusing or tapping a bar shows the
-// span's total, each kind's credits and share, the runs and the changes. A
-// table holds the same numbers.
+// tallest bar comes near it, the credits a month in progress is on pace for as
+// a dashed line when they fit under the top of the axis, and a mark over each
+// span where the payer, the state or the limits changed. Hovering, focusing or
+// tapping a bar shows the span's total, each kind's credits and share, the
+// runs and the changes. A table holds the same numbers.
 class CostChart extends GlimmerComponent<{
   Args: {
     label: string;
@@ -9648,12 +9649,10 @@ class CostChart extends GlimmerComponent<{
   @tracked active: number | undefined;
   @tracked pinned = false;
 
-  // The tallest bar, a month in progress counted with its pace.
+  // The tallest bar: the credits Boxel charged in a span. A month's pace is a
+  // projection, not a charge, so the pace never stretches the axis.
   get highest() {
-    return Math.max(
-      0,
-      ...this.args.bars.map(({ span, pace }) => span.total + (pace ?? 0)),
-    );
+    return Math.max(0, ...this.args.bars.map(({ span }) => span.total));
   }
   // Whether the chart draws the limit: when the tallest bar comes near it or
   // past it, or when there are no bars to squash.
@@ -9686,6 +9685,40 @@ class CostChart extends GlimmerComponent<{
       style: htmlSafe(`bottom: ${(value / top) * 100}%`),
     }));
   }
+  // The credits the month in progress is on pace for by the month's end: its
+  // credits so far plus its pace.
+  get paceTotal() {
+    let bar = this.args.bars.find(({ pace }) => (pace ?? 0) > 0);
+    return bar ? bar.span.total + (bar.pace ?? 0) : undefined;
+  }
+  // Whether the chart draws the pace: only when the pace fits under the top
+  // of the axis, which the credits charged set.
+  get showsPace() {
+    let paceTotal = this.paceTotal;
+    return paceTotal != null && paceTotal <= this.top;
+  }
+  get paceStyle() {
+    let paceTotal = this.paceTotal;
+    return paceTotal == null || !this.showsPace
+      ? undefined
+      : htmlSafe(`bottom: ${(paceTotal / this.top) * 100}%`);
+  }
+  // The legend carries the pace's figure, so no label on the line covers the
+  // bars or rises past the top of the chart.
+  get paceWords() {
+    let paceTotal = this.paceTotal;
+    return paceTotal == null || !this.showsPace
+      ? undefined
+      : `On pace for ${wholeCredits(paceTotal)} by month’s end`;
+  }
+  // The legend names a pace the chart leaves off its axis, as it names a
+  // limit above the chart, so the month's projection stays in view.
+  get paceAboveWords() {
+    let paceTotal = this.paceTotal;
+    return paceTotal == null || this.showsPace
+      ? undefined
+      : `On pace for ${wholeCredits(paceTotal)} by month’s end, above the top of the chart`;
+  }
   get limitStyle() {
     let { limit } = this.args;
     return limit == null || !this.showsLimit
@@ -9715,7 +9748,6 @@ class CostChart extends GlimmerComponent<{
         credits: bar.span.credits[kind] ?? 0,
       })).filter(({ credits }) => credits > 0);
       let total = bar.span.total;
-      let pace = bar.pace ?? 0;
       return {
         bar,
         index,
@@ -9724,8 +9756,6 @@ class CostChart extends GlimmerComponent<{
           style: htmlSafe(`flex-grow: ${segment.credits}`),
         })),
         stackStyle: htmlSafe(`height: ${(total / top) * 100}%`),
-        paceStyle: htmlSafe(`height: ${(pace / top) * 100}%`),
-        hasPace: pace > 0,
         name: this.barName(bar),
       };
     });
@@ -9757,9 +9787,6 @@ class CostChart extends GlimmerComponent<{
     return COST_KINDS.filter(
       ({ kind }) => kind !== 'other' || shown.has('other'),
     );
-  }
-  get hasPace() {
-    return this.args.bars.some(({ pace }) => (pace ?? 0) > 0);
   }
   get tip() {
     let index = this.active;
@@ -9902,13 +9929,6 @@ class CostChart extends GlimmerComponent<{
                     ></span>
                   {{/if}}
                   <span class='cost-chart__column'>
-                    {{#if column.hasPace}}
-                      <span
-                        class='cost-chart__pace'
-                        style={{column.paceStyle}}
-                        data-test-automation-cost-pace
-                      ></span>
-                    {{/if}}
                     <span class='cost-chart__stack' style={{column.stackStyle}}>
                       {{#each column.segments as |segment|}}
                         <span
@@ -9923,6 +9943,14 @@ class CostChart extends GlimmerComponent<{
               </li>
             {{/each}}
           </ol>
+          {{#if this.paceStyle}}
+            <div
+              class='cost-chart__pace'
+              style={{this.paceStyle}}
+              aria-hidden='true'
+              data-test-automation-cost-pace
+            ></div>
+          {{/if}}
           {{#if this.limitStyle}}
             <div
               class='cost-chart__limit'
@@ -9991,14 +10019,14 @@ class CostChart extends GlimmerComponent<{
             {{entry.label}}
           </li>
         {{/each}}
-        {{#if this.hasPace}}
-          <li>
+        {{#if this.paceWords}}
+          <li data-test-automation-cost-pace-legend>
             <span
               class='cost-chart__key'
               data-kind='pace'
               aria-hidden='true'
             ></span>
-            On pace by month’s end
+            {{this.paceWords}}
           </li>
         {{/if}}
         {{#if this.limitWords}}
@@ -10014,6 +10042,11 @@ class CostChart extends GlimmerComponent<{
         {{#if this.limitAboveWords}}
           <li data-test-automation-cost-limit-above>
             {{this.limitAboveWords}}
+          </li>
+        {{/if}}
+        {{#if this.paceAboveWords}}
+          <li data-test-automation-cost-pace-above>
+            {{this.paceAboveWords}}
           </li>
         {{/if}}
       </ul>
@@ -10173,24 +10206,6 @@ class CostChart extends GlimmerComponent<{
         flex-shrink: 1;
         min-height: 1px;
       }
-      /* The column stacks from the baseline up, so a later order sits higher:
-         the pace rides on top of the month's credits so far. */
-      .cost-chart__pace {
-        order: 1;
-        border-radius: var(--boxel-border-radius-xs)
-          var(--boxel-border-radius-xs) 0 0;
-        margin-bottom: var(--boxel-sp-6xs);
-        background: repeating-linear-gradient(
-          45deg,
-          var(--muted),
-          var(--muted) 3px,
-          var(--border) 3px,
-          var(--border) 5px
-        );
-      }
-      .cost-chart__column:has(.cost-chart__pace) .cost-chart__stack {
-        border-radius: 0;
-      }
       .cost-chart__mark {
         position: absolute;
         top: -0.875rem;
@@ -10218,6 +10233,16 @@ class CostChart extends GlimmerComponent<{
         font-size: var(--boxel-font-size-xs);
         color: var(--foreground);
         white-space: nowrap;
+      }
+      /* The pace line is dashed, so it reads apart from the limit's solid
+         line. The legend carries its figure. */
+      .cost-chart__pace {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 0;
+        border-top: 2px dashed var(--muted-foreground);
+        pointer-events: none;
       }
       .cost-chart__ticks {
         grid-column: 2;
@@ -10347,13 +10372,11 @@ class CostChart extends GlimmerComponent<{
         background-color: var(--cost-other);
       }
       .cost-chart__key[data-kind='pace'] {
-        background: repeating-linear-gradient(
-          45deg,
-          var(--muted),
-          var(--muted) 2px,
-          var(--border) 2px,
-          var(--border) 4px
-        );
+        width: 0.875rem;
+        height: 0;
+        border-top: 2px dashed var(--muted-foreground);
+        border-radius: 0;
+        background: none;
       }
       .cost-chart__key[data-kind='limit'] {
         height: 2px;
