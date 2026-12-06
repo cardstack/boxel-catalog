@@ -9678,8 +9678,8 @@ interface CostBar {
 
 // A stacked bar chart of what the automation cost per day or per month: one
 // bar a span, the charges the limit counts split by charge kind, with the
-// span's Previews and Run nows split by kind in the same colors above a rule
-// on top; the limit as a
+// span's Previews and Run nows split by kind in faded, hatched kind
+// colors on top; the limit as a
 // labeled line once the charges the limit counts come near it; the credits a
 // month in progress is on pace for as a dashed line when they fit under the
 // top of the axis; and a mark over each span where the payer, the state or
@@ -9712,7 +9712,7 @@ class CostChart extends GlimmerComponent<{
   // Whether the chart draws the limit: when the tallest bar comes near it or
   // past it, or when there are no bars to squash. This frames the axis
   // alone: the line still marks the limit on the charges the limit counts,
-  // which each bar stacks below the rule under its Previews and Run nows.
+  // which each bar stacks below its faded, hatched Previews and Run nows.
   get showsLimit() {
     let { limit } = this.args;
     if (limit == null) {
@@ -9796,10 +9796,9 @@ class CostChart extends GlimmerComponent<{
       ? undefined
       : `${limitLabel} ${tally(limit)}, above the top of the chart`;
   }
-  // Each bar stacks the charges the limit counts by kind, then a rule, then
-  // the Previews and Run nows by kind in the same colors. A bar with
-  // Previews or Run nows always draws the rule, even with nothing under it,
-  // so the rule says which part of the bar the limit counts.
+  // Each bar stacks the charges the limit counts by kind, then the Previews
+  // and Run nows by kind in faded, hatched kind colors, so the solid colors
+  // are the part of the bar the limit counts.
   get columns() {
     let top = this.top;
     return this.args.bars.map((bar, index) => {
@@ -9810,7 +9809,6 @@ class CostChart extends GlimmerComponent<{
         index,
         counted: segmentsOf(bar.span.credits),
         byHand: byHandSegments,
-        ruled: byHandSegments.length > 0,
         stackStyle: htmlSafe(
           `height: ${((bar.span.total + byHand.total) / top) * 100}%`,
         ),
@@ -10051,16 +10049,11 @@ class CostChart extends GlimmerComponent<{
                           data-test-automation-cost-segment={{segment.kind}}
                         ></span>
                       {{/each}}
-                      {{#if column.ruled}}
-                        <span
-                          class='cost-chart__rule'
-                          data-test-automation-cost-rule
-                        ></span>
-                      {{/if}}
                       {{#each column.byHand as |segment|}}
                         <span
                           class='cost-chart__segment'
                           data-kind={{segment.kind}}
+                          data-by-hand='true'
                           style={{segment.style}}
                           data-test-automation-cost-by-hand-segment={{segment.kind}}
                         ></span>
@@ -10143,6 +10136,7 @@ class CostChart extends GlimmerComponent<{
                         <span
                           class='cost-chart__key'
                           data-kind={{row.kind}}
+                          data-by-hand='true'
                           aria-hidden='true'
                         ></span>
                         <span class='cost-chart__tip-kind'>{{row.label}}</span>
@@ -10183,10 +10177,11 @@ class CostChart extends GlimmerComponent<{
           <li data-test-automation-cost-by-hand-legend>
             <span
               class='cost-chart__key'
-              data-kind='rule'
+              data-kind='byHand'
+              data-by-hand='true'
               aria-hidden='true'
             ></span>
-            Above the rule:
+            Faded and hatched:
             {{BY_HAND_LABEL}},
             {{BY_HAND_PAYER}}
           </li>
@@ -10286,6 +10281,8 @@ class CostChart extends GlimmerComponent<{
         --cost-storage: #f2a600;
         --cost-indexing: #ee7fac;
         --cost-other: #9c9c9c;
+        /* What fades a Preview's or Run now's kind color toward the card. */
+        --cost-fade: color-mix(in srgb, var(--card) 60%, transparent);
         display: grid;
         /* One column as wide as the section, so the table's width scrolls
            inside the table instead of stretching the plot past the edge. */
@@ -10572,27 +10569,27 @@ class CostChart extends GlimmerComponent<{
       [data-kind='other'] {
         background-color: var(--cost-other);
       }
-      /* The rule between the charges the limits count and the Previews and
-         Run nows: short, inside the bar and muted, so it never reads as the
-         limit's full-width line. */
-      .cost-chart__rule {
-        flex: none;
-        height: 2px;
-        margin-block: var(--boxel-sp-6xs);
-        background-color: var(--muted-foreground);
-      }
-      /* The rule's key is a small bar with the rule across it. */
-      .cost-chart__key[data-kind='rule'] {
-        height: 0.875rem;
-        border-radius: 0;
-        background: linear-gradient(
-          to top,
-          var(--muted) 0 35%,
-          transparent 35% 42%,
-          var(--muted-foreground) 42% 56%,
-          transparent 56% 63%,
-          var(--muted) 63%
+      /* Previews and Run nows: each kind's own color, faded toward the
+         card between hatch stripes of the full color, so the kind stays
+         readable and the solid colors stay the charges the limits count.
+         The legend's key is the same hatch over a neutral. */
+      [data-by-hand='true'] {
+        background-image: repeating-linear-gradient(
+          135deg,
+          transparent 0 2px,
+          var(--cost-fade) 2px 5px
         );
+      }
+      .cost-chart__key[data-by-hand='true'] {
+        border-radius: 0;
+        background-image: repeating-linear-gradient(
+          135deg,
+          transparent 0 1px,
+          var(--cost-fade) 1px 3px
+        );
+      }
+      .cost-chart__key[data-kind='byHand'] {
+        background-color: var(--muted-foreground);
       }
       .cost-chart__key[data-kind='pace'] {
         width: 0.875rem;
@@ -10746,8 +10743,8 @@ class CostSection extends GlimmerComponent<{
       automation’s payer for the automation’s own runs and storage, and the
       limits count those charges. Boxel charges a Preview or a Run now to the
       person who clicks, so the limits don’t count Previews and Run nows. Each
-      bar stacks the charges the limits count by kind, then a rule, then the
-      Previews and Run nows by kind in the same colors.
+      bar stacks the charges the limits count by kind, then the Previews and Run
+      nows by kind in faded, hatched versions of the same colors.
     </p>
     <p class='cost__summary' data-test-automation-cost-summary>
       {{this.summary}}
