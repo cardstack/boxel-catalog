@@ -10282,7 +10282,7 @@ class CostChart extends GlimmerComponent<{
         --cost-indexing: #ee7fac;
         --cost-other: #9c9c9c;
         /* What fades a Preview's or Run now's kind color toward the card. */
-        --cost-fade: color-mix(in srgb, var(--card) 60%, transparent);
+        --cost-fade: color-mix(in srgb, var(--card) 75%, transparent);
         display: grid;
         /* One column as wide as the section, so the table's width scrolls
            inside the table instead of stretching the plot past the edge. */
@@ -10576,8 +10576,8 @@ class CostChart extends GlimmerComponent<{
       [data-by-hand='true'] {
         background-image: repeating-linear-gradient(
           135deg,
-          transparent 0 2px,
-          var(--cost-fade) 2px 5px
+          transparent 0 1.5px,
+          var(--cost-fade) 1.5px 5px
         );
       }
       .cost-chart__key[data-by-hand='true'] {
@@ -15988,14 +15988,13 @@ class Embedded extends AtAGlance {
   }
   // What the automation cost each of the last 30 days, for the realm's
   // direct writers: the days alone, read again as the automation's last run
-  // or state moves on, and on a slow interval (`automationCost`).
+  // or state moves on, and on a slow interval (`automationCost`). Previews
+  // and Run nows need no switch-on, so the cost is read whether or not the
+  // automation is on.
   private costRead = automationCost(
     this,
     () => ({
-      realm:
-        this.directWriter && this.status?.switchedOn
-          ? this.args.model[realmURL]?.href
-          : undefined,
+      realm: this.directWriter ? this.args.model[realmURL]?.href : undefined,
       automation: this.args.model.id,
       tools: toolsOf(this.args.context),
       refresh: [
@@ -16006,13 +16005,16 @@ class Embedded extends AtAGlance {
     }),
     'days',
   );
-  // The spark of daily totals, once any of the 30 days has a charge.
+  // The spark of everything Boxel charged for the automation each day, the
+  // Previews and Run nows included, once any of the 30 days has a charge.
   get costSpark() {
     let days = this.costRead.current.state.value?.days;
-    if (!days?.some((day) => day.total > 0)) {
+    let totals = (days ?? []).map((day) =>
+      Math.round(day.total + byHandOf(day).total),
+    );
+    if (!totals.some((total) => total > 0)) {
       return undefined;
     }
-    let totals = days.map((day) => Math.round(day.total));
     let today = totals[totals.length - 1] ?? 0;
     return {
       values: totals,
