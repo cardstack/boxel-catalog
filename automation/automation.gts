@@ -3750,7 +3750,7 @@ function runLead(run: LastRun): string {
       : 'The milestones the script has reported on the run in progress.';
   } else if (run.state === 'waiting') {
     lead =
-      'The milestones the script has reported on the run in progress. The run is waiting for batched AI, and the run continues as soon as the AI provider returns the results, or at the deadline, whichever comes first.';
+      'The milestones the script has reported on the run in progress. The run is waiting for batched AI.';
   } else {
     let ended =
       run.state === 'complete'
@@ -14103,9 +14103,12 @@ function milestoneWord(n: number): string {
   return n === 1 ? 'milestone' : 'milestones';
 }
 
+// `holdsRun` names what holds a run waiting for batched AI, when the
+// automation's state does: the run's next pass waits for that too.
 function milestoneGlance(
   rows: MilestoneRow[],
   run: LastRun | undefined,
+  holdsRun?: 'paused' | 'waiting-for-key-approval',
 ): MilestoneGlance | undefined {
   if (rows.length === 0) {
     return undefined;
@@ -14133,6 +14136,14 @@ function milestoneGlance(
       : focusRow?.state === 'running'
         ? `Running ${focusRow.name}`
         : 'Running, before the first milestone';
+  } else if (run.state === 'waiting' && holdsRun) {
+    kind = 'stopped';
+    let where =
+      focusRow?.state === 'running' ? `Held in ${focusRow.name}` : 'Held';
+    headline =
+      holdsRun === 'paused'
+        ? `${where} while the automation is paused`
+        : `${where} while the automation waits for key approval`;
   } else if (run.state === 'waiting') {
     // A run waits for batched AI inside the milestone its pass sent the
     // batched AI requests from, so the run is still in progress.
@@ -14344,16 +14355,17 @@ class AtAGlance extends Component<typeof Automation> {
     return Boolean(this.batchDeadline || this.nextRun || this.lastRun);
   }
   // The earliest deadline among the automation's open batches of AI
-  // requests, while Boxel runs the automation and no run is running its
-  // script: the automation waits on batched AI until then. The run in
-  // progress may be the run waiting for batched AI.
+  // requests, while Boxel runs the automation (active, or done with the run
+  // of its last slot still going) and no run is running: the automation
+  // waits on batched AI until then. The run in progress may be the run
+  // waiting for batched AI.
   // Only when no next run comes first. Past the deadline, the automation
   // waits for the run to go on (`batchDue` is false).
   get batchDeadline() {
     let status = this.status;
     if (
       !status?.switchedOn ||
-      status.state !== 'active' ||
+      (status.state !== 'active' && status.state !== 'done') ||
       (status.currentRun && status.currentRun.state !== 'waiting')
     ) {
       return undefined;
@@ -14405,6 +14417,16 @@ class AtAGlance extends Component<typeof Automation> {
   protected clock = liveClock(this, () =>
     inOpenMilestone(this.status?.currentRun),
   );
+  // What holds the run in progress while the run waits for batched AI: a
+  // pause or a wait for key approval holds the run's next pass too.
+  get holdsRun() {
+    let status = this.status;
+    return status?.switchedOn &&
+      status.currentRun?.state === 'waiting' &&
+      (status.state === 'paused' || status.state === 'waiting-for-key-approval')
+      ? status.state
+      : undefined;
+  }
   @cached
   get milestones(): MilestoneGlance | undefined {
     if (!this.server.current.known) {
@@ -14419,6 +14441,7 @@ class AtAGlance extends Component<typeof Automation> {
           this.clock.since(this.server.current.readAt),
         ),
         run,
+        this.holdsRun,
       );
     }
     let text = this.script.current.text;
