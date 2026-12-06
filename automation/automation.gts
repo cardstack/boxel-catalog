@@ -2111,7 +2111,9 @@ interface RunFailure {
   message: string | null;
   finishedAt: string;
 }
-// What the automation's last run used of each per-run limit.
+// What the automation's last run used of each per-run limit. `seconds` is
+// the run's tab time, which its time limit counts: a run waiting for batched
+// AI between passes holds no tab, so the wait isn't in it.
 type RunUsage = {
   callApiCalls: number;
   responseBytes: number;
@@ -4688,8 +4690,16 @@ interface RunReport {
     committedAt: string | null;
     finishedAt: string | null;
     queuedMs: number | null;
+    // From the first start to the finish, waits for batched AI included.
     runMs: number | null;
     commitMs: number | null;
+    // The tab time the run's time limit counts, which leaves out its waits
+    // for batched AI. While a pass runs, the tab time of the passes before
+    // it, and the pass's own time counts from `passStartedAt`, which is null
+    // unless a pass is running. Both absent from a server that doesn't
+    // report them.
+    tabMs?: number;
+    passStartedAt?: string | null;
   };
   log: {
     lines: number;
@@ -6615,6 +6625,17 @@ class RunDetail extends GlimmerComponent<{
     }
     return sentences.join(' ');
   }
+  // Whether the run sent batched AI and the server reports the tab time its
+  // time limit counts, so the Run time limit leaves the run's wait for the
+  // batches out of what the run took from start to finish.
+  get waitLeftOutOfRunTime(): boolean {
+    let report = this.report;
+    return Boolean(
+      report &&
+      typeof report.timings.tabMs === 'number' &&
+      report.batches?.length,
+    );
+  }
   // How far the run went toward each per-run limit the run was held to, in
   // the order the card's limits list them: the limits the report says the
   // run was held to (`heldCaps`), so a limit edited after the run doesn't
@@ -6636,11 +6657,19 @@ class RunDetail extends GlimmerComponent<{
     }
     let { cost, timings } = report;
     let caps = report.heldCaps ?? this.args.caps;
+    // The run's time limit counts its tab time, not a wait for batched AI.
+    // A server that doesn't report tab time leaves only the run's time from
+    // start to finish.
     let ranMs =
-      timings.runMs ??
-      (this.args.run.startedAt
-        ? Date.now() - Date.parse(this.args.run.startedAt)
-        : 0);
+      typeof timings.tabMs === 'number'
+        ? timings.tabMs +
+          (timings.passStartedAt
+            ? Math.max(0, Date.now() - Date.parse(timings.passStartedAt))
+            : 0)
+        : (timings.runMs ??
+          (this.args.run.startedAt
+            ? Date.now() - Date.parse(this.args.run.startedAt)
+            : 0));
     let used: Record<string, number> = {
       callApiCalls: cost.callApiCalls,
       responseBytes: cost.callApiResponseBytes,
@@ -7139,6 +7168,16 @@ class RunDetail extends GlimmerComponent<{
                   How far the run went toward each limit the automation sets for
                   a run. Boxel stops a run that tries to go past a limit.
                 </p>
+                {{#if this.waitLeftOutOfRunTime}}
+                  <p
+                    class='run-detail__note'
+                    data-test-automation-run-limits-batch-wait
+                  >
+                    Run time counts only the time the automation’s script ran.
+                    The run’s wait for batched AI doesn’t count toward the
+                    limit.
+                  </p>
+                {{/if}}
                 <ul class='run-detail__limits'>
                   {{#each this.limitRows as |limit|}}
                     <li
