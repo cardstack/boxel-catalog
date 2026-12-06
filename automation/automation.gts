@@ -10457,6 +10457,7 @@ class CostChart extends GlimmerComponent<{
         grid-template-columns: auto 1fr auto;
         align-items: center;
         column-gap: var(--boxel-sp-xs);
+        white-space: nowrap;
       }
       .cost-chart__legend {
         display: flex;
@@ -10505,6 +10506,19 @@ class CostChart extends GlimmerComponent<{
           transparent 2px 5px
         );
         box-shadow: inset 0 0 0 1.5px var(--cost-by-hand);
+      }
+      /* The key is square with finer stripes, so the hatch reads as a
+         hatch at the key's size rather than a slashed circle. */
+      .cost-chart__key[data-kind='byHand'] {
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 0;
+        background: repeating-linear-gradient(
+          135deg,
+          var(--cost-by-hand) 0 1.5px,
+          transparent 1.5px 3.5px
+        );
+        box-shadow: inset 0 0 0 1px var(--cost-by-hand);
       }
       .cost-chart__key[data-kind='pace'] {
         width: 0.875rem;
