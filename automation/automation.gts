@@ -9686,21 +9686,17 @@ class CostChart extends GlimmerComponent<{
       ...this.args.bars.map(({ span }) => span.total + byHandOf(span).total),
     );
   }
-  // The most a span was charged of what the limit counts.
-  get highestCounted() {
-    return Math.max(0, ...this.args.bars.map(({ span }) => span.total));
-  }
-  // Whether the chart draws the limit: when the charges the limit counts come
-  // near it or past it in some span, or when nothing is charged at all. The
-  // Previews and Run nows never bring the limit into view, as the limit
-  // doesn't count them.
+  // Whether the chart draws the limit: when the tallest bar comes near it or
+  // past it, or when there are no bars to squash. This frames the axis
+  // alone: the line still marks the limit on the charges the limit counts,
+  // which each bar stacks below its Previews and Run nows.
   get showsLimit() {
     let { limit } = this.args;
     if (limit == null) {
       return false;
     }
-    let counted = this.highestCounted;
-    return this.highest === 0 || counted >= limit * COST_LIMIT_SHOWN_SHARE;
+    let highest = this.highest;
+    return highest === 0 || highest >= limit * COST_LIMIT_SHOWN_SHARE;
   }
   get axis() {
     let reach = this.highest * COST_BAR_HEADROOM;
