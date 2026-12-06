@@ -2134,7 +2134,11 @@ type RunLimits = {
 type ServerStatus =
   | {
       switchedOn: false;
+      // The last run that started and has ended.
       lastRun?: LastRun | null;
+      // The run in progress: running, or waiting for batched AI between
+      // passes. A server that reads only a running run as in progress
+      // leaves a waiting run out.
       currentRun?: LastRun | null;
       lastRunUsage?: RunUsage | null;
       // Absent from a server that doesn't report them. Null without a last
@@ -3682,7 +3686,12 @@ function runMilestoneRows(
       lastRunPart(milestone.name),
       !milestone.planned && run.plan.length > 0 ? 'Not in the plan' : undefined,
     ].filter((part): part is string => Boolean(part));
-    let look = MILESTONE_LOOKS[state];
+    // The milestone a run waits for batched AI in reads as waiting, the way
+    // the run's timeline marks the milestone the run's batch belongs to.
+    let look =
+      state === 'running' && run.state === 'waiting'
+        ? BATCH_OUTCOME_LOOKS.waiting
+        : MILESTONE_LOOKS[state];
     return {
       id: `${index}`,
       key: `${run.runId}:${index}`,
@@ -3739,6 +3748,9 @@ function runLead(run: LastRun): string {
     lead = run.commitStarted
       ? 'The milestones the script reported on the run in progress. The script has ended, and Boxel is saving the script’s changes.'
       : 'The milestones the script has reported on the run in progress.';
+  } else if (run.state === 'waiting') {
+    lead =
+      'The milestones the script has reported on the run in progress. The run is waiting for batched AI, and the run continues as soon as the AI provider returns the results, or at the deadline, whichever comes first.';
   } else {
     let ended =
       run.state === 'complete'
@@ -14121,6 +14133,14 @@ function milestoneGlance(
       : focusRow?.state === 'running'
         ? `Running ${focusRow.name}`
         : 'Running, before the first milestone';
+  } else if (run.state === 'waiting') {
+    // A run waits for batched AI inside the milestone its pass sent the
+    // batched AI requests from, so the run is still in progress.
+    kind = 'running';
+    headline =
+      focusRow?.state === 'running'
+        ? `Waiting for batched AI in ${focusRow.name}`
+        : 'Waiting for batched AI';
   } else if (run.state === 'error') {
     kind = 'failed';
     headline = run.commitStarted
@@ -14324,13 +14344,18 @@ class AtAGlance extends Component<typeof Automation> {
     return Boolean(this.batchDeadline || this.nextRun || this.lastRun);
   }
   // The earliest deadline among the automation's open batches of AI
-  // requests, while Boxel runs the automation and no run is in progress: the
-  // automation waits on batched AI until then.
+  // requests, while Boxel runs the automation and no run is running its
+  // script: the automation waits on batched AI until then. The run in
+  // progress may be the run waiting for batched AI.
   // Only when no next run comes first. Past the deadline, the automation
   // waits for the run to go on (`batchDue` is false).
   get batchDeadline() {
     let status = this.status;
-    if (!status?.switchedOn || status.state !== 'active' || status.currentRun) {
+    if (
+      !status?.switchedOn ||
+      status.state !== 'active' ||
+      (status.currentRun && status.currentRun.state !== 'waiting')
+    ) {
       return undefined;
     }
     let [first] = status.openBatches ?? [];
