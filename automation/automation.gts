@@ -9479,9 +9479,12 @@ function bytesADay(charges: StorageCharge[]): ChargeBytesCell {
 // answers it: what Boxel charged the payer on each of the last 30 UTC days
 // and in each of the last 12 UTC months (oldest first, every span listed),
 // by kind, with the number of the automation's own runs; the daily and
-// monthly limits the payer agreed to; and the changes a chart marks. The
-// charges are the ones the limits count, so Previews and Run nows, which
-// Boxel charges to the person who clicks, are left out.
+// monthly limits the payer agreed to; and the changes a chart marks. A span's
+// `credits`, `total` and `runs` are the charges the limits count. Boxel
+// charges Previews and Run nows to the person who clicks, so the limits don't
+// count Previews and Run nows; `byHand` gives what the automation's Previews
+// and Run nows were charged over the span, apart. A server that doesn't give
+// `byHand` reads as no Previews or Run nows.
 type CostKind =
   | 'ai'
   | 'runTime'
@@ -9489,10 +9492,53 @@ type CostKind =
   | 'storage'
   | 'indexing'
   | 'other';
-interface CostSpan {
+interface CostCharges {
   credits: Partial<Record<CostKind, number>>;
   total: number;
   runs: number;
+}
+interface CostSpan extends CostCharges {
+  byHand?: CostCharges;
+}
+
+// The credits a span's Previews and Run nows were charged, by kind, and how
+// many Previews and Run nows started in the span.
+function byHandOf(span: CostSpan): CostCharges {
+  return {
+    credits: span.byHand?.credits ?? {},
+    total: span.byHand?.total ?? 0,
+    runs: span.byHand?.runs ?? 0,
+  };
+}
+
+// The legend's, the tooltip's and the table's name for what Previews and Run
+// nows cost.
+const BY_HAND_LABEL = 'Run now and Preview';
+
+// Who pays for Previews and Run nows, in words that follow a count of them.
+const BY_HAND_PAYER = 'which Boxel charges to the person who clicks';
+
+// A count of Previews and Run nows in words: "1 Run now or Preview", "3 Run
+// nows and Previews".
+function byHandRunsWords(runs: number): string {
+  return runs === 1
+    ? '1 Run now or Preview'
+    : `${tally(runs)} Run nows and Previews`;
+}
+
+// A bar's segments for one set of charges: each kind with credits, in the
+// kinds' stacking order, as tall as its share.
+function segmentsOf(credits: Partial<Record<CostKind, number>>) {
+  return COST_KINDS.map(({ kind, label }) => ({
+    kind,
+    label,
+    credits: credits[kind] ?? 0,
+  }))
+    .filter(({ credits }) => credits > 0)
+    .map((segment) => ({
+      ...segment,
+      style: htmlSafe(`flex-grow: ${segment.credits}`),
+    }));
 }
 interface CostChange {
   at: string;
@@ -9643,12 +9689,17 @@ interface CostBar {
 }
 
 // A stacked bar chart of what the automation cost per day or per month: one
-// bar a span split by charge kind, the limit as a labeled line once the
-// tallest bar comes near it, the credits a month in progress is on pace for as
-// a dashed line when they fit under the top of the axis, and a mark over each
-// span where the payer, the state or the limits changed. Hovering, focusing or
-// tapping a bar shows the span's total, each kind's credits and share, the
-// runs and the changes. A table holds the same numbers.
+// bar a span, the charges the limit counts split by charge kind, with the
+// span's Previews and Run nows split by kind in faded, hatched kind
+// colors on top; the limit as a
+// labeled line once the charges the limit counts come near it; the credits a
+// month in progress is on pace for as a dashed line when they fit under the
+// top of the axis; and a mark over each span where the payer, the state or
+// the limits changed. The limit and the pace compare the charges the limit
+// counts alone. Hovering, focusing or tapping a bar shows the span's total
+// the limit counts, each kind's credits and share, the runs, the Previews'
+// and Run nows' credits apart, and the changes. A table holds the same
+// numbers.
 class CostChart extends GlimmerComponent<{
   Args: {
     label: string;
@@ -9661,13 +9712,19 @@ class CostChart extends GlimmerComponent<{
   @tracked active: number | undefined;
   @tracked pinned = false;
 
-  // The tallest bar: the credits Boxel charged in a span. A month's pace is a
+  // The tallest bar: the credits Boxel charged in a span, the Previews and
+  // Run nows on top of the charges the limit counts. A month's pace is a
   // projection, not a charge, so the pace never stretches the axis.
   get highest() {
-    return Math.max(0, ...this.args.bars.map(({ span }) => span.total));
+    return Math.max(
+      0,
+      ...this.args.bars.map(({ span }) => span.total + byHandOf(span).total),
+    );
   }
   // Whether the chart draws the limit: when the tallest bar comes near it or
-  // past it, or when there are no bars to squash.
+  // past it, or when there are no bars to squash. This frames the axis
+  // alone: the line still marks the limit on the charges the limit counts,
+  // which each bar stacks below its faded, hatched Previews and Run nows.
   get showsLimit() {
     let { limit } = this.args;
     if (limit == null) {
@@ -9751,30 +9808,31 @@ class CostChart extends GlimmerComponent<{
       ? undefined
       : `${limitLabel} ${tally(limit)}, above the top of the chart`;
   }
+  // Each bar stacks the charges the limit counts by kind, then the Previews
+  // and Run nows by kind in faded, hatched kind colors, so the solid colors
+  // are the part of the bar the limit counts.
   get columns() {
     let top = this.top;
     return this.args.bars.map((bar, index) => {
-      let segments = COST_KINDS.map(({ kind, label }) => ({
-        kind,
-        label,
-        credits: bar.span.credits[kind] ?? 0,
-      })).filter(({ credits }) => credits > 0);
-      let total = bar.span.total;
+      let byHand = byHandOf(bar.span);
+      let byHandSegments = segmentsOf(byHand.credits);
       return {
         bar,
         index,
-        segments: segments.map((segment) => ({
-          ...segment,
-          style: htmlSafe(`flex-grow: ${segment.credits}`),
-        })),
-        stackStyle: htmlSafe(`height: ${(total / top) * 100}%`),
+        counted: segmentsOf(bar.span.credits),
+        byHand: byHandSegments,
+        stackStyle: htmlSafe(
+          `height: ${((bar.span.total + byHand.total) / top) * 100}%`,
+        ),
         name: this.barName(bar),
       };
     });
   }
   barName(bar: CostBar) {
+    let byHand = byHandOf(bar.span);
+    let anyByHand = byHand.total > 0 || byHand.runs > 0;
     let parts = [
-      `${bar.name}: ${wholeCredits(bar.span.total)} credits`,
+      `${bar.name}: ${wholeCredits(bar.span.total)} credits${anyByHand ? ' the limits count' : ''}`,
       ...COST_KINDS.filter(({ kind }) => bar.span.credits[kind]).map(
         ({ kind, label }) =>
           `${label} ${wholeCredits(bar.span.credits[kind] ?? 0)}`,
@@ -9786,19 +9844,35 @@ class CostChart extends GlimmerComponent<{
         `on pace for ${wholeCredits(bar.span.total + bar.pace)} credits`,
       );
     }
+    if (anyByHand) {
+      parts.push(
+        `${BY_HAND_LABEL} ${wholeCredits(byHand.total)} credits`,
+        ...COST_KINDS.filter(({ kind }) => byHand.credits[kind]).map(
+          ({ kind, label }) =>
+            `${label} ${wholeCredits(byHand.credits[kind] ?? 0)}`,
+        ),
+        `${byHandRunsWords(byHand.runs)}, ${BY_HAND_PAYER}`,
+      );
+    }
     return [...parts, ...bar.changes].join(', ');
   }
   get legend() {
     let shown = new Set(
       this.args.bars.flatMap(({ span }) =>
-        (Object.keys(span.credits) as CostKind[]).filter(
-          (kind) => (span.credits[kind] ?? 0) > 0,
+        [span.credits, byHandOf(span).credits].flatMap((credits) =>
+          (Object.keys(credits) as CostKind[]).filter(
+            (kind) => (credits[kind] ?? 0) > 0,
+          ),
         ),
       ),
     );
     return COST_KINDS.filter(
       ({ kind }) => kind !== 'other' || shown.has('other'),
     );
+  }
+  // Whether any span has Previews or Run nows to show.
+  get anyByHand() {
+    return this.args.bars.some(({ span }) => byHandOf(span).total > 0);
   }
   get tip() {
     let index = this.active;
@@ -9833,22 +9907,55 @@ class CostChart extends GlimmerComponent<{
           };
         },
       ),
+      byHand: this.byHandTip(bar),
       changes: bar.changes,
       align,
       style: htmlSafe(`left: ${center}%`),
     };
   }
-  get tableRows() {
-    return this.args.bars.map((bar) => ({
-      key: bar.key,
-      name: bar.name,
-      kinds: COST_KINDS.map(({ kind }) =>
-        wholeCredits(bar.span.credits[kind] ?? 0),
+  // The tooltip's Previews and Run nows, apart from the total the limit
+  // counts, when the span has any.
+  byHandTip(bar: CostBar) {
+    let byHand = byHandOf(bar.span);
+    if (byHand.total <= 0 && byHand.runs <= 0) {
+      return undefined;
+    }
+    return {
+      credits: wholeCredits(byHand.total),
+      kinds: COST_KINDS.filter(({ kind }) => byHand.credits[kind]).map(
+        ({ kind, label }) => ({
+          kind,
+          label,
+          credits: wholeCredits(byHand.credits[kind] ?? 0),
+        }),
       ),
-      total: wholeCredits(bar.span.total),
-      runs: tally(bar.span.runs),
-      changes: bar.changes.join('; '),
-    }));
+      runs: `${byHandRunsWords(byHand.runs)}, ${BY_HAND_PAYER}`,
+    };
+  }
+  get tableRows() {
+    return this.args.bars.map((bar) => {
+      let byHand = byHandOf(bar.span);
+      return {
+        key: bar.key,
+        name: bar.name,
+        kinds: COST_KINDS.map(({ kind }) =>
+          wholeCredits(bar.span.credits[kind] ?? 0),
+        ),
+        total: wholeCredits(bar.span.total),
+        runs: tally(bar.span.runs),
+        byHandKinds: COST_KINDS.map(({ kind }) =>
+          wholeCredits(byHand.credits[kind] ?? 0),
+        ),
+        byHand: wholeCredits(byHand.total),
+        byHandRuns: tally(byHand.runs),
+        changes: bar.changes.join('; '),
+      };
+    });
+  }
+  // The columns under each of the table's two headings: every kind, the
+  // total and the count.
+  get groupSpan() {
+    return COST_KINDS.length + 2;
   }
   show = (index: number) => {
     if (!this.pinned) {
@@ -9941,12 +10048,26 @@ class CostChart extends GlimmerComponent<{
                     ></span>
                   {{/if}}
                   <span class='cost-chart__column'>
-                    <span class='cost-chart__stack' style={{column.stackStyle}}>
-                      {{#each column.segments as |segment|}}
+                    <span
+                      class='cost-chart__stack'
+                      style={{column.stackStyle}}
+                      data-test-automation-cost-stack
+                    >
+                      {{#each column.counted as |segment|}}
                         <span
                           class='cost-chart__segment'
                           data-kind={{segment.kind}}
                           style={{segment.style}}
+                          data-test-automation-cost-segment={{segment.kind}}
+                        ></span>
+                      {{/each}}
+                      {{#each column.byHand as |segment|}}
+                        <span
+                          class='cost-chart__segment'
+                          data-kind={{segment.kind}}
+                          data-by-hand='true'
+                          style={{segment.style}}
+                          data-test-automation-cost-by-hand-segment={{segment.kind}}
                         ></span>
                       {{/each}}
                     </span>
@@ -9984,6 +10105,9 @@ class CostChart extends GlimmerComponent<{
               <p class='cost-chart__tip-total'>
                 {{this.tip.total}}
                 credits
+                {{#if this.tip.byHand}}
+                  <span class='cost-chart__tip-note'>the limits count</span>
+                {{/if}}
                 {{#if this.tip.pace}}
                   <span class='cost-chart__tip-note'>on pace for
                     {{this.tip.pace}}</span>
@@ -10008,6 +10132,36 @@ class CostChart extends GlimmerComponent<{
                 </ul>
               {{/if}}
               <p class='cost-chart__tip-note'>{{this.tip.runs}}</p>
+              {{#if this.tip.byHand}}
+                <div
+                  class='cost-chart__tip-by-hand'
+                  data-test-automation-cost-tip-by-hand
+                >
+                  <p class='cost-chart__tip-total'>
+                    {{this.tip.byHand.credits}}
+                    credits
+                    <span class='cost-chart__tip-note'>{{BY_HAND_LABEL}}</span>
+                  </p>
+                  <ul class='cost-chart__tip-kinds'>
+                    {{#each this.tip.byHand.kinds as |row|}}
+                      <li>
+                        <span
+                          class='cost-chart__key'
+                          data-kind={{row.kind}}
+                          data-by-hand='true'
+                          aria-hidden='true'
+                        ></span>
+                        <span class='cost-chart__tip-kind'>{{row.label}}</span>
+                        <span
+                          class='cost-chart__tip-figure'
+                        >{{row.credits}}</span>
+                        <span class='cost-chart__tip-share'></span>
+                      </li>
+                    {{/each}}
+                  </ul>
+                  <p class='cost-chart__tip-note'>{{this.tip.byHand.runs}}</p>
+                </div>
+              {{/if}}
               {{#each this.tip.changes as |change|}}
                 <p class='cost-chart__tip-change'>{{change}}</p>
               {{/each}}
@@ -10031,6 +10185,19 @@ class CostChart extends GlimmerComponent<{
             {{entry.label}}
           </li>
         {{/each}}
+        {{#if this.anyByHand}}
+          <li data-test-automation-cost-by-hand-legend>
+            <span
+              class='cost-chart__key'
+              data-kind='byHand'
+              data-by-hand='true'
+              aria-hidden='true'
+            ></span>
+            Faded and hatched:
+            {{BY_HAND_LABEL}},
+            {{BY_HAND_PAYER}}
+          </li>
+        {{/if}}
         {{#if this.paceWords}}
           <li data-test-automation-cost-pace-legend>
             <span
@@ -10066,15 +10233,32 @@ class CostChart extends GlimmerComponent<{
         <summary>Show the numbers</summary>
         <div class='cost-chart__table-scroll'>
           <table>
+            <colgroup><col /></colgroup>
+            <colgroup span={{this.groupSpan}}></colgroup>
+            <colgroup span={{this.groupSpan}}></colgroup>
+            <colgroup><col /></colgroup>
             <thead>
               <tr>
-                <th scope='col'>{{@spanHeader}}</th>
+                <th scope='col' rowspan='2'>{{@spanHeader}}</th>
+                <th scope='colgroup' colspan={{this.groupSpan}}>Charges the
+                  limits count</th>
+                <th scope='colgroup' colspan={{this.groupSpan}}>
+                  {{BY_HAND_LABEL}},
+                  {{BY_HAND_PAYER}}
+                </th>
+                <th scope='col' rowspan='2'>Changes</th>
+              </tr>
+              <tr>
                 {{#each COST_KINDS as |entry|}}
                   <th scope='col'>{{entry.label}}</th>
                 {{/each}}
                 <th scope='col'>Total</th>
                 <th scope='col'>Runs</th>
-                <th scope='col'>Changes</th>
+                {{#each COST_KINDS as |entry|}}
+                  <th scope='col'>{{entry.label}}</th>
+                {{/each}}
+                <th scope='col'>Total</th>
+                <th scope='col'>Started</th>
               </tr>
             </thead>
             <tbody>
@@ -10086,6 +10270,13 @@ class CostChart extends GlimmerComponent<{
                   {{/each}}
                   <td>{{row.total}}</td>
                   <td>{{row.runs}}</td>
+                  {{#each row.byHandKinds as |figure|}}
+                    <td>{{figure}}</td>
+                  {{/each}}
+                  <td
+                    data-test-automation-cost-table-by-hand
+                  >{{row.byHand}}</td>
+                  <td>{{row.byHandRuns}}</td>
                   <td>{{row.changes}}</td>
                 </tr>
               {{/each}}
@@ -10102,6 +10293,8 @@ class CostChart extends GlimmerComponent<{
         --cost-storage: #f2a600;
         --cost-indexing: #ee7fac;
         --cost-other: #9c9c9c;
+        /* What fades a Preview's or Run now's kind color toward the card. */
+        --cost-fade: color-mix(in srgb, var(--card) 75%, transparent);
         display: grid;
         /* One column as wide as the section, so the table's width scrolls
            inside the table instead of stretching the plot past the edge. */
@@ -10343,6 +10536,11 @@ class CostChart extends GlimmerComponent<{
         margin-top: var(--boxel-sp-5xs);
         font-weight: 600;
       }
+      .cost-chart__tip-by-hand {
+        margin-top: var(--boxel-sp-5xs);
+        padding-top: var(--boxel-sp-5xs);
+        border-top: 1px solid var(--border);
+      }
       .cost-chart__legend {
         display: flex;
         flex-wrap: wrap;
@@ -10383,6 +10581,28 @@ class CostChart extends GlimmerComponent<{
       [data-kind='other'] {
         background-color: var(--cost-other);
       }
+      /* Previews and Run nows: each kind's own color, faded toward the
+         card between hatch stripes of the full color, so the kind stays
+         readable and the solid colors stay the charges the limits count.
+         The legend's key is the same hatch over a neutral. */
+      [data-by-hand='true'] {
+        background-image: repeating-linear-gradient(
+          135deg,
+          transparent 0 1.5px,
+          var(--cost-fade) 1.5px 5px
+        );
+      }
+      .cost-chart__key[data-by-hand='true'] {
+        border-radius: 0;
+        background-image: repeating-linear-gradient(
+          135deg,
+          transparent 0 1px,
+          var(--cost-fade) 1px 3px
+        );
+      }
+      .cost-chart__key[data-kind='byHand'] {
+        background-color: var(--muted-foreground);
+      }
       .cost-chart__key[data-kind='pace'] {
         width: 0.875rem;
         height: 0;
@@ -10419,8 +10639,7 @@ class CostChart extends GlimmerComponent<{
       }
       .cost-chart__table th[scope='row'],
       .cost-chart__table td:last-child,
-      .cost-chart__table th:first-child,
-      .cost-chart__table th:last-child {
+      .cost-chart__table thead tr:first-child > th {
         text-align: left;
       }
       .cost-chart__table td:last-child {
@@ -10516,18 +10735,28 @@ class CostSection extends GlimmerComponent<{
     if (average !== undefined) {
       parts.push(`Average day: ${wholeCredits(average)}`);
     }
+    let month = this.cost.months[this.cost.months.length - 1];
+    let byHand = month ? byHandOf(month).total : 0;
+    if (byHand > 0) {
+      parts.push(`${BY_HAND_LABEL} this month: ${wholeCredits(byHand)}`);
+    }
     return parts.join(' · ');
   }
   get anyCharge() {
-    return this.cost.months.some((month) => month.total > 0);
+    return this.cost.months.some(
+      (month) => month.total > 0 || byHandOf(month).total > 0,
+    );
   }
 
   <template>
     <p class='cost__lead' data-test-automation-cost-lead>
-      What Boxel charged the automation’s payer for the automation, by UTC day
-      and month: the same days and months the daily and monthly limits count,
-      and the same charges. Boxel charges Previews and Run nows to the person
-      who clicks, so the charts leave Previews and Run nows out.
+      What Boxel charged for the automation, by UTC day and month: the same days
+      and months the daily and monthly limits count. Boxel charges the
+      automation’s payer for the automation’s own runs and storage, and the
+      limits count those charges. Boxel charges a Preview or a Run now to the
+      person who clicks, so the limits don’t count Previews and Run nows. Each
+      bar stacks the charges the limits count by kind, then the Previews and Run
+      nows by kind in faded, hatched versions of the same colors.
     </p>
     <p class='cost__summary' data-test-automation-cost-summary>
       {{this.summary}}
@@ -12210,13 +12439,17 @@ class Isolated extends Component<typeof Automation> {
   get costFailure() {
     return this.costRead.current.state.failure;
   }
-  // Only the realm's direct writers read the cost, and only a switched-on
-  // automation has charges the limits count.
+  // Only the realm's direct writers read the cost. Only a switched-on
+  // automation has charges the limits count, but Previews and Run nows need
+  // no switch-on, so the section also shows for an automation that isn't on
+  // once Boxel has charged a Preview or a Run now.
   get showsCost() {
-    return (
-      this.directWriter &&
-      this.status?.switchedOn &&
-      this.costFailure !== 'refused'
+    if (!this.directWriter || this.costFailure === 'refused') {
+      return false;
+    }
+    return Boolean(
+      this.status?.switchedOn ||
+      this.cost?.months.some((month) => byHandOf(month).total > 0),
     );
   }
   // The automation's notice, when the viewer is someone the notice is for.
@@ -15803,14 +16036,13 @@ class Embedded extends AtAGlance {
   }
   // What the automation cost each of the last 30 days, for the realm's
   // direct writers: the days alone, read again as the automation's last run
-  // or state moves on, and on a slow interval (`automationCost`).
+  // or state moves on, and on a slow interval (`automationCost`). Previews
+  // and Run nows need no switch-on, so the cost is read whether or not the
+  // automation is on.
   private costRead = automationCost(
     this,
     () => ({
-      realm:
-        this.directWriter && this.status?.switchedOn
-          ? this.args.model[realmURL]?.href
-          : undefined,
+      realm: this.directWriter ? this.args.model[realmURL]?.href : undefined,
       automation: this.args.model.id,
       tools: toolsOf(this.args.context),
       refresh: [
@@ -15821,13 +16053,16 @@ class Embedded extends AtAGlance {
     }),
     'days',
   );
-  // The spark of daily totals, once any of the 30 days has a charge.
+  // The spark of everything Boxel charged for the automation each day, the
+  // Previews and Run nows included, once any of the 30 days has a charge.
   get costSpark() {
     let days = this.costRead.current.state.value?.days;
-    if (!days?.some((day) => day.total > 0)) {
+    let totals = (days ?? []).map((day) =>
+      Math.round(day.total + byHandOf(day).total),
+    );
+    if (!totals.some((total) => total > 0)) {
       return undefined;
     }
-    let totals = days.map((day) => Math.round(day.total));
     let today = totals[totals.length - 1] ?? 0;
     return {
       values: totals,
