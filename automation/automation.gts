@@ -3099,7 +3099,9 @@ function runReason(run: ListedRun): RunReason | undefined {
 function runLook(run: ListedRun): { label: string; tone: RunTone } {
   switch (run.state) {
     case 'pending':
-      return { label: 'Waiting', tone: 'neutral' };
+      return continuesAfterBatchedAI(run)
+        ? { label: 'Continuing after batched AI', tone: 'info' }
+        : { label: 'Waiting', tone: 'neutral' };
     case 'running':
       return { label: 'Running', tone: 'info' };
     case 'waiting':
@@ -3120,7 +3122,8 @@ function runLook(run: ListedRun): { label: string; tone: RunTone } {
 
 // How far a run got through the script's milestones, in a line: the
 // milestone a running run is in with the last task the script reported in
-// it, how many a run past its script reached while Boxel saves the script's
+// it, the one a run waits for batched AI in or continues in after batched
+// AI, how many a run past its script reached while Boxel saves the script's
 // changes, the one a failed run failed in, or how many a run that ended
 // reached. Undefined when the script reported none.
 function runProgress(run: ListedRun): string | undefined {
@@ -3135,6 +3138,11 @@ function runProgress(run: ListedRun): string | undefined {
     return last
       ? `Waiting for batched AI in milestone ${tally(reached)} of ${tally(total)}: ${last.name}`
       : 'Waiting for batched AI';
+  }
+  if (continuesAfterBatchedAI(run)) {
+    return last
+      ? `Continuing after batched AI in milestone ${tally(reached)} of ${tally(total)}: ${last.name}`
+      : 'Continuing after batched AI';
   }
   // The run's step says it reached its commit even when the milestones
   // don't, so this line agrees with the run's timeline.
@@ -3637,6 +3645,9 @@ interface MilestoneRow {
   tasks: string[];
   // The batch of AI requests the run's pass sent inside the milestone.
   batch?: RunBatch;
+  // Whether the run no longer waits on the batch: the run's next pass is
+  // queued, though the batch stays open until that pass reads the results.
+  batchWaitOver?: boolean;
 }
 
 // How long the milestone of each name took on an earlier run: the first
@@ -3777,7 +3788,7 @@ function runLead(run: LastRun): string {
       'The milestones the script has reported on the run in progress. The run is waiting for batched AI.';
   } else if (run.state === 'pending') {
     lead =
-      'The milestones the script has reported on the run in progress. The wait for batched AI is over, and Boxel continues the run once a Boxel worker is free.';
+      'The milestones the script has reported on the run in progress. The wait for batched AI is over, and the run continues once a Boxel worker is free.';
   } else {
     let ended =
       run.state === 'complete'
@@ -3857,12 +3868,15 @@ function batchLook(batch: RunBatch): {
 
 // The run's timeline rows with each batch of AI requests the run's passes
 // sent on the milestone the batch names: the milestone reads as waiting for
-// batched AI until a pass reads the batch, then as how the batch ended. A
-// batch whose milestone isn't on the timeline gets a row of its own before
-// the commit.
+// batched AI until a pass reads the batch, then as how the batch ended. While
+// the run's next pass is queued (`continuing`), the milestone of a batch no
+// pass has read yet reads as continuing, the way Run milestones reads the
+// run. A batch whose milestone isn't on the timeline gets a row of its own
+// before the commit.
 function rowsWithBatches(
   rows: MilestoneRow[],
   report: RunReport | undefined,
+  continuing = false,
 ): MilestoneRow[] {
   let result = [...rows];
   for (let batch of report?.batches ?? []) {
@@ -3883,7 +3897,8 @@ function rowsWithBatches(
         );
       }
     }
-    let look = batchLook(batch);
+    let waitOver = continuing && batch.outcome === 'waiting';
+    let look = waitOver ? CONTINUING_LOOK : batchLook(batch);
     if (index < 0) {
       let commit = result.findIndex((row) => row.id === 'commit');
       let row: MilestoneRow = {
@@ -3895,6 +3910,7 @@ function rowsWithBatches(
         tone: look.tone,
         tasks: [],
         batch,
+        batchWaitOver: waitOver,
       };
       result.splice(commit < 0 ? result.length : commit, 0, row);
       continue;
@@ -3912,8 +3928,9 @@ function rowsWithBatches(
             badge: look.badge,
             tone: look.tone,
             batch,
+            batchWaitOver: waitOver,
           }
-        : { ...row, batch };
+        : { ...row, batch, batchWaitOver: waitOver };
   }
   return result;
 }
@@ -3925,6 +3942,9 @@ function rowsWithBatches(
 class BatchFacts extends GlimmerComponent<{
   Args: {
     batch: RunBatch;
+    // Whether the run no longer waits on the batch, with the run's next pass
+    // queued: there's no time left to show.
+    waitOver?: boolean;
     // The instant the time left counts from: when the run was read, moved
     // on by the view's clock while the batch waits, so the time left counts
     // down a minute at a time.
@@ -3940,7 +3960,7 @@ class BatchFacts extends GlimmerComponent<{
       },
       { key: 'Submitted', value: runClock(batch.submittedAt) },
       { key: 'Deadline', value: runClock(batch.deadline) },
-      ...(batch.outcome === 'waiting' && this.due
+      ...(batch.outcome === 'waiting' && !this.args.waitOver && this.due
         ? [{ key: 'Time left', value: '', kind: 'left' }]
         : []),
       { key: 'AI provider status', value: batchStateText(batch.state) },
@@ -3963,6 +3983,9 @@ class BatchFacts extends GlimmerComponent<{
     let { batch } = this.args;
     switch (batch.outcome) {
       case 'waiting':
+        if (this.args.waitOver) {
+          return 'The wait for the batch is over, and the run continues once a Boxel worker is free.';
+        }
         switch (batch.hold) {
           case 'paused':
             return 'Boxel holds the run while the automation is paused. The run goes on once a realm administrator resumes the automation.';
@@ -4163,7 +4186,11 @@ class MilestoneTimeline extends GlimmerComponent<{
             {{/let}}
           {{/if}}
           {{#if row.batch}}
-            <BatchFacts @batch={{row.batch}} @now={{@now}} />
+            <BatchFacts
+              @batch={{row.batch}}
+              @waitOver={{row.batchWaitOver}}
+              @now={{@now}}
+            />
           {{/if}}
         {{/let}}
       </:default>
@@ -5399,6 +5426,13 @@ const RUN_STEPS: {
   { step: 'commit', name: 'Commit' },
 ];
 
+// Whether a listed run is pending for a pass after its first: the run has
+// waited on a batch, and its next pass is queued. A run pending for its
+// first pass hasn't started.
+function continuesAfterBatchedAI(run: ListedRun): boolean {
+  return run.state === 'pending' && run.startedAt !== null;
+}
+
 function runStepRows(
   run: ListedRun,
   report: RunReport | undefined,
@@ -5419,7 +5453,9 @@ function runStepRows(
         ? 'not-started'
         : index < reached
           ? 'reached'
-          : run.state === 'running' || run.state === 'waiting'
+          : run.state === 'running' ||
+              run.state === 'waiting' ||
+              continuesAfterBatchedAI(run)
             ? 'running'
             : run.state === 'error'
               ? 'failed'
@@ -5432,7 +5468,7 @@ function runStepRows(
     if (step === 'admission') {
       if (endedUnstarted) {
         detail = 'The run ended before Boxel started the run.';
-      } else if (run.state === 'pending') {
+      } else if (run.state === 'pending' && !run.startedAt) {
         detail = 'Waiting to start';
       } else if (run.startedAt) {
         let waited = msBetween(run.createdAt, run.startedAt);
@@ -6215,8 +6251,12 @@ class RunDetail extends GlimmerComponent<{
   }
   // Whether a batch of the run's AI requests is waiting with its deadline
   // ahead, so the batch's time left counts down. A run can wait on a batch
-  // outside any milestone, when its script marked none.
+  // outside any milestone, when its script marked none. A run whose next
+  // pass is queued no longer waits on its batch.
   get batchDue() {
+    if (this.args.run.state === 'pending') {
+      return false;
+    }
     let at = now();
     return (this.report?.batches ?? []).some(
       (batch) => batch.outcome === 'waiting' && Date.parse(batch.deadline) > at,
@@ -6265,6 +6305,7 @@ class RunDetail extends GlimmerComponent<{
         row.id === 'script' && milestones.length > 0 ? milestones : [row],
       ),
       this.report,
+      this.args.run.state === 'pending',
     );
     // An ended run says when the run ended, and how long the run took from
     // start to finish, on the row where the run ended.
@@ -14673,16 +14714,17 @@ class AtAGlance extends Component<typeof Automation> {
   // requests, while Boxel runs the automation (active, or done with the run
   // of its last slot still going) and no run is running: the automation
   // waits on batched AI until then. The run in progress may be the run
-  // waiting for batched AI, or the run continuing after batched AI.
-  // Only when no next run comes first. Past the deadline, or once the run's
-  // next pass is queued, the automation waits for the run to go on
-  // (`batchDue` is false).
+  // waiting for batched AI. A run whose next pass is queued no longer waits
+  // on its batch, so the headline's "Continuing … after batched AI" says it
+  // all and there's no deadline.
+  // Only when no next run comes first. Past the deadline, the automation
+  // waits for the run to go on (`batchDue` is false).
   get batchDeadline() {
     let status = this.status;
     if (
       !status?.switchedOn ||
       (status.state !== 'active' && status.state !== 'done') ||
-      (status.currentRun && !betweenPasses(status.currentRun.state))
+      (status.currentRun && status.currentRun.state !== 'waiting')
     ) {
       return undefined;
     }
@@ -14700,9 +14742,7 @@ class AtAGlance extends Component<typeof Automation> {
   }
   get batchDue() {
     let deadline = this.batchDeadline;
-    return deadline && this.status?.currentRun?.state !== 'pending'
-      ? Date.parse(deadline) > nowDate().getTime()
-      : false;
+    return deadline ? Date.parse(deadline) > nowDate().getTime() : false;
   }
   // The next run, only while Boxel runs the automation.
   get nextRun() {
