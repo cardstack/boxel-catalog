@@ -16392,6 +16392,10 @@ class Embedded extends AtAGlance {
       .ae__aside {
         color: var(--muted-foreground);
       }
+      /* A run's time and its "your time" label wrap as one piece. */
+      .ae__when {
+        white-space: nowrap;
+      }
       .ae__cost {
         display: flex;
         flex-wrap: wrap;
