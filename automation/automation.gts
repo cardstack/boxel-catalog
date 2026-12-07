@@ -3100,7 +3100,7 @@ function runLook(run: ListedRun): { label: string; tone: RunTone } {
   switch (run.state) {
     case 'pending':
       return continuesAfterBatchedAI(run)
-        ? { label: 'Continuing after batched AI', tone: 'info' }
+        ? { label: 'Resuming', tone: 'info' }
         : { label: 'Waiting', tone: 'neutral' };
     case 'running':
       return { label: 'Running', tone: 'info' };
@@ -3141,8 +3141,8 @@ function runProgress(run: ListedRun): string | undefined {
   }
   if (continuesAfterBatchedAI(run)) {
     return last
-      ? `Continuing after batched AI in milestone ${tally(reached)} of ${tally(total)}: ${last.name}`
-      : 'Continuing after batched AI';
+      ? `Resuming in milestone ${tally(reached)} of ${tally(total)}: ${last.name}`
+      : 'Resuming';
   }
   // The run's step says it reached its commit even when the milestones
   // don't, so this line agrees with the run's timeline.
@@ -3541,7 +3541,7 @@ function durationText(ms: number): string {
 }
 
 // Whether the run is in a milestone whose time still counts: the run is
-// running its script, waiting on a batch, or continuing after one, inside a
+// running its script, waiting on a batch, or resuming after one, inside a
 // milestone that hasn't ended.
 function inOpenMilestone(run: LastRun | null | undefined): boolean {
   return Boolean(
@@ -3560,7 +3560,7 @@ function inScript(run: LastRun): boolean {
 }
 
 // Whether a run in progress is between passes on batched AI: waiting for the
-// batched AI, or continuing with the run's next pass queued.
+// batched AI, or resuming with the run's next pass queued.
 function betweenPasses(state: RunState): boolean {
   return state === 'waiting' || state === 'pending';
 }
@@ -3713,7 +3713,7 @@ function runMilestoneRows(
     // The milestone a run waits for batched AI in reads as waiting, the way
     // the run's timeline marks the milestone the run's batch belongs to, and
     // the milestone the run continues in once its next pass is queued reads
-    // as continuing.
+    // as resuming.
     let look =
       state === 'running' && run.state === 'waiting'
         ? BATCH_OUTCOME_LOOKS.waiting
@@ -3773,7 +3773,7 @@ const MILESTONE_LOOKS: Record<
 // The milestone a run continues in after batched AI, with the run's next
 // pass queued for a Boxel worker.
 const CONTINUING_LOOK: { badge: string; tone: MilestoneRow['tone'] } = {
-  badge: 'Continuing',
+  badge: 'Resuming',
   tone: 'info',
 };
 
@@ -3788,7 +3788,7 @@ function runLead(run: LastRun): string {
       'The milestones the script has reported on the run in progress. The run is waiting for batched AI.';
   } else if (run.state === 'pending') {
     lead =
-      'The milestones the script has reported on the run in progress. The wait for batched AI is over, and the run continues once a Boxel worker is free.';
+      'The milestones the script has reported on the run in progress. The run picks up where it left off once a Boxel worker is free.';
   } else {
     let ended =
       run.state === 'complete'
@@ -3869,14 +3869,14 @@ function batchLook(batch: RunBatch): {
 // The run's timeline rows with each batch of AI requests the run's passes
 // sent on the milestone the batch names: the milestone reads as waiting for
 // batched AI until a pass reads the batch, then as how the batch ended. While
-// the run's next pass is queued (`continuing`), the milestone of a batch no
-// pass has read yet reads as continuing, the way Run milestones reads the
+// the run's next pass is queued (`resuming`), the milestone of a batch no
+// pass has read yet reads as resuming, the way Run milestones reads the
 // run. A batch whose milestone isn't on the timeline gets a row of its own
 // before the commit.
 function rowsWithBatches(
   rows: MilestoneRow[],
   report: RunReport | undefined,
-  continuing = false,
+  resuming = false,
 ): MilestoneRow[] {
   let result = [...rows];
   for (let batch of report?.batches ?? []) {
@@ -3897,7 +3897,7 @@ function rowsWithBatches(
         );
       }
     }
-    let waitOver = continuing && batch.outcome === 'waiting';
+    let waitOver = resuming && batch.outcome === 'waiting';
     let look = waitOver ? CONTINUING_LOOK : batchLook(batch);
     if (index < 0) {
       let commit = result.findIndex((row) => row.id === 'commit');
@@ -3984,7 +3984,7 @@ class BatchFacts extends GlimmerComponent<{
     switch (batch.outcome) {
       case 'waiting':
         if (this.args.waitOver) {
-          return 'The wait for the batch is over, and the run continues once a Boxel worker is free.';
+          return 'The run no longer waits on the batch, and picks up where it left off once a Boxel worker is free.';
         }
         switch (batch.hold) {
           case 'paused':
@@ -14481,8 +14481,8 @@ function milestoneGlance(
     kind = 'running';
     headline =
       focusRow?.state === 'running'
-        ? `Continuing in ${focusRow.name} after batched AI`
-        : 'Continuing after batched AI';
+        ? `Resuming in ${focusRow.name}`
+        : 'Resuming';
   } else if (run.state === 'running') {
     // A run that has reached no milestone yet has no running row, and
     // neither has a run whose script is over.
@@ -14715,7 +14715,7 @@ class AtAGlance extends Component<typeof Automation> {
   // of its last slot still going) and no run is running: the automation
   // waits on batched AI until then. The run in progress may be the run
   // waiting for batched AI. A run whose next pass is queued no longer waits
-  // on its batch, so the headline's "Continuing … after batched AI" says it
+  // on its batch, so the headline's "Resuming in …" says it
   // all and there's no deadline.
   // Only when no next run comes first. Past the deadline, the automation
   // waits for the run to go on (`batchDue` is false).
