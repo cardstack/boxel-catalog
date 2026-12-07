@@ -8746,13 +8746,40 @@ export class SwitchOnDialog extends GlimmerComponent<{
   };
 
   // Writes the monthly limit to the card, and waits for the realm server to
-  // read the card with that limit.
+  // read the card with that limit. The write is a PATCH of that one field,
+  // which the realm merges into the card's stored file under the file's write
+  // lock, so every other field keeps what the file holds. The copy of the card
+  // this page loaded can be older than the file, as when someone pushed the
+  // card while the page was open, and is never saved from here: saving it
+  // would put the copy's schedule and limits back in place of the newer ones.
   private async writeCap(cap: number) {
-    let caps = this.args.model.caps;
-    if (!caps) {
+    if (!this.args.model.caps) {
       throw new Error(NO_LIMITS);
     }
-    caps.monthlyCredits = cap;
+    let adoptsFrom = identifyCard(this.args.model.constructor);
+    if (!adoptsFrom) {
+      throw new Error(
+        'Boxel couldn’t tell which kind of card the automation is, so it didn’t save the monthly limit.',
+      );
+    }
+    let saved = await new AuthedFetchTool(this.tools!).execute({
+      url: this.args.model.id,
+      method: 'PATCH',
+      acceptHeader: CARD_MIME_TYPE,
+      contentType: CARD_MIME_TYPE,
+      body: JSON.stringify({
+        data: {
+          type: 'card',
+          attributes: { caps: { monthlyCredits: cap } },
+          meta: { adoptsFrom },
+        },
+      }),
+    });
+    if (!saved.ok) {
+      throw new Error(
+        `Boxel answered with status ${saved.status} when saving the monthly limit.`,
+      );
+    }
     let started = Date.now();
     for (;;) {
       let estimate = await this.fetchEstimate();
