@@ -8756,6 +8756,22 @@ export class SwitchOnDialog extends GlimmerComponent<{
     if (!this.args.model.caps) {
       throw new Error(NO_LIMITS);
     }
+    // The daily limit `capProblem` checks is the loaded copy's, so the screen
+    // checks the typed limit again against the file's own daily limit: the
+    // realm takes a monthly limit below it, which leaves the card's limits
+    // contradicting each other.
+    let current = await new AuthedFetchTool(this.tools!).execute({
+      url: this.args.model.id,
+      acceptHeader: CARD_MIME_TYPE,
+    });
+    let daily = current.ok
+      ? current.body?.data?.attributes?.caps?.dailyCredits
+      : undefined;
+    if (typeof daily === 'number' && cap < daily) {
+      throw new Error(
+        `The monthly limit can’t be below the daily limit of ${tally(daily)} credits. Enter at least ${tally(daily)}, or lower the daily limit in the automation’s editor.`,
+      );
+    }
     let adoptsFrom = identifyCard(this.args.model.constructor);
     if (!adoptsFrom) {
       throw new Error(
