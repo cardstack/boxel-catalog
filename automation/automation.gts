@@ -2140,9 +2140,10 @@ type ServerStatus =
       switchedOn: false;
       // The last run that started and has ended.
       lastRun?: LastRun | null;
-      // The run in progress: running, or waiting for batched AI between
-      // passes. A server that reads only a running run as in progress
-      // leaves a waiting run out.
+      // The run in progress: running, waiting for batched AI between
+      // passes, or pending with its next pass queued after batched AI. A
+      // server that reads only a running run as in progress leaves the
+      // others out.
       currentRun?: LastRun | null;
       lastRunUsage?: RunUsage | null;
       // Absent from a server that doesn't report them. Null without a last
@@ -3532,8 +3533,8 @@ function durationText(ms: number): string {
 }
 
 // Whether the run is in a milestone whose time still counts: the run is
-// running its script or waiting on a batch, inside a milestone that hasn't
-// ended.
+// running its script, waiting on a batch, or continuing after one, inside a
+// milestone that hasn't ended.
 function inOpenMilestone(run: LastRun | null | undefined): boolean {
   return Boolean(
     run && inScript(run) && run.milestones.at(-1)?.endedAt === null,
@@ -3541,11 +3542,19 @@ function inOpenMilestone(run: LastRun | null | undefined): boolean {
 }
 
 // Whether the run's script is still going: the run is running and hasn't
-// reached its commit, or is waiting on a batch.
+// reached its commit, or is between passes. A run in progress that is
+// pending has waited on a batch, and its next pass is queued for a Boxel
+// worker.
 function inScript(run: LastRun): boolean {
   return (
-    (run.state === 'running' && !run.commitStarted) || run.state === 'waiting'
+    (run.state === 'running' && !run.commitStarted) || betweenPasses(run.state)
   );
+}
+
+// Whether a run in progress is between passes on batched AI: waiting for the
+// batched AI, or continuing with the run's next pass queued.
+function betweenPasses(state: RunState): boolean {
+  return state === 'waiting' || state === 'pending';
 }
 
 // How often a view showing a running milestone reads the clock again, so the
@@ -3679,8 +3688,8 @@ function runMilestoneRows(
         : milestone.ms,
     );
     let parts = [
-      // The run's waiting time counts toward its last milestone too.
-      state === 'running' && run.state === 'waiting'
+      // The run's time between passes counts toward its last milestone too.
+      state === 'running' && betweenPasses(run.state)
         ? `In this milestone for ${time}`
         : state === 'running'
           ? `Running for ${time}`
@@ -3691,11 +3700,15 @@ function runMilestoneRows(
       !milestone.planned && run.plan.length > 0 ? 'Not in the plan' : undefined,
     ].filter((part): part is string => Boolean(part));
     // The milestone a run waits for batched AI in reads as waiting, the way
-    // the run's timeline marks the milestone the run's batch belongs to.
+    // the run's timeline marks the milestone the run's batch belongs to, and
+    // the milestone the run continues in once its next pass is queued reads
+    // as continuing.
     let look =
       state === 'running' && run.state === 'waiting'
         ? BATCH_OUTCOME_LOOKS.waiting
-        : MILESTONE_LOOKS[state];
+        : state === 'running' && run.state === 'pending'
+          ? CONTINUING_LOOK
+          : MILESTONE_LOOKS[state];
     return {
       id: `${index}`,
       key: `${run.runId}:${index}`,
@@ -3746,6 +3759,13 @@ const MILESTONE_LOOKS: Record<
   'not-started': { badge: 'Not started', tone: 'neutral' },
 };
 
+// The milestone a run continues in after batched AI, with the run's next
+// pass queued for a Boxel worker.
+const CONTINUING_LOOK: { badge: string; tone: MilestoneRow['tone'] } = {
+  badge: 'Continuing',
+  tone: 'info',
+};
+
 function runLead(run: LastRun): string {
   let lead: string;
   if (run.state === 'running') {
@@ -3755,6 +3775,9 @@ function runLead(run: LastRun): string {
   } else if (run.state === 'waiting') {
     lead =
       'The milestones the script has reported on the run in progress. The run is waiting for batched AI.';
+  } else if (run.state === 'pending') {
+    lead =
+      'The milestones the script has reported on the run in progress. The wait for batched AI is over, and Boxel continues the run once a Boxel worker is free.';
   } else {
     let ended =
       run.state === 'complete'
@@ -14410,7 +14433,16 @@ function milestoneGlance(
   if (!run) {
     kind = 'planned';
     headline = `${tally(total)} ${milestoneWord(total)} planned`;
-  } else if (run.state === 'running' || run.state === 'pending') {
+  } else if (run.state === 'pending') {
+    // A run in progress that is pending has waited for batched AI inside
+    // the milestone its pass sent the batched AI requests from, and the run
+    // continues there once a Boxel worker takes the run's next pass.
+    kind = 'running';
+    headline =
+      focusRow?.state === 'running'
+        ? `Continuing in ${focusRow.name} after batched AI`
+        : 'Continuing after batched AI';
+  } else if (run.state === 'running') {
     // A run that has reached no milestone yet has no running row, and
     // neither has a run whose script is over.
     kind = 'running';
@@ -14641,15 +14673,16 @@ class AtAGlance extends Component<typeof Automation> {
   // requests, while Boxel runs the automation (active, or done with the run
   // of its last slot still going) and no run is running: the automation
   // waits on batched AI until then. The run in progress may be the run
-  // waiting for batched AI.
-  // Only when no next run comes first. Past the deadline, the automation
-  // waits for the run to go on (`batchDue` is false).
+  // waiting for batched AI, or the run continuing after batched AI.
+  // Only when no next run comes first. Past the deadline, or once the run's
+  // next pass is queued, the automation waits for the run to go on
+  // (`batchDue` is false).
   get batchDeadline() {
     let status = this.status;
     if (
       !status?.switchedOn ||
       (status.state !== 'active' && status.state !== 'done') ||
-      (status.currentRun && status.currentRun.state !== 'waiting')
+      (status.currentRun && !betweenPasses(status.currentRun.state))
     ) {
       return undefined;
     }
@@ -14667,7 +14700,9 @@ class AtAGlance extends Component<typeof Automation> {
   }
   get batchDue() {
     let deadline = this.batchDeadline;
-    return deadline ? Date.parse(deadline) > nowDate().getTime() : false;
+    return deadline && this.status?.currentRun?.state !== 'pending'
+      ? Date.parse(deadline) > nowDate().getTime()
+      : false;
   }
   // The next run, only while Boxel runs the automation.
   get nextRun() {
