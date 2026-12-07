@@ -1585,8 +1585,9 @@ const RUN_LIMITS = [
   {
     key: 'seconds',
     label: 'Run time',
-    hint: 'How long a run may last, up to 20 minutes',
-    noneHint: 'How long a run may last, up to 20 minutes',
+    hint: 'How long a run’s script may run, up to 20 minutes, not counting a wait for batched AI',
+    noneHint:
+      'How long a run’s script may run, up to 20 minutes, not counting a wait for batched AI',
     editLabel: 'Run time, in minutes',
     editHint: 'Up to 20 minutes',
     // Saved in seconds, edited in minutes.
@@ -2111,7 +2112,10 @@ interface RunFailure {
   message: string | null;
   finishedAt: string;
 }
-// What the automation's last run used of each per-run limit.
+// What the automation's last run used of each per-run limit. `seconds` is
+// the time the run's time limit counted, which leaves out a wait for batched
+// AI between passes, from a server that reports it; an older server reports
+// the run's time from start to finish, wait included.
 type RunUsage = {
   callApiCalls: number;
   responseBytes: number;
@@ -4700,8 +4704,16 @@ interface RunReport {
     committedAt: string | null;
     finishedAt: string | null;
     queuedMs: number | null;
+    // From the first start to the finish, waits for batched AI included.
     runMs: number | null;
     commitMs: number | null;
+    // The time the run's time limit counted, which leaves out a wait for
+    // batched AI between passes and the commit. While a pass's script runs,
+    // `countedMs` covers the passes before it, and the pass counts from
+    // `countingSince` on; `countingSince` is null otherwise. A server that
+    // doesn't report them leaves both out.
+    countedMs?: number;
+    countingSince?: string | null;
   };
   log: {
     lines: number;
@@ -6187,9 +6199,17 @@ class RunDetail extends GlimmerComponent<{
       (batch) => batch.outcome === 'waiting' && Date.parse(batch.deadline) > at,
     );
   }
-  // Counts the time of the milestone the run is in, and a waiting batch's
-  // time left.
-  private clock = liveClock(this, () => this.counting || this.batchDue);
+  // Whether the run is in a pass whose script is running, so the time its
+  // time limit counted grows.
+  get passCounting() {
+    return Boolean(this.report?.timings.countingSince);
+  }
+  // Counts the time of the milestone the run is in, a waiting batch's time
+  // left, and the running pass's share of the time limit.
+  private clock = liveClock(
+    this,
+    () => this.counting || this.batchDue || this.passCounting,
+  );
   // How long ago the run list read the run, on the clock. Reads the clock
   // whether or not anything counts, so the clock notices the run stop and
   // stops its timer.
@@ -6201,12 +6221,13 @@ class RunDetail extends GlimmerComponent<{
     let since = this.sinceListRead;
     return this.counting ? since : 0;
   }
-  // The instant a batch's time left counts from: the run list's read, moved
-  // on by the clock while the run is in a milestone or a batch waits.
+  // The instant a batch's time left and a running pass's time count from:
+  // the run list's read, moved on by the clock while the run is in a
+  // milestone, a batch waits, or a pass's script runs.
   get liveNow() {
     let { now } = this.args;
     let since = this.sinceListRead;
-    return now && (this.counting || this.batchDue)
+    return now && (this.counting || this.batchDue || this.passCounting)
       ? new Date(now.getTime() + since)
       : now;
   }
@@ -6627,6 +6648,17 @@ class RunDetail extends GlimmerComponent<{
     }
     return sentences.join(' ');
   }
+  // Whether the run sent batched AI and the server reports the time its time
+  // limit counted, so the Run time limit leaves the run's wait for the
+  // batches out of what the run took from start to finish.
+  get waitLeftOutOfRunTime(): boolean {
+    let report = this.report;
+    return Boolean(
+      report &&
+      typeof report.timings.countedMs === 'number' &&
+      report.batches?.length,
+    );
+  }
   // How far the run went toward each per-run limit the run was held to, in
   // the order the card's limits list them: the limits the report says the
   // run was held to (`heldCaps`), so a limit edited after the run doesn't
@@ -6648,11 +6680,20 @@ class RunDetail extends GlimmerComponent<{
     }
     let { cost, timings } = report;
     let caps = report.heldCaps ?? this.args.caps;
+    // The time the run's time limit counted, not a wait for batched AI, with
+    // the running pass's time so far on the view's clock. A server that
+    // doesn't report it leaves only the run's time from start to finish.
+    let at = this.liveNow?.getTime() ?? now();
     let ranMs =
-      timings.runMs ??
-      (this.args.run.startedAt
-        ? Date.now() - Date.parse(this.args.run.startedAt)
-        : 0);
+      typeof timings.countedMs === 'number'
+        ? timings.countedMs +
+          (timings.countingSince
+            ? Math.max(0, at - Date.parse(timings.countingSince))
+            : 0)
+        : (timings.runMs ??
+          (this.args.run.startedAt
+            ? at - Date.parse(this.args.run.startedAt)
+            : 0));
     let used: Record<string, number> = {
       callApiCalls: cost.callApiCalls,
       responseBytes: cost.callApiResponseBytes,
@@ -7151,6 +7192,15 @@ class RunDetail extends GlimmerComponent<{
                   How far the run went toward each limit the automation sets for
                   a run. Boxel stops a run that tries to go past a limit.
                 </p>
+                {{#if this.waitLeftOutOfRunTime}}
+                  <p
+                    class='run-detail__note'
+                    data-test-automation-run-limits-batch-wait
+                  >
+                    Boxel counts Run time while the automation’s script runs,
+                    and doesn’t count the run’s wait for batched AI.
+                  </p>
+                {{/if}}
                 <ul class='run-detail__limits'>
                   {{#each this.limitRows as |limit|}}
                     <li
