@@ -65,6 +65,10 @@ function currentStepOf(
 // grants such callers no `update` on the card. Its direct writers administer
 // the realm and are never judged by a grant.
 //
+// Every assert reads only stored values: reading the whole chain, even to
+// test it for null, reads its computed fields, which the realm refuses in an
+// assert. A card with no chain fails the current-step assert instead.
+//
 // The time is stamped in `input`, since NOW() is refused in the program
 // itself, and merged on the right so the caller can't supply it. `comment` is
 // merged on the left, so leaving it out keeps the step's comment. In a
@@ -81,7 +85,6 @@ export const decideStepOperation = {
   input: bxl`NOW() as $n | { comment: null } + . + { decidedAt: (TEXT($n; "yyyy-mm-dd") + "T" + TEXT($n; "hh:mm:ss") + "Z") }`,
   transformations: bxl`
     assert(OR(params("decision") == "approved"; params("decision") == "rejected"); "A step is either approved or rejected.");
-    assert(.approvalChain != null; "This record has no approval chain to decide on.");
     assert(([(.approvalChain.steps // [])[].decision] | to_entries | map(select(.value == "pending")) | .[0].key) == params("stepIndex"); "That step isn't the chain's current step. Steps are decided in order.");
     params("stepIndex") as $i | .approvalChain.steps[$i].decision = params("decision");
     params("stepIndex") as $i | .approvalChain.steps[$i].decidedAt = params("decidedAt");
