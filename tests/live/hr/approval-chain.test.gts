@@ -65,13 +65,16 @@ export function runTests() {
           meta: { adoptsFrom: { module: hr('employee'), name: 'Employee' } },
         },
       });
-      const position = (approvers: string[]) => ({
+      // Each step's approver, with the steps before `decided` already approved.
+      const position = (approvers: string[], decided = 0) => ({
         data: {
           type: 'card',
           attributes: {
             jobTitle: 'Engineer',
             approvalChain: {
-              steps: approvers.map(() => ({ decision: 'pending' })),
+              steps: approvers.map((_, i) => ({
+                decision: i < decided ? 'approved' : 'pending',
+              })),
             },
           },
           relationships: Object.fromEntries(
@@ -104,6 +107,10 @@ export function runTests() {
             'Employee/other.json': employee(OTHER, 'Other'),
             'Position/mine-first.json': position(['me', 'other']),
             'Position/theirs.json': position(['other']),
+            // Stored with my step already decided: a card a role user just wrote
+            // can fail to reindex in this in-browser realm, which would leave
+            // its operations unresolvable.
+            'Position/mine-done.json': position(['me', 'other'], 1),
           },
         });
         await getService('realm').login(realmURL);
@@ -198,14 +205,14 @@ export function runTests() {
         await refused(
           assert,
           () =>
-            ops('Position/mine-first').decideStep({
+            ops('Position/mine-done').decideStep({
               stepIndex: 1,
               decision: 'approved',
             }),
-          "approving the next step, which is someone else's",
+          "approving the next step after mine, which is someone else's",
         );
         assert.strictEqual(
-          (await steps(adapter, 'Position/mine-first'))[1].decision,
+          (await steps(adapter, 'Position/mine-done'))[1].decision,
           'pending',
           'the next step is still pending',
         );
