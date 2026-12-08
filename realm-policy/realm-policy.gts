@@ -395,12 +395,18 @@ export class PolicyRule extends FieldDef {
       this.args.model.grants?.splice(index, 1);
     };
 
-    // Each remove button names the grant it removes, by its position and
-    // operation.
-    private removeGrantLabel = (index: number) => {
+    // A grant is named by its position and operation, as "grant 2 (update)":
+    // its group, so a screen reader can tell its controls from another
+    // grant's and from the rule's, and its remove button.
+    private grantName = (index: number) => {
       let operation = this.args.model.grants?.[index]?.operation;
-      return `Remove grant ${index + 1}${operation ? ` (${operation})` : ''}`;
+      return `${index + 1}${operation ? ` (${operation})` : ''}`;
     };
+
+    private grantLabel = (index: number) => `Grant ${this.grantName(index)}`;
+
+    private removeGrantLabel = (index: number) =>
+      `Remove grant ${this.grantName(index)}`;
 
     <template>
       <div class='policy-rule-edit' data-test-policy-rule-edit>
@@ -416,7 +422,11 @@ export class PolicyRule extends FieldDef {
           @vertical={{true}}
           data-test-policy-rule-paths-field
         >
-          <@fields.paths />
+          {{! Every path editor names its controls alike, so the rule's is
+            grouped under a name of its own. }}
+          <div role='group' aria-label='Rule paths'>
+            <@fields.paths />
+          </div>
           <p class='hint'>
             Where in the realm every grant below applies: a directory such as
             blog/, a single file such as blog/post-1.json, or / for the whole
@@ -429,23 +439,29 @@ export class PolicyRule extends FieldDef {
             {{#if @model.grants.length}}
               <ol class='grants'>
                 {{#each @fields.grants as |Grant index|}}
-                  <li class='grant' data-test-policy-rule-grant={{index}}>
-                    <header class='grant-header'>
-                      <Grant @format='atom' />
-                      {{#if @canEdit}}
-                        <Button
-                          class='remove-grant'
-                          @kind='text-only'
-                          @size='extra-small'
-                          {{on 'click' (fn this.removeGrant index)}}
-                          aria-label={{this.removeGrantLabel index}}
-                          data-test-policy-rule-remove-grant={{index}}
-                        >
-                          Remove grant
-                        </Button>
-                      {{/if}}
-                    </header>
-                    <Grant @format='edit' />
+                  <li data-test-policy-rule-grant={{index}}>
+                    <div
+                      class='grant'
+                      role='group'
+                      aria-label={{this.grantLabel index}}
+                    >
+                      <header class='grant-header'>
+                        <Grant @format='atom' />
+                        {{#if @canEdit}}
+                          <Button
+                            class='remove-grant'
+                            @kind='text-only'
+                            @size='extra-small'
+                            {{on 'click' (fn this.removeGrant index)}}
+                            aria-label={{this.removeGrantLabel index}}
+                            data-test-policy-rule-remove-grant={{index}}
+                          >
+                            Remove grant
+                          </Button>
+                        {{/if}}
+                      </header>
+                      <Grant @format='edit' />
+                    </div>
                   </li>
                 {{/each}}
               </ol>
