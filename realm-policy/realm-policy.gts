@@ -612,7 +612,8 @@ const REASONS: Record<
   | PolicyExplanation['reason']
   | 'reads-actor'
   | 'blocklist-invalid'
-  | 'outside-paths',
+  | 'outside-paths'
+  | 'depends-on-card',
   string
 > = {
   acl: "The realm's own permissions already allow this, so the policy isn't needed.",
@@ -639,6 +640,8 @@ const REASONS: Record<
   'blocklist-invalid':
     "Its blocklist has entries that aren't an address or a range, so it turns away everyone who isn't signed in until it's fixed.",
   'policy-unloadable': "The realm's policy couldn't be loaded.",
+  'depends-on-card':
+    "A grant's type and paths match, but its condition reads the card, and there's no card at this path yet, so it depends on the card.",
 };
 
 // A search returns rows rather than admitting or refusing a card, so the
@@ -653,23 +656,28 @@ const SEARCH_REASONS: Partial<Record<PolicyExplanation['reason'], string>> = {
     "This search couldn't be resolved: the card type doesn't declare a search by this name, or the filter isn't one a search accepts.",
 };
 
+// `depends-on-card` is named here as well as through the explanation type,
+// as for `REASONS`.
 const DECISION_VARIANT: Record<
-  PolicyExplanation['decision'],
+  PolicyExplanation['decision'] | 'depends-on-card',
   'primary' | 'destructive' | 'muted'
 > = {
   allowed: 'primary',
   denied: 'muted',
   failed: 'destructive',
+  'depends-on-card': 'muted',
 };
 
 // `outside-paths` is named here as well as through the explanation type, as
 // for `REASONS`.
 const OUTCOME_LABEL: Record<
   | PolicyExplanation['rules'][number]['grants'][number]['outcome']
-  | 'outside-paths',
+  | 'outside-paths'
+  | 'depends-on-card',
   string
 > = {
   'outside-paths': 'outside its paths',
+  'depends-on-card': 'depends on the card',
   unconditional: 'always applies',
   held: 'condition met',
   'did-not-hold': 'condition not met',
@@ -696,7 +704,9 @@ function failureMessage(err: unknown): string {
       : String(err);
 }
 
-function decisionVariant(decision: PolicyExplanation['decision']) {
+function decisionVariant(
+  decision: PolicyExplanation['decision'] | 'depends-on-card',
+) {
   return DECISION_VARIANT[decision];
 }
 
@@ -994,6 +1004,22 @@ type ExplainedGrantDetail =
 type ExplainedPolicyRuleDetail = PolicyExplanation['rules'][number] & {
   paths?: string[];
 };
+// Where a create would store its card, as an explanation of a type at a path
+// reports it. Read where present, as a realm on an earlier platform version
+// doesn't report it.
+interface PlacementDetail {
+  path?: string;
+  kind?: 'file' | 'directory';
+  from: 'default' | 'directory' | 'creation-path' | 'declared-directory';
+  setting?: { name: string; set: boolean };
+}
+
+const PLACEMENT_FROM: Record<PlacementDetail['from'], string> = {
+  default: 'the default path',
+  directory: 'the directory asked about',
+  'creation-path': 'the creation path asked about',
+  'declared-directory': 'the directory this create declares',
+};
 
 // `1 request`, `2 requests`.
 function counted(count: number, noun: string): string {
@@ -1116,6 +1142,31 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
     return DECISION_VARIANT[this.explanation.decision];
   }
 
+  get placement(): PlacementDetail | undefined {
+    return (
+      this.explanation as PolicyExplanation & { placement?: PlacementDetail }
+    ).placement;
+  }
+
+  // Where the card would be stored, and what decided it.
+  get placementSummary(): string {
+    let placement = this.placement;
+    if (!placement) {
+      return '';
+    }
+    let where = placement.path
+      ? placement.kind === 'directory'
+        ? `in ${placement.path}, under an id the realm picks`
+        : `at ${placement.path}`
+      : "nowhere: the realm can't place it";
+    let setting = placement.setting
+      ? placement.setting.set
+        ? `, from the realm setting ${placement.setting.name}`
+        : `, from its default, since the realm doesn't set ${placement.setting.name}`
+      : '';
+    return `${where}, from ${PLACEMENT_FROM[placement.from]}${setting}`;
+  }
+
   get searchTypes(): string {
     let types = this.explanation.search?.types ?? [];
     return types.length
@@ -1214,6 +1265,10 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
         {{#if this.anonymousAccess}}
           <dt>Limit</dt>
           <dd data-test-explanation-anonymous-limit>{{this.anonymousLimit}}</dd>
+        {{/if}}
+        {{#if this.placement}}
+          <dt>New card stored</dt>
+          <dd data-test-explanation-placement>{{this.placementSummary}}</dd>
         {{/if}}
       </dl>
       {{#if this.explanation.search}}
@@ -1461,12 +1516,23 @@ class ExplanationView extends GlimmerComponent<ExplanationViewSignature> {
 
 // What the panel asks about: one card, a search a realm runs, or a page of
 // the cards in a realm.
-type ExplainMode = 'card' | 'search' | 'listing';
+type ExplainMode = 'card' | 'search' | 'listing' | 'unstored';
 
 const MODES: { id: ExplainMode; label: string }[] = [
   { id: 'card', label: 'One card' },
   { id: 'search', label: 'A search' },
   { id: 'listing', label: 'Every card in a realm' },
+  { id: 'unstored', label: 'A card type at a path' },
+];
+
+// What the path names, for a question about a card type at a path: where a
+// create would store its card, or the card another operation would act on.
+type PathKind = 'directory' | 'creationPath' | 'path';
+
+const PATH_KINDS: { id: PathKind; label: string }[] = [
+  { id: 'directory', label: 'A directory a new card goes in' },
+  { id: 'creationPath', label: 'The path a new card is stored at' },
+  { id: 'path', label: "The path of a card that isn't there yet" },
 ];
 
 // A search's filter as a search request writes it: here, every card of one
@@ -1507,6 +1573,8 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
   @tracked typeName = '';
   @tracked searchParams = '';
   @tracked searchFilter = '';
+  @tracked pathKind: PathKind = 'directory';
+  @tracked unstoredPath = '';
   @tracked useDraft = false;
   @tracked draft = '';
   @tracked explanation: PolicyExplanation | undefined;
@@ -1525,6 +1593,10 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
 
   get isListing() {
     return this.mode === 'listing';
+  }
+
+  get isUnstored() {
+    return this.mode === 'unstored';
   }
 
   // A search or a listing runs in a realm, which starts as this card's own.
@@ -1564,6 +1636,14 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
           (this.hasType ||
             (this.typeModule.trim().length === 0 &&
               this.typeName.trim().length === 0))
+        );
+      case 'unstored':
+        // A create may name no path, for the default path or the directory
+        // it declares. Any other operation names the card's path.
+        return (
+          this.realmTargetValue.trim().length > 0 &&
+          this.hasType &&
+          (this.pathKind !== 'path' || this.unstoredPath.trim().length > 0)
         );
     }
   }
@@ -1665,6 +1745,28 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
     this.searchFilter = value;
   };
 
+  choosePathKind = (kind: PathKind) => {
+    this.pathKind = kind;
+  };
+
+  get unstoredPathLabel(): string {
+    return this.pathKind === 'path'
+      ? 'Path in the realm'
+      : 'Path in the realm (optional)';
+  }
+
+  updateUnstoredPath = (value: string) => {
+    this.unstoredPath = value;
+  };
+
+  private get unstoredQuestion(): Record<string, unknown> {
+    let path = this.unstoredPath.trim();
+    return {
+      type: this.type,
+      ...(path.length > 0 ? { [this.pathKind]: path } : {}),
+    };
+  }
+
   updateDraft = (value: string) => {
     this.draft = value;
   };
@@ -1754,6 +1856,13 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
           this.explanation = draft
             ? await ops.explainDraftSearch({ ...question, search, draft })
             : await ops.explainSearch({ ...question, search });
+          return;
+        }
+        case 'unstored': {
+          let unstored = this.unstoredQuestion;
+          this.explanation = draft
+            ? await ops.explainDraftUnstored({ ...question, unstored, draft })
+            : await ops.explainUnstored({ ...question, unstored });
           return;
         }
         case 'listing': {
@@ -1892,11 +2001,7 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
       {{#if (showType this.mode this.isAdHocSearch)}}
         <div class='type-fields'>
           <FieldContainer
-            @label={{if
-              this.isSearch
-              'Card type that declares it (module URL)'
-              'Only cards of this type (module URL, optional)'
-            }}
+            @label={{typeLabel this.mode}}
             @vertical={{true}}
             @fieldId='explain-type-module'
           >
@@ -1920,6 +2025,39 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
             />
           </FieldContainer>
         </div>
+      {{/if}}
+      {{#if this.isUnstored}}
+        <RadioInput
+          @groupDescription='The path is'
+          @items={{PATH_KINDS}}
+          @name='explain-path-kind'
+          @checkedId={{this.pathKind}}
+          as |item|
+        >
+          <item.component
+            @onChange={{fn this.choosePathKind item.data.id}}
+            data-test-explain-path-kind={{item.data.id}}
+          >
+            {{item.data.label}}
+          </item.component>
+        </RadioInput>
+        <FieldContainer
+          @label={{this.unstoredPathLabel}}
+          @vertical={{true}}
+          @fieldId='explain-unstored-path'
+        >
+          <BoxelInput
+            @id='explain-unstored-path'
+            @value={{this.unstoredPath}}
+            @onInput={{this.updateUnstoredPath}}
+            @placeholder={{pathPlaceholder this.pathKind}}
+            data-test-explain-unstored-path
+          />
+        </FieldContainer>
+        <p class='hint'>
+          Nothing needs to be stored there. Leave a create's path empty to ask
+          about its default path, or the directory it declares.
+        </p>
       {{/if}}
       {{#if this.isSearch}}
         {{#if this.isAdHocSearch}}
@@ -2156,7 +2294,31 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
 // A named query and a listing name a card type; an ad-hoc search names its
 // types in its filter instead.
 function showType(mode: ExplainMode, adHoc: boolean): boolean {
-  return mode === 'listing' || (mode === 'search' && !adHoc);
+  return (
+    mode === 'listing' || mode === 'unstored' || (mode === 'search' && !adHoc)
+  );
+}
+
+function typeLabel(mode: ExplainMode): string {
+  switch (mode) {
+    case 'search':
+      return 'Card type that declares it (module URL)';
+    case 'unstored':
+      return 'Card type (module URL)';
+    default:
+      return 'Only cards of this type (module URL, optional)';
+  }
+}
+
+function pathPlaceholder(kind: PathKind): string {
+  switch (kind) {
+    case 'directory':
+      return 'blog/';
+    case 'creationPath':
+      return 'blog/my-first-post';
+    case 'path':
+      return 'blog/Post/1.json';
+  }
 }
 
 // Whether this is a render someone is looking at, rather than the render
@@ -2297,6 +2459,22 @@ export class RealmPolicy extends CardDef {
   @operation static explainDraftListing = {
     base: 'explain',
     params: { ...EXPLAIN_QUESTION, list: JsonField, draft: JsonField },
+    nonGrantable: true,
+  } satisfies OperationDeclaration;
+
+  // An operation on a type at a path where nothing need be stored yet: a
+  // create, named by where its card would land (a directory, a creation path,
+  // or neither), or another operation, named by the path of the card it
+  // would act on.
+  @operation static explainUnstored = {
+    base: 'explain',
+    params: { ...EXPLAIN_QUESTION, unstored: JsonField },
+    nonGrantable: true,
+  } satisfies OperationDeclaration;
+
+  @operation static explainDraftUnstored = {
+    base: 'explain',
+    params: { ...EXPLAIN_QUESTION, unstored: JsonField, draft: JsonField },
     nonGrantable: true,
   } satisfies OperationDeclaration;
 
