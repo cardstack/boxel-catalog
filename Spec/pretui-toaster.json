@@ -20,7 +20,7 @@
       ],
       "ownership": "pretui",
       "implementationStatus": "implemented",
-      "adoptionStatus": "demo-ready",
+      "adoptionStatus": "in-use",
       "introducedVersion": "0.4.0",
       "territory": "feedback",
       "stage": "live",
@@ -34,7 +34,7 @@
       "isNew": true,
       "hasDesign": true,
       "hasExamples": true,
-      "liveInUse": false,
+      "liveInUse": true,
       "demand": 5,
       "cardInfo": {
         "name": "Toaster",
