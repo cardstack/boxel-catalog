@@ -45,12 +45,9 @@ function profile(companyName: string, status: string) {
 }
 
 function appText(): string {
-  return document.querySelector('article.app')?.textContent ?? '';
+  return document.querySelector('[data-test-app="vendor-onboarding"]')?.textContent ?? '';
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module('Acceptance | Catalog | apps - vendor onboarding', function (hooks) {
     setupApplicationTest(hooks);
@@ -77,12 +74,12 @@ export function runTests() {
           [{ id: `${realmURL}VendorOnboardingApp/main`, format: 'isolated' }],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('article.app')), {
+      await waitUntil(() => Boolean(document.querySelector('[data-test-app="vendor-onboarding"]')), {
         timeout: 30000,
       });
     }
 
-    test.skip('it lays the sample profiles out on the vetting pipeline', async function (assert) {
+    test('it lays the sample profiles out on the vetting pipeline', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -103,7 +100,9 @@ export function runTests() {
         'both profiles are on the board',
       );
       assert.strictEqual(
-        document.querySelector('article.app .count-big')?.textContent?.trim(),
+        document
+          .querySelector('[data-test-profile-count]')
+          ?.getAttribute('data-test-profile-count'),
         '2',
         'the masthead counts the profiles',
       );
@@ -113,7 +112,7 @@ export function runTests() {
       );
     });
 
-    test.skip('it renders an empty realm with a prompt to add a profile', async function (assert) {
+    test('it renders an empty realm with a prompt to add a profile', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -128,7 +127,9 @@ export function runTests() {
       });
 
       assert.strictEqual(
-        document.querySelector('article.app .count-big')?.textContent?.trim(),
+        document
+          .querySelector('[data-test-profile-count]')
+          ?.getAttribute('data-test-profile-count'),
         '0',
         'the masthead counts no profiles',
       );

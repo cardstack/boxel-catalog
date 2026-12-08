@@ -947,7 +947,7 @@ export class ContractExecutionView extends Component<
   }
 
   <template>
-    <section class='cx'>
+    <section class='cx' data-test-app='contract-execution'>
       <Sidebar
         class='cx-shell'
         @label='Contract execution sections'
@@ -979,6 +979,7 @@ export class ContractExecutionView extends Component<
                 @active={{eq item.key this.tab}}
                 @collapsed={{bar.collapsed}}
                 @onClick={{fn this.pickTab item.key bar}}
+                data-test-tab={{item.key}}
               />
             {{/each}}
           </SidebarGroup>

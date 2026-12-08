@@ -43,18 +43,15 @@ function supportCase(subject: string, status: string) {
 }
 
 function deskText(): string {
-  return document.querySelector('article.desk')?.textContent ?? '';
+  return document.querySelector('[data-test-app="support-case"]')?.textContent ?? '';
 }
 
 function openCasesTile(count: number) {
   return document.querySelector(
-    `article.desk [aria-label^="open cases: ${count}"]`,
+    `[data-test-app="support-case"] [data-test-stat="Open cases"][data-test-stat-value="${count}"]`,
   );
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module('Acceptance | Catalog | apps - support case', function (hooks) {
     setupApplicationTest(hooks);
@@ -81,12 +78,12 @@ export function runTests() {
           [{ id: `${realmURL}SupportCaseApp/main`, format: 'isolated' }],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('article.desk')), {
+      await waitUntil(() => Boolean(document.querySelector('[data-test-app="support-case"]')), {
         timeout: 30000,
       });
     }
 
-    test.skip('it counts the sample cases on the command center wall', async function (assert) {
+    test('it counts the sample cases on the command center wall', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -105,12 +102,14 @@ export function runTests() {
 
       assert.ok(openCasesTile(1), 'only the unresolved case counts as open');
       assert.ok(
-        deskText().includes('Setup is not finished'),
+        document.querySelector('[data-test-setup-banner]')?.textContent?.includes(
+          'Setup is not finished',
+        ),
         'a desk with no completed setup says so',
       );
     });
 
-    test.skip('it renders an empty realm with a zero wall', async function (assert) {
+    test('it renders an empty realm with a zero wall', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,

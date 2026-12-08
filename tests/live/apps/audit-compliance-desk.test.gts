@@ -40,18 +40,15 @@ function documentCard(title: string, contentHash: string | null) {
 }
 
 function deskText(): string {
-  return document.querySelector('.desk')?.textContent ?? '';
+  return document.querySelector('[data-test-app="audit-compliance-desk"]')?.textContent ?? '';
 }
 
-function stat(label: string): string | undefined {
-  let stats = [...document.querySelectorAll('.desk .stat')];
-  let match = stats.find((s) => s.querySelector('.sl')?.textContent === label);
-  return match?.querySelector('.sv')?.textContent?.trim();
+function stat(label: string): string | null | undefined {
+  return document
+    .querySelector(`[data-test-stat="${label}"]`)
+    ?.getAttribute('data-test-stat-value');
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module(
     'Acceptance | Catalog | apps - audit compliance desk',
@@ -80,12 +77,11 @@ export function runTests() {
             [{ id: `${realmURL}AuditComplianceDesk/main`, format: 'isolated' }],
           ],
         });
-        await waitUntil(() => Boolean(document.querySelector('.desk')), {
-          timeout: 30000,
-        });
+        await waitUntil(() => Boolean(document.querySelector('[data-test-app="audit-compliance-desk"]')),
+          { timeout: 30000 });
       }
 
-      test.skip('it lists the sample documents in the evidence register', async function (assert) {
+      test('it lists the sample documents in the evidence register', async function (assert) {
         await setupAcceptanceTestRealm({
           realmURL,
           mockMatrixUtils,
@@ -111,12 +107,12 @@ export function runTests() {
           deskText().includes('Access review Q3'),
           'both documents are in the register',
         );
-        assert.strictEqual(stat('documents'), '2', 'the masthead counts them');
-        assert.strictEqual(stat('hashed'), '1', 'one is hashed');
-        assert.strictEqual(stat('not yet hashed'), '1', 'one is not');
+        assert.strictEqual(stat('Documents'), '2', 'the masthead counts them');
+        assert.strictEqual(stat('Hashed'), '1', 'one is hashed');
+        assert.strictEqual(stat('Not yet hashed'), '1', 'one is not');
       });
 
-      test.skip('it renders an empty realm with an empty register', async function (assert) {
+      test('it renders an empty realm with an empty register', async function (assert) {
         await setupAcceptanceTestRealm({
           realmURL,
           mockMatrixUtils,
@@ -127,11 +123,12 @@ export function runTests() {
         });
         await open();
         await waitUntil(
-          () => deskText().includes('No documents in the register yet'),
+          () =>
+            Boolean(document.querySelector('[data-test-empty="documents"]')),
           { timeout: 30000 },
         );
 
-        assert.strictEqual(stat('documents'), '0', 'the masthead counts none');
+        assert.strictEqual(stat('Documents'), '0', 'the masthead counts none');
       });
     },
   );

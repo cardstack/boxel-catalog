@@ -1211,6 +1211,7 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
   <template>
     <Sidebar
       class='of-shell'
+      data-test-app='order-fulfilment'
       @label='Order Fulfilment'
       @collapsible='rail'
       @railBreakpoint={{1100}}

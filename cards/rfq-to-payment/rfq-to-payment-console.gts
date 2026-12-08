@@ -684,7 +684,7 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
   }
 
   <template>
-    <div class='app'>
+    <div class='app' data-test-app='rfq-to-payment'>
       {{#if this.isInteractive}}
         <Sidebar
           class='shell'
@@ -738,7 +738,7 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
                 <header class='head'>
                   <div>
                     <p class='cap'>Procure-to-Pay console</p>
-                    <h1>{{this.pageTitle}}</h1>
+                    <h1 data-test-heading>{{this.pageTitle}}</h1>
                   </div>
                   <p class='meta'>{{this.pageSub}}</p>
                 </header>
@@ -778,7 +778,11 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
                     {{/each}}
                   </section>
 
-                  <section class='block' aria-labelledby='budgets-title'>
+                  <section
+                    class='block'
+                    aria-labelledby='budgets-title'
+                    data-test-budgets
+                  >
                     <div class='sh'>
                       <h2 id='budgets-title'>Budgets: committed vs actual</h2>
                       <span class='legend'>

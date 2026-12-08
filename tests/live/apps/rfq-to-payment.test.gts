@@ -41,13 +41,12 @@ function budget(department: string) {
   };
 }
 
+const APP = '[data-test-app="rfq-to-payment"]';
+
 function appText(): string {
-  return document.querySelector('article.app')?.textContent ?? '';
+  return document.querySelector(APP)?.textContent ?? '';
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module('Acceptance | Catalog | apps - rfq to payment', function (hooks) {
     setupApplicationTest(hooks);
@@ -74,12 +73,12 @@ export function runTests() {
           [{ id: `${realmURL}RfqToPaymentApp/main`, format: 'isolated' }],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('article.app')), {
+      await waitUntil(() => Boolean(document.querySelector(APP)), {
         timeout: 30000,
       });
     }
 
-    test.skip('it opens on the dashboard with the sample budget', async function (assert) {
+    test('it opens on the dashboard with the sample budget', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -90,12 +89,16 @@ export function runTests() {
         },
       });
       await open();
-      await waitUntil(() => appText().includes('Design'), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () =>
+          document
+            .querySelector('[data-test-budgets]')
+            ?.textContent?.includes('Design'),
+        { timeout: 30000 },
+      );
 
       assert.ok(
-        appText().includes('Budgets · committed vs actual'),
+        appText().includes('Budgets: committed vs actual'),
         'the dashboard is the opening view',
       );
       assert.notOk(
@@ -108,7 +111,7 @@ export function runTests() {
       );
     });
 
-    test.skip('it renders an empty realm with an empty budget list', async function (assert) {
+    test('it renders an empty realm with an empty budget list', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -125,8 +128,8 @@ export function runTests() {
       });
 
       assert.strictEqual(
-        document.querySelector('article.app h1')?.textContent?.trim(),
-        'RFQ to Payment',
+        document.querySelector('[data-test-heading]')?.textContent?.trim(),
+        'Dashboard',
         'the console header renders',
       );
     });

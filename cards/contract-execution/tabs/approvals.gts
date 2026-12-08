@@ -598,6 +598,7 @@ export class ApprovalsTab extends GlimmerComponent<Signature> {
                   {{/if}}
                   <NativeSelect
                     id={{actingId}}
+                    data-test-acting
                     {{on 'change' this.setActingAsFromEvent}}
                   >
                     <option value=''>Choose who is deciding</option>

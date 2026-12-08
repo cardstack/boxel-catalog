@@ -356,6 +356,7 @@ export class AuditComplianceDeskIsolated extends Component<
   <template>
     <Sidebar
       class='acd-shell'
+      data-test-app='audit-compliance-desk'
       @label='Audit & Compliance'
       @collapsible='rail'
       @railBreakpoint={{1100}}
@@ -386,6 +387,7 @@ export class AuditComplianceDeskIsolated extends Component<
               @active={{eq this.tab item.key}}
               @collapsed={{bar.collapsed}}
               @onClick={{fn this.setTab item.key}}
+              data-test-tab={{item.key}}
             />
           {{/each}}
         </SidebarGroup>
@@ -419,7 +421,11 @@ export class AuditComplianceDeskIsolated extends Component<
               <section class='stats' aria-label='Register totals'>
                 <div class='stat-cells'>
                   {{#each this.stats as |st|}}
-                    <div class='stat'>
+                    <div
+                      class='stat'
+                      data-test-stat={{st.label}}
+                      data-test-stat-value={{st.value}}
+                    >
                       <Stat
                         @label={{st.label}}
                         @value={{st.value}}
@@ -551,7 +557,7 @@ export class AuditComplianceDeskIsolated extends Component<
                     </:body>
                   </Table>
                 {{else}}
-                  <div class='block-body'>
+                  <div class='block-body' data-test-empty='documents'>
                     <EmptyState
                       @size='s'
                       @title={{if

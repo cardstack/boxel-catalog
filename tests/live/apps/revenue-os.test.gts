@@ -42,13 +42,12 @@ function opportunity(name: string, stage: string) {
   };
 }
 
+const APP = '[data-test-app="revenue-os"]';
+
 function appText(): string {
-  return document.querySelector('.app')?.textContent ?? '';
+  return document.querySelector(APP)?.textContent ?? '';
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module('Acceptance | Catalog | apps - revenue os', function (hooks) {
     setupApplicationTest(hooks);
@@ -103,7 +102,7 @@ export function runTests() {
       );
     });
 
-    test.skip('it opens on an empty realm without breaking', async function (assert) {
+    test('it opens on an empty realm without breaking', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -117,10 +116,11 @@ export function runTests() {
         timeout: 30000,
       });
 
-      assert.strictEqual(
-        document.querySelector('.app h1')?.textContent?.trim(),
-        'Revenue OS — Example Revenue Co',
-        'the app renders its title with no records',
+      assert.ok(
+        document
+          .querySelector('[data-test-heading]')
+          ?.textContent?.includes('Pipeline'),
+        'the app renders its pipeline heading with no records',
       );
       assert.notOk(
         appText().includes('Loading pipeline'),
