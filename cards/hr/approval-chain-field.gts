@@ -72,8 +72,8 @@ function currentStepOf(
 // The time is stamped in `input`, since NOW() is refused in the program
 // itself, and merged on the right so the caller can't supply it. `comment` is
 // merged on the left, so leaving it out keeps the step's comment. In a
-// readable program `steps[x]` selects the steps where `x` holds, so the
-// index is bound to `$i` first.
+// readable program `steps[x]` selects the steps where `x` holds, so a step
+// is picked by position with `steps | .[x]`.
 export const decideStepOperation = {
   base: 'transform',
   params: {
@@ -85,10 +85,10 @@ export const decideStepOperation = {
   input: bxl`NOW() as $n | { comment: null } + . + { decidedAt: (TEXT($n; "yyyy-mm-dd") + "T" + TEXT($n; "hh:mm:ss") + "Z") }`,
   transformations: bxl`
     assert(OR(params("decision") == "approved"; params("decision") == "rejected"); "A step is either approved or rejected.");
-    assert(([(.approvalChain.steps // [])[].decision] | to_entries | map(select(.value == "pending")) | .[0].key) == params("stepIndex"); "That step isn't the chain's current step. Steps are decided in order.");
-    params("stepIndex") as $i | .approvalChain.steps[$i].decision = params("decision");
-    params("stepIndex") as $i | .approvalChain.steps[$i].decidedAt = params("decidedAt");
-    params("stepIndex") as $i | .approvalChain.steps[$i].comment = (if params("comment") == null then (.approvalChain.steps | .[params("stepIndex")] | .comment) else params("comment") end);
+    assert(([.approvalChain.steps[].decision] | to_entries | map(select(.value == "pending")) | .[0].key) == params("stepIndex"); "That step isn't the chain's current step. Steps are decided in order.");
+    (.approvalChain.steps | .[params("stepIndex")] | .decision) = params("decision");
+    (.approvalChain.steps | .[params("stepIndex")] | .decidedAt) = params("decidedAt");
+    (.approvalChain.steps | .[params("stepIndex")] | .comment) = (if params("comment") == null then (.approvalChain.steps | .[params("stepIndex")] | .comment) else params("comment") end);
   `,
 } satisfies OperationDeclaration;
 
