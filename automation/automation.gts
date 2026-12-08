@@ -296,6 +296,37 @@ interface ZoneLabel {
 function zoneLabel(timeZone: string, at?: Date): ZoneLabel {
   return { long: zoneWords(timeZone), short: zoneAbbreviation(timeZone, at) };
 }
+// How one zone's wall clock reads a moment that a view shows on another
+// zone's clock: "9:30 AM", with the day when the two clocks' days differ:
+// "Dec 3, 1:30 AM". Undefined when both wall clocks read the moment alike.
+function secondReading(
+  iso: string | null | undefined,
+  readZone: string | undefined,
+  shownZone: string | undefined,
+): string | undefined {
+  if (!iso || !readZone || !shownZone || readZone === shownZone) {
+    return undefined;
+  }
+  let read = wallTime(iso, readZone);
+  let shown = wallTime(iso, shownZone);
+  if (!read || !shown) {
+    return undefined;
+  }
+  let sameDay =
+    read.year === shown.year &&
+    read.month === shown.month &&
+    read.day === shown.day;
+  if (sameDay && read.hour === shown.hour && read.minute === shown.minute) {
+    return undefined;
+  }
+  return zoneFormat({
+    timeZone: readZone,
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: viewerClock() === '24' ? 'h23' : 'h12',
+    ...(sameDay ? {} : { month: 'short', day: 'numeric' }),
+  }).format(new Date(iso));
+}
 // How the viewer's own clock reads a moment that a view shows in another
 // zone: "9:30 AM your time", with the day when the viewer's day differs:
 // "Dec 3, 1:30 AM your time". Undefined when the viewer's wall clock reads
@@ -304,30 +335,19 @@ function viewerReading(
   iso: string | null | undefined,
   timeZone: string | undefined,
 ): string | undefined {
-  let viewerZone = localTimeZone();
-  if (!iso || !timeZone || timeZone === viewerZone) {
-    return undefined;
-  }
-  let there = wallTime(iso, timeZone);
-  let here = wallTime(iso, viewerZone);
-  if (!there || !here) {
-    return undefined;
-  }
-  let sameDay =
-    there.year === here.year &&
-    there.month === here.month &&
-    there.day === here.day;
-  if (sameDay && there.hour === here.hour && there.minute === here.minute) {
-    return undefined;
-  }
-  let time = zoneFormat({
-    timeZone: viewerZone,
-    hour: 'numeric',
-    minute: '2-digit',
-    hourCycle: viewerClock() === '24' ? 'h23' : 'h12',
-    ...(sameDay ? {} : { month: 'short', day: 'numeric' }),
-  }).format(new Date(iso));
-  return `${time} your time`;
+  let time = secondReading(iso, localTimeZone(), timeZone);
+  return time ? `${time} your time` : undefined;
+}
+// How a zone's own clock reads a moment that a view shows on the viewer's
+// clock: "7:30 AM Denver time", with the day when the zone's day differs
+// from the viewer's: "Dec 8, 7:30 AM Shanghai time". Undefined when the
+// zone's wall clock reads the moment the same as the viewer's.
+function zoneReading(
+  iso: string | null | undefined,
+  timeZone: string | undefined,
+): string | undefined {
+  let time = secondReading(iso, timeZone, localTimeZone());
+  return time && timeZone ? `${time} ${zoneWords(timeZone)}` : undefined;
 }
 // The zone a trigger's times read in: the trigger's own, or the viewer's
 // for a trigger that names no zone this runtime knows.
@@ -14641,21 +14661,22 @@ class AtAGlance extends Component<typeof Automation> {
   get when(): TriggerWords {
     return this.triggerWords[0] ?? { kind: undefined, text: 'No triggers yet' };
   }
-  // The zone the next run reads in, and how the viewer's own clock reads
-  // the next run when the two differ.
-  get nextRunZone() {
-    return nextRunZone(this.triggers, this.status);
+  // The fitted and embedded views show a run's time on the viewer's own
+  // clock, so a list of automations whose triggers name different zones
+  // reads on one clock. The zone the time belongs to follows in brackets
+  // when that zone's clock reads the time apart.
+  get viewerZone() {
+    return localTimeZone();
   }
+  // The zone of the trigger that fires the next run, read beside the
+  // viewer's time.
   get nextRunAside() {
-    return viewerReading(this.nextRun, this.nextRunZone);
+    return zoneReading(this.nextRun, nextRunZone(this.triggers, this.status));
   }
-  // The automation's own zone, for a time no one trigger sets, such as a
-  // batch deadline.
-  get ownZone() {
-    return automationZone(this.triggers);
-  }
+  // The automation's own zone, read beside the viewer's time, since no one
+  // trigger sets a batch deadline.
   get batchDeadlineAside() {
-    return viewerReading(this.batchDeadline, this.ownZone);
+    return zoneReading(this.batchDeadline, automationZone(this.triggers));
   }
   get firstKind() {
     return this.triggers[0]?.kind;
@@ -15415,9 +15436,9 @@ class Fitted extends AtAGlance {
                 @minute='2-digit'
                 @locale='en-US'
                 @hour12={{(viewerHour12)}}
-                @timeZoneName='short'
-                @timeZone={{this.ownZone}}
-              />{{#if this.batchDeadlineAside}}
+                @timeZone={{this.viewerZone}}
+              />
+              your time{{#if this.batchDeadlineAside}}
                 <span class='af__aside'>({{this.batchDeadlineAside}})</span>
               {{/if}}
             {{else}}
@@ -15435,12 +15456,12 @@ class Fitted extends AtAGlance {
               @minute='2-digit'
               @locale='en-US'
               @hour12={{(viewerHour12)}}
-              @timeZoneName='short'
-              @timeZone={{this.nextRunZone}}
-            />{{#if this.nextRunAside}}
+              @timeZone={{this.viewerZone}}
+            />
+            your time{{#if this.nextRunAside}}
               <span
                 class='af__aside'
-                data-test-automation-fitted-next-local
+                data-test-automation-fitted-next-zone
               >({{this.nextRunAside}})</span>
             {{/if}}
           </p>
@@ -15579,8 +15600,9 @@ class Fitted extends AtAGlance {
         flex-shrink: 0;
       }
       /* A time names its zone by abbreviation ("MST") where space is tight,
-         and by city ("Denver time") where a line has room, adding the
-         viewer's own clock when the viewer's zone reads the time apart. */
+         and by city ("Denver time") where a line has room. A run's time on
+         the viewer's clock adds the trigger zone's reading where a line has
+         room, when that zone's clock reads the time apart. */
       .af__zone-long,
       .af__aside {
         display: none;
@@ -16274,17 +16296,19 @@ class Embedded extends AtAGlance {
                   >
                     {{#if this.batchDue}}
                       <span class='ae__label'>Waiting for batched AI, due</span>
-                      <FormatDate
-                        @date={{this.batchDeadline}}
-                        @month='short'
-                        @day='numeric'
-                        @hour='numeric'
-                        @minute='2-digit'
-                        @locale='en-US'
-                        @hour12={{(viewerHour12)}}
-                        @timeZoneName='short'
-                        @timeZone={{this.ownZone}}
-                      />{{#if this.batchDeadlineAside}}
+                      <span class='ae__when'>
+                        <FormatDate
+                          @date={{this.batchDeadline}}
+                          @month='short'
+                          @day='numeric'
+                          @hour='numeric'
+                          @minute='2-digit'
+                          @locale='en-US'
+                          @hour12={{(viewerHour12)}}
+                          @timeZone={{this.viewerZone}}
+                        />
+                        your time
+                      </span>{{#if this.batchDeadlineAside}}
                         <span
                           class='ae__aside'
                         >({{this.batchDeadlineAside}})</span>
@@ -16298,20 +16322,22 @@ class Embedded extends AtAGlance {
                 {{#if this.nextRun}}
                   <p class='ae__fact' data-test-automation-embedded-next>
                     <span class='ae__label'>Next run</span>
-                    <FormatDate
-                      @date={{this.nextRun}}
-                      @month='short'
-                      @day='numeric'
-                      @hour='numeric'
-                      @minute='2-digit'
-                      @locale='en-US'
-                      @hour12={{(viewerHour12)}}
-                      @timeZoneName='short'
-                      @timeZone={{this.nextRunZone}}
-                    />{{#if this.nextRunAside}}
+                    <span class='ae__when'>
+                      <FormatDate
+                        @date={{this.nextRun}}
+                        @month='short'
+                        @day='numeric'
+                        @hour='numeric'
+                        @minute='2-digit'
+                        @locale='en-US'
+                        @hour12={{(viewerHour12)}}
+                        @timeZone={{this.viewerZone}}
+                      />
+                      your time
+                    </span>{{#if this.nextRunAside}}
                       <span
                         class='ae__aside'
-                        data-test-automation-embedded-next-local
+                        data-test-automation-embedded-next-zone
                       >({{this.nextRunAside}})</span>
                     {{/if}}
                   </p>
@@ -16458,6 +16484,10 @@ class Embedded extends AtAGlance {
       .ae__label,
       .ae__aside {
         color: var(--muted-foreground);
+      }
+      /* A run's time and its "your time" label wrap as one piece. */
+      .ae__when {
+        white-space: nowrap;
       }
       .ae__cost {
         display: flex;
