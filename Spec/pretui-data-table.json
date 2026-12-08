@@ -33,7 +33,7 @@
       "isNew": true,
       "hasDesign": true,
       "hasExamples": true,
-      "liveInUse": true,
+      "liveInUse": false,
       "cardInfo": {
         "name": "DataTable",
         "summary": null,

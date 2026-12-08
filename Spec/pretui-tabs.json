@@ -32,7 +32,7 @@
       "isNew": false,
       "hasDesign": true,
       "hasExamples": true,
-      "liveInUse": true,
+      "liveInUse": false,
       "demand": null,
       "cardInfo": {
         "name": "Tabs",

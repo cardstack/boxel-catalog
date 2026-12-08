@@ -34,7 +34,7 @@
       "isNew": true,
       "hasDesign": true,
       "hasExamples": true,
-      "liveInUse": true,
+      "liveInUse": false,
       "demand": 5,
       "cardInfo": {
         "name": "Toaster",
