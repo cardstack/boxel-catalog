@@ -32,7 +32,7 @@
       "featured": false,
       "isNew": true,
       "hasDesign": true,
-      "hasExamples": false,
+      "hasExamples": true,
       "liveInUse": false,
       "cardInfo": {
         "name": "Logo",
