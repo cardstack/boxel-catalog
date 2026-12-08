@@ -8,6 +8,7 @@ import {
 } from 'https://cardstack.com/base/card-api';
 import DateTimeField from 'https://cardstack.com/base/datetime';
 import NumberField from 'https://cardstack.com/base/number';
+import { bxl, type OperationDeclaration } from '@cardstack/base/operations';
 
 import { ApprovalStepField } from './approval-step-field';
 import { daysBetween } from './utils';
@@ -38,6 +39,55 @@ function statusOf(steps: ApprovalStepField[] | undefined): string {
   }
   return 'in-progress';
 }
+
+function currentStepOf(
+  steps: ApprovalStepField[] | undefined,
+): ApprovalStepField | undefined {
+  let step = steps?.[currentStepIndexOf(steps)];
+  return step?.decision === 'pending' ? step : undefined;
+}
+
+// Decides the current step of a card's `approvalChain`. Every card that
+// carries the chain under that name and is decided through
+// ApproveChainStepCommand declares it as `decideStep`.
+//
+// The realm runs it, so the step is checked and written against the card as
+// stored, but it does not check who the caller is: a program reads the
+// card's stored document, which holds neither a computed value nor a linked
+// approver's user id. The realm's policy does that. A grant on `decideStep`
+// whose condition reads the chain's `currentApproverUserId` and
+// `currentDelegateUserId` against the snapshot admits only the current
+// step's approver or delegate (see cards/hr/RealmPolicy/approvers.json). The
+// snapshot lags the stored card until it is indexed again, so that grant
+// also requires the snapshot's `currentStepIndex` to match the stored
+// decisions: right after a step is decided, its approver is refused rather
+// than admitted to the next step. A realm keeps that check only while it
+// grants such callers no `update` on the card. Its direct writers administer
+// the realm and are never judged by a grant.
+//
+// The time is stamped in `input`, since NOW() is refused in the program
+// itself, and merged on the right so the caller can't supply it. `comment` is
+// merged on the left, so leaving it out keeps the step's comment. In a
+// readable program `steps[x]` selects the steps where `x` holds, so the
+// index is bound to `$i` first.
+export const decideStepOperation = {
+  base: 'transform',
+  params: {
+    stepIndex: NumberField,
+    decision: StringField,
+    comment: StringField,
+    decidedAt: StringField,
+  },
+  input: bxl`NOW() as $n | { comment: null } + . + { decidedAt: (TEXT($n; "yyyy-mm-dd") + "T" + TEXT($n; "hh:mm:ss") + "Z") }`,
+  transformations: bxl`
+    assert(OR(params("decision") == "approved"; params("decision") == "rejected"); "A step is either approved or rejected.");
+    assert(.approvalChain != null; "This record has no approval chain to decide on.");
+    assert(([(.approvalChain.steps // [])[].decision] | to_entries | map(select(.value == "pending")) | .[0].key) == params("stepIndex"); "That step isn't the chain's current step. Steps are decided in order.");
+    params("stepIndex") as $i | .approvalChain.steps[$i].decision = params("decision");
+    params("stepIndex") as $i | .approvalChain.steps[$i].decidedAt = params("decidedAt");
+    params("stepIndex") as $i | .approvalChain.steps[$i].comment = (if params("comment") == null then (.approvalChain.steps | .[params("stepIndex")] | .comment) else params("comment") end);
+  `,
+} satisfies OperationDeclaration;
 
 // Reusable sequential sign-off block. Renders as a linear stepper (an
 // ordered list) rather than a tree — every step here has exactly one
@@ -73,6 +123,21 @@ export class ApprovalChainField extends FieldDef {
   @field status = contains(StringField, {
     computeVia: function (this: ApprovalChainField) {
       return statusOf(this.steps);
+    },
+  });
+
+  // The Boxel user ids of whoever may decide the current step, for a realm
+  // policy to match against actor(). Computed from the linked employees, so
+  // a grant reads them only against the snapshot (see decideStepOperation).
+  @field currentApproverUserId = contains(StringField, {
+    computeVia: function (this: ApprovalChainField) {
+      return currentStepOf(this.steps)?.approver?.userId || undefined;
+    },
+  });
+
+  @field currentDelegateUserId = contains(StringField, {
+    computeVia: function (this: ApprovalChainField) {
+      return currentStepOf(this.steps)?.delegatedTo?.userId || undefined;
     },
   });
 

@@ -27,7 +27,11 @@ import { tracked } from '@glimmer/tracking';
 import { Employee } from './employee';
 import { Skill } from './skill';
 import { Button } from '@cardstack/pretui/components/button';
-import { ApprovalChainField } from './approval-chain-field';
+import {
+  ApprovalChainField,
+  decideStepOperation,
+} from './approval-chain-field';
+import { operation } from '@cardstack/base/operations';
 import { InterviewPlan } from './interview-plan';
 import { ApproveChainStepCommand } from './commands/approve-chain-step-command';
 import { type Hue } from '@cardstack/catalog/components/state-pill';
@@ -326,8 +330,14 @@ class PositionIsolated extends PositionView {
   @tracked approvalBusy = false;
   @tracked approvalError: string | undefined;
 
+  // Hidden from anyone the realm would refuse, such as a step's
+  // non-approver under a policy that admits only the approver.
   get canDecideApproval(): boolean {
-    return this.args.model?.approvalChain?.status === 'in-progress';
+    let model = this.args.model;
+    return (
+      model?.approvalChain?.status === 'in-progress' &&
+      this.args.context?.canInvoke?.('decideStep', model as CardDef) !== false
+    );
   }
 
   decideApprovalStep = (decision: 'approved' | 'rejected') => {
@@ -493,6 +503,8 @@ export class Position extends CardDef {
       'Filterable flag, independent of the descriptive workLocation text',
   });
   @field approvalChain = contains(ApprovalChainField);
+  // Decides the chain's current step; see decideStepOperation.
+  @operation static decideStep = decideStepOperation;
   @field interviewPlan = linksTo(() => InterviewPlan);
   @field hiringManager = linksTo(() => Employee);
   @field status = contains(PositionStatusField);

@@ -32,7 +32,11 @@ import type { PretuiToneArg } from '@cardstack/pretui/pretui-primitives';
 
 import { Candidate } from './candidate';
 import { Position } from './position';
-import { ApprovalChainField } from './approval-chain-field';
+import {
+  ApprovalChainField,
+  decideStepOperation,
+} from './approval-chain-field';
+import { operation } from '@cardstack/base/operations';
 import { ApproveChainStepCommand } from './commands/approve-chain-step-command';
 import { GenerateOfferLetterCommand } from './commands/generate-offer-letter-command';
 import type { Hue } from '@cardstack/catalog/components/state-pill';
@@ -351,8 +355,14 @@ class OfferIsolated extends Component<typeof Offer> {
     }
   };
 
+  // Hidden from anyone the realm would refuse, such as a step's
+  // non-approver under a policy that admits only the approver.
   get canDecideApproval(): boolean {
-    return this.args.model?.approvalChain?.status === 'in-progress';
+    let model = this.args.model;
+    return (
+      model?.approvalChain?.status === 'in-progress' &&
+      this.args.context?.canInvoke?.('decideStep', model as CardDef) !== false
+    );
   }
 
   decideApprovalStep = (decision: 'approved' | 'rejected') => {
@@ -586,6 +596,8 @@ export class Offer extends CardDef {
   });
   @field decisionDate = contains(DateField);
   @field approvalChain = contains(ApprovalChainField);
+  // Decides the chain's current step; see decideStepOperation.
+  @operation static decideStep = decideStepOperation;
   @field offerLetterFile = linksTo(FileDef, { searchable: true });
   // The generated letter itself — written by GenerateOfferLetterCommand from
   // an OfferLetterTemplate's merge fields. The print stylesheet in the

@@ -22,7 +22,11 @@ import { Alert } from '@cardstack/pretui/components/alert';
 import { Button } from '@cardstack/pretui/components/button';
 
 import { Employee } from './employee';
-import { ApprovalChainField } from './approval-chain-field';
+import {
+  ApprovalChainField,
+  decideStepOperation,
+} from './approval-chain-field';
+import { operation } from '@cardstack/base/operations';
 import { ApproveChainStepCommand } from './commands/approve-chain-step-command';
 import { type Hue } from '@cardstack/catalog/components/state-pill';
 import type { TemplateOnlyComponent } from '@ember/component/template-only';
@@ -255,8 +259,14 @@ class PtoRequestIsolated extends Component<typeof PtoRequest> {
   @tracked approvalBusy = false;
   @tracked approvalError: string | undefined;
 
+  // Hidden from anyone the realm would refuse, such as a step's
+  // non-approver under a policy that admits only the approver.
   get canDecideApproval(): boolean {
-    return this.args.model?.approvalChain?.status === 'in-progress';
+    let model = this.args.model;
+    return (
+      model?.approvalChain?.status === 'in-progress' &&
+      this.args.context?.canInvoke?.('decideStep', model as CardDef) !== false
+    );
   }
 
   decideApprovalStep = (decision: 'approved' | 'rejected') => {
@@ -409,6 +419,8 @@ export class PtoRequest extends CardDef {
   // Reused UNCHANGED from approval-chain-field.gts — same step/decision
   // model and read-only stepper as Position/Offer/JobRequisition.
   @field approvalChain = contains(ApprovalChainField);
+  // Decides the chain's current step; see decideStepOperation.
+  @operation static decideStep = decideStepOperation;
   @field requestedDate = contains(DateField);
 
   @field days = contains(NumberField, {
