@@ -20,7 +20,7 @@
       ],
       "ownership": "pretui",
       "implementationStatus": "implemented",
-      "adoptionStatus": "experimental",
+      "adoptionStatus": "in-use",
       "introducedVersion": "0.4.0",
       "territory": "structure",
       "stage": "live",
@@ -35,7 +35,7 @@
       "featured": false,
       "isNew": true,
       "hasDesign": true,
-      "hasExamples": false,
+      "hasExamples": true,
       "liveInUse": false,
       "cardInfo": {
         "name": "LayoutControl",
