@@ -80,7 +80,10 @@ function contract(
 }
 
 function appText(): string {
-  return document.querySelector('[data-test-app="contract-execution"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="contract-execution"]')
+      ?.textContent ?? ''
+  );
 }
 
 async function openTab(id: string) {
@@ -94,11 +97,11 @@ async function openTab(id: string) {
 }
 
 function buttonNamed(text: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll<HTMLButtonElement>(
+  return [
+    ...document.querySelectorAll<HTMLButtonElement>(
       '[data-test-app="contract-execution"] button',
-    )].find(
-    (b) => b.textContent?.trim() === text,
-  );
+    ),
+  ].find((b) => b.textContent?.trim() === text);
 }
 
 export function runTests() {

@@ -1214,7 +1214,11 @@ export class VendorOnboardingConsole extends Component<
               <header class='head'>
                 <p class='cap'>{{this.eyebrow}}</p>
                 <h1>{{this.pageTitle}}</h1>
-                <p class='meta' role='status' data-test-subtitle>{{this.pageSub}}</p>
+                <p
+                  class='meta'
+                  role='status'
+                  data-test-subtitle
+                >{{this.pageSub}}</p>
               </header>
 
               <section
@@ -1292,7 +1296,7 @@ export class VendorOnboardingConsole extends Component<
                       Onboarding happens from the profile.</span>
                     <span
                       class='mono end-auto'
-                      data-test-profile-count={{this.profiles.length}}
+                      data-test-profile-count
                     >{{this.profiles.length}}
                       profiles</span>
                   </div>

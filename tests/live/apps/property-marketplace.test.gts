@@ -95,12 +95,9 @@ export function runTests() {
             ],
           ],
         });
-        await waitUntil(
-          () => Boolean(document.querySelector(APP)),
-          {
-            timeout: 30000,
-          },
-        );
+        await waitUntil(() => Boolean(document.querySelector(APP)), {
+          timeout: 30000,
+        });
       }
 
       test('it reads the book: value on the market and what needs attention', async function (assert) {

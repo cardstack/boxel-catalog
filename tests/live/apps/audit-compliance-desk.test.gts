@@ -40,13 +40,17 @@ function documentCard(title: string, contentHash: string | null) {
 }
 
 function deskText(): string {
-  return document.querySelector('[data-test-app="audit-compliance-desk"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="audit-compliance-desk"]')
+      ?.textContent ?? ''
+  );
 }
 
-function stat(label: string): string | null | undefined {
+// Pret UI's Stat has no hook on its value, so read the element after its label.
+function stat(label: string): string | undefined {
   return document
-    .querySelector(`[data-test-stat="${label}"]`)
-    ?.getAttribute('data-test-stat-value');
+    .querySelector(`[data-test-stat="${label}"] [data-test-pretui-stat-label]`)
+    ?.nextElementSibling?.textContent?.trim();
 }
 
 export function runTests() {
@@ -77,8 +81,13 @@ export function runTests() {
             [{ id: `${realmURL}AuditComplianceDesk/main`, format: 'isolated' }],
           ],
         });
-        await waitUntil(() => Boolean(document.querySelector('[data-test-app="audit-compliance-desk"]')),
-          { timeout: 30000 });
+        await waitUntil(
+          () =>
+            Boolean(
+              document.querySelector('[data-test-app="audit-compliance-desk"]'),
+            ),
+          { timeout: 30000 },
+        );
       }
 
       test('it lists the sample documents in the evidence register', async function (assert) {

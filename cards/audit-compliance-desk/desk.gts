@@ -421,11 +421,7 @@ export class AuditComplianceDeskIsolated extends Component<
               <section class='stats' aria-label='Register totals'>
                 <div class='stat-cells'>
                   {{#each this.stats as |st|}}
-                    <div
-                      class='stat'
-                      data-test-stat={{st.label}}
-                      data-test-stat-value={{st.value}}
-                    >
+                    <div class='stat' data-test-stat={{st.label}}>
                       <Stat
                         @label={{st.label}}
                         @value={{st.value}}

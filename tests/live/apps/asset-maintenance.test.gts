@@ -66,7 +66,10 @@ function plan(name: string) {
 }
 
 function deskText(): string {
-  return document.querySelector('[data-test-app="asset-maintenance"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="asset-maintenance"]')
+      ?.textContent ?? ''
+  );
 }
 
 async function openTab(id: string) {
@@ -135,8 +138,13 @@ export function runTests() {
           ],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('[data-test-app="asset-maintenance"]')),
-        { timeout: 30000 });
+      await waitUntil(
+        () =>
+          Boolean(
+            document.querySelector('[data-test-app="asset-maintenance"]'),
+          ),
+        { timeout: 30000 },
+      );
     }
 
     test('it lists the sample maintenance plans', async function (assert) {

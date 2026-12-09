@@ -1528,11 +1528,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
               <section class='desk-stats' aria-label='Desk totals'>
                 <div class='desk-stat-cells'>
                   {{#each this.wallStats as |st|}}
-                    <div
-                      class='desk-stat'
-                      data-test-stat={{st.label}}
-                      data-test-stat-value={{st.value}}
-                    >
+                    <div class='desk-stat' data-test-stat={{st.label}}>
                       <Stat
                         @label={{st.label}}
                         @value={{st.value}}

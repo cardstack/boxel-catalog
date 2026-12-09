@@ -46,7 +46,9 @@ function ticket(reference: string, subject: string) {
 }
 
 function consoleText(): string {
-  return document.querySelector('[data-test-app="service-desk"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="service-desk"]')?.textContent ?? ''
+  );
 }
 
 export function runTests() {
@@ -73,9 +75,12 @@ export function runTests() {
       await visitOperatorMode({
         stacks: [[{ id: `${realmURL}ServiceDesk/main`, format: 'isolated' }]],
       });
-      await waitUntil(() => Boolean(document.querySelector('[data-test-app="service-desk"]')), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () => Boolean(document.querySelector('[data-test-app="service-desk"]')),
+        {
+          timeout: 30000,
+        },
+      );
     }
 
     test('it lists the sample tickets in the queue', async function (assert) {

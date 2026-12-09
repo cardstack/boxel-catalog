@@ -37,7 +37,10 @@ function app() {
 }
 
 function trackerText(): string {
-  return document.querySelector('[data-test-app="talent-resource-tracker"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="talent-resource-tracker"]')
+      ?.textContent ?? ''
+  );
 }
 
 export function runTests() {
@@ -76,7 +79,9 @@ export function runTests() {
         await waitUntil(
           () =>
             Boolean(
-              document.querySelector('[data-test-app="talent-resource-tracker"]'),
+              document.querySelector(
+                '[data-test-app="talent-resource-tracker"]',
+              ),
             ),
           { timeout: 30000 },
         );

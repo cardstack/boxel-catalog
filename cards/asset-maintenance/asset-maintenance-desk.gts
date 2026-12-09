@@ -1060,8 +1060,8 @@ export class AssetMaintenanceDesk extends Component<
                         @size='s'
                         @display={{if (eq form 'icon') 'icon' 'label'}}
                         @label='Add asset'
-                        data-test-add-asset
                         {{on 'click' this.addAsset}}
+                        data-test-add-asset
                       >Add asset</Button>
                     </lc.Slot>
                   </LayoutControl>
@@ -1360,7 +1360,9 @@ export class AssetMaintenanceDesk extends Component<
                                 }}</span></td>
                           </tr>
                         {{else}}
-                          <tr data-test-empty='plans'><td colspan='4'><EmptyState
+                          <tr data-test-empty='plans'><td
+                              colspan='4'
+                            ><EmptyState
                                 @size='s'
                                 @texture={{false}}
                                 @title='No maintenance plans match'

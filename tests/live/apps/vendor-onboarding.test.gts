@@ -45,7 +45,17 @@ function profile(companyName: string, status: string) {
 }
 
 function appText(): string {
-  return document.querySelector('[data-test-app="vendor-onboarding"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="vendor-onboarding"]')
+      ?.textContent ?? ''
+  );
+}
+
+function profileCount(): string | undefined {
+  return document
+    .querySelector('[data-test-profile-count]')
+    ?.textContent?.replace(/\s+/g, ' ')
+    .trim();
 }
 
 export function runTests() {
@@ -74,9 +84,15 @@ export function runTests() {
           [{ id: `${realmURL}VendorOnboardingApp/main`, format: 'isolated' }],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('[data-test-app="vendor-onboarding"]')), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () =>
+          Boolean(
+            document.querySelector('[data-test-app="vendor-onboarding"]'),
+          ),
+        {
+          timeout: 30000,
+        },
+      );
     }
 
     test('it lays the sample profiles out on the vetting pipeline', async function (assert) {
@@ -100,10 +116,8 @@ export function runTests() {
         'both profiles are on the board',
       );
       assert.strictEqual(
-        document
-          .querySelector('[data-test-profile-count]')
-          ?.getAttribute('data-test-profile-count'),
-        '2',
+        profileCount(),
+        '2 profiles',
         'the masthead counts the profiles',
       );
       assert.ok(
@@ -127,10 +141,8 @@ export function runTests() {
       });
 
       assert.strictEqual(
-        document
-          .querySelector('[data-test-profile-count]')
-          ?.getAttribute('data-test-profile-count'),
-        '0',
+        profileCount(),
+        '0 profiles',
         'the masthead counts no profiles',
       );
     });

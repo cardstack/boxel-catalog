@@ -43,13 +43,19 @@ function supportCase(subject: string, status: string) {
 }
 
 function deskText(): string {
-  return document.querySelector('[data-test-app="support-case"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="support-case"]')?.textContent ?? ''
+  );
 }
 
-function openCasesTile(count: number) {
-  return document.querySelector(
-    `[data-test-app="support-case"] [data-test-stat="Open cases"][data-test-stat-value="${count}"]`,
-  );
+// Pret UI's Stat has no hook on its value, so read the element after its label.
+function openCasesTile(count: number): boolean {
+  let value = document
+    .querySelector(
+      '[data-test-app="support-case"] [data-test-stat="Open cases"] [data-test-pretui-stat-label]',
+    )
+    ?.nextElementSibling?.textContent?.trim();
+  return value === String(count);
 }
 
 export function runTests() {
@@ -78,9 +84,12 @@ export function runTests() {
           [{ id: `${realmURL}SupportCaseApp/main`, format: 'isolated' }],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('[data-test-app="support-case"]')), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () => Boolean(document.querySelector('[data-test-app="support-case"]')),
+        {
+          timeout: 30000,
+        },
+      );
     }
 
     test('it counts the sample cases on the command center wall', async function (assert) {
@@ -102,9 +111,9 @@ export function runTests() {
 
       assert.ok(openCasesTile(1), 'only the unresolved case counts as open');
       assert.ok(
-        document.querySelector('[data-test-setup-banner]')?.textContent?.includes(
-          'Setup is not finished',
-        ),
+        document
+          .querySelector('[data-test-setup-banner]')
+          ?.textContent?.includes('Setup is not finished'),
         'a desk with no completed setup says so',
       );
     });

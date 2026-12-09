@@ -43,7 +43,9 @@ function course(code: string, title: string) {
 }
 
 function deskText(): string {
-  return document.querySelector('[data-test-app="academy-desk"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="academy-desk"]')?.textContent ?? ''
+  );
 }
 
 function tab(id: string): Element | null {
@@ -128,7 +130,9 @@ export function runTests() {
       );
 
       assert.notOk(
-        document.querySelector('[data-test-app="academy-desk"] [data-test-loading]'),
+        document.querySelector(
+          '[data-test-app="academy-desk"] [data-test-loading]',
+        ),
         'the Courses query has finished loading',
       );
       assert.notOk(deskText().includes('PAF-101'), 'no course rows render');

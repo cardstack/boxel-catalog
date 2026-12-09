@@ -60,7 +60,10 @@ function match(opponent: string) {
 }
 
 function clubText(): string {
-  return document.querySelector('[data-test-app="club-membership"]')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="club-membership"]')?.textContent ??
+    ''
+  );
 }
 
 export function runTests() {
@@ -89,8 +92,11 @@ export function runTests() {
           [{ id: `${realmURL}ClubMembership/main`, format: 'isolated' }],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('[data-test-app="club-membership"]')),
-        { timeout: 30000 });
+      await waitUntil(
+        () =>
+          Boolean(document.querySelector('[data-test-app="club-membership"]')),
+        { timeout: 30000 },
+      );
     }
 
     test('it opens the dashboard on the sample season', async function (assert) {
@@ -118,7 +124,9 @@ export function runTests() {
         clubText().includes('Example FC'),
         'the masthead names the club',
       );
-      assert.dom('[data-test-tiers]').exists('the dashboard shows the tier breakdown');
+      assert
+        .dom('[data-test-tiers]')
+        .exists('the dashboard shows the tier breakdown');
       assert
         .dom('[data-test-next-fixture]')
         .exists('the dashboard leads with the next fixture');
