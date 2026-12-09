@@ -482,7 +482,10 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
           <div class='brand'>
             <span class='brand-mark' aria-hidden='true'>SD</span>
             {{#unless bar.collapsed}}
-              <span class='brand-name'>Service Desk<small>Support operations</small></span>
+              <span
+                class='brand-name'
+                data-test-desk-name
+              >{{@model.title}}<small>Support operations</small></span>
             {{/unless}}
           </div>
         </:header>
@@ -519,7 +522,7 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
             <div class='head-row'>
               <header class='head'>
                 <p class='cap'>{{this.section.label}}</p>
-                <h1 data-test-heading>{{this.panel.label}}</h1>
+                <h1>{{this.panel.label}}</h1>
                 <p class='sub'>{{this.panel.purpose}}</p>
               </header>
               <Button

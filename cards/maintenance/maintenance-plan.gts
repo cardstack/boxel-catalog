@@ -8,7 +8,6 @@ import {
   StringField,
 } from '@cardstack/base/card-api';
 import {
-  identifyCard,
   type getCards,
   type Query,
   type ResolvedCodeRef,
@@ -121,6 +120,13 @@ function dueText(n: NextOccurrence, unit?: string | null): string {
   return parts.join(' · ');
 }
 
+// Work Order imports this file, so the search names it by module, not class.
+const WORK_ORDER_REF: ResolvedCodeRef = {
+  // @ts-expect-error TS1470 -- import.meta is valid in realm-served modules; only the CommonJS type-check rejects it
+  module: new URL('./work-order', import.meta.url).href,
+  name: 'WorkOrder',
+};
+
 // Work orders raised from this plan: open → next work, closed → history.
 class PlanWork extends Component<typeof MaintenancePlan> {
   query: ReturnType<getCards> | undefined;
@@ -129,21 +135,9 @@ class PlanWork extends Component<typeof MaintenancePlan> {
     super(owner, args);
     let model = this.args.model as any;
     let realmHref = model?.[realmURL]?.href;
-    // Work Order lives beside this module; resolving it from the plan's own
-    // module avoids importing work-order here (it imports this file).
-    let planRef = identifyCard(MaintenancePlan) as
-      | { module: string }
-      | undefined;
-    let on = planRef
-      ? ({
-          module: new URL('./work-order', planRef.module).href,
-          name: 'WorkOrder',
-        } as ResolvedCodeRef)
+    let query: Query | undefined = model?.id
+      ? { filter: { on: WORK_ORDER_REF, eq: { planId: model.id } } }
       : undefined;
-    let query: Query | undefined =
-      model?.id && on
-        ? { filter: { on, eq: { planId: model.id } } }
-        : undefined;
     this.query = this.args.context?.getCards(
       this,
       () => query,

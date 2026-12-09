@@ -106,7 +106,7 @@ export function runTests() {
       );
       assert.ok(
         document
-          .querySelector('[data-test-app="service-desk"] [data-test-heading]')
+          .querySelector('[data-test-app="service-desk"] [data-test-desk-name]')
           ?.textContent?.includes('Test Desk'),
         'the masthead names the desk',
       );

@@ -54,6 +54,15 @@ function listing(
 
 const APP = '[data-test-app="property-marketplace"]';
 
+// Pret UI's Stat has no hook on its value, so read the element after its label.
+function valueOnMarket(): string | undefined {
+  return document
+    .querySelector(
+      `${APP} [data-test-stat="value-on-market"] [data-test-pretui-stat-label]`,
+    )
+    ?.nextElementSibling?.textContent?.trim();
+}
+
 function appText(): string {
   return document.querySelector(APP)?.textContent ?? '';
 }
@@ -132,8 +141,9 @@ export function runTests() {
           timeout: 30000,
         });
 
-        assert.ok(
-          appText().includes('$500,000.00'),
+        assert.strictEqual(
+          valueOnMarket(),
+          '$500,000',
           'the value on the market sums the two live listings',
         );
         let attention =

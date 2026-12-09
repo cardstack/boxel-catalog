@@ -428,7 +428,7 @@ class PropertyMarketplaceIsolated extends Component<
                 </EmptyState>
               {{else}}
                 <section class='pm-stats' aria-label='Market summary'>
-                  <div class='pm-stat'><Stat
+                  <div class='pm-stat' data-test-stat='value-on-market'><Stat
                       @label='Value on the market'
                       @value={{this.valueOnMarket}}
                       @hint={{this.valueHint}}
