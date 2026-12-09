@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Claim Edit Form\n\nThe edit format of an Expense Claim: only the fields an employee fills (purpose, lines, receipts), with a compact line editor. Locked once the claim is submitted, so an approval always covers what was claimed.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../components/claim-edit",
+        "name": "ClaimEdit"
+      },
+      "specType": "component",
+      "cardInfo": {
+        "name": "Claim Edit Form",
+        "summary": "The employee's edit form for a claim, locked once the claim is submitted."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
