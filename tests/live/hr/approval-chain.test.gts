@@ -87,6 +87,19 @@ export function runTests() {
         },
       });
 
+      // Other's step, delegated to me, with a comment already on it.
+      const delegated = () => {
+        let doc = position(['other']);
+        doc.data.attributes.approvalChain.steps[0] = {
+          decision: 'pending',
+          comment: 'Please cover for me',
+        } as any;
+        (doc.data.relationships as any)['approvalChain.steps.0.delegatedTo'] = {
+          links: { self: '../Employee/me' },
+        };
+        return doc;
+      };
+
       async function realm() {
         let { adapter } = await setupIntegrationTestRealm({
           mockMatrixUtils,
@@ -111,6 +124,7 @@ export function runTests() {
             // can fail to reindex in this in-browser realm, which would leave
             // its operations unresolvable.
             'Position/mine-done.json': position(['me', 'other'], 1),
+            'Position/delegated.json': delegated(),
           },
         });
         await getService('realm').login(realmURL);
@@ -133,6 +147,7 @@ export function runTests() {
         assert: Assert,
         call: () => Promise<unknown>,
         what: string,
+        code?: string,
       ) {
         let error: any;
         for (let i = 0; i < 5; i++) {
@@ -146,11 +161,12 @@ export function runTests() {
           await new Promise((r) => setTimeout(r, 1000));
         }
         assert.ok(error, `${what} is refused`);
-        assert.strictEqual(
-          error?.status,
-          403,
-          `${what}: ${error?.code ?? ''} ${error?.detail ?? error?.message ?? ''}`,
-        );
+        let detail = `${what}: ${error?.code ?? ''} ${error?.detail ?? error?.message ?? ''}`;
+        if (code) {
+          assert.strictEqual(error?.code, code, detail);
+        } else {
+          assert.strictEqual(error?.status, 403, detail);
+        }
       }
 
       test("only the current step's approver decides it", async function (assert) {
@@ -192,6 +208,26 @@ export function runTests() {
           'the approver of the current step sees the buttons',
         );
 
+        // Admitted as step 0's approver, but the realm writes only the
+        // current step, so the next person's step is out of reach.
+        await refused(
+          assert,
+          () =>
+            ops('Position/mine-first').decideStep({
+              stepIndex: 1,
+              decision: 'approved',
+            }),
+          'deciding a later step through my own',
+          'assertion-failed',
+        );
+        assert.deepEqual(
+          (await steps(adapter, 'Position/mine-first')).map(
+            (s: any) => s.decision,
+          ),
+          ['pending', 'pending'],
+          'neither step was decided',
+        );
+
         await ops('Position/mine-first').decideStep({
           stepIndex: 0,
           decision: 'approved',
@@ -201,6 +237,16 @@ export function runTests() {
         assert.strictEqual(decided[0].decision, 'approved');
         assert.strictEqual(decided[0].comment, 'Looks right');
         assert.ok(decided[0].decidedAt, 'the realm stamps the time');
+
+        // The person a step is delegated to decides it, and leaving the
+        // comment out keeps the one already there.
+        await ops('Position/delegated').decideStep({
+          stepIndex: 0,
+          decision: 'rejected',
+        });
+        let delegatedStep = (await steps(adapter, 'Position/delegated'))[0];
+        assert.strictEqual(delegatedStep.decision, 'rejected');
+        assert.strictEqual(delegatedStep.comment, 'Please cover for me');
 
         await refused(
           assert,

@@ -61,7 +61,10 @@ function currentStepOf(
 // snapshot lags the stored card until it is indexed again, so that grant
 // also requires the snapshot's `currentStepIndex` to match the stored
 // decisions: right after a step is decided, its approver is refused rather
-// than admitted to the next step. A realm keeps that check only while it
+// than admitted to the next step. That catches decisions only. When a writer
+// relinks a step's approver, changes its delegate or removes a pending step,
+// the previous approver still passes until the card is indexed again, the
+// window every snapshot grant accepts. A realm keeps the check only while it
 // grants such callers no `update` on the card. Its direct writers administer
 // the realm and are never judged by a grant.
 //

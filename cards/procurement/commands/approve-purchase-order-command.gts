@@ -109,13 +109,19 @@ export default class ApprovePurchaseOrderCommand extends Command<
       } as any);
     }
 
-    // Re-read the PO to see the chain's post-decision state.
-    let updated = (await new GetCardCommand(this.commandContext).execute({
-      cardId: po.id,
-    })) as PurchaseOrder;
-    let chainStatus = updated.approvalChain?.status;
+    // The chain's state after the decision, worked out rather than re-read:
+    // the realm writes the step, and the PO held here only catches up when
+    // its index event reloads it, which can come after this point.
+    let lastStep = stepIndex === (chain.steps ?? []).length - 1;
+    let chainStatus = resuming
+      ? chain.status
+      : decision === 'rejected'
+        ? 'rejected'
+        : lastStep
+          ? 'approved'
+          : 'in-progress';
 
-    if (resuming ? chainStatus === 'rejected' : decision === 'rejected') {
+    if (chainStatus === 'rejected') {
       await new PatchCardInstanceCommand(this.commandContext, {
         cardType: PurchaseOrder,
       }).execute({
@@ -135,14 +141,14 @@ export default class ApprovePurchaseOrderCommand extends Command<
         patch: { attributes: { status: 'approved' } },
       });
 
-      let total = updated.totalAmount ?? 0;
+      let total = po.totalAmount ?? 0;
       // shortcut: committed is read then written, so two concurrent writers
       // can lose an update (no atomic increment or compare-and-set command);
       // re-read just before the write to keep the window small, and move to a
       // server-side increment when one exists.
-      let budget = updated.budget
+      let budget = po.budget
         ? ((await new GetCardCommand(this.commandContext).execute({
-            cardId: (updated.budget as ProcurementBudget).id!,
+            cardId: (po.budget as ProcurementBudget).id!,
           })) as ProcurementBudget)
         : undefined;
       if (budget?.id) {
