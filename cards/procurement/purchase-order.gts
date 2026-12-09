@@ -28,7 +28,11 @@ import { Vendor } from './vendor';
 import { Rfq } from './rfq';
 import { ProcurementBudget } from './procurement-budget';
 import { PONumberField } from './po-number-field';
-import { ApprovalChainField } from '../hr/approval-chain-field';
+import {
+  ApprovalChainField,
+  decideStepOperation,
+} from '../hr/approval-chain-field';
+import { operation } from '@cardstack/base/operations';
 import { sumLineItems } from '../commerce/line-item-totals';
 import { ALERT_STYLE } from '@cardstack/catalog/components/pretui-helpers';
 import ApprovePurchaseOrderCommand from './commands/approve-purchase-order-command';
@@ -253,7 +257,8 @@ class PurchaseOrderIsolated extends Component<typeof PurchaseOrder> {
     let model = this.args.model;
     return (
       model?.status === 'pending-approval' &&
-      model?.approvalChain?.status === 'in-progress'
+      model?.approvalChain?.status === 'in-progress' &&
+      this.args.context?.canInvoke?.('decideStep', model as CardDef) !== false
     );
   }
   get delivery() {
@@ -635,6 +640,8 @@ export class PurchaseOrder extends CardDef {
   @field status = contains(POStatusField);
   @field approvalRoute = contains(StringField);
   @field approvalChain = contains(ApprovalChainField);
+  // Decides the chain's current step; see decideStepOperation.
+  @operation static decideStep = decideStepOperation;
   @field budget = linksTo(() => ProcurementBudget);
   @field expectedDelivery = contains(DateField);
   // Per-line received-so-far, index-aligned with lineItems. Maintained only
