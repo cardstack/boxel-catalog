@@ -781,6 +781,7 @@ export class QueueView extends GlimmerComponent<Signature> {
 
       {{else if this.isZeroData}}
         <EmptyState
+          data-test-queue-empty
           @title='No tickets yet'
           @message={{if
             @zeroDataMessage

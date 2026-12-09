@@ -774,7 +774,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
   PlusIcon = PlusIcon;
 
   <template>
-    <div class='app'>
+    <div class='app' data-test-app='club-membership'>
       {{#if this.isInteractive}}
         <Sidebar
           class='shell'
@@ -805,6 +805,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                 @active={{eq this.activeTab 'dashboard'}}
                 @collapsed={{bar.collapsed}}
                 @onClick={{fn this.setTab 'dashboard'}}
+                data-test-tab='dashboard'
                 @icon={{LayoutIcon}}
               />
             </SidebarGroup>
@@ -817,6 +818,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                   @collapsed={{bar.collapsed}}
                   @onClick={{fn this.setTab item.key}}
                   @icon={{item.icon}}
+                  data-test-tab={{item.key}}
                 />
               {{/each}}
             </SidebarGroup>
@@ -1376,7 +1378,11 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                       </section>
                     {{else}}
 
-                      <section class='block' aria-labelledby='h-next'>
+                      <section
+                        class='block'
+                        aria-labelledby='h-next'
+                        data-test-next-fixture
+                      >
                         <div class='sh'>
                           <h2 id='h-next'>Next fixture</h2>
                           {{#if this.nextMatch}}
@@ -1386,7 +1392,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                           {{/if}}
                         </div>
                         {{#if this.nextMatch}}
-                          <div class='row fixture'>
+                          <div class='row fixture' data-test-fixture-row>
                             <span class='mono when'>{{this.dayMonth
                                 this.nextMatch.startsAt
                               }}</span>
@@ -1421,7 +1427,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                             >Open fixture</Button>
                           </div>
                         {{else}}
-                          <div class='es'><EmptyState
+                          <div class='es' data-test-no-fixture><EmptyState
                               @size='s'
                               @title='No upcoming fixture'
                             /></div>
@@ -1430,6 +1436,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                       <section
                         class='block grow-block'
                         aria-labelledby='h-tier'
+                        data-test-tiers
                       >
                         <div class='sh'>
                           <h2 id='h-tier'>Membership by tier</h2>

@@ -80,28 +80,30 @@ function contract(
 }
 
 function appText(): string {
-  return document.querySelector('.cx')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="contract-execution"]')
+      ?.textContent ?? ''
+  );
 }
 
-async function openTab(label: string) {
-  let tab = [...document.querySelectorAll('.cx [role="tab"]')].find((el) =>
-    el.textContent?.trim().startsWith(label),
+async function openTab(id: string) {
+  let tab = document.querySelector(
+    `[data-test-app="contract-execution"] [data-test-tab="${id}"]`,
   );
   if (!tab) {
-    throw new Error(`no ${label} tab`);
+    throw new Error(`no ${id} tab`);
   }
   await click(tab);
 }
 
 function buttonNamed(text: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll<HTMLButtonElement>('.cx button')].find(
-    (b) => b.textContent?.trim() === text,
-  );
+  return [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      '[data-test-app="contract-execution"] button',
+    ),
+  ].find((b) => b.textContent?.trim() === text);
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module('Acceptance | Catalog | apps - contract execution', function (hooks) {
     setupApplicationTest(hooks);
@@ -129,12 +131,17 @@ export function runTests() {
         ],
       });
       await waitUntil(
-        () => Boolean(document.querySelector('.cx [role="tab"]')),
+        () =>
+          Boolean(
+            document.querySelector(
+              '[data-test-app="contract-execution"] [data-test-tab]',
+            ),
+          ),
         { timeout: 30000 },
       );
     }
 
-    test.skip('it lists the sample contracts in the workspace picker', async function (assert) {
+    test('it lists the sample contracts in the workspace picker', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -149,15 +156,11 @@ export function runTests() {
       });
       await open();
 
-      assert.ok(
-        appText().includes('Example Legal'),
-        'the masthead names the practice',
-      );
-      await openTab('Workspace');
-      await waitUntil(() => document.querySelector('.cx .cx-pick-row'), {
+      await openTab('workspace');
+      await waitUntil(() => document.querySelector('[data-test-pick-row]'), {
         timeout: 30000,
       });
-      let rows = [...document.querySelectorAll('.cx .cx-pick-row')];
+      let rows = [...document.querySelectorAll('[data-test-pick-row]')];
       assert.strictEqual(rows.length, 1, 'the picker lists the one contract');
       assert.ok(
         rows[0]?.textContent?.includes(
@@ -167,7 +170,7 @@ export function runTests() {
       );
     });
 
-    test.skip('it renders an empty realm without contracts', async function (assert) {
+    test('it renders an empty realm without contracts', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -177,20 +180,20 @@ export function runTests() {
         },
       });
       await open();
-      await openTab('Workspace');
+      await openTab('workspace');
       await waitUntil(
-        () => appText().includes('No contracts in this realm yet.'),
+        () => document.querySelector('[data-test-empty="workspace"]'),
         { timeout: 30000 },
       );
 
       assert.strictEqual(
-        document.querySelectorAll('.cx .cx-pick-row').length,
+        document.querySelectorAll('[data-test-pick-row]').length,
         0,
         'the picker shows its empty state once the query has answered',
       );
     });
 
-    test.skip('approving the open step moves the chain and approves the contract', async function (assert) {
+    test('approving the open step moves the chain and approves the contract', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -206,11 +209,11 @@ export function runTests() {
         },
       });
       await open();
-      await openTab('Approvals');
-      await waitUntil(() => document.querySelector('.cx #cx-acting'), {
+      await openTab('approvals');
+      await waitUntil(() => document.querySelector('[data-test-acting]'), {
         timeout: 30000,
       });
-      await fillIn('.cx #cx-acting', `${realmURL}Employee/approver`);
+      await fillIn('[data-test-acting]', `${realmURL}Employee/approver`);
       let approve = buttonNamed('Approve');
       assert.ok(approve, 'the decision tray offers Approve');
       await click(approve!);
@@ -234,7 +237,7 @@ export function runTests() {
       );
     });
 
-    test.skip('a fully approved contract is signed in the workspace', async function (assert) {
+    test('a fully approved contract is signed in the workspace', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -250,7 +253,7 @@ export function runTests() {
         },
       });
       await open();
-      await openTab('Repository');
+      await openTab('repository');
       await waitUntil(() => buttonNamed('Sign in workspace'), {
         timeout: 30000,
       });

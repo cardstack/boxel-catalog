@@ -1093,7 +1093,7 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
 
   <template>
     {{#unless this.isInteractive}}
-      <div class='app'>
+      <div class='app' data-test-app='revenue-os'>
         <main class='main'>
           <PageHead
             @title={{if @model.cardTitle @model.cardTitle 'Revenue OS'}}
@@ -1104,7 +1104,7 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
       </div>
     {{/unless}}
     {{#if this.isInteractive}}
-      <div class='app'>
+      <div class='app' data-test-app='revenue-os'>
         <Sidebar
           class='shell'
           @label='Revenue OS'
@@ -1153,6 +1153,7 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
                 <section class='pane'>
                   <PageHead
                     @title='Pipeline'
+                    data-test-heading
                     @subtitle='{{this.stageTotals.count}} open deals across {{this.boardColumns.length}} stages · drag a deal to change its stage'
                   />
                   <StatStrip

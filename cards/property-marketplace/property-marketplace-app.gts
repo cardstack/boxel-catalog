@@ -361,6 +361,7 @@ class PropertyMarketplaceIsolated extends Component<
   <template>
     <Sidebar
       class='pm'
+      data-test-app='property-marketplace'
       @label='Property Marketplace'
       @collapsible='rail'
       @railBreakpoint={{1100}}
@@ -427,7 +428,7 @@ class PropertyMarketplaceIsolated extends Component<
                 </EmptyState>
               {{else}}
                 <section class='pm-stats' aria-label='Market summary'>
-                  <div class='pm-stat'><Stat
+                  <div class='pm-stat' data-test-stat='value-on-market'><Stat
                       @label='Value on the market'
                       @value={{this.valueOnMarket}}
                       @hint={{this.valueHint}}
@@ -587,7 +588,11 @@ class PropertyMarketplaceIsolated extends Component<
           </div>
 
           {{#if this.isInteractive}}
-            <aside class='pm-aside' aria-labelledby='pm-attn-h'>
+            <aside
+              class='pm-aside'
+              aria-labelledby='pm-attn-h'
+              data-test-attention
+            >
               <div class='pm-block-head'>
                 <h3 id='pm-attn-h'>Needs attention</h3>
                 <span class='pm-count'>{{this.attentionCount}}</span>

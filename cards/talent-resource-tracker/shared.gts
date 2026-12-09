@@ -465,7 +465,7 @@ export class TrackerPage extends GlimmerComponent<TrackerPageSignature> {
         {{/if}}
       </header>
       {{#if @subtitle}}
-        <p class='tp-sub' role='status'>{{@subtitle}}</p>
+        <p class='tp-sub' role='status' data-test-subtitle>{{@subtitle}}</p>
       {{/if}}
       {{yield to='alerts'}}
       {{#if @stats.length}}

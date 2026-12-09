@@ -467,7 +467,7 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
   }
 
   <template>
-    <div class='app'>
+    <div class='app' data-test-app='service-desk'>
       <Sidebar
         class='shell-sidebar'
         @label='Service Desk'
@@ -482,7 +482,8 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
           <div class='brand'>
             <span class='brand-mark' aria-hidden='true'>SD</span>
             {{#unless bar.collapsed}}
-              <span class='brand-name'>Service Desk<small>Support operations</small></span>
+              <span class='brand-name' data-test-desk-name>{{@title}}<small
+                >Support operations</small></span>
             {{/unless}}
           </div>
         </:header>
@@ -591,6 +592,7 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
                     {{else}}
                       <EmptyState
                         class='pick'
+                        data-test-pick-empty
                         @size='s'
                         @title='Pick a ticket'
                         @message='It opens here, beside the queue, so you keep your place in the list while you work.'

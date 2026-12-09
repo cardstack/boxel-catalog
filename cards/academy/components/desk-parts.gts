@@ -252,7 +252,7 @@ export class DeskList extends GlimmerComponent<ListSignature> {
         </lc.Slot>
       {{/if}}
     </LayoutControl>
-    <section class='block' aria-label={{@title}}>
+    <section class='block' aria-label={{@title}} data-test-list={{@noun}}>
       <header class='block-head'><h2>{{@title}}</h2><span
           class='count'
         >{{@rows.length}}</span></header>

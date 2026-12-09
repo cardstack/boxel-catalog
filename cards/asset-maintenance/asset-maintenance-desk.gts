@@ -795,6 +795,7 @@ export class AssetMaintenanceDesk extends Component<
   <template>
     <Sidebar
       class='am-shell'
+      data-test-app='asset-maintenance'
       @label='Asset & Maintenance'
       @collapsible='rail'
       @railBreakpoint={{1100}}
@@ -825,6 +826,7 @@ export class AssetMaintenanceDesk extends Component<
               @active={{eq this.tab item.key}}
               @collapsed={{bar.collapsed}}
               @onClick={{fn this.setTab item.key}}
+              data-test-tab={{item.key}}
             />
           {{/each}}
         </SidebarGroup>
@@ -1059,6 +1061,7 @@ export class AssetMaintenanceDesk extends Component<
                         @display={{if (eq form 'icon') 'icon' 'label'}}
                         @label='Add asset'
                         {{on 'click' this.addAsset}}
+                        data-test-add-asset
                       >Add asset</Button>
                     </lc.Slot>
                   </LayoutControl>
@@ -1357,7 +1360,9 @@ export class AssetMaintenanceDesk extends Component<
                                 }}</span></td>
                           </tr>
                         {{else}}
-                          <tr><td colspan='4'><EmptyState
+                          <tr data-test-empty='plans'><td
+                              colspan='4'
+                            ><EmptyState
                                 @size='s'
                                 @texture={{false}}
                                 @title='No maintenance plans match'

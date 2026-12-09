@@ -60,12 +60,12 @@ function match(opponent: string) {
 }
 
 function clubText(): string {
-  return document.querySelector('.club')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="club-membership"]')?.textContent ??
+    ''
+  );
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module('Acceptance | Catalog | apps - club membership', function (hooks) {
     setupApplicationTest(hooks);
@@ -92,12 +92,14 @@ export function runTests() {
           [{ id: `${realmURL}ClubMembership/main`, format: 'isolated' }],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('.club')), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () =>
+          Boolean(document.querySelector('[data-test-app="club-membership"]')),
+        { timeout: 30000 },
+      );
     }
 
-    test.skip('it opens the dashboard on the sample season', async function (assert) {
+    test('it opens the dashboard on the sample season', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -110,25 +112,27 @@ export function runTests() {
         },
       });
       await open();
-      await waitUntil(() => clubText().includes('v Riverton Rovers'), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () =>
+          document
+            .querySelector('[data-test-fixture-row]')
+            ?.textContent?.includes('Riverton Rovers'),
+        { timeout: 30000 },
+      );
 
       assert.ok(
         clubText().includes('Example FC'),
         'the masthead names the club',
       );
-      assert.ok(
-        clubText().includes('Membership by tier'),
-        'the dashboard shows the tier breakdown',
-      );
-      assert.ok(
-        clubText().includes('Next fixture'),
-        'the dashboard leads with the next fixture',
-      );
+      assert
+        .dom('[data-test-tiers]')
+        .exists('the dashboard shows the tier breakdown');
+      assert
+        .dom('[data-test-next-fixture]')
+        .exists('the dashboard leads with the next fixture');
     });
 
-    test.skip('it renders an empty realm without a next fixture', async function (assert) {
+    test('it renders an empty realm without a next fixture', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -138,14 +142,12 @@ export function runTests() {
         },
       });
       await open();
-      await waitUntil(() => clubText().includes('No upcoming fixture'), {
-        timeout: 30000,
-      });
-
-      assert.ok(
-        clubText().includes('Schedule the next match to open bookings.'),
-        'the empty dashboard says what to do next',
+      await waitUntil(
+        () => Boolean(document.querySelector('[data-test-no-fixture]')),
+        { timeout: 30000 },
       );
+
+      assert.dom('[data-test-fixture-row]').doesNotExist('no fixture row');
     });
   });
 }

@@ -1160,7 +1160,7 @@ export class VendorOnboardingConsole extends Component<
   PRIMARY_FORMS = PRIMARY_FORMS;
 
   <template>
-    <div class='app'>
+    <div class='app' data-test-app='vendor-onboarding'>
       {{#if this.isInteractive}}
         <Sidebar
           class='shell'
@@ -1190,6 +1190,7 @@ export class VendorOnboardingConsole extends Component<
                   @active={{item.active}}
                   @collapsed={{bar.collapsed}}
                   @onClick={{fn this.setTab item.key}}
+                  data-test-tab={{item.key}}
                   @icon={{item.icon}}
                 />
               {{/each}}
@@ -1202,6 +1203,7 @@ export class VendorOnboardingConsole extends Component<
                   @active={{item.active}}
                   @collapsed={{bar.collapsed}}
                   @onClick={{fn this.setTab item.key}}
+                  data-test-tab={{item.key}}
                   @icon={{item.icon}}
                 />
               {{/each}}
@@ -1212,7 +1214,11 @@ export class VendorOnboardingConsole extends Component<
               <header class='head'>
                 <p class='cap'>{{this.eyebrow}}</p>
                 <h1>{{this.pageTitle}}</h1>
-                <p class='meta' role='status'>{{this.pageSub}}</p>
+                <p
+                  class='meta'
+                  role='status'
+                  data-test-subtitle
+                >{{this.pageSub}}</p>
               </header>
 
               <section
@@ -1288,7 +1294,10 @@ export class VendorOnboardingConsole extends Component<
                     <h2 id='h-pipe'>Vetting pipeline</h2>
                     <span class='meta hint'>Open a profile to move it.
                       Onboarding happens from the profile.</span>
-                    <span class='mono end-auto'>{{this.profiles.length}}
+                    <span
+                      class='mono end-auto'
+                      data-test-profile-count
+                    >{{this.profiles.length}}
                       profiles</span>
                   </div>
                   <div

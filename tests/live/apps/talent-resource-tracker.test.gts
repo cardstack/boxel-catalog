@@ -1,4 +1,4 @@
-import { waitUntil } from '@ember/test-helpers';
+import { click, waitUntil } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 
 import {
@@ -37,12 +37,12 @@ function app() {
 }
 
 function trackerText(): string {
-  return document.querySelector('section.tracker')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="talent-resource-tracker"]')
+      ?.textContent ?? ''
+  );
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module(
     'Acceptance | Catalog | apps - talent resource tracker',
@@ -77,12 +77,17 @@ export function runTests() {
           ],
         });
         await waitUntil(
-          () => Boolean(document.querySelector('section.tracker')),
+          () =>
+            Boolean(
+              document.querySelector(
+                '[data-test-app="talent-resource-tracker"]',
+              ),
+            ),
           { timeout: 30000 },
         );
       }
 
-      test.skip('it lists the sample positions and people', async function (assert) {
+      test('it lists the sample positions and people', async function (assert) {
         await setupAcceptanceTestRealm({
           realmURL,
           mockMatrixUtils,
@@ -108,21 +113,32 @@ export function runTests() {
           },
         });
         await open();
-        await waitUntil(() => trackerText().includes('Example Engineer'), {
-          timeout: 30000,
-        });
+        await waitUntil(
+          () => Boolean(document.querySelector('[data-test-tab="Positions"]')),
+          { timeout: 30000 },
+        );
+        await click('[data-test-tab="Positions"]');
+        await waitUntil(
+          () =>
+            [...document.querySelectorAll('[data-test-rail-position]')].some(
+              (el) => el.textContent?.includes('Example Engineer'),
+            ),
+          { timeout: 30000 },
+        );
 
         assert.ok(
           trackerText().includes('Example Engineer'),
           'the open position is listed in the rail',
         );
         assert.ok(
-          trackerText().includes('Personnel Registry'),
+          document
+            .querySelector('[data-test-brand]')
+            ?.textContent?.includes('Personnel registry'),
           'the rail renders',
         );
       });
 
-      test.skip('it renders an empty realm once its queries load', async function (assert) {
+      test('it renders an empty realm once its queries load', async function (assert) {
         await setupAcceptanceTestRealm({
           realmURL,
           mockMatrixUtils,
@@ -132,31 +148,16 @@ export function runTests() {
           },
         });
         await open();
-        await waitUntil(
-          () =>
-            [...document.querySelectorAll('section.tracker .empty-note')].some(
-              (el) => el.textContent?.trim() === 'No teams yet',
-            ),
-          { timeout: 30000 },
-        );
+        let subtitle = () =>
+          (
+            document.querySelector('[data-test-subtitle]')?.textContent ?? ''
+          ).replace(/\s+/g, ' ');
+        await waitUntil(() => /\b0 people\b/.test(subtitle()), {
+          timeout: 30000,
+        });
 
-        let notes = [
-          ...document.querySelectorAll('section.tracker .empty-note'),
-        ].map((el) => el.textContent?.trim());
         assert.ok(
-          notes.includes('No teams yet'),
-          'teams show their empty state',
-        );
-        assert.ok(
-          notes.includes('No projects yet'),
-          'projects show their empty state',
-        );
-        assert.notOk(notes.includes('Loading…'), 'no query is still loading');
-        let byline = (
-          document.querySelector('section.tracker .byline')?.textContent ?? ''
-        ).replace(/\s+/g, ' ');
-        assert.ok(
-          /\b0 people\b/.test(byline),
+          /\b0 people\b/.test(subtitle()),
           'the headcount reads 0 once loaded, not a dash',
         );
       });

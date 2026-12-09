@@ -66,22 +66,22 @@ function plan(name: string) {
 }
 
 function deskText(): string {
-  return document.querySelector('article.desk')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="asset-maintenance"]')
+      ?.textContent ?? ''
+  );
 }
 
-async function openTab(label: string) {
-  let tab = [...document.querySelectorAll('article.desk [role="tab"]')].find(
-    (el) => el.textContent?.trim() === label,
+async function openTab(id: string) {
+  let tab = document.querySelector(
+    `[data-test-app="asset-maintenance"] [data-test-tab="${id}"]`,
   );
   if (!tab) {
-    throw new Error(`no tab labelled ${label}`);
+    throw new Error(`no tab ${id}`);
   }
   await click(tab);
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module('Unit | Catalog | apps - asset maintenance identifiers', function () {
     test('nextIdentifier mints after the counter and skips taken values', function (assert) {
@@ -138,12 +138,16 @@ export function runTests() {
           ],
         ],
       });
-      await waitUntil(() => Boolean(document.querySelector('article.desk')), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () =>
+          Boolean(
+            document.querySelector('[data-test-app="asset-maintenance"]'),
+          ),
+        { timeout: 30000 },
+      );
     }
 
-    test.skip('it lists the sample maintenance plans', async function (assert) {
+    test('it lists the sample maintenance plans', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -159,7 +163,7 @@ export function runTests() {
         'the desk shows its name',
       );
 
-      await openTab('Plans & Parts');
+      await openTab('plans');
       await waitUntil(() => deskText().includes('Quarterly compressor check'), {
         timeout: 30000,
       });
@@ -169,7 +173,7 @@ export function runTests() {
       );
     });
 
-    test.skip('adding assets mints distinct identifiers from the desk pattern', async function (assert) {
+    test('adding assets mints distinct identifiers from the desk pattern', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -180,14 +184,14 @@ export function runTests() {
         },
       });
       await open();
-      await openTab('Assets');
+      await openTab('assets');
       await waitUntil(() => deskText().includes('Existing pump'), {
         timeout: 30000,
       });
 
       let addButton = () =>
-        [...document.querySelectorAll('article.desk button')].find(
-          (el) => el.textContent?.trim() === 'Add asset',
+        document.querySelector(
+          '[data-test-app="asset-maintenance"] [data-test-add-asset]',
         ) as HTMLElement;
       await click(addButton());
       await click(addButton());
@@ -208,7 +212,7 @@ export function runTests() {
 
       // An Asset's tag reads its identifier, and the register lists tags,
       // so the minted ids show once the new Assets index.
-      await openTab('Assets');
+      await openTab('assets');
       await waitUntil(
         () =>
           deskText().includes(`TST-${year}-0002`) &&
@@ -225,7 +229,7 @@ export function runTests() {
       );
     });
 
-    test.skip('it renders an empty realm with a prompt to add a plan', async function (assert) {
+    test('it renders an empty realm with a prompt to add a plan', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -235,10 +239,11 @@ export function runTests() {
         },
       });
       await open();
-      await openTab('Plans & Parts');
-      await waitUntil(() => deskText().includes('No maintenance plans yet'), {
-        timeout: 30000,
-      });
+      await openTab('plans');
+      await waitUntil(
+        () => Boolean(document.querySelector('[data-test-empty="plans"]')),
+        { timeout: 30000 },
+      );
       assert.ok(deskText().includes('Plans · 0'), 'no plans are counted');
     });
   });

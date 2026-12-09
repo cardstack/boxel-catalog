@@ -1116,7 +1116,7 @@ class Isolated extends Component<typeof TalentResourceTracker> {
         @onCancel={{this.closeScheduleDialog}}
       />
     {{/if}}
-    <section class='tracker'>
+    <section class='tracker' data-test-app='talent-resource-tracker'>
       <Sidebar
         class='trt-shell'
         @label='Tracker sections'
@@ -1129,7 +1129,7 @@ class Isolated extends Component<typeof TalentResourceTracker> {
       >
         <:header as |bar|>
           {{#unless bar.collapsed}}
-            <div class='trt-brand'>
+            <div class='trt-brand' data-test-brand>
               <p class='trt-cap'>Personnel registry</p>
               <p class='trt-title'>{{@model.cardTitle}}</p>
               <span class='trt-bar' aria-hidden='true'></span>
@@ -1161,6 +1161,7 @@ class Isolated extends Component<typeof TalentResourceTracker> {
                   @active={{eq item.tab this.activeTab}}
                   @collapsed={{bar.collapsed}}
                   @onClick={{fn this.pickTab item.tab bar}}
+                  data-test-tab={{item.tab}}
                   @icon={{item.icon}}
                 />
               {{/each}}
@@ -1173,6 +1174,7 @@ class Isolated extends Component<typeof TalentResourceTracker> {
                   <SidebarItem
                     @label={{position.cardTitle}}
                     @onClick={{fn this.openCard position}}
+                    data-test-rail-position
                   />
                 {{/each}}
               </SidebarGroup>

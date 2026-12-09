@@ -46,12 +46,11 @@ function ticket(reference: string, subject: string) {
 }
 
 function consoleText(): string {
-  return document.querySelector('.console')?.textContent ?? '';
+  return (
+    document.querySelector('[data-test-app="service-desk"]')?.textContent ?? ''
+  );
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module('Acceptance | Catalog | apps - service desk', function (hooks) {
     setupApplicationTest(hooks);
@@ -76,12 +75,15 @@ export function runTests() {
       await visitOperatorMode({
         stacks: [[{ id: `${realmURL}ServiceDesk/main`, format: 'isolated' }]],
       });
-      await waitUntil(() => Boolean(document.querySelector('.console')), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () => Boolean(document.querySelector('[data-test-app="service-desk"]')),
+        {
+          timeout: 30000,
+        },
+      );
     }
 
-    test.skip('it lists the sample tickets in the queue', async function (assert) {
+    test('it lists the sample tickets in the queue', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -104,13 +106,13 @@ export function runTests() {
       );
       assert.ok(
         document
-          .querySelector('.console h1')
+          .querySelector('[data-test-app="service-desk"] [data-test-desk-name]')
           ?.textContent?.includes('Test Desk'),
         'the masthead names the desk',
       );
     });
 
-    test.skip('it renders an empty realm with an empty queue', async function (assert) {
+    test('it renders an empty realm with an empty queue', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -120,12 +122,13 @@ export function runTests() {
         },
       });
       await open();
-      await waitUntil(() => consoleText().includes('No tickets yet'), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () => Boolean(document.querySelector('[data-test-queue-empty]')),
+        { timeout: 30000 },
+      );
 
       assert.ok(
-        consoleText().includes('Pick a ticket'),
+        document.querySelector('[data-test-pick-empty]'),
         'the detail pane invites a pick',
       );
     });

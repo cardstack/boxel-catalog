@@ -1444,6 +1444,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
   <template>
     <Sidebar
       class='desk-shell'
+      data-test-app='support-case'
       @label='Support Ops'
       @collapsible='rail'
       @railBreakpoint={{1100}}
@@ -1509,7 +1510,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
             </header>
 
             {{#if this.setupIncomplete}}
-              <Alert @tone='warning' class='desk-banner'>
+              <Alert @tone='warning' class='desk-banner' data-test-setup-banner>
                 <strong>Setup incomplete</strong>
                 <span class='desk-banner-text'>Setup is not finished: the desk
                   works, but ids, hours and workflow come from defaults.</span>
@@ -1527,7 +1528,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
               <section class='desk-stats' aria-label='Desk totals'>
                 <div class='desk-stat-cells'>
                   {{#each this.wallStats as |st|}}
-                    <div class='desk-stat'>
+                    <div class='desk-stat' data-test-stat={{st.label}}>
                       <Stat
                         @label={{st.label}}
                         @value={{st.value}}

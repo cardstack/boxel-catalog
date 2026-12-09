@@ -398,7 +398,7 @@ export class WorkspaceTab extends GlimmerComponent<Signature> {
           <h2 class='ws-title ws-side-head' id={{switchHeadId}}>Switch contract</h2>
           <ul class='ws-switch'>
             {{#each @app.contracts as |other|}}
-              <li>
+              <li data-test-pick-row>
                 <Item aria-current={{if (this.isCurrent other) 'true'}}>
                   <:title>
                     <Button
@@ -417,7 +417,7 @@ export class WorkspaceTab extends GlimmerComponent<Signature> {
                 </Item>
               </li>
             {{else}}
-              <li class='ws-empty'>No contracts yet.</li>
+              <li class='ws-empty' data-test-empty='workspace'>No contracts yet.</li>
             {{/each}}
           </ul>
         </section>

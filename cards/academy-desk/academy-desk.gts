@@ -432,7 +432,7 @@ class AcademyDeskIsolated extends Component<typeof AcademyDesk> {
   };
 
   <template>
-    <div class='app'>
+    <div class='app' data-test-app='academy-desk'>
       <Sidebar
         class='shell'
         @label='Academy Desk'
@@ -460,6 +460,7 @@ class AcademyDeskIsolated extends Component<typeof AcademyDesk> {
                 @active={{eq t.id this.tab}}
                 @collapsed={{bar.collapsed}}
                 @onClick={{fn this.navTo bar t.id}}
+                data-test-tab={{t.id}}
                 @icon={{t.icon}}
               />
             {{/each}}
@@ -536,7 +537,11 @@ class AcademyDeskIsolated extends Component<typeof AcademyDesk> {
                   @onNewCohort={{this.createFor Cohort}}
                 />
               {{else if this.tabLoading}}
-                <LoadingState class='loading' @label={{this.loadingLabel}} />
+                <LoadingState
+                  class='loading'
+                  @label={{this.loadingLabel}}
+                  data-test-loading
+                />
               {{else if (eq this.tab 'courses')}}
                 <DeskList
                   @title='Courses'

@@ -43,18 +43,17 @@ function course(code: string, title: string) {
 }
 
 function deskText(): string {
-  return document.querySelector('.desk')?.textContent ?? '';
-}
-
-function tab(label: string): Element | undefined {
-  return [...document.querySelectorAll('.desk [role="tab"]')].find(
-    (el) => el.textContent?.trim() === label,
+  return (
+    document.querySelector('[data-test-app="academy-desk"]')?.textContent ?? ''
   );
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
+function tab(id: string): Element | null {
+  return document.querySelector(
+    `[data-test-app="academy-desk"] [data-test-tab="${id}"]`,
+  );
+}
+
 export function runTests() {
   module('Acceptance | Catalog | apps - academy desk', function (hooks) {
     setupApplicationTest(hooks);
@@ -79,11 +78,11 @@ export function runTests() {
       await visitOperatorMode({
         stacks: [[{ id: `${realmURL}AcademyDesk/main`, format: 'isolated' }]],
       });
-      await waitUntil(() => Boolean(tab('Courses')), { timeout: 30000 });
-      await click(tab('Courses')!);
+      await waitUntil(() => Boolean(tab('courses')), { timeout: 30000 });
+      await click(tab('courses')!);
     }
 
-    test.skip('it lists the sample course on the Courses tab', async function (assert) {
+    test('it lists the sample course on the Courses tab', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -112,7 +111,7 @@ export function runTests() {
       );
     });
 
-    test.skip('it shows an empty Courses tab on an empty realm', async function (assert) {
+    test('it shows an empty Courses tab on an empty realm', async function (assert) {
       await setupAcceptanceTestRealm({
         realmURL,
         mockMatrixUtils,
@@ -122,12 +121,18 @@ export function runTests() {
         },
       });
       await openCourses();
-      await waitUntil(() => deskText().includes('No courses yet.'), {
-        timeout: 30000,
-      });
+      await waitUntil(
+        () =>
+          document
+            .querySelector('[data-test-list="courses"]')
+            ?.textContent?.includes('No courses match.'),
+        { timeout: 30000 },
+      );
 
       assert.notOk(
-        document.querySelector('.desk .loading'),
+        document.querySelector(
+          '[data-test-app="academy-desk"] [data-test-loading]',
+        ),
         'the Courses query has finished loading',
       );
       assert.notOk(deskText().includes('PAF-101'), 'no course rows render');

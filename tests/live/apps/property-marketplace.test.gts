@@ -52,17 +52,25 @@ function listing(
   };
 }
 
+const APP = '[data-test-app="property-marketplace"]';
+
+// Pret UI's Stat has no hook on its value, so read the element after its label.
+function valueOnMarket(): string | undefined {
+  return document
+    .querySelector(
+      `${APP} [data-test-stat="value-on-market"] [data-test-pretui-stat-label]`,
+    )
+    ?.nextElementSibling?.textContent?.trim();
+}
+
 function appText(): string {
-  return document.querySelector('article.market')?.textContent ?? '';
+  return document.querySelector(APP)?.textContent ?? '';
 }
 
 function daysAgo(days: number): string {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 }
 
-// The skipped tests look for markup the redesigned app no longer renders (the
-// old class names and tab roles); they need selectors on the app's own
-// data-test hooks.
 export function runTests() {
   module(
     'Acceptance | Catalog | apps - property marketplace',
@@ -96,15 +104,12 @@ export function runTests() {
             ],
           ],
         });
-        await waitUntil(
-          () => Boolean(document.querySelector('article.market')),
-          {
-            timeout: 30000,
-          },
-        );
+        await waitUntil(() => Boolean(document.querySelector(APP)), {
+          timeout: 30000,
+        });
       }
 
-      test.skip('it reads the book: value on the market and what needs attention', async function (assert) {
+      test('it reads the book: value on the market and what needs attention', async function (assert) {
         await setupAcceptanceTestRealm({
           realmURL,
           mockMatrixUtils,
@@ -136,12 +141,13 @@ export function runTests() {
           timeout: 30000,
         });
 
-        assert.ok(
-          appText().includes('$500,000.00'),
+        assert.strictEqual(
+          valueOnMarket(),
+          '$500,000',
           'the value on the market sums the two live listings',
         );
         let attention =
-          document.querySelector('article.market .attn')?.textContent ?? '';
+          document.querySelector('[data-test-attention]')?.textContent ?? '';
         assert.ok(
           attention.includes('Test Stale House'),
           'a live listing past 30 days needs attention',
@@ -156,7 +162,7 @@ export function runTests() {
         );
       });
 
-      test.skip('it renders an empty realm with a prompt to create a listing', async function (assert) {
+      test('it renders an empty realm with a prompt to create a listing', async function (assert) {
         await setupAcceptanceTestRealm({
           realmURL,
           mockMatrixUtils,
