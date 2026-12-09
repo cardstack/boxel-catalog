@@ -1,6 +1,7 @@
 import GlimmerComponent from '@glimmer/component';
 import { on } from '@ember/modifier';
 import { BoxelButton } from '@cardstack/boxel-ui/components';
+import { Image } from '@cardstack/pretui/components/image';
 import { htmlSafe } from '@ember/template';
 import { CardDef, CardContext } from '@cardstack/base/card-api';
 
@@ -66,10 +67,13 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
     <div class='slide' data-test-hero-slide={{@index}} ...attributes>
       <ListingHoverCard @listing={{this.listing}} @context={{@context}}>
         {{#if this.imageUrl}}
-          <img
-            src={{this.imageUrl}}
-            alt={{this.listing.name}}
-            class='preview-img'
+          {{! Image holds the frame on its loading ground and fades the
+              screenshot in once decoded, so a half-downloaded picture never
+              paints with the hero showing through below it. }}
+          <Image
+            @src={{this.imageUrl}}
+            @alt={{if this.listing.name this.listing.name ''}}
+            @loading='eager'
           />
         {{else}}
           <div class='cover' style={{this.coverStyle}}>
@@ -86,13 +90,6 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
       .slide {
         display: block;
         height: 100%;
-      }
-      .preview-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: top center;
-        display: block;
       }
       .cover {
         width: 100%;
@@ -365,14 +362,16 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
         overflow: hidden;
         box-shadow: var(--shadow-xl, 0 30px 70px -24px rgba(0, 0, 0, 0.4));
       }
-      .stage.rotating .slide {
+      /* Every slide is pinned to the stage's box: an in-flow slide's
+         height: 100% resolves to auto against the aspect-ratio stage, which
+         collapses the monogram cover to its text. */
+      .stage .slide {
         position: absolute;
         inset: 0;
+      }
+      .stage.rotating .slide {
         opacity: 0;
         animation: hslide 12s infinite;
-      }
-      .stage.rotating .slide:first-child {
-        position: relative;
       }
       .stage.rotating .slide:nth-child(1) {
         animation-delay: 0s;
@@ -393,8 +392,10 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
           animation: none;
         }
         .stage.rotating .slide {
-          position: relative;
           opacity: 1;
+        }
+        .stage.rotating .slide:not(:first-child) {
+          display: none;
         }
       }
 
