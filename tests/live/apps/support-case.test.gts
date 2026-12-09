@@ -42,12 +42,6 @@ function supportCase(subject: string, status: string) {
   };
 }
 
-function deskText(): string {
-  return (
-    document.querySelector('[data-test-app="support-case"]')?.textContent ?? ''
-  );
-}
-
 // Pret UI's Stat has no hook on its value, so read the element after its label.
 function openCasesTile(count: number): boolean {
   let value = document
