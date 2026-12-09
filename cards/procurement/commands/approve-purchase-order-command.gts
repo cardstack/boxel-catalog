@@ -8,6 +8,7 @@ import {
 import { Command } from '@cardstack/runtime-common';
 import GetCardCommand from '@cardstack/boxel-host/commands/get-card';
 import PatchCardInstanceCommand from '@cardstack/boxel-host/commands/patch-card-instance';
+import { operations } from '@cardstack/base/operations';
 
 import {
   PurchaseOrder,
@@ -25,6 +26,14 @@ import { ApproveChainStepCommand } from '../../hr/commands/approve-chain-step-co
 // consequence: when the chain completes, the PO flips to `approved` and its
 // total is COMMITTED against the linked budget (commitment accounting);
 // a rejection flips the PO to `rejected` and commits nothing.
+
+// The status is merged over the PO's stored file by the realm. A patch
+// through the store would send the whole PO as held here, whose chain is
+// still the one from before the realm wrote the decision, and put the
+// pending step back.
+async function setStatus(po: PurchaseOrder, status: 'approved' | 'rejected') {
+  await (operations(po) as any).update({ attributes: { status } });
+}
 
 export class ApprovePurchaseOrderInput extends CardDef {
   @field purchaseOrder = linksTo(() => PurchaseOrder, { searchable: true });
@@ -122,24 +131,14 @@ export default class ApprovePurchaseOrderCommand extends Command<
           : 'in-progress';
 
     if (chainStatus === 'rejected') {
-      await new PatchCardInstanceCommand(this.commandContext, {
-        cardType: PurchaseOrder,
-      }).execute({
-        cardId: po.id,
-        patch: { attributes: { status: 'rejected' } },
-      });
+      await setStatus(po, 'rejected');
       return new ApprovePurchaseOrderResult({
         message: `${po.poNumber ?? 'PO'} rejected at the ${roleLabel} step — nothing committed to budget.`,
       });
     }
 
     if (chainStatus === 'approved') {
-      await new PatchCardInstanceCommand(this.commandContext, {
-        cardType: PurchaseOrder,
-      }).execute({
-        cardId: po.id,
-        patch: { attributes: { status: 'approved' } },
-      });
+      await setStatus(po, 'approved');
 
       let total = po.totalAmount ?? 0;
       // shortcut: committed is read then written, so two concurrent writers
