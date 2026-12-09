@@ -105,6 +105,8 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         align-items: center;
         justify-content: center;
         gap: 0.6875rem;
+        padding: 0.5rem;
+        box-sizing: border-box;
         opacity: 0;
         transition: opacity 160ms ease;
         pointer-events: none;
@@ -116,10 +118,14 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
       }
       .hover-actions {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 100%;
         gap: 0.5625rem;
       }
       .hover-btn {
         padding: 0.6875rem 1.25rem;
+        max-width: 100%;
         background: color-mix(in srgb, var(--card, #fff) 96%, transparent);
         color: var(--foreground, #16161c);
         border: none;
@@ -150,6 +156,19 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         --boxel-button-min-width: 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.5);
         cursor: pointer;
+      }
+      /* Not enough room for two full-width pills side by side: tighten them
+         (they also wrap onto two rows via .hover-actions). */
+      @container fitted-card (width <= 300px) {
+        .hover-actions {
+          gap: 0.375rem;
+        }
+        .hover-btn {
+          padding: 0.5rem 0.875rem;
+        }
+        .hover-layer {
+          gap: 0.5rem;
+        }
       }
       @container fitted-card (height <= 105px) {
         .hover-details {
