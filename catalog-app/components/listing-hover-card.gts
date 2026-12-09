@@ -90,7 +90,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
           class='hover-details'
           data-test-listing-fitted-details
           {{on 'click' this.viewDetails}}
-        >View details&nbsp;<span aria-hidden="true">→</span></BoxelButton>
+        >View details&nbsp;<span aria-hidden='true'>→</span></BoxelButton>
       </div>
     </div>
 
