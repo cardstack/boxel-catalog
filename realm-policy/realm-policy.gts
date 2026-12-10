@@ -605,12 +605,13 @@ export class PolicyRule extends FieldDef {
 }
 
 // What each reason an explanation gives means, in the words a policy author
-// reads it in. `reads-actor` and `outside-paths` are named here as well as
-// through the explanation type, so the map covers them whichever platform
-// version this realm runs on.
+// reads it in. `reads-actor`, `outside-paths` and `automation-script` are
+// named here as well as through the explanation type, so the map covers them
+// whichever platform version this realm runs on.
 const REASONS: Record<
   | PolicyExplanation['reason']
   | 'reads-actor'
+  | 'automation-script'
   | 'blocklist-invalid'
   | 'outside-paths'
   | 'depends-on-card',
@@ -630,6 +631,8 @@ const REASONS: Record<
     "This operation is a search. It doesn't act on one card: the search returns only the cards this policy's grants on it allow.",
   'authorization-infrastructure':
     "No policy can allow anything on a policy card or the realm's settings card, including reading them, or creating a policy card.",
+  'automation-script':
+    "No policy can allow changing the script a switched-on automation runs, because each run acts as the automation's payer. Only a realm administrator can change that script.",
   'unmatchable-target':
     "No rule can apply here. Either the card has an error, so its type isn't known; it is a file and this operation isn't a download of it; or it is a code file.",
   'not-resolved': "This card doesn't have this operation.",
