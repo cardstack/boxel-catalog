@@ -54,8 +54,8 @@
         }
       ],
       "caps": {
-        "callApiCalls": 5,
-        "responseBytes": 2000000,
+        "callApiCalls": 9,
+        "responseBytes": 3000000,
         "resolveCalls": 0,
         "aiCredits": 0,
         "writes": 1,

@@ -15,20 +15,39 @@ const {
   reportPath = 'reports/open-issues.md',
 } = realm.current?.automation?.params ?? {};
 
-realm.progress.milestone('Fetch open issues');
+// GitHub answers 100 items a page. MAX_PAGES pages at up to 3 tries each fit
+// the card's `callApiCalls`, and MAX_PAGES full pages fit its `responseBytes`.
+const MAX_PAGES = 3;
+const MAX_TRIES = 3;
+
 // A `callApi` answers `{ path, operation, document }`, and `document` holds
-// GitHub's response whatever its status, so the status decides whether the
-// body is the list of issues or GitHub's error.
-const { document } = await realm.operations.invoke(
-  repository,
-  'openIssues',
-  {},
-);
-const { status, body: items } = document;
-if (status !== 200) {
-  throw new Error(
-    `GitHub answered ${status} for ${repository}'s open issues: ${items?.message ?? 'no message'}`,
-  );
+// GitHub's response whatever its status. A 5xx is tried again at once, up to
+// MAX_TRIES in all; any other answer is final.
+async function fetchPage(page) {
+  let document;
+  for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+    ({ document } = await realm.operations.invoke(repository, 'openIssues', {
+      page: String(page),
+    }));
+    if (document.status < 500) break;
+  }
+  const { status, headers, body } = document;
+  if (status !== 200) {
+    throw new Error(
+      `GitHub answered ${status} for page ${page} of ${repository}'s open issues: ${body?.message ?? 'no message'}`,
+    );
+  }
+  return { items: body, hasNext: /rel="next"/.test(headers?.link ?? '') };
+}
+
+realm.progress.milestone('Fetch open issues');
+const items = [];
+let more = false;
+for (let page = 1; page <= MAX_PAGES; page++) {
+  const { items: pageItems, hasNext } = await fetchPage(page);
+  items.push(...pageItems);
+  more = hasNext;
+  if (!hasNext) break;
 }
 // GitHub lists pull requests as issues too; they carry a `pull_request` key.
 const issues = items.filter((item) => !item.pull_request);
@@ -36,6 +55,11 @@ realm.progress.task(`Fetched ${count(issues.length, 'open issue')}`);
 if (items.length > issues.length) {
   realm.progress.task(
     `Skipped ${count(items.length - issues.length, 'pull request')} GitHub listed as issues`,
+  );
+}
+if (more) {
+  realm.progress.task(
+    `Stopped after ${count(MAX_PAGES, 'page')}; GitHub lists more open items`,
   );
 }
 
@@ -61,6 +85,17 @@ const sections = [...byLabel.entries()]
   );
 await realm.fs.writeText(
   reportPath,
-  [`# Open issues in ${repository}`, '', ...sections, ''].join('\n'),
+  [
+    `# Open issues in ${repository}`,
+    '',
+    ...(more
+      ? [
+          `From the first ${items.length} open items GitHub listed; GitHub lists more.`,
+          '',
+        ]
+      : []),
+    ...sections,
+    '',
+  ].join('\n'),
 );
 realm.progress.task(`Wrote the digest to ${reportPath}`);
