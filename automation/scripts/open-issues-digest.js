@@ -16,11 +16,20 @@ const {
 } = realm.current?.automation?.params ?? {};
 
 realm.progress.milestone('Fetch open issues');
-const { body: items } = await realm.operations.invoke(
+// A `callApi` answers `{ path, operation, document }`, and `document` holds
+// GitHub's response whatever its status, so the status decides whether the
+// body is the list of issues or GitHub's error.
+const { document } = await realm.operations.invoke(
   repository,
   'openIssues',
   {},
 );
+const { status, body: items } = document;
+if (status !== 200) {
+  throw new Error(
+    `GitHub answered ${status} for ${repository}'s open issues: ${items?.message ?? 'no message'}`,
+  );
+}
 // GitHub lists pull requests as issues too; they carry a `pull_request` key.
 const issues = items.filter((item) => !item.pull_request);
 realm.progress.task(`Fetched ${count(issues.length, 'open issue')}`);
