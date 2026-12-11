@@ -22,15 +22,10 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
-import { htmlSafe } from '@ember/template';
 import { bool, eq, or } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/boxel-ui/components';
 
-import {
-  buildBlogThemeCss,
-  formatDatetime,
-  onClickOutside,
-} from './blog-defaults';
+import { BlogScope, formatDatetime, onClickOutside } from './blog-defaults';
 import { modifier } from 'ember-modifier';
 
 const scrollProgress = modifier((element: HTMLElement) => {
@@ -861,22 +856,9 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
     return (this.args.model as any)?.id;
   }
 
-  get themeStyle() {
-    return htmlSafe(
-      buildBlogThemeCss((this.args.model as any)?.cardInfo?.theme),
-    );
-  }
-
   <template>
-    {{! runtime-built theme CSS (defaults + linked theme) must be
-        un-scoped so .blog-scope descendants can read it }}
-    {{! template-lint-disable require-scoped-style }}
-    <style>
-      {{this.themeStyle}}
-    </style>
-    <div
-      class='post-shell blog-scope
-        {{unless this.hasLinkedTheme "blog-default-theme"}}'
+    <BlogScope
+      class='post-shell {{unless this.hasLinkedTheme "blog-default-theme"}}'
     >
       <div class='reading-progress' aria-hidden='true'>
         <div class='reading-progress-fill' {{scrollProgress}}></div>
@@ -1140,7 +1122,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
           </LayoutCanvas>
         </article>
       </div>
-    </div>
+    </BlogScope>
     <style scoped>
       .blog-post-page {
         --markdown-font-size: 1rem;
@@ -1163,9 +1145,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       }
 
       /* Drawer floats over the article; no layout impact on .blog-post-page. */
-      /* Default semantic palette when NO theme is linked — pins the tokens
-         the .blog-scope chain reads. A linked theme (or the parent BlogApp's
-         injected site theme --blog-* overrides) wins when present. */
+      /* Text color when no theme is linked; a linked theme omits this class. */
       .blog-default-theme {
         color: var(--card-foreground);
       }

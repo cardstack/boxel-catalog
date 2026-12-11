@@ -1,4 +1,4 @@
-import { themeStyleFor } from './blog-defaults';
+import { BlogScope } from './blog-defaults';
 import MarkdownField from '@cardstack/base/markdown';
 import TextAreaField from '@cardstack/base/text-area';
 import {
@@ -70,17 +70,8 @@ export class Author extends CardDef {
   @field featuredImage = contains(FeaturedImageField);
 
   static isolated = class Isolated extends Component<typeof this> {
-    get themeStyle() {
-      return themeStyleFor(this);
-    }
     <template>
-      {{! runtime-built theme CSS (defaults + linked theme) must be
-          un-scoped so .blog-scope descendants can read it }}
-      {{! template-lint-disable require-scoped-style }}
-      <style>
-        {{this.themeStyle}}
-      </style>
-      <article class='author-bio blog-scope'>
+      <BlogScope @article={{true}} class='author-bio'>
         <header class='author-header'>
           {{#if @model.featuredImage.imageUrl}}
             <@fields.featuredImage class='featured-image' />
@@ -111,7 +102,7 @@ export class Author extends CardDef {
         {{#if @model.fullBio}}
           <div class='full-bio'><@fields.fullBio /></div>
         {{/if}}
-      </article>
+      </BlogScope>
       <style scoped>
         .author-bio {
           --markdown-font-family: var(

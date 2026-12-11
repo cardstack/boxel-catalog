@@ -1,7 +1,6 @@
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { action } from '@ember/object';
-import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
 import { Component, realmURL } from '@cardstack/base/card-api';
 import {
@@ -11,7 +10,7 @@ import {
   searchEntryWireQueryFromQuery,
   type SearchEntryWireQuery,
 } from '@cardstack/runtime-common';
-import { buildBlogThemeCss, onClickOutside } from '../blog-defaults';
+import { BlogScope, onClickOutside } from '../blog-defaults';
 import { Button, BoxelInput } from '@cardstack/boxel-ui/components';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { BlogSiteView } from './site-view';
@@ -157,22 +156,9 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
     };
   }
 
-  get themeStyle() {
-    return htmlSafe(
-      buildBlogThemeCss((this.args.model as any)?.cardInfo?.theme),
-    );
-  }
-
   <template>
-    {{! runtime-built theme CSS (defaults + linked theme) must be
-        un-scoped so .blog-scope descendants can read it }}
-    {{! template-lint-disable require-scoped-style }}
-    <style>
-      {{this.themeStyle}}
-    </style>
-    <div
-      class='portal blog-scope
-        {{unless this.hasLinkedTheme "blog-default-theme"}}'
+    <BlogScope
+      class='portal {{unless this.hasLinkedTheme "blog-default-theme"}}'
     >
       <aside
         class='drawer {{if this.drawerOpen "is-open"}}'
@@ -313,7 +299,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
           />
         {{/if}}
       </main>
-    </div>
+    </BlogScope>
     <style scoped>
       /* Drawer floats over the page; no layout impact on .portal-main. */
       /* Default semantic palette when NO theme is linked — pins the tokens
