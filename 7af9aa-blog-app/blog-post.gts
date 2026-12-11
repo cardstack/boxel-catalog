@@ -9,8 +9,10 @@ import {
   contains,
   Component,
   getCardMeta,
+  linksTo,
   linksToMany,
   realmURL,
+  Theme,
 } from '@cardstack/base/card-api';
 import {
   rri,
@@ -22,15 +24,10 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
-import { htmlSafe } from '@ember/template';
 import { bool, eq, or } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/boxel-ui/components';
 
-import {
-  buildBlogThemeCss,
-  formatDatetime,
-  onClickOutside,
-} from './blog-defaults';
+import { formatDatetime, onClickOutside } from './blog-defaults';
 import { modifier } from 'ember-modifier';
 
 const scrollProgress = modifier((element: HTMLElement) => {
@@ -299,10 +296,9 @@ class FittedTemplate extends Component<typeof BlogPost> {
       }
       .byline,
       .date {
-        font:
-          600 0.7rem/1 'Inter',
-          system-ui,
-          sans-serif;
+        font-size: 0.7rem;
+        font-weight: 600;
+        line-height: 1;
         letter-spacing: 0.05em;
         text-transform: uppercase;
         color: var(--subtle-foreground);
@@ -711,7 +707,7 @@ const DEFAULT_LAYOUT: BlogLayout = [
 
 class IsolatedBlogPost extends Component<typeof BlogPost> {
   get hasLinkedTheme(): boolean {
-    return Boolean((this.args.model as any)?.cardInfo?.theme);
+    return Boolean(this.args.model?.cardTheme);
   }
 
   get themeSearchQuery(): SearchEntryWireQuery {
@@ -861,23 +857,8 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
     return (this.args.model as any)?.id;
   }
 
-  get themeStyle() {
-    return htmlSafe(
-      buildBlogThemeCss((this.args.model as any)?.cardInfo?.theme),
-    );
-  }
-
   <template>
-    {{! runtime-built theme CSS (defaults + linked theme) must be
-        un-scoped so .blog-scope descendants can read it }}
-    {{! template-lint-disable require-scoped-style }}
-    <style>
-      {{this.themeStyle}}
-    </style>
-    <div
-      class='post-shell blog-scope
-        {{unless this.hasLinkedTheme "blog-default-theme"}}'
-    >
+    <div class='post-shell {{unless this.hasLinkedTheme "blog-default-theme"}}'>
       <div class='reading-progress' aria-hidden='true'>
         <div class='reading-progress-fill' {{scrollProgress}}></div>
       </div>
@@ -931,8 +912,16 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
                   {{on 'change' (fn this.onThemeRadioChange null)}}
                 />
                 <span class='theme-row__text'>
-                  <span class='theme-row__name'>Inherit from site</span>
-                  <span class='theme-row__desc'>Use the parent blog's theme</span>
+                  <span class='theme-row__name'>{{if
+                      @model.blog
+                      'Inherit from blog'
+                      'No theme'
+                    }}</span>
+                  <span class='theme-row__desc'>{{if
+                      @model.blog
+                      "Use the parent blog's theme"
+                      'Use the default theme'
+                    }}</span>
                 </span>
               </label>
               {{#let (component @context.searchResultsComponent) as |Search|}}
@@ -1143,29 +1132,19 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
     </div>
     <style scoped>
       .blog-post-page {
+        --_blog-post-reading-max: 42.5rem;
+        --_blog-post-subtitle-max: 45rem;
+        --_blog-post-headline-max: 53.75rem;
+        --_blog-post-canvas-max: 68.75rem;
         --markdown-font-size: 1rem;
-        --markdown-font-family: var(
-          --blog-font-family,
-          'Inter',
-          system-ui,
-          sans-serif
-        );
-        --markdown-heading-font-family: var(
-          --blog-font-family,
-          'Inter',
-          system-ui,
-          sans-serif
-        );
+        --markdown-heading-font-family: var(--boxel-heading-font-family);
         min-height: 100%;
         background-color: var(--card);
         color: var(--foreground);
-        font-family: var(--blog-font-family, 'Inter', system-ui, sans-serif);
       }
 
       /* Drawer floats over the article; no layout impact on .blog-post-page. */
-      /* Default semantic palette when NO theme is linked — pins the tokens
-         the .blog-scope chain reads. A linked theme (or the parent BlogApp's
-         injected site theme --blog-* overrides) wins when present. */
+      /* Text color when neither the post nor its blog links a theme. */
       .blog-default-theme {
         color: var(--card-foreground);
       }
@@ -1237,10 +1216,9 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         display: flex;
       }
       .drawer-section-label {
-        font:
-          700 0.7rem 'Inter',
-          system-ui,
-          sans-serif;
+        font-size: 0.7rem;
+        font-weight: 700;
+        line-height: normal;
         letter-spacing: 0.15em;
         text-transform: uppercase;
         color: var(--foreground);
@@ -1376,22 +1354,22 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         gap: 2px;
       }
       .theme-row__name {
-        font:
-          700 0.75rem/1.2 'Inter',
-          sans-serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.2;
         color: var(--foreground);
       }
       .theme-row__desc {
-        font:
-          400 0.6875rem/1.3 'Inter',
-          sans-serif;
+        font-size: 0.6875rem;
+        font-weight: 400;
+        line-height: 1.3;
         color: var(--boxel-500);
       }
       .theme-loading {
         padding: 0.75rem;
-        font:
-          400 0.6875rem 'Inter',
-          sans-serif;
+        font-size: 0.6875rem;
+        font-weight: 400;
+        line-height: normal;
         color: var(--boxel-500);
         text-align: center;
       }
@@ -1417,7 +1395,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
 
       /* Article canvas — wider than reading column so 2D layouts have room */
       .article-canvas {
-        max-width: var(--blog-canvas-max, 68.75rem);
+        max-width: var(--_blog-post-canvas-max);
         margin: 0 auto;
         padding: var(--boxel-sp-xl) var(--boxel-sp-lg) var(--boxel-sp-xxl);
       }
@@ -1446,7 +1424,10 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         display: inline-block;
         padding: 0.25rem 0.625rem;
         border-radius: var(--boxel-border-radius-sm);
-        font: var(--blog-font-meta, 600 0.7rem/1 sans-serif);
+        font-family: var(--boxel-ui-label-font-family);
+        font-size: var(--boxel-font-size-2xs);
+        font-weight: 600;
+        line-height: 1;
         letter-spacing: 0.08em;
         text-transform: uppercase;
       }
@@ -1454,14 +1435,17 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       /* Headline */
       .headline-wrap {
         margin-bottom: var(--boxel-sp-sm);
-        max-width: var(--blog-headline-max, 53.75rem);
+        max-width: var(--_blog-post-headline-max);
         margin-left: auto;
         margin-right: auto;
         text-align: center;
       }
       .headline {
-        font: var(--blog-font-headline, 800 4rem/1.05 sans-serif);
-        letter-spacing: var(--blog-tracking-tight, -0.02em);
+        font-family: var(--boxel-heading-font-family);
+        font-size: calc(var(--boxel-font-size-2xl) * 1.75);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
         margin: 0;
         color: var(--foreground);
       }
@@ -1475,14 +1459,16 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       .subtitle-wrap {
         display: block;
         width: 100%;
-        max-width: var(--blog-subtitle-max, 45rem);
+        max-width: var(--_blog-post-subtitle-max);
         margin: 0 auto var(--boxel-sp-md);
         justify-self: center;
         text-align: center;
       }
       .subtitle {
         display: block;
-        font: var(--blog-font-subtitle, 400 1.25rem/1.45 sans-serif);
+        font-size: var(--boxel-font-size-md);
+        font-weight: 400;
+        line-height: 1.45;
         color: var(--muted-foreground);
         margin: 0 auto;
         text-align: center;
@@ -1490,7 +1476,9 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       /* Generic add-affordance placeholder (cover image, body, categories,
          byline) — quiet until the region is hovered */
       .placeholder {
-        font: 500 0.75rem var(--blog-font-family, sans-serif);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: normal;
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--subtle-foreground);
@@ -1506,8 +1494,9 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         cursor: pointer;
       }
       .subtitle.placeholder {
-        font: 500 0.75rem
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: normal;
         font-style: normal;
         letter-spacing: 0.06em;
         text-transform: uppercase;
@@ -1526,13 +1515,14 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         justify-content: center;
         gap: var(--boxel-sp-xs);
         flex-wrap: wrap;
-        font: 500 0.85rem
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font-size: 0.85rem;
+        font-weight: 500;
+        line-height: normal;
         letter-spacing: 0.02em;
         color: var(--muted-foreground);
         margin: 0 auto var(--boxel-sp-xl);
         padding: var(--boxel-sp-sm) 0 var(--boxel-sp-lg);
-        max-width: var(--blog-subtitle-max, 45rem);
+        max-width: var(--_blog-post-subtitle-max);
         border-bottom: 1px solid var(--border);
         text-align: center;
       }
@@ -1559,7 +1549,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
 
       /* Body — narrower reading column for comfort */
       .body-wrap {
-        max-width: var(--blog-reading-max, 42.5rem);
+        max-width: var(--_blog-post-reading-max);
         margin: 0 auto var(--boxel-sp-xl);
       }
       .body-zoomed {
@@ -1569,20 +1559,28 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         min-height: 60vh;
       }
       .article-body {
-        font: var(--blog-font-body, 400 1.0625rem/1.7 sans-serif);
+        font-size: var(--boxel-font-size);
+        font-weight: 400;
+        line-height: 1.7;
         color: var(--foreground);
       }
       .article-body :deep(p) {
         margin: 0 0 1.4em;
       }
       .article-body :deep(h2) {
-        font: var(--blog-font-h2, 800 1.75rem/1.2 sans-serif);
-        letter-spacing: var(--blog-tracking-tighter, -0.01em);
+        font-family: var(--boxel-section-heading-font-family);
+        font-size: var(--boxel-fs-lg);
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
         margin: 2em 0 0.6em;
         color: var(--foreground);
       }
       .article-body :deep(h3) {
-        font: var(--blog-font-h3, 700 1.2rem/1.3 sans-serif);
+        font-family: var(--boxel-subheading-font-family);
+        font-size: var(--boxel-fs-md);
+        font-weight: 700;
+        line-height: 1.3;
         letter-spacing: -0.005em;
         margin: 1.6em 0 0.4em;
         color: var(--foreground);
@@ -1595,16 +1593,21 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         text-underline-offset: 3px;
       }
       .article-body :deep(p:first-of-type)::first-letter {
-        font: 800 4.2rem/0.9
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font-family: var(--boxel-heading-font-family);
+        font-size: 4.2rem;
+        font-weight: 800;
+        line-height: 0.9;
         float: left;
         margin: 0.375rem 0.75rem 0 0;
         color: var(--foreground);
       }
       .article-body :deep(blockquote) {
         position: relative;
-        font: var(--blog-font-pullquote, 600 1.5rem/1.35 sans-serif);
-        letter-spacing: var(--blog-tracking-tighter, -0.01em);
+        font-family: var(--boxel-heading-font-family);
+        font-size: var(--boxel-font-size-lg);
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
         color: var(--foreground);
         max-width: 33.75rem;
         margin: var(--boxel-sp-xl) auto;
@@ -1618,14 +1621,17 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
 
       /* Author bios */
       .author-bios {
-        max-width: var(--blog-subtitle-max, 45rem);
+        max-width: var(--_blog-post-subtitle-max);
         margin: var(--boxel-sp-xxl) auto 0;
         padding-top: var(--boxel-sp-lg);
         border-top: 1px solid var(--border);
       }
       .author-bios-heading {
-        font: var(--blog-font-eyebrow, 700 0.7rem/1 sans-serif);
-        letter-spacing: var(--blog-tracking-eyebrow, 0.18em);
+        font-family: var(--boxel-eyebrow-font-family);
+        font-size: var(--boxel-font-size-2xs);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.18em;
         text-transform: uppercase;
         color: var(--subtle-foreground);
         margin: 0 0 var(--boxel-sp-sm);
@@ -1649,15 +1655,6 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
           transform: none;
           transition: none;
         }
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      h5,
-      h6 {
-        font-family: var(--blog-font-family, 'Inter', system-ui, sans-serif);
       }
     </style>
   </template>
@@ -1689,6 +1686,19 @@ export class BlogPost extends CardDef {
   });
   @field featuredImage = contains(FeaturedImageField);
   @field categories = linksToMany(BlogCategory, { searchable: true });
+  // Typed as CardDef, not BlogApp: blog-app imports this module, and a
+  // circular import fails in the module loader of published realms.
+  @field blog = linksTo(CardDef, {
+    description: 'The Blog App this post belongs to',
+  });
+  // A post without its own theme uses its blog's theme. A post linked as a
+  // blog is ignored: one linked to itself would recurse through this compute.
+  @field cardTheme = linksTo(() => Theme, {
+    computeVia: function (this: BlogPost) {
+      let blog = this.blog instanceof BlogPost ? null : this.blog;
+      return this.cardInfo?.theme ?? blog?.cardTheme ?? null;
+    },
+  });
   @field lastUpdated = contains(DateTimeField, {
     computeVia: function (this: BlogPost) {
       let lastModified = getCardMeta(this, 'lastModified');

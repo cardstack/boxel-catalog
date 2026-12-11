@@ -1,4 +1,3 @@
-import { themeStyleFor } from './blog-defaults';
 import MarkdownField from '@cardstack/base/markdown';
 import TextAreaField from '@cardstack/base/text-area';
 import {
@@ -70,17 +69,8 @@ export class Author extends CardDef {
   @field featuredImage = contains(FeaturedImageField);
 
   static isolated = class Isolated extends Component<typeof this> {
-    get themeStyle() {
-      return themeStyleFor(this);
-    }
     <template>
-      {{! runtime-built theme CSS (defaults + linked theme) must be
-          un-scoped so .blog-scope descendants can read it }}
-      {{! template-lint-disable require-scoped-style }}
-      <style>
-        {{this.themeStyle}}
-      </style>
-      <article class='author-bio blog-scope'>
+      <article class='author-bio'>
         <header class='author-header'>
           {{#if @model.featuredImage.imageUrl}}
             <@fields.featuredImage class='featured-image' />
@@ -114,34 +104,14 @@ export class Author extends CardDef {
       </article>
       <style scoped>
         .author-bio {
-          --markdown-font-family: var(
-            --blog-font-family,
-            'Inter',
-            system-ui,
-            sans-serif
-          );
-          --markdown-heading-font-family: var(
-            --blog-font-family,
-            'Inter',
-            system-ui,
-            sans-serif
-          );
+          --markdown-heading-font-family: var(--boxel-heading-font-family);
           max-width: 47.5rem;
           margin: 0 auto;
           padding: var(--boxel-sp-xxl) var(--boxel-sp-lg);
-          font-family: var(--blog-font-family, 'Inter', system-ui, sans-serif);
           font-size: 1rem;
           color: var(--foreground);
           text-wrap: pretty;
           background-color: var(--card);
-        }
-        h1,
-        h2,
-        h3,
-        h4,
-        h5,
-        h6 {
-          font-family: var(--blog-font-family, 'Inter', system-ui, sans-serif);
         }
 
         .author-header {
@@ -166,10 +136,7 @@ export class Author extends CardDef {
           border: 1px solid var(--border);
           object-fit: cover;
           object-position: center;
-          box-shadow: var(
-            --blog-shadow-portrait,
-            0 4px 14px color-mix(in oklch, var(--foreground) 8%, transparent)
-          );
+          box-shadow: var(--shadow-md);
           display: block;
         }
         .title-group {
@@ -177,21 +144,28 @@ export class Author extends CardDef {
         }
         .eyebrow {
           margin: 0 0 0.25rem;
-          font: var(--blog-font-eyebrow, 700 0.7rem/1 sans-serif);
-          letter-spacing: var(--blog-tracking-eyebrow, 0.18em);
+          font-family: var(--boxel-eyebrow-font-family);
+          font-size: var(--boxel-font-size-2xs);
+          font-weight: 700;
+          line-height: 1;
+          letter-spacing: 0.18em;
           text-transform: uppercase;
           color: var(--muted-foreground);
         }
         .name {
-          font: var(--blog-font-display-l, 800 2.6rem/1.05 sans-serif);
-          letter-spacing: var(--blog-tracking-tight, -0.02em);
+          font-family: var(--boxel-heading-font-family);
+          font-size: var(--boxel-fs-xl);
+          font-weight: 800;
+          line-height: 1.05;
+          letter-spacing: -0.02em;
           margin: 0;
           color: var(--foreground);
         }
         .description {
           margin: var(--boxel-sp-xs) 0 0;
-          font: 500 1.05rem/1.4
-            var(--blog-font-family, 'Inter', system-ui, sans-serif);
+          font-size: 1.05rem;
+          font-weight: 500;
+          line-height: 1.4;
           color: var(--muted-foreground);
         }
         .links {
@@ -203,10 +177,12 @@ export class Author extends CardDef {
         .links :deep(.pill) {
           border: 1px solid var(--border);
           background-color: transparent;
-          border-radius: var(--blog-radius-pill, 62.4375rem);
+          border-radius: 62.4375rem;
           padding: 0.25rem 0.75rem;
-          font: 500 0.78rem
-            var(--blog-font-family, 'Inter', system-ui, sans-serif);
+          font-family: var(--boxel-body-font-family);
+          font-size: 0.78rem;
+          font-weight: 500;
+          line-height: normal;
           transition:
             background-color 0.15s,
             border-color 0.15s;
@@ -228,8 +204,11 @@ export class Author extends CardDef {
         }
         .quote p {
           margin: 0;
-          font: var(--blog-font-pullquote, 600 1.5rem/1.35 sans-serif);
-          letter-spacing: var(--blog-tracking-tighter, -0.01em);
+          font-family: var(--boxel-heading-font-family);
+          font-size: var(--boxel-fs-md);
+          font-weight: 600;
+          line-height: 1.35;
+          letter-spacing: -0.01em;
           color: var(--foreground);
           max-width: 35rem;
           margin-inline: auto;
@@ -237,34 +216,43 @@ export class Author extends CardDef {
         .quote p::before {
           content: '“';
           display: block;
-          font: 800 4rem/0.5
-            var(--blog-font-family, 'Inter', system-ui, sans-serif);
+          font-family: var(--boxel-heading-font-family);
+          font-size: 4rem;
+          font-weight: 800;
+          line-height: 0.5;
           color: var(--primary-ink);
           margin-bottom: var(--boxel-sp-sm);
         }
 
         .summary {
           margin: var(--boxel-sp-xl) 0 0;
-          font: var(--blog-font-body, 400 1.0625rem/1.7 sans-serif);
+          font-size: var(--boxel-font-size);
+          font-weight: 400;
+          line-height: 1.7;
           color: var(--foreground);
         }
         .full-bio {
           margin-top: var(--boxel-sp-xl);
-          font: 400 1rem/1.7
-            var(--blog-font-family, 'Inter', system-ui, sans-serif);
+          font-size: 1rem;
+          font-weight: 400;
+          line-height: 1.7;
         }
         .full-bio :deep(p) {
           margin: 0 0 1.25em;
         }
         .full-bio :deep(h2) {
-          font: 800 1.5rem/1.2
-            var(--blog-font-family, 'Inter', system-ui, sans-serif);
-          letter-spacing: var(--blog-tracking-tighter, -0.01em);
+          font-family: var(--boxel-heading-font-family);
+          font-size: 1.5rem;
+          font-weight: 800;
+          line-height: 1.2;
+          letter-spacing: -0.01em;
           margin: 1.8em 0 0.5em;
         }
         .full-bio :deep(h3) {
-          font: 700 1.15rem/1.3
-            var(--blog-font-family, 'Inter', system-ui, sans-serif);
+          font-family: var(--boxel-heading-font-family);
+          font-size: 1.15rem;
+          font-weight: 700;
+          line-height: 1.3;
           margin: 1.5em 0 0.4em;
         }
 
@@ -275,7 +263,7 @@ export class Author extends CardDef {
             justify-items: center;
           }
           .name {
-            font-size: 2rem;
+            font-size: var(--boxel-fs-lg);
           }
           .links {
             justify-content: center;
@@ -325,7 +313,6 @@ export class Author extends CardDef {
           gap: var(--boxel-sp-lg);
           padding: var(--boxel-sp-xl) 0;
           background-color: transparent;
-          font-family: var(--blog-font-family, 'Inter', system-ui, sans-serif);
           text-wrap: pretty;
           color: var(--foreground);
         }
@@ -341,10 +328,7 @@ export class Author extends CardDef {
           border-radius: 50%;
           border: 1px solid var(--border);
           color: var(--subtle-foreground);
-          box-shadow: var(
-            --blog-shadow-card,
-            0 1px 3px color-mix(in oklch, var(--foreground) 6%, transparent)
-          );
+          box-shadow: var(--shadow-sm);
         }
         .author-body {
           display: flex;
@@ -362,23 +346,32 @@ export class Author extends CardDef {
           margin: 0;
         }
         .eyebrow {
-          font: var(--blog-font-eyebrow, 700 0.7rem/1 sans-serif);
-          letter-spacing: var(--blog-tracking-eyebrow, 0.18em);
+          font-family: var(--boxel-eyebrow-font-family);
+          font-size: var(--boxel-font-size-2xs);
+          font-weight: 700;
+          line-height: 1;
+          letter-spacing: 0.18em;
           text-transform: uppercase;
           color: var(--muted-foreground);
         }
         .name {
-          font: var(--blog-font-name, 800 1.5rem/1.15 sans-serif);
-          letter-spacing: var(--blog-tracking-tighter, -0.01em);
+          font-family: var(--boxel-heading-font-family);
+          font-size: var(--boxel-fs-md);
+          font-weight: 800;
+          line-height: 1.15;
+          letter-spacing: -0.01em;
           color: var(--foreground);
         }
         .role {
-          font: 500 0.9rem/1.4
-            var(--blog-font-family, 'Inter', system-ui, sans-serif);
+          font-size: 0.9rem;
+          font-weight: 500;
+          line-height: 1.4;
           color: var(--muted-foreground);
         }
         .bio {
-          font: var(--blog-font-body-sm, 400 0.95rem/1.6 sans-serif);
+          font-size: var(--boxel-font-size-sm);
+          font-weight: 400;
+          line-height: 1.6;
           color: var(--foreground);
           max-width: 56ch;
         }
@@ -393,10 +386,12 @@ export class Author extends CardDef {
         .author-bio-links :deep(.pill) {
           --pill-background-color: transparent;
           border: 1px solid var(--border);
-          border-radius: var(--blog-radius-pill, 62.4375rem);
+          border-radius: 62.4375rem;
           padding: 0.25rem 0.75rem;
-          font: 500 0.78rem
-            var(--blog-font-family, 'Inter', system-ui, sans-serif);
+          font-family: var(--boxel-body-font-family);
+          font-size: 0.78rem;
+          font-weight: 500;
+          line-height: normal;
           color: var(--foreground);
           transition:
             background-color 0.15s,
