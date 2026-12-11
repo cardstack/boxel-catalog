@@ -25,7 +25,7 @@ import { fn } from '@ember/helper';
 import { bool, eq, or } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/boxel-ui/components';
 
-import { BlogScope, formatDatetime, onClickOutside } from './blog-defaults';
+import { formatDatetime, onClickOutside } from './blog-defaults';
 import { modifier } from 'ember-modifier';
 
 const scrollProgress = modifier((element: HTMLElement) => {
@@ -857,9 +857,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
   }
 
   <template>
-    <BlogScope
-      class='post-shell {{unless this.hasLinkedTheme "blog-default-theme"}}'
-    >
+    <div class='post-shell {{unless this.hasLinkedTheme "blog-default-theme"}}'>
       <div class='reading-progress' aria-hidden='true'>
         <div class='reading-progress-fill' {{scrollProgress}}></div>
       </div>
@@ -1122,26 +1120,18 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
           </LayoutCanvas>
         </article>
       </div>
-    </BlogScope>
+    </div>
     <style scoped>
       .blog-post-page {
+        --blog-post-reading-max: 42.5rem;
+        --blog-post-subtitle-max: 45rem;
+        --blog-post-headline-max: 53.75rem;
+        --blog-post-canvas-max: 68.75rem;
         --markdown-font-size: 1rem;
-        --markdown-font-family: var(
-          --blog-font-family,
-          'Inter',
-          system-ui,
-          sans-serif
-        );
-        --markdown-heading-font-family: var(
-          --blog-font-family,
-          'Inter',
-          system-ui,
-          sans-serif
-        );
+        --markdown-heading-font-family: var(--boxel-heading-font-family);
         min-height: 100%;
         background-color: var(--card);
         color: var(--foreground);
-        font-family: var(--blog-font-family, 'Inter', system-ui, sans-serif);
       }
 
       /* Drawer floats over the article; no layout impact on .blog-post-page. */
@@ -1397,7 +1387,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
 
       /* Article canvas — wider than reading column so 2D layouts have room */
       .article-canvas {
-        max-width: var(--blog-canvas-max, 68.75rem);
+        max-width: var(--blog-post-canvas-max);
         margin: 0 auto;
         padding: var(--boxel-sp-xl) var(--boxel-sp-lg) var(--boxel-sp-xxl);
       }
@@ -1426,7 +1416,10 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         display: inline-block;
         padding: 0.25rem 0.625rem;
         border-radius: var(--boxel-border-radius-sm);
-        font: var(--blog-font-meta, 600 0.7rem/1 sans-serif);
+        font-family: var(--boxel-ui-label-font-family);
+        font-size: var(--boxel-font-size-2xs);
+        font-weight: 600;
+        line-height: 1;
         letter-spacing: 0.08em;
         text-transform: uppercase;
       }
@@ -1434,14 +1427,17 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       /* Headline */
       .headline-wrap {
         margin-bottom: var(--boxel-sp-sm);
-        max-width: var(--blog-headline-max, 53.75rem);
+        max-width: var(--blog-post-headline-max);
         margin-left: auto;
         margin-right: auto;
         text-align: center;
       }
       .headline {
-        font: var(--blog-font-headline, 800 4rem/1.05 sans-serif);
-        letter-spacing: var(--blog-tracking-tight, -0.02em);
+        font-family: var(--boxel-heading-font-family);
+        font-size: calc(var(--boxel-font-size-2xl) * 1.75);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
         margin: 0;
         color: var(--foreground);
       }
@@ -1455,14 +1451,17 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       .subtitle-wrap {
         display: block;
         width: 100%;
-        max-width: var(--blog-subtitle-max, 45rem);
+        max-width: var(--blog-post-subtitle-max);
         margin: 0 auto var(--boxel-sp-md);
         justify-self: center;
         text-align: center;
       }
       .subtitle {
         display: block;
-        font: var(--blog-font-subtitle, 400 1.25rem/1.45 sans-serif);
+        font-family: var(--boxel-body-font-family);
+        font-size: var(--boxel-font-size-md);
+        font-weight: 400;
+        line-height: 1.45;
         color: var(--muted-foreground);
         margin: 0 auto;
         text-align: center;
@@ -1470,7 +1469,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       /* Generic add-affordance placeholder (cover image, body, categories,
          byline) — quiet until the region is hovered */
       .placeholder {
-        font: 500 0.75rem var(--blog-font-family, sans-serif);
+        font: 500 0.75rem var(--boxel-body-font-family);
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--subtle-foreground);
@@ -1486,8 +1485,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         cursor: pointer;
       }
       .subtitle.placeholder {
-        font: 500 0.75rem
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 500 0.75rem var(--boxel-body-font-family);
         font-style: normal;
         letter-spacing: 0.06em;
         text-transform: uppercase;
@@ -1506,13 +1504,12 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         justify-content: center;
         gap: var(--boxel-sp-xs);
         flex-wrap: wrap;
-        font: 500 0.85rem
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 500 0.85rem var(--boxel-body-font-family);
         letter-spacing: 0.02em;
         color: var(--muted-foreground);
         margin: 0 auto var(--boxel-sp-xl);
         padding: var(--boxel-sp-sm) 0 var(--boxel-sp-lg);
-        max-width: var(--blog-subtitle-max, 45rem);
+        max-width: var(--blog-post-subtitle-max);
         border-bottom: 1px solid var(--border);
         text-align: center;
       }
@@ -1539,7 +1536,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
 
       /* Body — narrower reading column for comfort */
       .body-wrap {
-        max-width: var(--blog-reading-max, 42.5rem);
+        max-width: var(--blog-post-reading-max);
         margin: 0 auto var(--boxel-sp-xl);
       }
       .body-zoomed {
@@ -1549,20 +1546,29 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         min-height: 60vh;
       }
       .article-body {
-        font: var(--blog-font-body, 400 1.0625rem/1.7 sans-serif);
+        font-family: var(--boxel-body-font-family);
+        font-size: var(--boxel-font-size);
+        font-weight: 400;
+        line-height: 1.7;
         color: var(--foreground);
       }
       .article-body :deep(p) {
         margin: 0 0 1.4em;
       }
       .article-body :deep(h2) {
-        font: var(--blog-font-h2, 800 1.75rem/1.2 sans-serif);
-        letter-spacing: var(--blog-tracking-tighter, -0.01em);
+        font-family: var(--boxel-section-heading-font-family);
+        font-size: var(--boxel-fs-lg);
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
         margin: 2em 0 0.6em;
         color: var(--foreground);
       }
       .article-body :deep(h3) {
-        font: var(--blog-font-h3, 700 1.2rem/1.3 sans-serif);
+        font-family: var(--boxel-subheading-font-family);
+        font-size: var(--boxel-font-size-md);
+        font-weight: 700;
+        line-height: 1.3;
         letter-spacing: -0.005em;
         margin: 1.6em 0 0.4em;
         color: var(--foreground);
@@ -1575,16 +1581,18 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         text-underline-offset: 3px;
       }
       .article-body :deep(p:first-of-type)::first-letter {
-        font: 800 4.2rem/0.9
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 800 4.2rem/0.9 var(--boxel-heading-font-family);
         float: left;
         margin: 0.375rem 0.75rem 0 0;
         color: var(--foreground);
       }
       .article-body :deep(blockquote) {
         position: relative;
-        font: var(--blog-font-pullquote, 600 1.5rem/1.35 sans-serif);
-        letter-spacing: var(--blog-tracking-tighter, -0.01em);
+        font-family: var(--boxel-heading-font-family);
+        font-size: var(--boxel-font-size-lg);
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
         color: var(--foreground);
         max-width: 33.75rem;
         margin: var(--boxel-sp-xl) auto;
@@ -1598,14 +1606,17 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
 
       /* Author bios */
       .author-bios {
-        max-width: var(--blog-subtitle-max, 45rem);
+        max-width: var(--blog-post-subtitle-max);
         margin: var(--boxel-sp-xxl) auto 0;
         padding-top: var(--boxel-sp-lg);
         border-top: 1px solid var(--border);
       }
       .author-bios-heading {
-        font: var(--blog-font-eyebrow, 700 0.7rem/1 sans-serif);
-        letter-spacing: var(--blog-tracking-eyebrow, 0.18em);
+        font-family: var(--boxel-eyebrow-font-family);
+        font-size: var(--boxel-font-size-2xs);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.18em;
         text-transform: uppercase;
         color: var(--subtle-foreground);
         margin: 0 0 var(--boxel-sp-sm);
@@ -1637,7 +1648,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       h4,
       h5,
       h6 {
-        font-family: var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font-family: var(--boxel-heading-font-family);
       }
     </style>
   </template>

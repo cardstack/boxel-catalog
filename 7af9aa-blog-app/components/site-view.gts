@@ -546,7 +546,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         min-height: 100%;
         background-color: var(--canvas);
         color: var(--foreground);
-        font-family: var(--blog-font-family, 'Inter', system-ui, sans-serif);
         padding-bottom: var(--boxel-sp-xxl);
       }
 
@@ -575,15 +574,13 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         min-width: 0;
       }
       .brand-title {
-        font: 800 2.25rem/1.05
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 800 2.25rem/1.05 var(--boxel-heading-font-family);
         letter-spacing: -0.02em;
         margin: 0 0 0.5rem;
         color: var(--foreground);
       }
       .brand-tag {
-        font: 400 1rem/1.45
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 400 1rem/1.45 var(--boxel-body-font-family);
         color: var(--muted-foreground);
         margin: 0;
         max-width: 40rem;
@@ -602,8 +599,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         align-items: stretch;
       }
       .aside-heading {
-        font: 700 1.4rem/1.2
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 700 1.4rem/1.2 var(--boxel-heading-font-family);
         letter-spacing: -0.015em;
         color: var(--foreground);
         margin: 0 0 1rem;
@@ -615,7 +611,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         border-radius: 62.4375rem;
         background-color: var(--primary);
         color: var(--primary-foreground);
-        font: 600 0.8125rem var(--blog-font-family, sans-serif);
+        font: 600 0.8125rem var(--boxel-body-font-family);
         padding: 0.5rem 1.125rem;
         cursor: pointer;
       }
@@ -626,7 +622,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         border: 1.5px dashed var(--border);
         border-radius: 0.75rem;
         text-align: center;
-        font: 500 0.875rem var(--blog-font-family, sans-serif);
+        font: 500 0.875rem var(--boxel-body-font-family);
         color: var(--muted-foreground);
       }
 
@@ -645,16 +641,14 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         text-align: center;
       }
       .lead-empty-label {
-        font: 700 0.75rem
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 700 0.75rem var(--boxel-body-font-family);
         text-transform: uppercase;
         letter-spacing: 0.18em;
         color: var(--subtle-foreground);
       }
       .lead-empty p {
         margin: 0;
-        font: 500 0.95rem/1.5
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 500 0.95rem/1.5 var(--boxel-body-font-family);
         color: var(--muted-foreground);
       }
 
@@ -766,8 +760,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         color: var(--tooltip) !important;
         padding: 0.3125rem 0.875rem !important;
         border-radius: 62.4375rem !important;
-        font: 600 0.6875rem/1
-          var(--blog-font-family, 'Inter', system-ui, sans-serif) !important;
+        font: 600 0.6875rem/1 var(--boxel-body-font-family) !important;
         letter-spacing: 0 !important;
         text-transform: capitalize !important;
         border: none;
@@ -778,8 +771,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         right: 1.75rem;
         bottom: 1.75rem;
         z-index: 2;
-        font: 700 2rem/1.15
-          var(--blog-font-family, 'Inter', system-ui, sans-serif) !important;
+        font: 700 2rem/1.15 var(--boxel-heading-font-family) !important;
         letter-spacing: -0.015em !important;
         color: var(--tooltip-foreground) !important;
         margin: 0 !important;
@@ -850,8 +842,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         flex-shrink: 0;
       }
       .featured-list :deep(.fitted-blog-post .title) {
-        font: 600 0.95rem/1.32
-          var(--blog-font-family, 'Inter', system-ui, sans-serif) !important;
+        font: 600 0.95rem/1.32 var(--boxel-heading-font-family) !important;
         letter-spacing: -0.005em !important;
         color: var(--foreground) !important;
         -webkit-line-clamp: 3 !important;
@@ -920,8 +911,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         background-position: center !important;
       }
       .featured-slot :deep(.fitted-blog-post .title) {
-        font: 600 1.05rem/1.3
-          var(--blog-font-family, 'Inter', system-ui, sans-serif) !important;
+        font: 600 1.05rem/1.3 var(--boxel-heading-font-family) !important;
         letter-spacing: -0.005em !important;
         color: var(--foreground) !important;
         -webkit-line-clamp: 3 !important;
@@ -933,8 +923,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         display: -webkit-box !important;
         -webkit-line-clamp: 2 !important;
         -webkit-box-orient: vertical;
-        font: 400 0.85rem/1.4
-          var(--blog-font-family, 'Inter', system-ui, sans-serif) !important;
+        font: 400 0.85rem/1.4 var(--boxel-body-font-family) !important;
         color: var(--muted-foreground) !important;
         margin-top: 0.25rem !important;
       }
@@ -951,8 +940,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         border: 2px dashed var(--border);
         border-radius: 0.75rem;
         color: var(--subtle-foreground);
-        font: 500 0.85rem/1.3
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 500 0.85rem/1.3 var(--boxel-body-font-family);
       }
 
       /* Games subsection — horizontal strip of fitted preview tiles */
@@ -1028,13 +1016,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         border: 2px dashed var(--border);
         border-radius: 0.75rem;
         color: var(--subtle-foreground);
-        font: 500 0.85rem/1.3
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 500 0.85rem/1.3 var(--boxel-body-font-family);
       }
       .aside-loading {
         color: var(--boxel-500);
-        font: 600 0.75rem/1
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 600 0.75rem/1 var(--boxel-body-font-family);
         padding: 0.75rem 0;
       }
 
@@ -1048,15 +1034,13 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         margin-bottom: var(--boxel-sp-lg);
       }
       .picks-title {
-        font: 800 2rem/1.1
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 800 2rem/1.1 var(--boxel-heading-font-family);
         letter-spacing: -0.02em;
         margin: 0 0 0.375rem;
         color: var(--foreground);
       }
       .picks-subtitle {
-        font: 400 1rem/1.4
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 400 1rem/1.4 var(--boxel-body-font-family);
         color: var(--muted-foreground);
         margin: 0;
       }
@@ -1145,8 +1129,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         display: none !important;
       }
       .picks-card :deep(.fitted-blog-post .title) {
-        font: 700 1rem/1.25
-          var(--blog-font-family, 'Inter', system-ui, sans-serif) !important;
+        font: 700 1rem/1.25 var(--boxel-heading-font-family) !important;
         letter-spacing: -0.005em !important;
         color: var(--foreground) !important;
         margin: 0 !important;
@@ -1155,8 +1138,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         -webkit-box-orient: vertical;
       }
       .picks-card :deep(.fitted-blog-post .description) {
-        font: 400 0.82rem/1.4
-          var(--blog-font-family, 'Inter', system-ui, sans-serif) !important;
+        font: 400 0.82rem/1.4 var(--boxel-body-font-family) !important;
         color: var(--muted-foreground) !important;
         margin: 0 !important;
         display: -webkit-box;
@@ -1166,8 +1148,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       }
       .picks-card :deep(.fitted-blog-post .byline),
       .picks-card :deep(.fitted-blog-post .date) {
-        font: 600 0.7rem/1
-          var(--blog-font-family, 'Inter', system-ui, sans-serif) !important;
+        font: 600 0.7rem/1 var(--boxel-body-font-family) !important;
         color: var(--subtle-foreground) !important;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -1189,8 +1170,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         flex-wrap: wrap;
       }
       .recent-title {
-        font: 800 2rem/1.1
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 800 2rem/1.1 var(--boxel-heading-font-family);
         letter-spacing: -0.02em;
         margin: 0;
         color: var(--foreground);
@@ -1207,8 +1187,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         border: 1px solid var(--border-strong);
         border-radius: 62.4375rem;
         cursor: pointer;
-        font: 600 0.8125rem/1
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 600 0.8125rem/1 var(--boxel-body-font-family);
         letter-spacing: 0;
         transition:
           background-color 0.15s,
@@ -1271,8 +1250,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       .recent-loading {
         grid-column: 1 / -1;
         color: var(--boxel-500);
-        font: 600 0.8125rem/1
-          var(--blog-font-family, 'Inter', system-ui, sans-serif);
+        font: 600 0.8125rem/1 var(--boxel-body-font-family);
         padding: var(--boxel-sp-lg) 0;
         text-align: center;
       }

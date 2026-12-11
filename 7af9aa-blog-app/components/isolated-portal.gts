@@ -10,7 +10,7 @@ import {
   searchEntryWireQueryFromQuery,
   type SearchEntryWireQuery,
 } from '@cardstack/runtime-common';
-import { BlogScope, onClickOutside } from '../blog-defaults';
+import { onClickOutside } from '../blog-defaults';
 import { Button, BoxelInput } from '@cardstack/boxel-ui/components';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { BlogSiteView } from './site-view';
@@ -157,9 +157,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
   }
 
   <template>
-    <BlogScope
-      class='portal {{unless this.hasLinkedTheme "blog-default-theme"}}'
-    >
+    <div class='portal {{unless this.hasLinkedTheme "blog-default-theme"}}'>
       <aside
         class='drawer {{if this.drawerOpen "is-open"}}'
         {{onClickOutside this.maybeCloseDrawer}}
@@ -299,12 +297,10 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
           />
         {{/if}}
       </main>
-    </BlogScope>
+    </div>
     <style scoped>
       /* Drawer floats over the page; no layout impact on .portal-main. */
-      /* Default semantic palette when NO theme is linked — pins the tokens
-         the .blog-scope chain reads, so app-level ambient values can't
-         restyle the blog. A linked theme omits this class. */
+      /* Text color when no theme is linked; a linked theme omits this class. */
       .blog-default-theme {
         color: var(--card-foreground);
       }
