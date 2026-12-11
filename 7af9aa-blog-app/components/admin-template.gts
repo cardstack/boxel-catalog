@@ -195,8 +195,13 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
   }
 
   private setFilters() {
+    // Posts are listed only when their `blog` field links to this blog.
+    let blogId = this.args.model.id ?? null;
     let makeQuery = (codeRef: ResolvedCodeRef) => ({
-      filter: { type: codeRef },
+      filter:
+        codeRef.name === 'BlogPost'
+          ? { on: codeRef, eq: { 'blog.id': blogId } }
+          : { type: codeRef },
     });
 
     this.filters =
@@ -276,6 +281,12 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
         },
       },
     };
+    // A new post links back to this blog, so the blog lists it, and it uses
+    // the blog's theme until it picks its own.
+    let blogId = this.args.model.id;
+    if (ref.name === 'BlogPost' && blogId) {
+      doc.data.relationships = { blog: { links: { self: blogId } } };
+    }
     await this.args.createCard?.(ref, currentRealm, {
       realmURL: currentRealm,
       doc,

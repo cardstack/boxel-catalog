@@ -276,10 +276,15 @@ export class BlogSiteView extends Component<typeof BlogApp> {
     return u ? [u.href] : [];
   }
 
+  // A blog lists only the posts whose `blog` field links to it.
+  private get blogId(): string | null {
+    return this.args.model.id ?? null;
+  }
+
   get query() {
     const on = codeRef(here, '../blog-post', 'BlogPost');
     return {
-      filter: { on, eq: { published: true } },
+      filter: { on, eq: { 'blog.id': this.blogId, published: true } },
       sort: [{ on, by: 'publishDate', direction: 'desc' as const }],
     };
   }
@@ -289,7 +294,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
     return {
       filter: {
         on,
-        eq: { published: true, 'categories.slug': 'writers-pick' },
+        eq: {
+          'blog.id': this.blogId,
+          published: true,
+          'categories.slug': 'writers-pick',
+        },
       },
       sort: [{ on, by: 'publishDate', direction: 'desc' as const }],
     };
@@ -309,8 +318,12 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       filter: {
         on,
         eq: categorySlug
-          ? { published: true, 'categories.slug': categorySlug }
-          : { published: true },
+          ? {
+              'blog.id': this.blogId,
+              published: true,
+              'categories.slug': categorySlug,
+            }
+          : { 'blog.id': this.blogId, published: true },
       },
       sort: [{ on, by: 'publishDate', direction: 'desc' }],
     };

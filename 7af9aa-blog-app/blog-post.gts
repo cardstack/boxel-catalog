@@ -9,8 +9,10 @@ import {
   contains,
   Component,
   getCardMeta,
+  linksTo,
   linksToMany,
   realmURL,
+  Theme,
 } from '@cardstack/base/card-api';
 import {
   rri,
@@ -705,7 +707,7 @@ const DEFAULT_LAYOUT: BlogLayout = [
 
 class IsolatedBlogPost extends Component<typeof BlogPost> {
   get hasLinkedTheme(): boolean {
-    return Boolean((this.args.model as any)?.cardInfo?.theme);
+    return Boolean(this.args.model?.cardTheme);
   }
 
   get themeSearchQuery(): SearchEntryWireQuery {
@@ -911,7 +913,11 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
                 />
                 <span class='theme-row__text'>
                   <span class='theme-row__name'>Inherit from site</span>
-                  <span class='theme-row__desc'>Use the parent blog's theme</span>
+                  <span class='theme-row__desc'>{{if
+                      @model.blog
+                      "Use the parent blog's theme"
+                      'Use the default theme'
+                    }}</span>
                 </span>
               </label>
               {{#let (component @context.searchResultsComponent) as |Search|}}
@@ -1134,7 +1140,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       }
 
       /* Drawer floats over the article; no layout impact on .blog-post-page. */
-      /* Text color when no theme is linked; a linked theme omits this class. */
+      /* Text color when neither the post nor its blog links a theme. */
       .blog-default-theme {
         color: var(--card-foreground);
       }
@@ -1676,6 +1682,19 @@ export class BlogPost extends CardDef {
   });
   @field featuredImage = contains(FeaturedImageField);
   @field categories = linksToMany(BlogCategory, { searchable: true });
+  // Typed as CardDef, not BlogApp: blog-app imports this module, and a
+  // circular import fails in the module loader of published realms.
+  @field blog = linksTo(CardDef, {
+    description: 'The Blog App this post belongs to',
+  });
+  // A post without its own theme uses its blog's theme. A post linked as a
+  // blog is ignored: one linked to itself would recurse through this compute.
+  @field cardTheme = linksTo(() => Theme, {
+    computeVia: function (this: BlogPost) {
+      let blog = this.blog instanceof BlogPost ? null : this.blog;
+      return this.cardInfo?.theme ?? blog?.cardTheme ?? null;
+    },
+  });
   @field lastUpdated = contains(DateTimeField, {
     computeVia: function (this: BlogPost) {
       let lastModified = getCardMeta(this, 'lastModified');

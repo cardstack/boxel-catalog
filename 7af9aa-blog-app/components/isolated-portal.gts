@@ -139,14 +139,16 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
   get libraryPostsQuery(): Query {
     const on = codeRef(here, '../blog-post', 'BlogPost');
     const sort = [{ on, by: 'publishDate', direction: 'desc' as const }];
+    // Only this blog's posts: the ones whose `blog` field links to it.
+    const ownPosts = { on, eq: { 'blog.id': this.args.model.id ?? null } };
     const q = this.searchQuery.trim();
     if (!q) {
-      return { filter: { type: on }, sort };
+      return { filter: ownPosts, sort };
     }
     return {
       filter: {
         every: [
-          { type: on },
+          ownPosts,
           {
             any: [{ matches: q }, { contains: { cardTitle: q } }],
           },
@@ -294,6 +296,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
             @fields={{@fields}}
             @set={{@set}}
             @context={{@context}}
+            @createCard={{@createCard}}
           />
         {{/if}}
       </main>
