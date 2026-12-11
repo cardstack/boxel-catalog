@@ -1,6 +1,9 @@
 import GlimmerComponent from '@glimmer/component';
 import { on } from '@ember/modifier';
 import { BoxelButton } from '@cardstack/boxel-ui/components';
+import { Button } from '@cardstack/pretui/components/button';
+import PlayIcon from '@cardstack/boxel-icons/play';
+import RotateCcwIcon from '@cardstack/boxel-icons/rotate-ccw';
 import { type CardContext } from '@cardstack/base/card-api';
 
 import { type Listing } from '../listing/listing';
@@ -60,21 +63,25 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
 
       <div class='hover-layer'>
         <div class='hover-actions'>
-          <BoxelButton
-            @kind='text-only'
-            @size='auto'
-            class='hover-btn hover-btn-primary'
-            data-test-listing-fitted-remix
+          <Button
+            @tone='primary'
+            @appearance='accent'
+            @shape='pill'
+            @icon={{RotateCcwIcon}}
+            class='hover-btn'
             {{on 'click' this.openRemix}}
-          >↺ Remix</BoxelButton>
+            data-test-listing-fitted-remix
+          >Remix</Button>
           {{#if this.actions.preview}}
-            <BoxelButton
-              @kind='text-only'
-              @size='auto'
-              class='hover-btn'
-              data-test-listing-fitted-preview
+            <Button
+              @tone='neutral'
+              @appearance='accent'
+              @shape='pill'
+              @icon={{PlayIcon}}
+              class='hover-btn hover-btn-preview'
               {{on 'click' this.preview}}
-            >▷ Preview</BoxelButton>
+              data-test-listing-fitted-preview
+            >Preview</Button>
           {{/if}}
         </div>
         <BoxelButton
@@ -83,7 +90,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
           class='hover-details'
           data-test-listing-fitted-details
           {{on 'click' this.viewDetails}}
-        >View details →</BoxelButton>
+        >View details&nbsp;<span aria-hidden='true'>→</span></BoxelButton>
       </div>
     </div>
 
@@ -104,7 +111,8 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 0.6875rem;
+        gap: var(--boxel-sp-sm);
+        padding: var(--boxel-sp-xs);
         opacity: 0;
         transition: opacity 160ms ease;
         pointer-events: none;
@@ -116,22 +124,17 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
       }
       .hover-actions {
         display: flex;
-        gap: 0.5625rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 100%;
+        gap: var(--boxel-sp-xs);
       }
       .hover-btn {
-        padding: 0.6875rem 1.25rem;
-        background: color-mix(in srgb, var(--card, #fff) 96%, transparent);
-        color: var(--foreground, #16161c);
-        border: none;
-        border-radius: 999px;
-        cursor: pointer;
-        font: 600 0.8125rem/1 var(--font-sans, 'IBM Plex Sans', sans-serif);
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        max-width: 100%;
       }
-      .hover-btn-primary {
-        background: var(--accent, #16e098);
-        color: var(--primary-foreground, #04231a);
-        font-weight: 700;
+      .hover-btn-preview {
+        --pretui-button-bg: var(--card);
+        --pretui-button-fg: var(--card-foreground);
       }
       .hover-details {
         /* A text link, not a pill: BoxelButton's default is a 100px radius, so
@@ -150,6 +153,16 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         --boxel-button-min-width: 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.5);
         cursor: pointer;
+      }
+      /* Too narrow for two roomy pills side by side: tighten them. Below
+         that they wrap onto two rows via .hover-actions. */
+      @container fitted-card (width <= 300px) {
+        .hover-actions {
+          gap: var(--boxel-sp-2xs);
+        }
+        .hover-btn {
+          --pretui-button-px: var(--boxel-sp-xs);
+        }
       }
       @container fitted-card (height <= 105px) {
         .hover-details {

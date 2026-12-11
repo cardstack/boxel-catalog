@@ -1,0 +1,79 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Approvers decide their own step",
+        "summary": "The current step's approver, or the person it is delegated to, decides it, and nobody else can. Give approvers read access to the realm, not write: a grant on update would let them edit the chain itself."
+      },
+      "rules": [
+        {
+          "targetType": {
+            "module": "../position",
+            "name": "Position"
+          },
+          "grants": [
+            {
+              "operation": "decideStep",
+              "where": {
+                "bxl": "(.approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()) and .approvalChain.currentStepIndex == ([.approvalChain.steps[].decision] | to_entries | map(select(.value == \"pending\")) | .[0].key)",
+                "snapshot": true
+              }
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../offer",
+            "name": "Offer"
+          },
+          "grants": [
+            {
+              "operation": "decideStep",
+              "where": {
+                "bxl": "(.approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()) and .approvalChain.currentStepIndex == ([.approvalChain.steps[].decision] | to_entries | map(select(.value == \"pending\")) | .[0].key)",
+                "snapshot": true
+              }
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../pto-request",
+            "name": "PtoRequest"
+          },
+          "grants": [
+            {
+              "operation": "decideStep",
+              "where": {
+                "bxl": "(.approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()) and .approvalChain.currentStepIndex == ([.approvalChain.steps[].decision] | to_entries | map(select(.value == \"pending\")) | .[0].key)",
+                "snapshot": true
+              }
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../../procurement/purchase-order",
+            "name": "PurchaseOrder"
+          },
+          "grants": [
+            {
+              "operation": "decideStep",
+              "where": {
+                "bxl": "(.approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()) and .approvalChain.currentStepIndex == ([.approvalChain.steps[].decision] | to_entries | map(select(.value == \"pending\")) | .[0].key)",
+                "snapshot": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/realm-policy/realm-policy",
+        "name": "RealmPolicy"
+      }
+    }
+  }
+}

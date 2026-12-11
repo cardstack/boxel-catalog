@@ -7,7 +7,7 @@ import {
 } from 'https://cardstack.com/base/card-api';
 import NumberField from 'https://cardstack.com/base/number';
 import { Command } from '@cardstack/runtime-common';
-import SaveCardCommand from '@cardstack/boxel-host/commands/save-card';
+import { operations } from '@cardstack/base/operations';
 
 import { ApprovalDecisionField } from '../approval-step-field';
 
@@ -70,14 +70,18 @@ export class ApproveChainStepCommand extends Command<
         `Step ${stepIndex} is not the current step (current step is ${chain.currentStepIndex}); steps must be decided in order`,
       );
     }
-    step.decision = decision;
-    step.decidedAt = new Date();
-    if (comment != null) {
-      step.comment = comment;
+    if (!target.id) {
+      throw new Error('Save the record before deciding its approval chain');
     }
-    await new SaveCardCommand(this.commandContext).execute({
-      card: target,
-    } as any);
+    // The realm makes the change through the card's `decideStep` operation,
+    // so a realm whose policy admits only the current step's approver
+    // refuses anyone else here (see decideStepOperation). The checks above
+    // only give a quicker message; the realm checks again.
+    await (operations(target as any) as any).decideStep({
+      stepIndex,
+      decision,
+      ...(comment != null ? { comment } : {}),
+    });
 
     return new ApproveChainStepResult({
       message: `Step ${stepIndex} ${decision}.`,

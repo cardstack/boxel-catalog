@@ -8,6 +8,7 @@ import {
 import { Command } from '@cardstack/runtime-common';
 import GetCardCommand from '@cardstack/boxel-host/commands/get-card';
 import PatchCardInstanceCommand from '@cardstack/boxel-host/commands/patch-card-instance';
+import { operations } from '@cardstack/base/operations';
 
 import {
   PurchaseOrder,
@@ -25,6 +26,14 @@ import { ApproveChainStepCommand } from '../../hr/commands/approve-chain-step-co
 // consequence: when the chain completes, the PO flips to `approved` and its
 // total is COMMITTED against the linked budget (commitment accounting);
 // a rejection flips the PO to `rejected` and commits nothing.
+
+// The status is merged over the PO's stored file by the realm. A patch
+// through the store would send the whole PO as held here, whose chain is
+// still the one from before the realm wrote the decision, and put the
+// pending step back.
+async function setStatus(po: PurchaseOrder, status: 'approved' | 'rejected') {
+  await (operations(po) as any).update({ attributes: { status } });
+}
 
 export class ApprovePurchaseOrderInput extends CardDef {
   @field purchaseOrder = linksTo(() => PurchaseOrder, { searchable: true });
@@ -109,40 +118,36 @@ export default class ApprovePurchaseOrderCommand extends Command<
       } as any);
     }
 
-    // Re-read the PO to see the chain's post-decision state.
-    let updated = (await new GetCardCommand(this.commandContext).execute({
-      cardId: po.id,
-    })) as PurchaseOrder;
-    let chainStatus = updated.approvalChain?.status;
+    // The chain's state after the decision, worked out rather than re-read:
+    // the realm writes the step, and the PO held here only catches up when
+    // its index event reloads it, which can come after this point.
+    let lastStep = stepIndex === (chain.steps ?? []).length - 1;
+    let chainStatus = resuming
+      ? chain.status
+      : decision === 'rejected'
+        ? 'rejected'
+        : lastStep
+          ? 'approved'
+          : 'in-progress';
 
-    if (resuming ? chainStatus === 'rejected' : decision === 'rejected') {
-      await new PatchCardInstanceCommand(this.commandContext, {
-        cardType: PurchaseOrder,
-      }).execute({
-        cardId: po.id,
-        patch: { attributes: { status: 'rejected' } },
-      });
+    if (chainStatus === 'rejected') {
+      await setStatus(po, 'rejected');
       return new ApprovePurchaseOrderResult({
         message: `${po.poNumber ?? 'PO'} rejected at the ${roleLabel} step — nothing committed to budget.`,
       });
     }
 
     if (chainStatus === 'approved') {
-      await new PatchCardInstanceCommand(this.commandContext, {
-        cardType: PurchaseOrder,
-      }).execute({
-        cardId: po.id,
-        patch: { attributes: { status: 'approved' } },
-      });
+      await setStatus(po, 'approved');
 
-      let total = updated.totalAmount ?? 0;
+      let total = po.totalAmount ?? 0;
       // shortcut: committed is read then written, so two concurrent writers
       // can lose an update (no atomic increment or compare-and-set command);
       // re-read just before the write to keep the window small, and move to a
       // server-side increment when one exists.
-      let budget = updated.budget
+      let budget = po.budget
         ? ((await new GetCardCommand(this.commandContext).execute({
-            cardId: (updated.budget as ProcurementBudget).id!,
+            cardId: (po.budget as ProcurementBudget).id!,
           })) as ProcurementBudget)
         : undefined;
       if (budget?.id) {
