@@ -74,6 +74,7 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
             @src={{this.imageUrl}}
             @alt={{if this.listing.name this.listing.name ''}}
             @loading='eager'
+            @position='top center'
           />
         {{else}}
           <div class='cover' style={{this.coverStyle}}>
