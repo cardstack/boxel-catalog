@@ -912,7 +912,11 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
                   {{on 'change' (fn this.onThemeRadioChange null)}}
                 />
                 <span class='theme-row__text'>
-                  <span class='theme-row__name'>Inherit from site</span>
+                  <span class='theme-row__name'>{{if
+                      @model.blog
+                      'Inherit from blog'
+                      'No theme'
+                    }}</span>
                   <span class='theme-row__desc'>{{if
                       @model.blog
                       "Use the parent blog's theme"
