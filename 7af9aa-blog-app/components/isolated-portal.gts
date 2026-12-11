@@ -413,10 +413,9 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         gap: 0.5rem;
       }
       .lib-section-label {
-        font:
-          700 0.7rem 'Inter',
-          system-ui,
-          sans-serif;
+        font-size: 0.7rem;
+        font-weight: 700;
+        line-height: normal;
         letter-spacing: 0.15em;
         text-transform: uppercase;
         color: var(--foreground);
@@ -424,10 +423,9 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
       }
       .lib-section-hint {
         margin: 0;
-        font:
-          400 0.75rem 'Inter',
-          system-ui,
-          sans-serif;
+        font-size: 0.75rem;
+        font-weight: 400;
+        line-height: normal;
         color: var(--subtle-foreground);
       }
 
@@ -497,29 +495,29 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         gap: 2px;
       }
       .theme-row__name {
-        font:
-          700 0.75rem/1.2 'Inter',
-          sans-serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.2;
         color: var(--foreground);
       }
       .theme-row__desc {
-        font:
-          400 0.6875rem/1.3 'Inter',
-          sans-serif;
+        font-size: 0.6875rem;
+        font-weight: 400;
+        line-height: 1.3;
         color: var(--boxel-500);
       }
       .theme-loading {
         padding: 0.75rem;
-        font:
-          400 0.6875rem 'Inter',
-          sans-serif;
+        font-size: 0.6875rem;
+        font-weight: 400;
+        line-height: normal;
         color: var(--boxel-500);
         text-align: center;
       }
       .lib-loading {
-        font:
-          600 0.75rem/1 'Inter',
-          sans-serif;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
         color: var(--boxel-500);
         padding: 0.5rem 0;
       }
@@ -528,9 +526,9 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         padding: 0.5rem 0.75rem;
         border: 1px solid var(--border);
         border-radius: 0.5rem;
-        font:
-          500 0.9rem/1 'Inter',
-          sans-serif;
+        font-size: 0.9rem;
+        font-weight: 500;
+        line-height: 1;
         outline: none;
         transition: border-color 0.15s;
         box-sizing: border-box;

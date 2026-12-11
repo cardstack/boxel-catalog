@@ -113,14 +113,6 @@ export class Author extends CardDef {
           text-wrap: pretty;
           background-color: var(--card);
         }
-        h1,
-        h2,
-        h3,
-        h4,
-        h5,
-        h6 {
-          font-family: var(--boxel-heading-font-family);
-        }
 
         .author-header {
           display: grid;
@@ -171,7 +163,9 @@ export class Author extends CardDef {
         }
         .description {
           margin: var(--boxel-sp-xs) 0 0;
-          font: 500 1.05rem/1.4 var(--boxel-body-font-family);
+          font-size: 1.05rem;
+          font-weight: 500;
+          line-height: 1.4;
           color: var(--muted-foreground);
         }
         .links {
@@ -183,9 +177,12 @@ export class Author extends CardDef {
         .links :deep(.pill) {
           border: 1px solid var(--border);
           background-color: transparent;
-          border-radius: 50rem;
+          border-radius: 62.4375rem;
           padding: 0.25rem 0.75rem;
-          font: 500 0.78rem var(--boxel-body-font-family);
+          font-family: var(--boxel-body-font-family);
+          font-size: 0.78rem;
+          font-weight: 500;
+          line-height: normal;
           transition:
             background-color 0.15s,
             border-color 0.15s;
@@ -208,7 +205,7 @@ export class Author extends CardDef {
         .quote p {
           margin: 0;
           font-family: var(--boxel-heading-font-family);
-          font-size: var(--boxel-font-size-lg);
+          font-size: var(--boxel-fs-md);
           font-weight: 600;
           line-height: 1.35;
           letter-spacing: -0.01em;
@@ -219,14 +216,16 @@ export class Author extends CardDef {
         .quote p::before {
           content: '“';
           display: block;
-          font: 800 4rem/0.5 var(--boxel-heading-font-family);
+          font-family: var(--boxel-heading-font-family);
+          font-size: 4rem;
+          font-weight: 800;
+          line-height: 0.5;
           color: var(--primary-ink);
           margin-bottom: var(--boxel-sp-sm);
         }
 
         .summary {
           margin: var(--boxel-sp-xl) 0 0;
-          font-family: var(--boxel-body-font-family);
           font-size: var(--boxel-font-size);
           font-weight: 400;
           line-height: 1.7;
@@ -234,18 +233,26 @@ export class Author extends CardDef {
         }
         .full-bio {
           margin-top: var(--boxel-sp-xl);
-          font: 400 1rem/1.7 var(--boxel-body-font-family);
+          font-size: 1rem;
+          font-weight: 400;
+          line-height: 1.7;
         }
         .full-bio :deep(p) {
           margin: 0 0 1.25em;
         }
         .full-bio :deep(h2) {
-          font: 800 1.5rem/1.2 var(--boxel-heading-font-family);
+          font-family: var(--boxel-heading-font-family);
+          font-size: 1.5rem;
+          font-weight: 800;
+          line-height: 1.2;
           letter-spacing: -0.01em;
           margin: 1.8em 0 0.5em;
         }
         .full-bio :deep(h3) {
-          font: 700 1.15rem/1.3 var(--boxel-heading-font-family);
+          font-family: var(--boxel-heading-font-family);
+          font-size: 1.15rem;
+          font-weight: 700;
+          line-height: 1.3;
           margin: 1.5em 0 0.4em;
         }
 
@@ -256,7 +263,7 @@ export class Author extends CardDef {
             justify-items: center;
           }
           .name {
-            font-size: 2rem;
+            font-size: var(--boxel-fs-lg);
           }
           .links {
             justify-content: center;
@@ -349,18 +356,19 @@ export class Author extends CardDef {
         }
         .name {
           font-family: var(--boxel-heading-font-family);
-          font-size: var(--boxel-font-size-lg);
+          font-size: var(--boxel-fs-md);
           font-weight: 800;
           line-height: 1.15;
           letter-spacing: -0.01em;
           color: var(--foreground);
         }
         .role {
-          font: 500 0.9rem/1.4 var(--boxel-body-font-family);
+          font-size: 0.9rem;
+          font-weight: 500;
+          line-height: 1.4;
           color: var(--muted-foreground);
         }
         .bio {
-          font-family: var(--boxel-body-font-family);
           font-size: var(--boxel-font-size-sm);
           font-weight: 400;
           line-height: 1.6;
@@ -378,9 +386,12 @@ export class Author extends CardDef {
         .author-bio-links :deep(.pill) {
           --pill-background-color: transparent;
           border: 1px solid var(--border);
-          border-radius: 50rem;
+          border-radius: 62.4375rem;
           padding: 0.25rem 0.75rem;
-          font: 500 0.78rem var(--boxel-body-font-family);
+          font-family: var(--boxel-body-font-family);
+          font-size: 0.78rem;
+          font-weight: 500;
+          line-height: normal;
           color: var(--foreground);
           transition:
             background-color 0.15s,
