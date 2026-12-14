@@ -18,6 +18,8 @@ import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
 import enumField from '@cardstack/base/enum';
 import BookIcon from '@cardstack/boxel-icons/book-open';
+import { identifyCard, realmURL } from '@cardstack/runtime-common';
+import { Callout } from '@cardstack/pretui/components/callout';
 import {
   linkTo,
   operation,
@@ -567,6 +569,42 @@ export class Bill extends CardDef {
   } satisfies OperationDeclaration;
 
   static isolated = class extends Component<typeof Bill> {
+    // Other posted bills of this vendor with this bill no. A warning only: nothing refuses the post.
+    sameNo = this.args.context?.getCards(
+      this,
+      () => {
+        let { billNo, vendorId } = this.args.model;
+        return billNo && vendorId
+          ? ({
+              filter: {
+                every: [
+                  { type: identifyCard(Bill) },
+                  {
+                    on: identifyCard(Bill),
+                    eq: { billNo, vendorId, status: 'posted' },
+                  },
+                ],
+              },
+              page: { size: 5 },
+            } as never)
+          : undefined;
+      },
+      () =>
+        this.args.model[realmURL]
+          ? [this.args.model[realmURL].href]
+          : undefined,
+      { isLive: true },
+    ) as { instances?: Bill[] } | undefined;
+    get duplicates(): Bill[] {
+      let m = this.args.model;
+      return (this.sameNo?.instances ?? []).filter(
+        (b) => b.id !== m.id && b.status === 'posted' && !b.voidDate,
+      );
+    }
+    get duplicateNote(): string {
+      let m = this.args.model;
+      return `Another posted bill from ${m.vendorId} already uses bill no. ${m.billNo}. Check it isn't the same invoice before you post this one.`;
+    }
     get facts(): Fact[] {
       let m = this.args.model;
       return [
@@ -616,6 +654,11 @@ export class Bill extends CardDef {
         @figureLabel='Total'
         @status={{this.status}}
       >
+        {{#if this.duplicates.length}}<Callout
+            @tone='warning'
+            @title='Duplicate bill number'
+            role='status'
+          >{{this.duplicateNote}}</Callout>{{/if}}
         <Part @title='Bill'><Facts @items={{this.facts}} /></Part>
         <Part @title='Posts to the ledger'><Lines
             @lines={{this.postLines}}
