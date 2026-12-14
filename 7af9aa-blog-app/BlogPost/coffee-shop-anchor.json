@@ -21,7 +21,7 @@
       },
       "headline": "The Anchor Café: How One Shop Holds Up a Block",
       "published": true,
-      "publishDate": "2025-06-05T08:00:00.000Z",
+      "publishDate": "2026-09-11T08:00:00.000Z",
       "featuredImage": {
         "size": "actual",
         "width": null,
@@ -30,13 +30,12 @@
         "altText": "Interior of a small independent coffee shop with a barista at work behind the counter.",
         "caption": "Morning at an independent café — quiet infrastructure.",
         "imageUrl": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=2940&auto=format&fit=crop"
-      },
-      "cardDescription": null
+      }
     },
     "relationships": {
       "authors.0": {
         "links": {
-          "self": "../Author/jane-doe"
+          "self": "../Author/lila-monteiro"
         }
       },
       "categories.0": {

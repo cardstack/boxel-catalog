@@ -21,7 +21,7 @@
       },
       "headline": "The Bike City: How Copenhagen Quietly Won",
       "published": true,
-      "publishDate": "2025-08-15T10:00:00.000Z",
+      "publishDate": "2026-10-23T10:00:00.000Z",
       "featuredImage": {
         "size": "actual",
         "width": null,
@@ -30,13 +30,12 @@
         "altText": "A row of cyclists crossing a bridge during morning rush in Copenhagen.",
         "caption": "Morning commuter traffic on a Copenhagen bike lane.",
         "imageUrl": "https://images.unsplash.com/photo-1519583272095-6433daf26b6e?q=80&w=2940&auto=format&fit=crop"
-      },
-      "cardDescription": null
+      }
     },
     "relationships": {
       "authors.0": {
         "links": {
-          "self": "../Author/alice-enwunder"
+          "self": "../Author/jonah-ashworth"
         }
       },
       "categories.0": {

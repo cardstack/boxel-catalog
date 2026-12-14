@@ -150,7 +150,6 @@ export class Layout extends GlimmerComponent<LayoutSignature> {
         width: 100%;
         max-width: 100%;
         height: 100%;
-        max-height: 100vh;
         overflow: hidden;
       }
       .sidebar {
@@ -161,13 +160,14 @@ export class Layout extends GlimmerComponent<LayoutSignature> {
         padding: var(--layout-padding);
         border-right: 1px solid var(--boxel-400);
         flex-shrink: 0;
+        overflow-y: auto;
       }
       .content {
         max-width: 100%;
         flex-grow: 1;
         display: grid;
         grid-template-rows: max-content 1fr;
-        overflow-y: scroll;
+        overflow-y: auto;
       }
 
       /* these help hide overlay button visibility through gaps during scroll */

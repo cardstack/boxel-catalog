@@ -12,7 +12,7 @@ import {
 } from '@cardstack/runtime-common';
 import { onClickOutside } from '../blog-defaults';
 import { Button, BoxelInput } from '@cardstack/boxel-ui/components';
-import { eq } from '@cardstack/boxel-ui/helpers';
+import { cn, eq, not } from '@cardstack/boxel-ui/helpers';
 import { BlogSiteView } from './site-view';
 import { BlogAppTemplate } from './admin-template';
 import type { BlogApp } from '../blog-app';
@@ -159,7 +159,13 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
   }
 
   <template>
-    <div class='portal {{unless this.hasLinkedTheme "blog-default-theme"}}'>
+    <div
+      class={{cn
+        'portal'
+        portal--admin=(eq this.viewMode 'admin')
+        blog-default-theme=(not this.hasLinkedTheme)
+      }}
+    >
       <aside
         class='drawer {{if this.drawerOpen "is-open"}}'
         {{onClickOutside this.maybeCloseDrawer}}
@@ -251,6 +257,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
             />
             <@context.searchResultsComponent
               @query={{this.libraryPostsSearchQuery}}
+              @displayContainer={{false}}
               as |results|
             >
               {{#if results.entries.length}}
@@ -378,6 +385,11 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
       }
       .portal-main {
         min-width: 0;
+      }
+      /* The admin layout fills the card and scrolls its own panes. */
+      .portal--admin,
+      .portal--admin .portal-main {
+        height: 100%;
       }
       .view-toggle {
         display: inline-flex;
@@ -570,15 +582,6 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
       .lib-card:active {
         cursor: grabbing;
         transform: scale(0.98);
-      }
-      .lib-card :deep(.card) {
-        height: 100% !important;
-        min-height: 0 !important;
-        max-width: 100% !important;
-        width: 100%;
-        background-color: transparent;
-        box-shadow: none !important;
-        border: none;
       }
     </style>
   </template>

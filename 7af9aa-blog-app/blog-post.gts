@@ -157,6 +157,7 @@ class EmbeddedTemplate extends Component<typeof BlogPost> {
       .title {
         grid-area: title;
         margin: var(--boxel-sp-xxs) 0 0;
+        font-family: var(--boxel-heading-font-family);
         font-size: var(--boxel-font-size-lg);
         line-height: calc(30 / 22);
         letter-spacing: var(--boxel-lsp-xs);
@@ -185,7 +186,9 @@ class EmbeddedTemplate extends Component<typeof BlogPost> {
       .byline,
       .date {
         margin-bottom: var(--boxel-sp-xs);
-        font: 500 var(--boxel-font-sm);
+        font-size: var(--boxel-font-size-sm);
+        font-weight: 500;
+        line-height: var(--boxel-line-height-sm);
         letter-spacing: var(--boxel-lsp-xs);
         text-wrap: nowrap;
         text-overflow: ellipsis;
@@ -201,9 +204,11 @@ class EmbeddedTemplate extends Component<typeof BlogPost> {
 
       .category {
         display: inline-block;
-        padding: 0.1875rem var(--boxel-sp-xxxs);
+        padding: 0 var(--boxel-sp-3xs);
         border-radius: var(--boxel-border-radius-sm);
-        font: 500 var(--boxel-font-xs);
+        font-size: var(--boxel-font-size-xs);
+        font-weight: 500;
+        line-height: 1.5rem;
         letter-spacing: var(--boxel-lsp-sm);
       }
     </style>
@@ -266,8 +271,9 @@ class FittedTemplate extends Component<typeof BlogPost> {
         -webkit-line-clamp: 2;
         overflow: hidden;
         margin: 0;
-
-        font: 600 var(--boxel-font-sm);
+        font-family: var(--boxel-heading-font-family);
+        font-size: var(--boxel-font-size-sm);
+        font-weight: 600;
         letter-spacing: var(--boxel-lsp-sm);
         line-height: 1.3;
       }
@@ -278,7 +284,9 @@ class FittedTemplate extends Component<typeof BlogPost> {
         -webkit-line-clamp: 3;
         overflow: hidden;
         margin: 0;
-        font: var(--boxel-font-xs);
+        font-family: var(--boxel-body-font-family);
+        font-size: var(--boxel-font-size-xs);
+        line-height: var(--boxel-line-height-xs);
         letter-spacing: var(--boxel-lsp-sm);
       }
       .byline {
@@ -313,13 +321,14 @@ class FittedTemplate extends Component<typeof BlogPost> {
       }
 
       .category {
-        height: 1.25rem;
-        padding: 0.1875rem 0.25rem;
+        padding: 0 var(--boxel-sp-4xs);
         border-radius: var(--boxel-border-radius-sm);
         display: inline-block;
-        font: 500 var(--boxel-font-xs);
+        font-size: var(--boxel-font-size-xs);
+        font-weight: 500;
+        line-height: 1.25rem;
         letter-spacing: var(--boxel-lsp-sm);
-        margin-right: var(--boxel-sp-xxxs);
+        margin-right: var(--boxel-sp-3xs);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1043,7 +1052,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
                     {{/if}}
                   </:display>
                   <:edit>
-                    <@fields.cardDescription @format='edit' />
+                    <@fields.cardInfo.summary @format='edit' />
                   </:edit>
                 </EditableField>
               {{else if (eq slotName 'byline')}}
@@ -1672,7 +1681,6 @@ export class BlogPost extends CardDef {
         : `Untitled ${this.constructor.displayName}`;
     },
   });
-  @field cardDescription = contains(StringField);
   @field slug = contains(StringField);
   @field body = contains(RichMarkdownField);
   @field layout = contains(StringField);

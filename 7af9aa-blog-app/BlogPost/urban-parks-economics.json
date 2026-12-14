@@ -21,7 +21,7 @@
       },
       "headline": "What Urban Parks Actually Pay For Themselves",
       "published": true,
-      "publishDate": "2025-10-10T15:00:00.000Z",
+      "publishDate": "2026-11-06T15:00:00.000Z",
       "featuredImage": {
         "size": "actual",
         "width": null,
@@ -30,8 +30,7 @@
         "altText": "Aerial view of a city park surrounded by tall apartment buildings in fall colors.",
         "caption": "An urban park in autumn — a tax engine disguised as a lawn.",
         "imageUrl": "https://images.unsplash.com/photo-1568454537842-d933259bb258?q=80&w=2940&auto=format&fit=crop"
-      },
-      "cardDescription": null
+      }
     },
     "relationships": {
       "authors.0": {

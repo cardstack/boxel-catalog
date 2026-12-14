@@ -378,7 +378,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
                 {{on 'dragstart' this.onLeadDragStart}}
                 {{on 'dragend' this.onLeadDragEnd}}
               >
-                <@fields.lead @format='embedded' />
+                <@fields.lead @format='fitted' />
               </div>
             {{else}}
               <div class='lead-empty'>
@@ -501,31 +501,40 @@ export class BlogSiteView extends Component<typeof BlogApp> {
             <Button
               @size='auto'
               @kind='text-only'
-              class='pill {{if (eq this.activeFilter "all") "is-active"}}'
+              class='pill'
+              aria-pressed={{if (eq this.activeFilter 'all') 'true' 'false'}}
               {{on 'click' (fn this.setFilter 'all')}}
             >All</Button>
             <Button
               @size='auto'
               @kind='text-only'
-              class='pill {{if (eq this.activeFilter "latest") "is-active"}}'
+              class='pill'
+              aria-pressed={{if (eq this.activeFilter 'latest') 'true' 'false'}}
               {{on 'click' (fn this.setFilter 'latest')}}
             >Latest</Button>
             <Button
               @size='auto'
               @kind='text-only'
-              class='pill {{if (eq this.activeFilter "news") "is-active"}}'
+              class='pill'
+              aria-pressed={{if (eq this.activeFilter 'news') 'true' 'false'}}
               {{on 'click' (fn this.setFilter 'news')}}
             >News</Button>
             <Button
               @size='auto'
               @kind='text-only'
-              class='pill {{if (eq this.activeFilter "new-york") "is-active"}}'
+              class='pill'
+              aria-pressed={{if
+                (eq this.activeFilter 'new-york')
+                'true'
+                'false'
+              }}
               {{on 'click' (fn this.setFilter 'new-york')}}
             >New York</Button>
             <Button
               @size='auto'
               @kind='text-only'
-              class='pill {{if (eq this.activeFilter "tech") "is-active"}}'
+              class='pill'
+              aria-pressed={{if (eq this.activeFilter 'tech') 'true' 'false'}}
               {{on 'click' (fn this.setFilter 'tech')}}
             >Tech</Button>
           </nav>
@@ -565,8 +574,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         max-width: 77.5rem;
         margin: 0 auto;
         padding: var(--boxel-sp-xxl) var(--boxel-sp-lg) var(--boxel-sp-lg);
-        background-color: var(--card);
-        color: var(--card-foreground);
       }
       .brand {
         display: flex;
@@ -604,24 +611,27 @@ export class BlogSiteView extends Component<typeof BlogApp> {
 
       /* ── Hero section ───────────────────────────────────── */
       .hero {
+        --_hero-heading-size: 1.4rem;
+        --_hero-heading-line-height: 1.2;
+        --_hero-heading-gap: var(--boxel-sp);
         max-width: 77.5rem;
         margin: 0 auto;
         padding: 0 var(--boxel-sp-lg);
       }
       .hero-grid {
         display: grid;
-        grid-template-columns: 1.55fr 1fr;
+        grid-template-columns: 1fr 1fr;
         gap: 1.75rem;
         align-items: stretch;
       }
       .aside-heading {
         font-family: var(--boxel-heading-font-family);
-        font-size: 1.4rem;
+        font-size: var(--_hero-heading-size);
         font-weight: 700;
-        line-height: 1.2;
+        line-height: var(--_hero-heading-line-height);
         letter-spacing: -0.015em;
         color: var(--foreground);
-        margin: 0 0 1rem;
+        margin: 0 0 var(--_hero-heading-gap);
       }
 
       /* Empty lead placeholder — shown when no lead is pinned */
@@ -681,6 +691,12 @@ export class BlogSiteView extends Component<typeof BlogApp> {
 
       /* Lead drop zone — highlights when a card is dragged over */
       .hero-lead {
+        container-type: inline-size;
+        /* Starts level with the first featured post, below the aside's heading. */
+        margin-top: calc(
+          var(--_hero-heading-size) * var(--_hero-heading-line-height) +
+            var(--_hero-heading-gap)
+        );
         border-radius: 1.125rem;
         transition:
           outline-color 0.15s,
@@ -693,8 +709,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         outline-offset: 8px;
       }
 
-      /* Lead — single embedded card, big image overlay */
       .lead-list {
+        height: 100%;
+        /* Square or taller, so the post's fitted view takes its vertical layout,
+           up to the 600px a fitted card can grow to. */
+        min-height: min(100cqi, 37.5rem);
         cursor: grab;
         transition:
           opacity 0.15s,
@@ -707,184 +726,13 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         opacity: 0.4;
         transform: scale(0.99);
       }
-      .lead-list :deep(ul) {
-        display: block;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-      }
-      .lead-list :deep(li) {
-        margin: 0;
-        padding: 0;
-        border: none;
-        gap: 0 !important;
-      }
-      .lead-list :deep(li ~ li) {
-        display: none;
-      }
-      .lead-list :deep(.card) {
-        min-height: 37.5rem !important;
-        max-width: 100% !important;
-        border-radius: 1.125rem;
-        overflow: hidden;
-        box-shadow: none !important;
-        cursor: pointer;
-      }
-      .lead-list :deep(.embedded-blog-post) {
-        display: block !important;
-        grid-template: none !important;
-        padding: 0 !important;
-        position: relative;
-        height: 100%;
-        min-height: 37.5rem;
-        border-radius: 1.125rem;
-        overflow: hidden !important;
-        background-color: var(--card);
-        color: var(--card-foreground);
-        isolation: isolate;
-      }
-      .lead-list :deep(.thumbnail) {
-        position: absolute !important;
-        inset: 0;
-        width: 100% !important;
-        height: 100% !important;
-        margin: 0 !important;
-        background-color: var(--card);
-        color: var(--card-foreground);
-        transition: transform 0.35s ease;
-        z-index: 0;
-      }
-      .lead-list :deep(li):hover .thumbnail {
-        transform: scale(1.03);
-      }
-      .lead-list :deep(.embedded-blog-post)::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          to top,
-          color-mix(in oklch, var(--tooltip) 88%, transparent) 0%,
-          color-mix(in oklch, var(--tooltip) 40%, transparent) 45%,
-          transparent 75%
-        );
-        z-index: 1;
-        pointer-events: none;
-      }
-      .lead-list :deep(.categories) {
-        position: absolute;
-        left: 1.75rem;
-        bottom: 6.25rem;
-        z-index: 2;
-        margin: 0 !important;
-        display: flex !important;
-        gap: 0.375rem !important;
-      }
-      .lead-list :deep(.category) {
-        /* Fixed light-on-photo pill: it must stay light with dark text in
-           every theme, so both colours come from the one inverted pair —
-           --card/--foreground invert together and break exactly that. */
-        background-color: var(--tooltip-foreground) !important;
-        color: var(--tooltip) !important;
-        padding: 0.3125rem 0.875rem !important;
-        border-radius: 62.4375rem !important;
-        font-family: var(--boxel-body-font-family) !important;
-        font-size: 0.6875rem !important;
-        font-weight: 600 !important;
-        line-height: 1 !important;
-        letter-spacing: 0 !important;
-        text-transform: capitalize !important;
-        border: none;
-      }
-      .lead-list :deep(.title) {
-        position: absolute;
-        left: 1.75rem;
-        right: 1.75rem;
-        bottom: 1.75rem;
-        z-index: 2;
-        font-family: var(--boxel-heading-font-family) !important;
-        font-size: 2rem !important;
-        font-weight: 700 !important;
-        line-height: 1.15 !important;
-        letter-spacing: -0.015em !important;
-        color: var(--tooltip-foreground) !important;
-        margin: 0 !important;
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .lead-list :deep(.description),
-      .lead-list :deep(.byline),
-      .lead-list :deep(.date) {
-        display: none !important;
-      }
 
-      /* Right column — fitted format, horizontal thumb + title */
       .hero-aside {
         display: flex;
         flex-direction: column;
       }
       .featured-list {
         flex: 1;
-      }
-      .featured-list :deep(ul) {
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-      }
-      .featured-list :deep(li) {
-        margin: 0;
-        padding: 0.875rem 0;
-        border: none;
-        border-top: 1px solid var(--border);
-        gap: 0 !important;
-      }
-      .featured-list :deep(li:first-child) {
-        display: none;
-      }
-      .featured-list :deep(li:nth-child(2)) {
-        border-top: none;
-        padding-top: 0;
-      }
-      .featured-list :deep(li:nth-child(n + 5)) {
-        display: none;
-      }
-      .featured-list :deep(.card) {
-        min-height: 0 !important;
-        max-width: 100% !important;
-        width: 100%;
-        height: 13.75rem;
-        aspect-ratio: auto;
-        cursor: pointer;
-        box-shadow: none !important;
-        border-radius: 0.75rem;
-        overflow: hidden;
-        background-color: transparent;
-      }
-      .featured-list :deep(.fitted-blog-post) {
-        padding: 0 !important;
-        gap: 1rem !important;
-      }
-      .featured-list :deep(.fitted-blog-post .thumbnail) {
-        width: 10rem !important;
-        height: 13.75rem !important;
-        border-radius: 0.75rem !important;
-        flex-shrink: 0;
-      }
-      .featured-list :deep(.fitted-blog-post .title) {
-        font-family: var(--boxel-heading-font-family) !important;
-        font-size: 0.95rem !important;
-        font-weight: 600 !important;
-        line-height: 1.32 !important;
-        letter-spacing: -0.005em !important;
-        color: var(--foreground) !important;
-        -webkit-line-clamp: 3 !important;
-      }
-      .featured-list :deep(.card):hover .title {
-        color: var(--primary-ink) !important;
       }
 
       /* Manual featured: one drop zone, any number of cards */
@@ -928,49 +776,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         outline: 2px dashed var(--primary);
         outline-offset: 2px;
         border-radius: 0.375rem;
-      }
-      .featured-slot :deep(.fitted-blog-post) {
-        height: 100%;
-        width: 100%;
-        padding: 0 !important;
-        gap: 1rem !important;
-        display: grid !important;
-        grid-template-columns: 10rem 1fr !important;
-        align-items: center;
-      }
-      .featured-slot :deep(.fitted-blog-post .thumbnail) {
-        width: 10rem !important;
-        height: 100% !important;
-        border-radius: 0.75rem !important;
-        flex-shrink: 0;
-        background-size: cover !important;
-        background-position: center !important;
-      }
-      .featured-slot :deep(.fitted-blog-post .title) {
-        font-family: var(--boxel-heading-font-family) !important;
-        font-size: 1.05rem !important;
-        font-weight: 600 !important;
-        line-height: 1.3 !important;
-        letter-spacing: -0.005em !important;
-        color: var(--foreground) !important;
-        -webkit-line-clamp: 3 !important;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .featured-slot :deep(.fitted-blog-post .description) {
-        display: -webkit-box !important;
-        -webkit-line-clamp: 2 !important;
-        -webkit-box-orient: vertical;
-        font-family: var(--boxel-body-font-family) !important;
-        font-size: 0.85rem !important;
-        font-weight: 400 !important;
-        line-height: 1.4 !important;
-        color: var(--muted-foreground) !important;
-        margin-top: 0.25rem !important;
-      }
-      .featured-slot :hover :deep(.fitted-blog-post .title) {
-        color: var(--primary-ink) !important;
       }
       .featured-empty {
         display: flex;
@@ -1143,79 +948,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
           color-mix(in oklch, var(--shadow-color) 14%, transparent);
         transform: translateY(-2px);
       }
-      .picks-card :deep(.card) {
-        height: 100% !important;
-        min-height: 100% !important;
-        max-width: 100% !important;
-        width: 100%;
-      }
-      /* Force the horizontal "image | content" layout so cards always
-         render their thumbnail, regardless of container-query timing. */
-      .picks-card :deep(.fitted-blog-post) {
-        display: grid !important;
-        grid-template: 'img content' 1fr / 42% 1fr !important;
-        gap: 0 !important;
-        padding: 0 !important;
-        height: 100%;
-        width: 100%;
-      }
-      .picks-card :deep(.fitted-blog-post .thumbnail) {
-        grid-area: img !important;
-        width: 100% !important;
-        height: 100% !important;
-        margin: 0 !important;
-        background-color: var(--inset) !important;
-        background-position: center !important;
-        background-size: cover !important;
-        background-repeat: no-repeat !important;
-      }
-      .picks-card :deep(.fitted-blog-post .content) {
-        grid-area: content !important;
-        padding: var(--boxel-sp-sm) var(--boxel-sp) !important;
-        display: flex !important;
-        flex-direction: column;
-        gap: 0.25rem;
-        overflow: hidden;
-        min-width: 0;
-      }
-      .picks-card :deep(.fitted-blog-post .categories) {
-        display: none !important;
-      }
-      .picks-card :deep(.fitted-blog-post .title) {
-        font-family: var(--boxel-heading-font-family) !important;
-        font-size: 1rem !important;
-        font-weight: 700 !important;
-        line-height: 1.25 !important;
-        letter-spacing: -0.005em !important;
-        color: var(--foreground) !important;
-        margin: 0 !important;
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
-      }
-      .picks-card :deep(.fitted-blog-post .description) {
-        font-family: var(--boxel-body-font-family) !important;
-        font-size: 0.82rem !important;
-        font-weight: 400 !important;
-        line-height: 1.4 !important;
-        color: var(--muted-foreground) !important;
-        margin: 0 !important;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .picks-card :deep(.fitted-blog-post .byline),
-      .picks-card :deep(.fitted-blog-post .date) {
-        font-family: var(--boxel-body-font-family) !important;
-        font-size: 0.7rem !important;
-        font-weight: 600 !important;
-        line-height: 1 !important;
-        color: var(--subtle-foreground) !important;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin: 0 !important;
-      }
 
       /* ── Recent Posts section ──────────────────────────── */
       .recent {
@@ -1268,14 +1000,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       .filter-pills .pill:active {
         transform: scale(0.97);
       }
-      .filter-pills .pill.is-active {
-        background-color: var(--card);
-        color: var(--card-foreground);
-        border-color: var(--border-strong);
-      }
-      .filter-pills .pill.is-active:hover {
-        background-color: var(--card);
-        color: var(--card-foreground);
+      .filter-pills .pill[aria-pressed='true'],
+      .filter-pills .pill[aria-pressed='true']:hover {
+        background-color: var(--primary);
+        color: var(--primary-foreground);
+        border-color: var(--primary);
       }
       /* Recent grid — 2 rows × 3 columns of fitted cards.
          Hides hero items 1-6 and overflow items 13+, leaving 7-12. */
@@ -1300,12 +1029,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
           color-mix(in oklch, var(--shadow-color) 12%, transparent);
         transform: translateY(-2px);
       }
-      .recent-card :deep(.card) {
-        height: 100% !important;
-        min-height: 100% !important;
-        max-width: 100% !important;
-        width: 100%;
-      }
       /* Cap at 12 items always so the grid stays bounded */
       .recent-grid .recent-card:nth-child(n + 13) {
         display: none;
@@ -1329,6 +1052,9 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       @container blog-site (max-width: 900px) {
         .hero-grid {
           grid-template-columns: 1fr;
+        }
+        .hero-lead {
+          margin-top: 0;
         }
       }
       @container blog-site (max-width: 700px) {

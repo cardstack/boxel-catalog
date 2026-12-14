@@ -73,7 +73,6 @@ export class BlogCategory extends CardDef {
   @field shortName = contains(StringField);
   @field slug = contains(StringField);
   @field pillColor = contains(ColorField);
-  @field cardDescription = contains(StringField);
 
   static embedded = BlogCategoryTemplate;
   static isolated = BlogCategoryTemplate;

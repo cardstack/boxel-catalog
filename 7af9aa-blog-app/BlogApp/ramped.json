@@ -19,7 +19,7 @@
     "relationships": {
       "lead": {
         "links": {
-          "self": "../BlogPost/buildings-winter-shelter"
+          "self": "../BlogPost/ultimate-guide-remote-work"
         }
       },
       "games.0": {
@@ -34,17 +34,17 @@
       },
       "featured.0": {
         "links": {
-          "self": "../BlogPost/urban-parks-economics"
+          "self": "../BlogPost/singularitys-echo-review"
         }
       },
       "featured.1": {
         "links": {
-          "self": "../BlogPost/coffee-shop-anchor"
+          "self": "../BlogPost/urban-living-future-sustainable"
         }
       },
       "featured.2": {
         "links": {
-          "self": "../BlogPost/bike-city-copenhagen"
+          "self": "../BlogPost/soho-immersive-art"
         }
       },
       "cardInfo.theme": {
