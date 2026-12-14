@@ -34,7 +34,12 @@
       },
       "categories.0": {
         "links": {
-          "self": "../BlogCategory/city-design"
+          "self": "../BlogCategory/news"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../BlogCategory/new-york"
         }
       },
       "cardInfo.theme": {

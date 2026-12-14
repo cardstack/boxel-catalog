@@ -8,17 +8,17 @@
       "publishDate": "2026-09-18T13:00:00.000Z",
       "published": true,
       "featuredImage": {
-        "imageUrl": "https://images.unsplash.com/photo-1499678329028-101435549a4e?q=80&w=2940&auto=format&fit=crop",
+        "imageUrl": "https://images.unsplash.com/photo-1774244764171-a17ea1af62e5?q=80&w=2940&auto=format&fit=crop",
         "credit": "Photo via Unsplash",
-        "caption": "A plaza filled with moveable chairs on a sunny afternoon.",
-        "altText": "An urban plaza with scattered moveable metal chairs and people sitting in the sun.",
+        "caption": "A town square in Cefalù, Sicily, full of café tables and chairs.",
+        "altText": "A sunny town square with palm trees and pastel buildings, and people seated at outdoor café tables.",
         "size": "actual",
         "height": null,
         "width": null
       },
       "cardInfo": {
         "summary": "Most failed plazas share the same three mistakes. William Whyte spent ten years filming the good ones and found the predictor of success was — chairs.",
-        "cardThumbnailURL": "https://images.unsplash.com/photo-1499678329028-101435549a4e?q=80&w=2940&auto=format&fit=crop"
+        "cardThumbnailURL": "https://images.unsplash.com/photo-1774244764171-a17ea1af62e5?q=80&w=2940&auto=format&fit=crop"
       }
     },
     "relationships": {
@@ -34,7 +34,12 @@
       },
       "categories.0": {
         "links": {
-          "self": "../BlogCategory/news"
+          "self": "../BlogCategory/street-life"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../BlogCategory/city-design"
         }
       },
       "cardInfo.theme": {

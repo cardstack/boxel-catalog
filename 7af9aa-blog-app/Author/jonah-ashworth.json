@@ -28,11 +28,6 @@
         "links": {
           "self": "../BlogApp/ramped"
         }
-      },
-      "cardInfo.theme": {
-        "links": {
-          "self": "../Theme/modern-magazine"
-        }
       }
     },
     "meta": {

@@ -34,12 +34,12 @@
       },
       "categories.0": {
         "links": {
-          "self": "../BlogCategory/street-life"
+          "self": "../BlogCategory/cultural-scenes"
         }
       },
       "categories.1": {
         "links": {
-          "self": "../BlogCategory/cultural-scenes"
+          "self": "../BlogCategory/new-york"
         }
       },
       "cardInfo.theme": {

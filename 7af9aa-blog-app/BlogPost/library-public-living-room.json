@@ -10,8 +10,8 @@
       "featuredImage": {
         "imageUrl": "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?q=80&w=2940&auto=format&fit=crop",
         "credit": "Photo via Unsplash",
-        "caption": "A public library reading room.",
-        "altText": "Interior of a public library with tables, lamps, and rows of bookshelves.",
+        "caption": "Library shelves, stocked floor to ceiling.",
+        "altText": "Tall wooden shelves packed with books.",
         "size": "actual",
         "height": null,
         "width": null
@@ -34,7 +34,7 @@
       },
       "categories.0": {
         "links": {
-          "self": "../BlogCategory/news"
+          "self": "../BlogCategory/street-life"
         }
       },
       "cardInfo.theme": {

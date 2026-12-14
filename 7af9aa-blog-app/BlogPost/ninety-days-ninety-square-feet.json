@@ -8,17 +8,17 @@
       "publishDate": "2026-07-24T09:00:00.000Z",
       "published": true,
       "featuredImage": {
-        "imageUrl": "https://images.unsplash.com/photo-1542718610-a1d656d1884c?q=80&w=2940&auto=format&fit=crop",
+        "imageUrl": "https://images.unsplash.com/photo-1569803856743-4c36a6281f87?q=80&w=2940&auto=format&fit=crop",
         "credit": "Photo via Unsplash",
-        "caption": "A narrow Tokyo apartment hallway at night.",
-        "altText": "Tightly-packed Tokyo street with narrow building façades and lit windows.",
+        "caption": "The view from a small room in Shinjuku.",
+        "altText": "A narrow gap between curtains looks out over the rooftops and towers of Shinjuku, Tokyo.",
         "size": "actual",
         "height": null,
         "width": null
       },
       "cardInfo": {
         "summary": "Three months in an 8.4m² Tokyo room. Not a real-estate complaint piece — a report on what happens when your dwelling is smaller than most American hallways.",
-        "cardThumbnailURL": "https://images.unsplash.com/photo-1542718610-a1d656d1884c?q=80&w=2940&auto=format&fit=crop"
+        "cardThumbnailURL": "https://images.unsplash.com/photo-1569803856743-4c36a6281f87?q=80&w=2940&auto=format&fit=crop"
       }
     },
     "relationships": {

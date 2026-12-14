@@ -8,17 +8,17 @@
       "publishDate": "2026-07-17T11:00:00.000Z",
       "published": true,
       "featuredImage": {
-        "imageUrl": "https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=2940&auto=format&fit=crop",
+        "imageUrl": "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?q=80&w=2940&auto=format&fit=crop",
         "credit": "Photo via Unsplash",
-        "caption": "The counter at a small corner deli.",
-        "altText": "Interior of a small corner deli with packaged goods on shelves and a counter visible.",
+        "caption": "The aisles of a corner bodega.",
+        "altText": "Narrow aisles of a small corner store, stocked floor to ceiling with snacks and drinks.",
         "size": "actual",
         "height": null,
         "width": null
       },
       "cardInfo": {
         "summary": "One rule for twelve months: every meal out came from the bodega on my corner. What I learned about food, neighbors, money, and what 'a block' can actually be.",
-        "cardThumbnailURL": "https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=2940&auto=format&fit=crop"
+        "cardThumbnailURL": "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?q=80&w=2940&auto=format&fit=crop"
       }
     },
     "relationships": {
@@ -35,6 +35,11 @@
       "categories.0": {
         "links": {
           "self": "../BlogCategory/writers-pick"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../BlogCategory/new-york"
         }
       },
       "cardInfo.theme": {

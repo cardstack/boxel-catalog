@@ -4,7 +4,7 @@
     "attributes": {
       "firstName": "Alice",
       "lastName": "Enwunder",
-      "bio": null,
+      "bio": "Alice writes about the civic systems hiding in plain sight, from public toilets and parks to corner stores, and what they're worth to the people who use them. Off the clock, she's usually chasing snow.",
       "fullBio": null,
       "quote": "Curiouser and curiouser",
       "contactLinks": [
@@ -32,19 +32,14 @@
         "width": null
       },
       "cardInfo": {
-        "summary": null,
+        "summary": "Staff Writer, Civic Life",
         "cardThumbnailURL": "https://boxel-images.boxel.ai/app-assets/portraits/photo-1509868918748-a554ad25f858.jpeg"
       }
     },
     "relationships": {
       "blog": {
         "links": {
-          "self": null
-        }
-      },
-      "cardInfo.theme": {
-        "links": {
-          "self": "../Theme/modern-magazine"
+          "self": "../BlogApp/ramped"
         }
       }
     },

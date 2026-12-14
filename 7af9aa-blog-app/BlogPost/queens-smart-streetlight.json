@@ -9,7 +9,7 @@
         "imageUrl": "https://boxel-images.boxel.ai/app-assets/blog-posts/queens.jpeg",
         "credit": "Photo by LumaSphere",
         "caption": "The Queens smart streetlight represents NYC’s first step into tech-driven urban infrastructure.",
-        "altText": "A smart streetlight in Queens with integrated solar panels and sensors at a busy intersection.",
+        "altText": "A modern streetlight against a blurred city skyline at dusk.",
         "size": "cover",
         "height": 400,
         "width": null
@@ -34,12 +34,12 @@
       },
       "categories.0": {
         "links": {
-          "self": "../BlogCategory/future-tech"
+          "self": "../BlogCategory/news"
         }
       },
       "categories.1": {
         "links": {
-          "self": "../BlogCategory/city-design"
+          "self": "../BlogCategory/future-tech"
         }
       },
       "cardInfo.theme": {

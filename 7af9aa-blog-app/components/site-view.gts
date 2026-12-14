@@ -267,6 +267,15 @@ export class BlogSiteView extends Component<typeof BlogApp> {
     return Boolean((this.args.model as any).featured?.length);
   }
 
+  // Two or three featured posts share the lead's height. More would be
+  // squeezed and one would be stretched, so those take fixed-height rows.
+  get featuredMatchesLead(): boolean {
+    let featured: (BlogPost | undefined)[] =
+      (this.args.model as any).featured ?? [];
+    let count = featured.filter((post) => post?.published).length;
+    return count >= 2 && count <= 3;
+  }
+
   get hasGames(): boolean {
     return Boolean((this.args.model as any).games?.length);
   }
@@ -397,7 +406,9 @@ export class BlogSiteView extends Component<typeof BlogApp> {
               </div>
             {{/if}}
           </div>
-          <aside class='hero-aside'>
+          <aside
+            class='hero-aside {{if this.featuredMatchesLead "matches-lead"}}'
+          >
             <h2 class='aside-heading'>Featured</h2>
             <div
               class='featured-list manual
@@ -442,27 +453,30 @@ export class BlogSiteView extends Component<typeof BlogApp> {
                 </div>
               {{/if}}
             </div>
-            <h2 class='aside-heading aside-heading--games'>Games</h2>
-            <div
-              class='games-list
-                {{if (eq this.dragOverSlot "games-append") "is-drop-target"}}'
-              {{on 'dragover' (fn this.onSlotDragOver 'games-append')}}
-              {{on 'dragleave' (fn this.onSlotDragLeave 'games-append')}}
-              {{on 'drop' (fn this.onSlotDrop 'games-append')}}
-            >
-              {{#if this.hasGames}}
-                {{#each @fields.games as |Field|}}
-                  <div class='games-card'>
-                    <Field @format='fitted' />
-                  </div>
-                {{/each}}
-              {{else}}
-                <div class='games-empty'>
-                  Drop a game here
-                </div>
-              {{/if}}
-            </div>
           </aside>
+        </div>
+      </section>
+
+      <section class='games' aria-label='Games'>
+        <h2 class='aside-heading'>Games</h2>
+        <div
+          class='games-list
+            {{if (eq this.dragOverSlot "games-append") "is-drop-target"}}'
+          {{on 'dragover' (fn this.onSlotDragOver 'games-append')}}
+          {{on 'dragleave' (fn this.onSlotDragLeave 'games-append')}}
+          {{on 'drop' (fn this.onSlotDrop 'games-append')}}
+        >
+          {{#if this.hasGames}}
+            {{#each @fields.games as |Field|}}
+              <div class='games-card'>
+                <Field @format='fitted' />
+              </div>
+            {{/each}}
+          {{else}}
+            <div class='games-empty'>
+              Drop a game here
+            </div>
+          {{/if}}
         </div>
       </section>
 
@@ -610,13 +624,17 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       }
 
       /* ── Hero section ───────────────────────────────────── */
-      .hero {
+      .hero,
+      .games {
         --_hero-heading-size: 1.4rem;
         --_hero-heading-line-height: 1.2;
         --_hero-heading-gap: var(--boxel-sp);
         max-width: 77.5rem;
         margin: 0 auto;
         padding: 0 var(--boxel-sp-lg);
+      }
+      .games {
+        padding-top: var(--boxel-sp-xl);
       }
       .hero-grid {
         display: grid;
@@ -731,20 +749,29 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         display: flex;
         flex-direction: column;
       }
+      /* The lead sets the row's height, and Featured shares it. */
+      .hero-aside.matches-lead {
+        contain: size;
+      }
       .featured-list {
         flex: 1;
+        min-height: 0;
       }
 
       /* Manual featured: one drop zone, any number of cards */
       .featured-list.manual {
-        display: flex;
-        flex-direction: column;
-        gap: 0;
+        --_featured-row-height: 12.5rem;
+        display: grid;
+        grid-auto-rows: var(--_featured-row-height);
+        gap: var(--boxel-sp);
         border-radius: 0.75rem;
         transition:
           outline-color 0.15s,
           outline-offset 0.15s,
           background-color 0.15s;
+      }
+      .matches-lead .featured-list.manual {
+        grid-auto-rows: 1fr;
       }
       .featured-list.manual.is-drop-target {
         outline: 2px dashed var(--primary);
@@ -752,18 +779,25 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         background-color: var(--hover);
       }
       .featured-slot {
-        padding: 0.75rem 0;
-        border-top: 1px solid var(--border);
-        height: 13.75rem;
+        min-height: 0;
+        border-radius: 0.875rem;
+        overflow: hidden;
+        box-shadow: 0 1px 3px
+          color-mix(in oklch, var(--shadow-color) 8%, transparent);
         cursor: grab;
         transition:
           opacity 0.15s,
+          box-shadow 0.15s,
           transform 0.15s;
       }
-      .featured-slot:first-child {
-        border-top: none;
-        padding-top: 0;
-        height: 13rem;
+      .featured-slot:hover {
+        box-shadow: 0 6px 18px
+          color-mix(in oklch, var(--shadow-color) 12%, transparent);
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .featured-slot:hover {
+          transform: translateY(-2px);
+        }
       }
       .featured-slot:active {
         cursor: grabbing;
@@ -775,7 +809,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       .featured-slot.is-drop-target {
         outline: 2px dashed var(--primary);
         outline-offset: 2px;
-        border-radius: 0.375rem;
       }
       .featured-empty {
         display: flex;
@@ -792,10 +825,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         line-height: 1.3;
       }
 
-      /* Games subsection — horizontal strip of fitted preview tiles */
-      .aside-heading--games {
-        margin-top: var(--boxel-sp-xl);
-      }
+      /* Games — horizontal strip of fitted preview tiles */
       .games-list {
         display: flex;
         flex-direction: row;
@@ -838,15 +868,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         box-shadow: 0 3px 10px
           color-mix(in oklch, var(--shadow-color) 8%, transparent);
         transform: translateY(-1px);
-      }
-      .games-card :deep(.card) {
-        min-height: 0 !important;
-        max-width: 100% !important;
-        width: 100%;
-        height: 100%;
-        background-color: transparent;
-        box-shadow: none !important;
-        border: none;
       }
       .games-list.is-drop-target {
         outline: 2px dashed var(--primary);
@@ -1055,6 +1076,12 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         }
         .hero-lead {
           margin-top: 0;
+        }
+        .hero-aside.matches-lead {
+          contain: none;
+        }
+        .matches-lead .featured-list.manual {
+          grid-auto-rows: var(--_featured-row-height);
         }
       }
       @container blog-site (max-width: 700px) {

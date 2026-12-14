@@ -39,12 +39,7 @@
     "relationships": {
       "blog": {
         "links": {
-          "self": null
-        }
-      },
-      "cardInfo.theme": {
-        "links": {
-          "self": "../Theme/modern-magazine"
+          "self": "../BlogApp/ramped"
         }
       }
     },

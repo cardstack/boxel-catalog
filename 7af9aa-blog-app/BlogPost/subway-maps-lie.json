@@ -7,17 +7,17 @@
       "body": "The London Underground map you have memorized is wrong. So is the New York subway map, and Tokyo's, and every other one you've ever held in your hand on a long-distance bus.\n\nThey were never meant to be right. Harry Beck's 1933 diagram threw away geographical accuracy in favor of legibility — straightened curves, distorted distances, every station equally important. It was a designer's choice that turned out to be a public-health intervention.\n\n## The trade you make\n\n- The map flattens the river. The Thames looks like a clean S. In reality it bends much more.\n- Trips through the center look short. Trips to the outer edge look long. The geography is reversed for most actual distances.\n- Walking between two stations on the map can be faster than the train. Tourists discover this the hard way.\n\n## Why the lie holds up\n\nBecause people don't navigate cities the way they navigate maps. They navigate by stations, by transfers, by counting stops. The schematic matches the cognitive task, not the physical one.\n\nThe newer \"accurate\" subway maps — proportional, geographically correct — keep failing because they make the easy task hard again. Every city that tried one quietly went back.",
       "publishDate": "2026-10-30T09:30:00.000Z",
       "featuredImage": {
-        "imageUrl": "https://images.unsplash.com/photo-1568438350562-2cae6d394ad0?q=80&w=2940&auto=format&fit=crop",
+        "imageUrl": "https://images.unsplash.com/photo-1736117703288-3f918a212c31?q=80&w=2940&auto=format&fit=crop",
         "credit": "Photo via Unsplash",
-        "caption": "A subway map at a station entrance.",
-        "altText": "Close-up of a wall-mounted subway map showing colored lines and station dots.",
+        "caption": "A schematic metro map, drawn for clarity rather than geography.",
+        "altText": "Close-up of a Paris Métro map with colored lines and station names.",
         "size": "actual",
         "height": null,
         "width": null
       },
       "cardInfo": {
         "summary": "Harry Beck's 1933 schematic threw away geographical accuracy and accidentally invented modern wayfinding. A short tour of the most successful design lie of the 20th century.",
-        "cardThumbnailURL": "https://images.unsplash.com/photo-1568438350562-2cae6d394ad0?q=80&w=2940&auto=format&fit=crop"
+        "cardThumbnailURL": "https://images.unsplash.com/photo-1736117703288-3f918a212c31?q=80&w=2940&auto=format&fit=crop"
       },
       "published": true
     },
@@ -39,7 +39,7 @@
       },
       "categories.1": {
         "links": {
-          "self": "../BlogCategory/future-tech"
+          "self": "../BlogCategory/city-design"
         }
       },
       "cardInfo.theme": {

@@ -37,6 +37,11 @@
           "self": "../BlogCategory/city-design"
         }
       },
+      "categories.1": {
+        "links": {
+          "self": "../BlogCategory/urban-work"
+        }
+      },
       "cardInfo.theme": {
         "links": {
           "self": null

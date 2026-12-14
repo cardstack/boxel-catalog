@@ -6,7 +6,9 @@ import {
   field,
   contains,
   containsMany,
+  linksTo,
   StringField,
+  Theme,
 } from '@cardstack/base/card-api';
 import EmailField from '@cardstack/base/email';
 
@@ -67,6 +69,20 @@ export class Author extends CardDef {
   @field contactLinks = containsMany(AuthorContactLink);
   @field email = contains(EmailField);
   @field featuredImage = contains(FeaturedImageField);
+  // Typed as CardDef, not BlogApp: blog-app imports this module through
+  // blog-post, and a circular import fails in the module loader of published
+  // realms.
+  @field blog = linksTo(CardDef, {
+    description: 'The Blog App this author writes for',
+  });
+  // An author without their own theme uses their blog's theme, as a post does.
+  // It reads the blog's own theme, not its cardTheme, so a `blog` link to a
+  // post or an author can't recurse.
+  @field cardTheme = linksTo(() => Theme, {
+    computeVia: function (this: Author) {
+      return this.cardInfo?.theme ?? this.blog?.cardInfo?.theme ?? null;
+    },
+  });
 
   static isolated = class Isolated extends Component<typeof this> {
     <template>

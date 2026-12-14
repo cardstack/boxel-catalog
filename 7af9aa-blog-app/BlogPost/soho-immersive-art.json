@@ -37,6 +37,11 @@
           "self": "../BlogCategory/cultural-scenes"
         }
       },
+      "categories.1": {
+        "links": {
+          "self": "../BlogCategory/new-york"
+        }
+      },
       "cardInfo.theme": {
         "links": {
           "self": null

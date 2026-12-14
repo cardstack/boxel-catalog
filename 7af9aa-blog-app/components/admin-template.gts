@@ -29,6 +29,9 @@ import type { BlogPost } from '../blog-post';
 
 // ViewSelector is used here without @items, so these mirror its own defaults.
 const VIEW_OPTION_IDS = ['card', 'strip', 'grid'] as const;
+
+// Card types that belong to one blog through their `blog` field.
+const BLOG_SCOPED_TYPES = ['BlogPost', 'Author'];
 type ViewOption = (typeof VIEW_OPTION_IDS)[number];
 
 function isViewOption(id: string): id is ViewOption {
@@ -195,13 +198,13 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
   }
 
   private setFilters() {
-    // Posts are listed only when their `blog` field links to this blog.
+    // Posts and authors are listed only when their `blog` field links to this
+    // blog.
     let blogId = this.args.model.id ?? null;
     let makeQuery = (codeRef: ResolvedCodeRef) => ({
-      filter:
-        codeRef.name === 'BlogPost'
-          ? { on: codeRef, eq: { 'blog.id': blogId } }
-          : { type: codeRef },
+      filter: BLOG_SCOPED_TYPES.includes(codeRef.name)
+        ? { on: codeRef, eq: { 'blog.id': blogId } }
+        : { type: codeRef },
     });
 
     this.filters =
@@ -281,10 +284,10 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
         },
       },
     };
-    // A new post links back to this blog, so the blog lists it, and it uses
-    // the blog's theme until it picks its own.
+    // A new post or author links back to this blog, so the blog lists it, and
+    // it uses the blog's theme until it picks its own.
     let blogId = this.args.model.id;
-    if (ref.name === 'BlogPost' && blogId) {
+    if (BLOG_SCOPED_TYPES.includes(ref.name) && blogId) {
       doc.data.relationships = { blog: { links: { self: blogId } } };
     }
     await this.args.createCard?.(ref, currentRealm, {

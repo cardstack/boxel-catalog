@@ -13,7 +13,9 @@ import {
   linksToMany,
   realmURL,
   Theme,
+  type FieldsTypeFor,
 } from '@cardstack/base/card-api';
+import DefaultCardDefTemplate from '@cardstack/base/default-templates/isolated-and-edit';
 import {
   rri,
   type Query,
@@ -204,11 +206,11 @@ class EmbeddedTemplate extends Component<typeof BlogPost> {
 
       .category {
         display: inline-block;
-        padding: 0 var(--boxel-sp-3xs);
+        padding: var(--boxel-sp-4xs) var(--boxel-sp-3xs);
         border-radius: var(--boxel-border-radius-sm);
         font-size: var(--boxel-font-size-xs);
         font-weight: 500;
-        line-height: 1.5rem;
+        line-height: var(--boxel-line-height-xs);
         letter-spacing: var(--boxel-lsp-sm);
       }
     </style>
@@ -313,20 +315,27 @@ class FittedTemplate extends Component<typeof BlogPost> {
       }
 
       .categories {
-        margin-top: -1.6875rem;
-        height: 1.25rem;
-        margin-left: 0.4375rem;
+        --_category-pad: var(--boxel-sp-6xs);
+        --_category-inset: 0.4375rem;
+        /* Overlaps the image's bottom edge by one tag (line, padding, and the
+           1px border categoryStyle sets) plus the inset. */
+        margin-top: calc(
+          -1lh - 2 * (var(--_category-pad) + 1px) - var(--_category-inset)
+        );
+        margin-left: var(--_category-inset);
+        /* Not stretched to fill the row its negative margin collapses. */
+        align-self: start;
         display: none;
         overflow: hidden;
+        font-size: var(--boxel-font-size-xs);
+        line-height: var(--boxel-line-height-xs);
       }
 
       .category {
-        padding: 0 var(--boxel-sp-4xs);
+        padding: var(--_category-pad) var(--boxel-sp-4xs);
         border-radius: var(--boxel-border-radius-sm);
         display: inline-block;
-        font-size: var(--boxel-font-size-xs);
         font-weight: 500;
-        line-height: 1.25rem;
         letter-spacing: var(--boxel-lsp-sm);
         margin-right: var(--boxel-sp-3xs);
         overflow: hidden;
@@ -484,6 +493,17 @@ class FittedTemplate extends Component<typeof BlogPost> {
       @container fitted-card ((aspect-ratio <= 1.0) and (400px <= height) and (226px < width)) {
         .title {
           font-size: var(--boxel-font-size);
+        }
+      }
+
+      @container fitted-card ((aspect-ratio <= 1.0) and (500px <= height) and (400px <= width)) {
+        .title {
+          font-size: var(--boxel-font-size-lg);
+          line-height: var(--boxel-line-height-lg);
+        }
+        .description {
+          font-size: var(--boxel-font-size-sm);
+          line-height: var(--boxel-line-height-sm);
         }
       }
 
@@ -713,6 +733,46 @@ const DEFAULT_LAYOUT: BlogLayout = [
   { slots: [{ name: 'body', width: 12 }] },
   { slots: [{ name: 'authorBios', width: 12 }] },
 ];
+
+// The default edit form, with the subtitle (the card's summary) as a row right
+// after the headline, not only in the card info header.
+class EditBlogPost extends Component<typeof BlogPost> {
+  get card(): CardDef {
+    return this.args.model as CardDef;
+  }
+
+  get cardType(): typeof CardDef {
+    return (
+      ((this.args.model as CardDef | undefined)?.constructor as
+        | typeof CardDef
+        | undefined) ?? BlogPost
+    );
+  }
+
+  get fields(): FieldsTypeFor<CardDef> {
+    let fields = this.args.fields as unknown as Record<string, unknown> & {
+      cardInfo: { summary: unknown };
+    };
+    let entries = Object.entries(fields).flatMap(([name, value]) =>
+      name === 'headline'
+        ? [
+            [name, value],
+            ['subtitle', fields.cardInfo.summary],
+          ]
+        : [[name, value]],
+    );
+    return Object.fromEntries(entries) as FieldsTypeFor<CardDef>;
+  }
+
+  <template>
+    <DefaultCardDefTemplate
+      @cardOrField={{this.cardType}}
+      @model={{this.card}}
+      @fields={{this.fields}}
+      @format='edit'
+    />
+  </template>
+}
 
 class IsolatedBlogPost extends Component<typeof BlogPost> {
   get hasLinkedTheme(): boolean {
@@ -1699,12 +1759,12 @@ export class BlogPost extends CardDef {
   @field blog = linksTo(CardDef, {
     description: 'The Blog App this post belongs to',
   });
-  // A post without its own theme uses its blog's theme. A post linked as a
-  // blog is ignored: one linked to itself would recurse through this compute.
+  // A post without its own theme uses its blog's theme. It reads the blog's
+  // own theme, not its cardTheme, so a `blog` link to a post or an author
+  // can't recurse.
   @field cardTheme = linksTo(() => Theme, {
     computeVia: function (this: BlogPost) {
-      let blog = this.blog instanceof BlogPost ? null : this.blog;
-      return this.cardInfo?.theme ?? blog?.cardTheme ?? null;
+      return this.cardInfo?.theme ?? this.blog?.cardInfo?.theme ?? null;
     },
   });
   @field lastUpdated = contains(DateTimeField, {
@@ -1782,4 +1842,5 @@ export class BlogPost extends CardDef {
   static embedded = EmbeddedTemplate;
   static fitted = FittedTemplate;
   static isolated = IsolatedBlogPost;
+  static edit = EditBlogPost;
 }
