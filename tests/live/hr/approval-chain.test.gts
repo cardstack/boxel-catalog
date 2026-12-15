@@ -22,6 +22,7 @@ const catalogRealmURL: string = new URL('../../../', import.meta.url).href;
 const TEST_USER = '@testuser:localhost';
 const OTHER = '@other-approver:localhost';
 const OWNER = '@hr-owner:localhost';
+const OPENED = '2026-01-02T09:00:00.000Z';
 const POLICY_SOURCE = `${catalogRealmURL}cards/hr/RealmPolicy/approvers.json`;
 
 export function runTests() {
@@ -73,6 +74,7 @@ export function runTests() {
         approvers: string[],
         decided = 0,
         extra: Record<string, unknown> = {},
+        opened: string[] = [],
       ) => ({
         data: {
           type: 'card',
@@ -81,6 +83,7 @@ export function runTests() {
             approvalChain: {
               steps: approvers.map((_, i) => ({
                 decision: i < decided ? 'approved' : 'pending',
+                ...(opened[i] ? { openedAt: opened[i] } : {}),
               })),
             },
           },
@@ -147,6 +150,24 @@ export function runTests() {
             ),
             'Position/mine-last.json': position(['me']),
             'Position/mine-reject.json': position(['me', 'other']),
+            // Step 1 already open, as a chain stamped whole when created has it.
+            'Position/mine-open-next.json': chainCard(
+              'position',
+              'Position',
+              ['me', 'other'],
+              0,
+              { jobTitle: 'Engineer' },
+              [OPENED, OPENED],
+            ),
+            // As Award RFQ builds a PO chain: only step 0 is open.
+            'Position/mine-awarded.json': chainCard(
+              'position',
+              'Position',
+              ['me', 'other'],
+              0,
+              { jobTitle: 'Engineer' },
+              [OPENED],
+            ),
           },
         });
         await getService('realm').login(realmURL);
@@ -191,13 +212,21 @@ export function runTests() {
         }
       }
 
-      // What ApproveChainStepCommand sends: the approval and the opening of
-      // the next step, landing together or not at all.
-      const approveAndOpen = (path: string, stepIndex: number) =>
-        ops(path).atomic((b: any) => {
+      // What ApproveChainStepCommand sends: the approval and, when there is a
+      // closed next step, its opening, landing together or not at all.
+      const approveAndOpen = async (
+        adapter: any,
+        path: string,
+        stepIndex: number,
+      ) => {
+        let stored = await steps(adapter, path);
+        return ops(path).atomic((b: any) => {
           b.decideStep({ stepIndex, decision: 'approved' });
-          b.openNextStep({ stepIndex });
+          if (approveChainStep.opensNextStep(stored, stepIndex, 'approved')) {
+            b.openNextStep({ stepIndex });
+          }
         });
+      };
 
       test('approving a step opens the next one on every card that shares the chain', async function (assert) {
         let adapter = await realm();
@@ -216,7 +245,7 @@ export function runTests() {
           let before = await steps(adapter, path);
           assert.notOk(before[1].openedAt, `${path}: step 1 is not open yet`);
 
-          await approveAndOpen(path, 0);
+          await approveAndOpen(adapter, path, 0);
           let [first, next] = await steps(adapter, path);
           assert.ok(first.decidedAt, `${path}: step 0 is stamped`);
           assert.strictEqual(first.decision, 'approved', `${path}: approved`);
@@ -228,12 +257,16 @@ export function runTests() {
       test('nothing opens after the last approval or after a rejection', async function (assert) {
         let adapter = await realm();
 
-        // The last step has no next one: the batch is refused whole, so the
+        // With no step to open, openNextStep refuses the batch whole, so the
         // step stays pending and no step is added.
         await refused(
           assert,
-          () => approveAndOpen('Position/mine-last', 0),
-          'approving the last step with an open request',
+          () =>
+            ops('Position/mine-last').atomic((b: any) => {
+              b.decideStep({ stepIndex: 0, decision: 'approved' });
+              b.openNextStep({ stepIndex: 0 });
+            }),
+          'opening a step after the last one',
           'assertion-failed',
         );
         assert.strictEqual(
@@ -241,10 +274,8 @@ export function runTests() {
           'pending',
           'the refused batch wrote nothing',
         );
-        await ops('Position/mine-last').decideStep({
-          stepIndex: 0,
-          decision: 'approved',
-        });
+        // The command never sends it there, so the last approval goes through.
+        await approveAndOpen(adapter, 'Position/mine-last', 0);
         let last = await steps(adapter, 'Position/mine-last');
         assert.strictEqual(last.length, 1, 'no step is added past the last');
         assert.strictEqual(last[0].decision, 'approved');
@@ -264,6 +295,33 @@ export function runTests() {
         let rejected = await steps(adapter, 'Position/mine-reject');
         assert.strictEqual(rejected[0].decision, 'rejected');
         assert.notOk(rejected[1].openedAt, 'a rejection opens nothing');
+      });
+
+      test('approving still works when the next step is already open', async function (assert) {
+        let adapter = await realm();
+
+        await approveAndOpen(adapter, 'Position/mine-open-next', 0);
+        let [first, next] = await steps(adapter, 'Position/mine-open-next');
+        assert.strictEqual(first.decision, 'approved', 'the approval lands');
+        assert.strictEqual(next.openedAt, OPENED, 'its clock is not restarted');
+      });
+
+      test('a chain with only its first step open opens the second on approval', async function (assert) {
+        let adapter = await realm();
+
+        let before = await steps(adapter, 'Position/mine-awarded');
+        assert.strictEqual(before[0].openedAt, OPENED, 'step 0 starts open');
+        assert.notOk(before[1].openedAt, 'step 1 is not open yet');
+
+        await approveAndOpen(adapter, 'Position/mine-awarded', 0);
+        let [first, next] = await steps(adapter, 'Position/mine-awarded');
+        assert.strictEqual(first.decision, 'approved');
+        assert.ok(next.openedAt, 'step 1 opens when step 0 is approved');
+        assert.notStrictEqual(
+          next.openedAt,
+          OPENED,
+          'at the approval, not before',
+        );
       });
 
       test("only the current step's approver decides it", async function (assert) {

@@ -22,6 +22,21 @@ export class ApproveChainStepInput extends CardDef {
   @field comment = contains(StringField);
 }
 
+// An approval opens the step after it, unless that step is missing, is not
+// pending, or is already open (a chain whose steps were all stamped when it
+// was created): openNextStep's asserts would refuse the whole batch.
+export function opensNextStep(
+  steps: ReadonlyArray<{ openedAt?: unknown }>,
+  stepIndex: number,
+  decision: string,
+): boolean {
+  return (
+    decision === 'approved' &&
+    stepIndex + 1 < steps.length &&
+    !steps[stepIndex + 1]?.openedAt
+  );
+}
+
 export class ApproveChainStepResult extends CardDef {
   @field message = contains(StringField);
 }
@@ -79,15 +94,14 @@ export class ApproveChainStepCommand extends Command<
     // only give a quicker message; the realm checks again.
     //
     // An approval also opens the step after it, in the same batch so both
-    // land or neither does. Only when that step exists: openNextStep's
-    // asserts refuse a batch with nothing to open.
+    // land or neither does. See opensNextStep for when there is one to open.
     await (operations(target as any) as any).atomic((b: any) => {
       b.decideStep({
         stepIndex,
         decision,
         ...(comment != null ? { comment } : {}),
       });
-      if (decision === 'approved' && stepIndex + 1 < steps.length) {
+      if (opensNextStep(steps, stepIndex, decision)) {
         b.openNextStep({ stepIndex });
       }
     });

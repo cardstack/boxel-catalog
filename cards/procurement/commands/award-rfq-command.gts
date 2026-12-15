@@ -155,9 +155,12 @@ export default class AwardRfqCommand extends Command<
           lineItems: quote.lineItems,
           approvalChain: {
             startedAt: now.toISOString(),
-            steps: roles.map(() => ({
+            // Only the first step is open: each later step opens when the one
+            // before it is approved (see openNextStep), so its waiting clock
+            // starts then.
+            steps: roles.map((_, i) => ({
               decision: 'pending',
-              openedAt: now.toISOString(),
+              ...(i === 0 ? { openedAt: now.toISOString() } : {}),
             })),
           },
         },
