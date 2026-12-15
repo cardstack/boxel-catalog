@@ -158,16 +158,19 @@ export class Layout extends GlimmerComponent<LayoutSignature> {
         flex-direction: column;
         gap: var(--boxel-sp-lg);
         padding: var(--layout-padding);
-        border-right: 1px solid var(--boxel-400);
+        border-right: 1px solid var(--sidebar-border);
         flex-shrink: 0;
         overflow-y: auto;
       }
+      /* The page surface the cards sit on, so a white card stands out. */
       .content {
         max-width: 100%;
         flex-grow: 1;
         display: grid;
         grid-template-rows: max-content 1fr;
         overflow-y: auto;
+        background-color: var(--canvas);
+        color: var(--foreground);
       }
 
       /* these help hide overlay button visibility through gaps during scroll */
@@ -175,8 +178,12 @@ export class Layout extends GlimmerComponent<LayoutSignature> {
       .content-header {
         position: relative;
         z-index: 1;
+      }
+      .sidebar {
         background-color: var(--boxel-light);
-        border-top: 1px solid var(--boxel-400);
+      }
+      .content-header {
+        background-color: var(--canvas);
       }
 
       /* TODO: fix filter component styles in boxel-ui */
