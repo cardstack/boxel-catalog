@@ -603,7 +603,7 @@ export class Bill extends CardDef {
     }
     get duplicateNote(): string {
       let m = this.args.model;
-      return `Another posted bill from ${m.vendorId} already uses bill no. ${m.billNo}. Check it isn't the same invoice before you post this one.`;
+      return `Another posted bill from ${m.vendorId} already uses bill no. ${m.billNo}. Check they aren't the same invoice.`;
     }
     get facts(): Fact[] {
       let m = this.args.model;
