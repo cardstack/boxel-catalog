@@ -17,21 +17,20 @@
         "name": null,
         "notes": null,
         "summary": "Parks look like luxury and function like infrastructure. The hidden tax engine inside every patch of grass — and why cities keep cutting them anyway.",
-        "cardThumbnailURL": "https://images.unsplash.com/photo-1568454537842-d933259bb258?q=80&w=2940&auto=format&fit=crop"
+        "cardThumbnailURL": "https://images.unsplash.com/photo-1605540827677-693bad36b91f?q=80&w=2940&auto=format&fit=crop"
       },
       "headline": "What Urban Parks Actually Pay For Themselves",
       "published": true,
-      "publishDate": "2025-10-10T15:00:00.000Z",
+      "publishDate": "2026-11-06T15:00:00.000Z",
       "featuredImage": {
         "size": "actual",
         "width": null,
         "credit": "Photo via Unsplash",
         "height": null,
-        "altText": "Aerial view of a city park surrounded by tall apartment buildings in fall colors.",
-        "caption": "An urban park in autumn — a tax engine disguised as a lawn.",
-        "imageUrl": "https://images.unsplash.com/photo-1568454537842-d933259bb258?q=80&w=2940&auto=format&fit=crop"
-      },
-      "cardDescription": null
+        "altText": "People relax on a wide green lawn in Central Park, with apartment towers beyond the trees.",
+        "caption": "Central Park in summer: a tax engine disguised as a lawn.",
+        "imageUrl": "https://images.unsplash.com/photo-1605540827677-693bad36b91f?q=80&w=2940&auto=format&fit=crop"
+      }
     },
     "relationships": {
       "authors.0": {
@@ -57,6 +56,11 @@
       "cardInfo.cardThumbnail": {
         "links": {
           "self": null
+        }
+      },
+      "blog": {
+        "links": {
+          "self": "../BlogApp/ramped"
         }
       }
     }

@@ -1,7 +1,6 @@
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { action } from '@ember/object';
-import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
 import { Component, realmURL } from '@cardstack/base/card-api';
 import {
@@ -11,9 +10,9 @@ import {
   searchEntryWireQueryFromQuery,
   type SearchEntryWireQuery,
 } from '@cardstack/runtime-common';
-import { buildBlogThemeCss, onClickOutside } from '../blog-defaults';
+import { onClickOutside } from '../blog-defaults';
 import { Button, BoxelInput } from '@cardstack/boxel-ui/components';
-import { eq } from '@cardstack/boxel-ui/helpers';
+import { cn, eq, not } from '@cardstack/boxel-ui/helpers';
 import { BlogSiteView } from './site-view';
 import { BlogAppTemplate } from './admin-template';
 import type { BlogApp } from '../blog-app';
@@ -140,14 +139,16 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
   get libraryPostsQuery(): Query {
     const on = codeRef(here, '../blog-post', 'BlogPost');
     const sort = [{ on, by: 'publishDate', direction: 'desc' as const }];
+    // Only this blog's posts: the ones whose `blog` field links to it.
+    const ownPosts = { on, eq: { 'blog.id': this.args.model.id ?? null } };
     const q = this.searchQuery.trim();
     if (!q) {
-      return { filter: { type: on }, sort };
+      return { filter: ownPosts, sort };
     }
     return {
       filter: {
         every: [
-          { type: on },
+          ownPosts,
           {
             any: [{ matches: q }, { contains: { cardTitle: q } }],
           },
@@ -157,22 +158,13 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
     };
   }
 
-  get themeStyle() {
-    return htmlSafe(
-      buildBlogThemeCss((this.args.model as any)?.cardInfo?.theme),
-    );
-  }
-
   <template>
-    {{! runtime-built theme CSS (defaults + linked theme) must be
-        un-scoped so .blog-scope descendants can read it }}
-    {{! template-lint-disable require-scoped-style }}
-    <style>
-      {{this.themeStyle}}
-    </style>
     <div
-      class='portal blog-scope
-        {{unless this.hasLinkedTheme "blog-default-theme"}}'
+      class={{cn
+        'portal'
+        portal--admin=(eq this.viewMode 'admin')
+        blog-default-theme=(not this.hasLinkedTheme)
+      }}
     >
       <aside
         class='drawer {{if this.drawerOpen "is-open"}}'
@@ -225,7 +217,11 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
                 </span>
               </label>
               {{#let (component @context.searchResultsComponent) as |Search|}}
-                <Search @query={{this.themeSearchQuery}} as |results|>
+                <Search
+                  @query={{this.themeSearchQuery}}
+                  @displayContainer={{false}}
+                  as |results|
+                >
                   {{#each results.entries key='id' as |card|}}
                     <label
                       class='theme-row
@@ -239,7 +235,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
                         {{on 'change' (fn this.onThemeRadioChange card.id)}}
                       />
                       <span class='theme-preview'>
-                        <card.component />
+                        <card.component class='framed-card' />
                       </span>
                     </label>
                   {{else}}
@@ -265,6 +261,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
             />
             <@context.searchResultsComponent
               @query={{this.libraryPostsSearchQuery}}
+              @displayContainer={{false}}
               as |results|
             >
               {{#if results.entries.length}}
@@ -276,7 +273,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
                       {{on 'dragstart' (fn this.onLibraryDragStart card.id)}}
                       title='Drag {{card.id}}'
                     >
-                      <card.component />
+                      <card.component class='framed-card' />
                     </div>
                   {{/each}}
                 </div>
@@ -310,15 +307,14 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
             @fields={{@fields}}
             @set={{@set}}
             @context={{@context}}
+            @createCard={{@createCard}}
           />
         {{/if}}
       </main>
     </div>
     <style scoped>
       /* Drawer floats over the page; no layout impact on .portal-main. */
-      /* Default semantic palette when NO theme is linked — pins the tokens
-         the .blog-scope chain reads, so app-level ambient values can't
-         restyle the blog. A linked theme omits this class. */
+      /* Text color when no theme is linked; a linked theme omits this class. */
       .blog-default-theme {
         color: var(--card-foreground);
       }
@@ -394,6 +390,11 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
       .portal-main {
         min-width: 0;
       }
+      /* The admin layout fills the card and scrolls its own panes. */
+      .portal--admin,
+      .portal--admin .portal-main {
+        height: 100%;
+      }
       .view-toggle {
         display: inline-flex;
         align-items: center;
@@ -431,10 +432,9 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         gap: 0.5rem;
       }
       .lib-section-label {
-        font:
-          700 0.7rem 'Inter',
-          system-ui,
-          sans-serif;
+        font-size: 0.7rem;
+        font-weight: 700;
+        line-height: normal;
         letter-spacing: 0.15em;
         text-transform: uppercase;
         color: var(--foreground);
@@ -442,10 +442,9 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
       }
       .lib-section-hint {
         margin: 0;
-        font:
-          400 0.75rem 'Inter',
-          system-ui,
-          sans-serif;
+        font-size: 0.75rem;
+        font-weight: 400;
+        line-height: normal;
         color: var(--subtle-foreground);
       }
 
@@ -493,10 +492,11 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         cursor: pointer;
       }
       .theme-preview {
+        --_blog-portal-frame-radius: var(--boxel-border-radius-sm);
         flex: 1;
         min-width: 0;
         height: 6.875rem;
-        border-radius: 0.375rem;
+        border-radius: var(--_blog-portal-frame-radius);
         overflow: hidden;
         background-color: var(--card);
         color: var(--card-foreground);
@@ -515,29 +515,29 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         gap: 2px;
       }
       .theme-row__name {
-        font:
-          700 0.75rem/1.2 'Inter',
-          sans-serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.2;
         color: var(--foreground);
       }
       .theme-row__desc {
-        font:
-          400 0.6875rem/1.3 'Inter',
-          sans-serif;
+        font-size: 0.6875rem;
+        font-weight: 400;
+        line-height: 1.3;
         color: var(--boxel-500);
       }
       .theme-loading {
         padding: 0.75rem;
-        font:
-          400 0.6875rem 'Inter',
-          sans-serif;
+        font-size: 0.6875rem;
+        font-weight: 400;
+        line-height: normal;
         color: var(--boxel-500);
         text-align: center;
       }
       .lib-loading {
-        font:
-          600 0.75rem/1 'Inter',
-          sans-serif;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
         color: var(--boxel-500);
         padding: 0.5rem 0;
       }
@@ -546,9 +546,9 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         padding: 0.5rem 0.75rem;
         border: 1px solid var(--border);
         border-radius: 0.5rem;
-        font:
-          500 0.9rem/1 'Inter',
-          sans-serif;
+        font-size: 0.9rem;
+        font-weight: 500;
+        line-height: 1;
         outline: none;
         transition: border-color 0.15s;
         box-sizing: border-box;
@@ -567,35 +567,28 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         gap: 0.5rem;
       }
       .lib-card {
+        --_blog-portal-frame-radius: var(--boxel-border-radius);
         height: 4.75rem;
-        border: 1px solid var(--border);
-        border-radius: 0.625rem;
+        border-radius: var(--_blog-portal-frame-radius);
         overflow: hidden;
+        box-shadow: var(--shadow-xs);
         cursor: grab;
         background-color: var(--card);
         color: var(--card-foreground);
         transition:
-          border-color 0.12s,
           box-shadow 0.15s,
           transform 0.08s;
       }
+      /* A listed card's own container takes its frame's corner. */
+      .framed-card {
+        border-radius: var(--_blog-portal-frame-radius);
+      }
       .lib-card:hover {
-        border-color: var(--primary);
-        box-shadow: 0 3px 10px
-          color-mix(in oklch, var(--shadow-color) 8%, transparent);
+        box-shadow: var(--shadow-md);
       }
       .lib-card:active {
         cursor: grabbing;
         transform: scale(0.98);
-      }
-      .lib-card :deep(.card) {
-        height: 100% !important;
-        min-height: 0 !important;
-        max-width: 100% !important;
-        width: 100%;
-        background-color: transparent;
-        box-shadow: none !important;
-        border: none;
       }
     </style>
   </template>

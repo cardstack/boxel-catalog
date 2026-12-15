@@ -21,17 +21,16 @@
       },
       "headline": "Skiing in Big Snow",
       "published": true,
-      "publishDate": "2025-03-18T10:00:00.000Z",
+      "publishDate": "2026-07-31T10:00:00.000Z",
       "featuredImage": {
         "size": "actual",
         "width": null,
         "credit": "Photo via Unsplash",
         "height": null,
-        "altText": "A skier carving through deep fresh snow on a mountain.",
-        "caption": "Deep powder day on the mountain.",
+        "altText": "A skier in midair against a clear blue sky, above snowy peaks.",
+        "caption": "A bluebird morning after a big storm.",
         "imageUrl": "https://images.unsplash.com/photo-1551524559-8af4e6624178?q=80&w=2940&auto=format&fit=crop"
-      },
-      "cardDescription": null
+      }
     },
     "relationships": {
       "authors.0": {
@@ -57,6 +56,11 @@
       "cardInfo.cardThumbnail": {
         "links": {
           "self": null
+        }
+      },
+      "blog": {
+        "links": {
+          "self": "../BlogApp/ramped"
         }
       }
     }

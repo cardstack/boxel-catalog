@@ -17,26 +17,25 @@
         "name": null,
         "notes": null,
         "summary": "The bargain you make to make art in New York — and the three habits that keep you in the game.",
-        "cardThumbnailURL": "https://images.unsplash.com/photo-1554907984-15263bfd63bd?q=80&w=2940&auto=format&fit=crop"
+        "cardThumbnailURL": "https://images.unsplash.com/photo-1727797409495-fde82e4ec276?q=80&w=2940&auto=format&fit=crop"
       },
       "headline": "Living as an Artist in New York City",
       "published": true,
-      "publishDate": "2025-09-12T14:00:00.000Z",
+      "publishDate": "2026-09-25T14:00:00.000Z",
       "featuredImage": {
         "size": "actual",
         "width": null,
         "credit": "Photo via Unsplash",
         "height": null,
-        "altText": "An artist's loft studio with canvases leaning against a brick wall and large industrial windows.",
-        "caption": "A working artist's studio in Brooklyn.",
-        "imageUrl": "https://images.unsplash.com/photo-1554907984-15263bfd63bd?q=80&w=2940&auto=format&fit=crop"
-      },
-      "cardDescription": null
+        "altText": "Open paint cans and brushes on a paint-spattered studio floor.",
+        "caption": "Paint and supplies on a studio floor in Brooklyn.",
+        "imageUrl": "https://images.unsplash.com/photo-1727797409495-fde82e4ec276?q=80&w=2940&auto=format&fit=crop"
+      }
     },
     "relationships": {
       "authors.0": {
         "links": {
-          "self": "../Author/jane-doe"
+          "self": "../Author/michael-anderson"
         }
       },
       "categories.0": {
@@ -62,6 +61,11 @@
       "cardInfo.cardThumbnail": {
         "links": {
           "self": null
+        }
+      },
+      "blog": {
+        "links": {
+          "self": "../BlogApp/ramped"
         }
       }
     }
