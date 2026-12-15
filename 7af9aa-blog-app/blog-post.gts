@@ -13,9 +13,7 @@ import {
   linksToMany,
   realmURL,
   Theme,
-  type FieldsTypeFor,
 } from '@cardstack/base/card-api';
-import DefaultCardDefTemplate from '@cardstack/base/default-templates/isolated-and-edit';
 import {
   rri,
   type Query,
@@ -734,46 +732,6 @@ const DEFAULT_LAYOUT: BlogLayout = [
   { slots: [{ name: 'authorBios', width: 12 }] },
 ];
 
-// The default edit form, with the subtitle (the card's summary) as a row right
-// after the headline, not only in the card info header.
-class EditBlogPost extends Component<typeof BlogPost> {
-  get card(): CardDef {
-    return this.args.model as CardDef;
-  }
-
-  get cardType(): typeof CardDef {
-    return (
-      ((this.args.model as CardDef | undefined)?.constructor as
-        | typeof CardDef
-        | undefined) ?? BlogPost
-    );
-  }
-
-  get fields(): FieldsTypeFor<CardDef> {
-    let fields = this.args.fields as unknown as Record<string, unknown> & {
-      cardInfo: { summary: unknown };
-    };
-    let entries = Object.entries(fields).flatMap(([name, value]) =>
-      name === 'headline'
-        ? [
-            [name, value],
-            ['subtitle', fields.cardInfo.summary],
-          ]
-        : [[name, value]],
-    );
-    return Object.fromEntries(entries) as FieldsTypeFor<CardDef>;
-  }
-
-  <template>
-    <DefaultCardDefTemplate
-      @cardOrField={{this.cardType}}
-      @model={{this.card}}
-      @fields={{this.fields}}
-      @format='edit'
-    />
-  </template>
-}
-
 class IsolatedBlogPost extends Component<typeof BlogPost> {
   get hasLinkedTheme(): boolean {
     return Boolean(this.args.model?.cardTheme);
@@ -994,7 +952,11 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
                 </span>
               </label>
               {{#let (component @context.searchResultsComponent) as |Search|}}
-                <Search @query={{this.themeSearchQuery}} as |results|>
+                <Search
+                  @query={{this.themeSearchQuery}}
+                  @displayContainer={{false}}
+                  as |results|
+                >
                   {{#each results.entries key='id' as |card|}}
                     <label
                       class='theme-row
@@ -1008,7 +970,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
                         {{on 'change' (fn this.onThemeRadioChange card.id)}}
                       />
                       <span class='theme-preview'>
-                        <card.component />
+                        <card.component class='framed-card' />
                       </span>
                     </label>
                   {{else}}
@@ -1399,10 +1361,11 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         cursor: pointer;
       }
       .theme-preview {
+        --_blog-post-frame-radius: var(--boxel-border-radius-sm);
         flex: 1;
         min-width: 0;
         height: 6.875rem;
-        border-radius: 0.375rem;
+        border-radius: var(--_blog-post-frame-radius);
         overflow: hidden;
         background-color: var(--card);
         color: var(--card-foreground);
@@ -1413,6 +1376,10 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       }
       .theme-preview :deep(*) {
         pointer-events: none !important;
+      }
+      /* A theme's own container takes its preview's corner. */
+      .framed-card {
+        border-radius: var(--_blog-post-frame-radius);
       }
       .theme-row--inherit {
         padding: 0.75rem;
@@ -1842,5 +1809,4 @@ export class BlogPost extends CardDef {
   static embedded = EmbeddedTemplate;
   static fitted = FittedTemplate;
   static isolated = IsolatedBlogPost;
-  static edit = EditBlogPost;
 }

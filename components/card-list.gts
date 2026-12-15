@@ -17,6 +17,10 @@ interface CardListSignature {
     realms: string[];
     context?: CardContext;
     format?: CardFormat;
+    displayContainer?: boolean;
+    // Frames each card with the theme's shadow, for a list that turns the
+    // card's own ring off (defaults to off).
+    framed?: boolean;
   };
   Blocks: {
     meta: [card: RenderableSearchEntryLike];
@@ -42,10 +46,14 @@ export class CardList extends GlimmerComponent<CardListSignature> {
   <template>
     <ul class='card-list' ...attributes>
       {{#let (component @context.searchResultsComponent) as |SearchResults|}}
-        <SearchResults @query={{this.searchResultsQuery}} as |results|>
+        <SearchResults
+          @query={{this.searchResultsQuery}}
+          @displayContainer={{@displayContainer}}
+          as |results|
+        >
           {{#each results.entries key='id' as |card|}}
             <li class='card-list-item'>
-              <card.component class='card' />
+              <card.component class='card {{if @framed "framed-card"}}' />
               {{#if (has-block 'meta')}}
                 {{yield card to='meta'}}
               {{/if}}
@@ -60,6 +68,8 @@ export class CardList extends GlimmerComponent<CardListSignature> {
     </ul>
     <style scoped>
       .card-list {
+        /* Read here, so the list's theme draws the frame, not each card's. */
+        --_card-list-frame-shadow: var(--shadow-xs);
         display: grid;
         gap: var(--boxel-sp);
         list-style-type: none;
@@ -79,9 +89,8 @@ export class CardList extends GlimmerComponent<CardListSignature> {
         max-width: var(--embedded-card-max-width, 100%);
         width: 100%;
       }
-      .bordered-items > .card-list-item > * {
-        border-radius: var(--boxel-border-radius);
-        box-shadow: inset 0 0 0 1px var(--boxel-light-500);
+      .framed-card {
+        box-shadow: var(--_card-list-frame-shadow);
       }
     </style>
   </template>

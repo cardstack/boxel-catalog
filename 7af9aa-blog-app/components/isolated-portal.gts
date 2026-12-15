@@ -217,7 +217,11 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
                 </span>
               </label>
               {{#let (component @context.searchResultsComponent) as |Search|}}
-                <Search @query={{this.themeSearchQuery}} as |results|>
+                <Search
+                  @query={{this.themeSearchQuery}}
+                  @displayContainer={{false}}
+                  as |results|
+                >
                   {{#each results.entries key='id' as |card|}}
                     <label
                       class='theme-row
@@ -231,7 +235,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
                         {{on 'change' (fn this.onThemeRadioChange card.id)}}
                       />
                       <span class='theme-preview'>
-                        <card.component />
+                        <card.component class='framed-card' />
                       </span>
                     </label>
                   {{else}}
@@ -269,7 +273,7 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
                       {{on 'dragstart' (fn this.onLibraryDragStart card.id)}}
                       title='Drag {{card.id}}'
                     >
-                      <card.component />
+                      <card.component class='framed-card' />
                     </div>
                   {{/each}}
                 </div>
@@ -488,10 +492,11 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         cursor: pointer;
       }
       .theme-preview {
+        --_blog-portal-frame-radius: var(--boxel-border-radius-sm);
         flex: 1;
         min-width: 0;
         height: 6.875rem;
-        border-radius: 0.375rem;
+        border-radius: var(--_blog-portal-frame-radius);
         overflow: hidden;
         background-color: var(--card);
         color: var(--card-foreground);
@@ -562,22 +567,24 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
         gap: 0.5rem;
       }
       .lib-card {
+        --_blog-portal-frame-radius: var(--boxel-border-radius);
         height: 4.75rem;
-        border: 1px solid var(--border);
-        border-radius: 0.625rem;
+        border-radius: var(--_blog-portal-frame-radius);
         overflow: hidden;
+        box-shadow: var(--shadow-xs);
         cursor: grab;
         background-color: var(--card);
         color: var(--card-foreground);
         transition:
-          border-color 0.12s,
           box-shadow 0.15s,
           transform 0.08s;
       }
+      /* A listed card's own container takes its frame's corner. */
+      .framed-card {
+        border-radius: var(--_blog-portal-frame-radius);
+      }
       .lib-card:hover {
-        border-color: var(--primary);
-        box-shadow: 0 3px 10px
-          color-mix(in oklch, var(--shadow-color) 8%, transparent);
+        box-shadow: var(--shadow-md);
       }
       .lib-card:active {
         cursor: grabbing;

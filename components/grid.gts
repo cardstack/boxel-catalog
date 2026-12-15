@@ -14,6 +14,10 @@ interface CardsGridSignature {
     realms: string[];
     selectedView: string;
     context?: CardContext;
+    displayContainer?: boolean;
+    // Frames each card with the theme's shadow, for a list that turns the
+    // card's own ring off (defaults to off).
+    framed?: boolean;
   };
   Element: HTMLElement;
 }
@@ -31,10 +35,14 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
       ...attributes
     >
       {{#let (component @context.searchResultsComponent) as |SearchResults|}}
-        <SearchResults @query={{this.searchResultsQuery}} as |results|>
+        <SearchResults
+          @query={{this.searchResultsQuery}}
+          @displayContainer={{@displayContainer}}
+          as |results|
+        >
           {{#each results.entries key='id' as |card|}}
             <li class='{{@selectedView}}-view-container'>
-              <card.component class='card' />
+              <card.component class='card {{if @framed "framed-card"}}' />
             </li>
           {{else}}
             {{#if results.isLoading}}
@@ -52,6 +60,8 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
         --default-strip-view-min-width: 49%;
         --default-strip-view-max-width: 1fr;
         --default-strip-view-height: 11.25rem;
+        /* Read here, so the grid's theme draws the frame, not each card's. */
+        --_cards-grid-frame-shadow: var(--shadow-xs);
 
         display: grid;
         gap: var(--boxel-sp);
@@ -91,6 +101,9 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
       .card {
         container-name: fitted-card;
         container-type: size;
+      }
+      .framed-card {
+        box-shadow: var(--_cards-grid-frame-shadow);
       }
     </style>
   </template>

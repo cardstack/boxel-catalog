@@ -107,6 +107,8 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
               @context={{@context}}
               @query={{this.query}}
               @realms={{this.realmHrefs}}
+              @displayContainer={{false}}
+              @framed={{true}}
               class='blog-app-card-list {{this.gridClass}}'
             >
               <:meta as |card|>
@@ -124,6 +126,8 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
               @context={{@context}}
               @query={{this.query}}
               @realms={{this.realmHrefs}}
+              @displayContainer={{false}}
+              @framed={{true}}
               class={{this.gridClass}}
             />
           {{/if}}
@@ -194,7 +198,7 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
           : displayName === 'Categories'
             ? 'categories-grid'
             : '';
-    return gridName ? `bordered-items ${gridName}` : '';
+    return gridName;
   }
 
   private setFilters() {

@@ -387,7 +387,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
                 {{on 'dragstart' this.onLeadDragStart}}
                 {{on 'dragend' this.onLeadDragEnd}}
               >
-                <@fields.lead @format='fitted' />
+                <@fields.lead
+                  @format='fitted'
+                  @displayContainer={{false}}
+                  class='framed-card'
+                />
               </div>
             {{else}}
               <div class='lead-empty'>
@@ -442,7 +446,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
                         {{on 'dragleave' (fn this.onFeaturedDragLeave index)}}
                         {{on 'drop' (fn this.onFeaturedDrop index)}}
                       >
-                        <Field @format='fitted' />
+                        <Field
+                          @format='fitted'
+                          @displayContainer={{false}}
+                          class='framed-card'
+                        />
                       </div>
                     {{/if}}
                   {{/let}}
@@ -469,7 +477,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
           {{#if this.hasGames}}
             {{#each @fields.games as |Field|}}
               <div class='games-card'>
-                <Field @format='fitted' />
+                <Field
+                  @format='fitted'
+                  @displayContainer={{false}}
+                  class='framed-card'
+                />
               </div>
             {{/each}}
           {{else}}
@@ -490,10 +502,15 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         </header>
         <div class='picks-carousel'>
           {{#let (component @context.searchResultsComponent) as |Search|}}
-            <Search @query={{this.picksSearchQuery}} as |results|>
+            <Search
+              @query={{this.picksSearchQuery}}
+              @displayContainer={{false}}
+              @mode='none'
+              as |results|
+            >
               {{#each results.entries key='id' as |card|}}
                 <div class='picks-card'>
-                  <card.component />
+                  <card.component class='framed-card' />
                 </div>
               {{else}}
                 {{#if results.isLoading}}
@@ -555,10 +572,15 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         </header>
         <div class='recent-grid filter-{{this.activeFilter}}'>
           {{#let (component @context.searchResultsComponent) as |Search|}}
-            <Search @query={{this.latestSearchQuery}} as |results|>
+            <Search
+              @query={{this.latestSearchQuery}}
+              @displayContainer={{false}}
+              @mode='none'
+              as |results|
+            >
               {{#each results.entries key='id' as |card|}}
                 <div class='recent-card'>
-                  <card.component />
+                  <card.component class='framed-card' />
                 </div>
               {{else}}
                 {{#if results.isLoading}}
@@ -575,6 +597,9 @@ export class BlogSiteView extends Component<typeof BlogApp> {
     </article>
     <style scoped>
       .site {
+        /* The corner of the frame each listed post sits in, read from the
+           blog's theme here so a post's own theme can't change it. */
+        --_blog-site-frame-radius: var(--boxel-border-radius-lg);
         container-type: inline-size;
         container-name: blog-site;
         min-height: 100%;
@@ -732,6 +757,9 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         /* Square or taller, so the post's fitted view takes its vertical layout,
            up to the 600px a fitted card can grow to. */
         min-height: min(100cqi, 37.5rem);
+        border-radius: var(--_blog-site-frame-radius);
+        overflow: hidden;
+        box-shadow: var(--shadow-xs);
         cursor: grab;
         transition:
           opacity 0.15s,
@@ -780,10 +808,9 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       }
       .featured-slot {
         min-height: 0;
-        border-radius: 0.875rem;
+        border-radius: var(--_blog-site-frame-radius);
         overflow: hidden;
-        box-shadow: 0 1px 3px
-          color-mix(in oklch, var(--shadow-color) 8%, transparent);
+        box-shadow: var(--shadow-xs);
         cursor: grab;
         transition:
           opacity 0.15s,
@@ -791,8 +818,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
           transform 0.15s;
       }
       .featured-slot:hover {
-        box-shadow: 0 6px 18px
-          color-mix(in oklch, var(--shadow-color) 12%, transparent);
+        box-shadow: var(--shadow-lg);
       }
       @media (hover: hover) and (prefers-reduced-motion: no-preference) {
         .featured-slot:hover {
@@ -805,6 +831,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       .featured-slot.is-dragging {
         opacity: 0.4;
         transform: scale(0.98);
+      }
+      /* A listed post's own container takes the frame's corner, so the host's
+         hover outline, which copies it, lines up with the frame. */
+      .framed-card {
+        border-radius: var(--_blog-site-frame-radius);
       }
       .featured-slot.is-drop-target {
         outline: 2px dashed var(--primary);
@@ -852,22 +883,23 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         flex: 0 0 12.5rem;
         scroll-snap-align: start;
         height: 5.25rem;
-        border: 1px solid var(--border);
-        border-radius: 0.75rem;
+        border-radius: var(--_blog-site-frame-radius);
         overflow: hidden;
+        box-shadow: var(--shadow-xs);
         cursor: pointer;
         background-color: var(--card);
         color: var(--card-foreground);
         transition:
-          border-color 0.15s,
           box-shadow 0.15s,
           transform 0.1s;
       }
       .games-card:hover {
-        border-color: var(--primary);
-        box-shadow: 0 3px 10px
-          color-mix(in oklch, var(--shadow-color) 8%, transparent);
-        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .games-card:hover {
+          transform: translateY(-1px);
+        }
       }
       .games-list.is-drop-target {
         outline: 2px dashed var(--primary);
@@ -955,19 +987,21 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         flex: 0 0 22.5rem;
         scroll-snap-align: start;
         height: 12.5rem;
-        border-radius: 0.875rem;
+        border-radius: var(--_blog-site-frame-radius);
         overflow: hidden;
-        box-shadow: 0 2px 6px
-          color-mix(in oklch, var(--shadow-color) 8%, transparent);
+        box-shadow: var(--shadow-sm);
         cursor: pointer;
         transition:
           box-shadow 0.15s,
           transform 0.15s;
       }
       .picks-card:hover {
-        box-shadow: 0 8px 24px
-          color-mix(in oklch, var(--shadow-color) 14%, transparent);
-        transform: translateY(-2px);
+        box-shadow: var(--shadow-xl);
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .picks-card:hover {
+          transform: translateY(-2px);
+        }
       }
 
       /* ── Recent Posts section ──────────────────────────── */
@@ -1036,19 +1070,21 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       }
       .recent-card {
         height: 26.25rem;
-        border-radius: 0.875rem;
+        border-radius: var(--_blog-site-frame-radius);
         overflow: hidden;
-        box-shadow: 0 1px 3px
-          color-mix(in oklch, var(--shadow-color) 8%, transparent);
+        box-shadow: var(--shadow-xs);
         cursor: pointer;
         transition:
           box-shadow 0.15s,
           transform 0.15s;
       }
       .recent-card:hover {
-        box-shadow: 0 6px 18px
-          color-mix(in oklch, var(--shadow-color) 12%, transparent);
-        transform: translateY(-2px);
+        box-shadow: var(--shadow-lg);
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .recent-card:hover {
+          transform: translateY(-2px);
+        }
       }
       /* Cap at 12 items always so the grid stays bounded */
       .recent-grid .recent-card:nth-child(n + 13) {
