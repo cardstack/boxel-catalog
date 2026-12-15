@@ -66,11 +66,17 @@ export function runTests() {
         },
       });
       // Each step's approver, with the steps before `decided` already approved.
-      const position = (approvers: string[], decided = 0) => ({
+      const chainCard = (
+        file: string,
+        name: string,
+        approvers: string[],
+        decided = 0,
+        extra: Record<string, unknown> = {},
+      ) => ({
         data: {
           type: 'card',
           attributes: {
-            jobTitle: 'Engineer',
+            ...extra,
             approvalChain: {
               steps: approvers.map((_, i) => ({
                 decision: i < decided ? 'approved' : 'pending',
@@ -83,9 +89,13 @@ export function runTests() {
               { links: { self: `../Employee/${approver}` } },
             ]),
           ),
-          meta: { adoptsFrom: { module: hr('position'), name: 'Position' } },
+          meta: { adoptsFrom: { module: hr(file), name } },
         },
       });
+      const position = (approvers: string[], decided = 0) =>
+        chainCard('position', 'Position', approvers, decided, {
+          jobTitle: 'Engineer',
+        });
 
       // Other's step, delegated to me, with a comment already on it.
       const delegated = () => {
@@ -125,6 +135,17 @@ export function runTests() {
             // its operations unresolvable.
             'Position/mine-done.json': position(['me', 'other'], 1),
             'Position/delegated.json': delegated(),
+            'Offer/mine-first.json': chainCard('offer', 'Offer', [
+              'me',
+              'other',
+            ]),
+            'PtoRequest/mine-first.json': chainCard(
+              'pto-request',
+              'PtoRequest',
+              ['me', 'other'],
+            ),
+            'Position/mine-last.json': position(['me']),
+            'Position/mine-reject.json': position(['me', 'other']),
           },
         });
         await getService('realm').login(realmURL);
@@ -168,6 +189,50 @@ export function runTests() {
           assert.strictEqual(error?.status, 403, detail);
         }
       }
+
+      test('approving a step opens the next one on every card that shares the chain', async function (assert) {
+        let adapter = await realm();
+
+        for (let path of [
+          'Position/mine-first',
+          'Offer/mine-first',
+          'PtoRequest/mine-first',
+        ]) {
+          await refused(
+            assert,
+            () => ops(path).decideStep({ stepIndex: 1, decision: 'approved' }),
+            `${path}: deciding step 1 first`,
+            'assertion-failed',
+          );
+          let before = await steps(adapter, path);
+          assert.notOk(before[1].openedAt, `${path}: step 1 is not open yet`);
+
+          await ops(path).decideStep({ stepIndex: 0, decision: 'approved' });
+          let [first, next] = await steps(adapter, path);
+          assert.ok(first.decidedAt, `${path}: step 0 is stamped`);
+          assert.strictEqual(
+            next.openedAt,
+            first.decidedAt,
+            `${path}: step 1 opens at the time step 0 was decided`,
+          );
+        }
+
+        // Nothing opens after a rejection, or when the last step is approved.
+        await ops('Position/mine-last').decideStep({
+          stepIndex: 0,
+          decision: 'approved',
+        });
+        let last = await steps(adapter, 'Position/mine-last');
+        assert.strictEqual(last.length, 1, 'no step is added past the last');
+        assert.strictEqual(last[0].decision, 'approved');
+        await ops('Position/mine-reject').decideStep({
+          stepIndex: 0,
+          decision: 'rejected',
+        });
+        let rejected = await steps(adapter, 'Position/mine-reject');
+        assert.strictEqual(rejected[0].decision, 'rejected');
+        assert.notOk(rejected[1].openedAt, 'a rejection opens nothing');
+      });
 
       test("only the current step's approver decides it", async function (assert) {
         let adapter = await realm();

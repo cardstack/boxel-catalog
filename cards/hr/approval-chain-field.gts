@@ -68,6 +68,9 @@ function currentStepOf(
 // grants such callers no `update` on the card. Its direct writers administer
 // the realm and are never judged by a grant.
 //
+// Approving a step also opens the next one: its `openedAt` gets the decision's
+// time, which starts its waiting clock.
+//
 // Every assert reads only stored values: reading the whole chain, even to
 // test it for null, reads its computed fields, which the realm refuses in an
 // assert. A card with no chain fails the current-step assert instead.
@@ -92,6 +95,7 @@ export const decideStepOperation = {
     (.approvalChain.steps | .[params("stepIndex")] | .decision) = params("decision");
     (.approvalChain.steps | .[params("stepIndex")] | .decidedAt) = params("decidedAt");
     (.approvalChain.steps | .[params("stepIndex")] | .comment) = (if params("comment") == null then (.approvalChain.steps | .[params("stepIndex")] | .comment) else params("comment") end);
+    if params("decision") == "approved" and params("stepIndex") + 1 < (.approvalChain.steps | length) then (.approvalChain.steps | .[params("stepIndex") + 1] | .openedAt) = params("decidedAt") else . end;
   `,
 } satisfies OperationDeclaration;
 
