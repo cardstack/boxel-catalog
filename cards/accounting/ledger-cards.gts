@@ -657,7 +657,6 @@ export class Bill extends CardDef {
         {{#if this.duplicates.length}}<Callout
             @tone='warning'
             @title='Duplicate bill number'
-            role='status'
           >{{this.duplicateNote}}</Callout>{{/if}}
         <Part @title='Bill'><Facts @items={{this.facts}} /></Part>
         <Part @title='Posts to the ledger'><Lines
