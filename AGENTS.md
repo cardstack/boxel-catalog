@@ -35,6 +35,16 @@ When a boxel change breaks this repo, such as a renamed host tool or a tightened
 
 Boxel's `catalog-pairing` skill (`.claude/skills/catalog-pairing/SKILL.md` in cardstack/boxel) has the full procedure and how to read each check's failure.
 
+## Moving or renaming a module
+
+Cards in other realms import this repo's modules by path, such as `@cardstack/catalog/cards/shared/compact-sheet`, and nothing here shows those imports. When you move or rename a module, leave a module at the old path that re-exports the new one, as `cards/hr/compact-sheet.gts` does:
+
+```ts
+export * from '../shared/compact-sheet';
+```
+
+`export *` skips a default export, so add `export { default } from '<new path>';` when the module has one. For a card or field definition, the re-export keeps imports and `adoptsFrom` working, but the index records the class under its new module, so a search that filters by type on the old module no longer matches it.
+
 ## How a change reaches staging and production
 
 Staging syncs `main` on every merge. Production gets the catalog only from the **Deploy to production** workflow. Boxel's production deploy runs it with the catalog revision boxel pins, before and after its release, and anyone can run it by hand to ship `main` ahead of boxel. It refuses while a pull request it would deploy says `Merges after: cardstack/boxel#N` and production doesn't run #N yet. So when a change needs boxel code, declare that line even if no check requires it. The `catalog-deploy` skill (`.claude/skills/catalog-deploy/SKILL.md`) covers deploying and reading a refusal.

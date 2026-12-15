@@ -11,7 +11,7 @@ import { operations } from '@cardstack/base/operations';
 
 import { ApprovalDecisionField } from '../approval-step-field';
 
-class ApproveChainStepInput extends CardDef {
+export class ApproveChainStepInput extends CardDef {
   // Position or Offer — whichever card owns the `approvalChain` field being
   // decided on. Typed as CardDef rather than a union so this command works
   // against either consumer without importing both (Offer already imports
@@ -22,7 +22,7 @@ class ApproveChainStepInput extends CardDef {
   @field comment = contains(StringField);
 }
 
-class ApproveChainStepResult extends CardDef {
+export class ApproveChainStepResult extends CardDef {
   @field message = contains(StringField);
 }
 

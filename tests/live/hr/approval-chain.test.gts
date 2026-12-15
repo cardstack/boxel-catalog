@@ -13,6 +13,7 @@ import {
 import { setupMockMatrix } from '@cardstack/host/tests/helpers/mock-matrix';
 import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
 
+import * as approveChainStep from '../../../cards/hr/commands/approve-chain-step-command';
 import { Position } from '../../../cards/hr/position';
 
 // @ts-expect-error import.meta is valid ESM but TS detects .gts as CJS
@@ -265,4 +266,20 @@ export function runTests() {
       });
     },
   );
+  // `boxel run-command` serializes the command's input and result, and a card
+  // class that its module doesn't export has no identity to serialize under.
+  module('Catalog | hr - approve-chain-step command', function () {
+    test('exports its input and result cards so run-command can serialize them', function (assert) {
+      assert.strictEqual(
+        typeof approveChainStep.ApproveChainStepInput,
+        'function',
+        'input card is exported',
+      );
+      assert.strictEqual(
+        typeof approveChainStep.ApproveChainStepResult,
+        'function',
+        'result card is exported',
+      );
+    });
+  });
 }
