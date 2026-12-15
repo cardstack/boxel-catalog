@@ -191,6 +191,14 @@ export function runTests() {
         }
       }
 
+      // What ApproveChainStepCommand sends: the approval and the opening of
+      // the next step, landing together or not at all.
+      const approveAndOpen = (path: string, stepIndex: number) =>
+        ops(path).atomic((b: any) => {
+          b.decideStep({ stepIndex, decision: 'approved' });
+          b.openNextStep({ stepIndex });
+        });
+
       test('approving a step opens the next one on every card that shares the chain', async function (assert) {
         let adapter = await realm();
 
@@ -208,17 +216,31 @@ export function runTests() {
           let before = await steps(adapter, path);
           assert.notOk(before[1].openedAt, `${path}: step 1 is not open yet`);
 
-          await ops(path).decideStep({ stepIndex: 0, decision: 'approved' });
+          await approveAndOpen(path, 0);
           let [first, next] = await steps(adapter, path);
           assert.ok(first.decidedAt, `${path}: step 0 is stamped`);
-          assert.strictEqual(
-            next.openedAt,
-            first.decidedAt,
-            `${path}: step 1 opens at the time step 0 was decided`,
-          );
+          assert.strictEqual(first.decision, 'approved', `${path}: approved`);
+          assert.ok(next.openedAt, `${path}: step 1 is open`);
+          assert.notOk(next.decidedAt, `${path}: step 1 is still undecided`);
         }
+      });
 
-        // Nothing opens after a rejection, or when the last step is approved.
+      test('nothing opens after the last approval or after a rejection', async function (assert) {
+        let adapter = await realm();
+
+        // The last step has no next one: the batch is refused whole, so the
+        // step stays pending and no step is added.
+        await refused(
+          assert,
+          () => approveAndOpen('Position/mine-last', 0),
+          'approving the last step with an open request',
+          'assertion-failed',
+        );
+        assert.strictEqual(
+          (await steps(adapter, 'Position/mine-last'))[0].decision,
+          'pending',
+          'the refused batch wrote nothing',
+        );
         await ops('Position/mine-last').decideStep({
           stepIndex: 0,
           decision: 'approved',
@@ -226,6 +248,15 @@ export function runTests() {
         let last = await steps(adapter, 'Position/mine-last');
         assert.strictEqual(last.length, 1, 'no step is added past the last');
         assert.strictEqual(last[0].decision, 'approved');
+
+        // A step that is not approved opens nothing, and a rejection stamps
+        // nothing on the next step.
+        await refused(
+          assert,
+          () => ops('Position/mine-reject').openNextStep({ stepIndex: 0 }),
+          'opening after a step that is still pending',
+          'assertion-failed',
+        );
         await ops('Position/mine-reject').decideStep({
           stepIndex: 0,
           decision: 'rejected',

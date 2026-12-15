@@ -30,6 +30,7 @@ import { Button } from '@cardstack/pretui/components/button';
 import {
   ApprovalChainField,
   decideStepOperation,
+  openNextStepOperation,
 } from './approval-chain-field';
 import { operation } from '@cardstack/base/operations';
 import { InterviewPlan } from './interview-plan';
@@ -505,6 +506,8 @@ export class Position extends CardDef {
   @field approvalChain = contains(ApprovalChainField);
   // Decides the chain's current step; see decideStepOperation.
   @operation static decideStep = decideStepOperation;
+  // Opens the next step once this one is approved; see openNextStepOperation.
+  @operation static openNextStep = openNextStepOperation;
   @field interviewPlan = linksTo(() => InterviewPlan);
   @field hiringManager = linksTo(() => Employee);
   @field status = contains(PositionStatusField);

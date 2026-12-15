@@ -35,6 +35,7 @@ import { Position } from './position';
 import {
   ApprovalChainField,
   decideStepOperation,
+  openNextStepOperation,
 } from './approval-chain-field';
 import { operation } from '@cardstack/base/operations';
 import { ApproveChainStepCommand } from './commands/approve-chain-step-command';
@@ -598,6 +599,8 @@ export class Offer extends CardDef {
   @field approvalChain = contains(ApprovalChainField);
   // Decides the chain's current step; see decideStepOperation.
   @operation static decideStep = decideStepOperation;
+  // Opens the next step once this one is approved; see openNextStepOperation.
+  @operation static openNextStep = openNextStepOperation;
   @field offerLetterFile = linksTo(FileDef, { searchable: true });
   // The generated letter itself — written by GenerateOfferLetterCommand from
   // an OfferLetterTemplate's merge fields. The print stylesheet in the

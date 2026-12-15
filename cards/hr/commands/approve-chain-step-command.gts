@@ -77,10 +77,19 @@ export class ApproveChainStepCommand extends Command<
     // so a realm whose policy admits only the current step's approver
     // refuses anyone else here (see decideStepOperation). The checks above
     // only give a quicker message; the realm checks again.
-    await (operations(target as any) as any).decideStep({
-      stepIndex,
-      decision,
-      ...(comment != null ? { comment } : {}),
+    //
+    // An approval also opens the step after it, in the same batch so both
+    // land or neither does. Only when that step exists: openNextStep's
+    // asserts refuse a batch with nothing to open.
+    await (operations(target as any) as any).atomic((b: any) => {
+      b.decideStep({
+        stepIndex,
+        decision,
+        ...(comment != null ? { comment } : {}),
+      });
+      if (decision === 'approved' && stepIndex + 1 < steps.length) {
+        b.openNextStep({ stepIndex });
+      }
     });
 
     return new ApproveChainStepResult({

@@ -68,9 +68,6 @@ function currentStepOf(
 // grants such callers no `update` on the card. Its direct writers administer
 // the realm and are never judged by a grant.
 //
-// Approving a step also opens the next one: its `openedAt` gets the decision's
-// time, which starts its waiting clock.
-//
 // Every assert reads only stored values: reading the whole chain, even to
 // test it for null, reads its computed fields, which the realm refuses in an
 // assert. A card with no chain fails the current-step assert instead.
@@ -95,7 +92,31 @@ export const decideStepOperation = {
     (.approvalChain.steps | .[params("stepIndex")] | .decision) = params("decision");
     (.approvalChain.steps | .[params("stepIndex")] | .decidedAt) = params("decidedAt");
     (.approvalChain.steps | .[params("stepIndex")] | .comment) = (if params("comment") == null then (.approvalChain.steps | .[params("stepIndex")] | .comment) else params("comment") end);
-    if params("decision") == "approved" and params("stepIndex") + 1 < (.approvalChain.steps | length) then (.approvalChain.steps | .[params("stepIndex") + 1] | .openedAt) = params("decidedAt") else . end;
+  `,
+} satisfies OperationDeclaration;
+
+// Opens the step after `stepIndex`: its `openedAt` gets the time, which starts
+// its waiting clock. ApproveChainStepCommand sends it in the same `atomic()`
+// batch as the approval, only when a next step exists, so the batch's realm
+// policy judges it against the card the approval left.
+//
+// A location can't be conditional and `.[stepIndex + 1]` past the last step
+// would add a step, so the asserts decide instead: the decided step is approved,
+// the next one exists and is pending, and it is not open yet. A batch that
+// breaks one is refused whole, and `openedAt` is stamped once. Its grant needs
+// no more than the approver check, since these asserts read the stored steps.
+export const openNextStepOperation = {
+  base: 'transform',
+  params: {
+    stepIndex: NumberField,
+    openedAt: StringField,
+  },
+  input: bxl`NOW() as $n | . + { openedAt: (TEXT($n; "yyyy-mm-dd") + "T" + TEXT($n; "hh:mm:ss") + "Z") }`,
+  transformations: bxl`
+    assert((.approvalChain.steps | .[params("stepIndex")] | .decision) == "approved"; "The step before it isn't approved.");
+    assert((.approvalChain.steps | .[params("stepIndex") + 1] | .decision) == "pending"; "There is no pending step after that one.");
+    assert((.approvalChain.steps | .[params("stepIndex") + 1] | .openedAt) == null; "The next step is already open.");
+    (.approvalChain.steps | .[params("stepIndex") + 1] | .openedAt) = params("openedAt");
   `,
 } satisfies OperationDeclaration;
 

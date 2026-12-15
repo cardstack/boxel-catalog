@@ -25,6 +25,7 @@ import { Employee } from './employee';
 import {
   ApprovalChainField,
   decideStepOperation,
+  openNextStepOperation,
 } from './approval-chain-field';
 import { operation } from '@cardstack/base/operations';
 import { ApproveChainStepCommand } from './commands/approve-chain-step-command';
@@ -421,6 +422,8 @@ export class PtoRequest extends CardDef {
   @field approvalChain = contains(ApprovalChainField);
   // Decides the chain's current step; see decideStepOperation.
   @operation static decideStep = decideStepOperation;
+  // Opens the next step once this one is approved; see openNextStepOperation.
+  @operation static openNextStep = openNextStepOperation;
   @field requestedDate = contains(DateField);
 
   @field days = contains(NumberField, {
