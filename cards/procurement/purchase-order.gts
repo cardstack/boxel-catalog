@@ -31,6 +31,7 @@ import { PONumberField } from './po-number-field';
 import {
   ApprovalChainField,
   decideStepOperation,
+  openNextStepOperation,
 } from '../hr/approval-chain-field';
 import { operation } from '@cardstack/base/operations';
 import { sumLineItems } from '../commerce/line-item-totals';
@@ -642,6 +643,8 @@ export class PurchaseOrder extends CardDef {
   @field approvalChain = contains(ApprovalChainField);
   // Decides the chain's current step; see decideStepOperation.
   @operation static decideStep = decideStepOperation;
+  // Opens the next step once this one is approved; see openNextStepOperation.
+  @operation static openNextStep = openNextStepOperation;
   @field budget = linksTo(() => ProcurementBudget);
   @field expectedDelivery = contains(DateField);
   // Per-line received-so-far, index-aligned with lineItems. Maintained only

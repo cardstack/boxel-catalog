@@ -19,6 +19,13 @@
                 "bxl": "(.approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()) and .approvalChain.currentStepIndex == ([.approvalChain.steps[].decision] | to_entries | map(select(.value == \"pending\")) | .[0].key)",
                 "snapshot": true
               }
+            },
+            {
+              "operation": "openNextStep",
+              "where": {
+                "bxl": ".approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()",
+                "snapshot": true
+              }
             }
           ]
         },
@@ -32,6 +39,13 @@
               "operation": "decideStep",
               "where": {
                 "bxl": "(.approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()) and .approvalChain.currentStepIndex == ([.approvalChain.steps[].decision] | to_entries | map(select(.value == \"pending\")) | .[0].key)",
+                "snapshot": true
+              }
+            },
+            {
+              "operation": "openNextStep",
+              "where": {
+                "bxl": ".approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()",
                 "snapshot": true
               }
             }
@@ -49,6 +63,13 @@
                 "bxl": "(.approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()) and .approvalChain.currentStepIndex == ([.approvalChain.steps[].decision] | to_entries | map(select(.value == \"pending\")) | .[0].key)",
                 "snapshot": true
               }
+            },
+            {
+              "operation": "openNextStep",
+              "where": {
+                "bxl": ".approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()",
+                "snapshot": true
+              }
             }
           ]
         },
@@ -62,6 +83,13 @@
               "operation": "decideStep",
               "where": {
                 "bxl": "(.approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()) and .approvalChain.currentStepIndex == ([.approvalChain.steps[].decision] | to_entries | map(select(.value == \"pending\")) | .[0].key)",
+                "snapshot": true
+              }
+            },
+            {
+              "operation": "openNextStep",
+              "where": {
+                "bxl": ".approvalChain.currentApproverUserId == actor() or .approvalChain.currentDelegateUserId == actor()",
                 "snapshot": true
               }
             }
