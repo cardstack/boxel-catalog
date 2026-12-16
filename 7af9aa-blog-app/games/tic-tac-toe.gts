@@ -233,26 +233,12 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
       .ttt-fitted-icon {
         width: 4.75rem;
         height: 4.75rem;
-        border-radius: 0.875rem;
-        display: grid;
-        place-items: center;
-        background:
-          radial-gradient(
-            circle at 20% 10%,
-            color-mix(in oklch, var(--card) 25%, transparent),
-            transparent 50%
-          ),
-          var(--primary);
-        box-shadow:
-          inset 0 1px 0 color-mix(in oklch, var(--card) 30%, transparent),
-          0 6px 14px color-mix(in oklch, var(--primary) 28%, transparent);
-        overflow: hidden;
         flex-shrink: 0;
       }
       .ttt-board {
         position: relative;
-        width: 3.5rem;
-        height: 3.5rem;
+        width: 100%;
+        height: 100%;
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         grid-template-rows: repeat(3, minmax(0, 1fr));
@@ -260,7 +246,8 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
         background-color: var(--muted);
         color: var(--muted-foreground);
         padding: 2px;
-        border-radius: 0.375rem;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
         overflow: hidden;
       }
       .ttt-cell {
@@ -268,7 +255,7 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
         display: grid;
         place-items: center;
         font:
-          800 0.78rem/1 'Inter',
+          800 1.25rem/1 'Inter',
           system-ui,
           sans-serif;
         color: var(--card-foreground);
@@ -355,8 +342,8 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
         }
       }
 
-      /* The regular icon needs 84px (4.75rem plus 0.5rem of padding), so
-         shorter strips, the 40px and 65px heights, get the compact icon. */
+      /* The regular board needs 84px (4.75rem plus 0.5rem of padding), so
+         shorter strips, the 40px and 65px heights, get a smaller board. */
       @container fitted-card ((1.0 < aspect-ratio) and (height < 85px)) {
         .ttt-fitted {
           grid-template-columns: 2.5rem 1fr;
@@ -365,15 +352,13 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
         .ttt-fitted-icon {
           width: 2.5rem;
           height: 2.5rem;
-          border-radius: 0.5rem;
         }
         .ttt-board {
-          width: 1.75rem;
-          height: 1.75rem;
           gap: 1px;
+          border-radius: 0.375rem;
         }
         .ttt-cell {
-          font-size: 0.55rem;
+          font-size: 0.8rem;
         }
         .ttt-strike {
           height: 2px;
@@ -384,6 +369,16 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
       }
 
       @container fitted-card ((1.0 < aspect-ratio) and (height <= 60px)) {
+        .ttt-fitted {
+          grid-template-columns: 1.75rem 1fr;
+        }
+        .ttt-fitted-icon {
+          width: 1.75rem;
+          height: 1.75rem;
+        }
+        .ttt-cell {
+          font-size: 0.55rem;
+        }
         .ttt-fitted-sub {
           display: none;
         }
