@@ -8,7 +8,9 @@
     },
     "type": "card",
     "attributes": {
-      "body": "As urban populations swell and space becomes increasingly limited, the debate between vertical development and sustainable community-building intensifies. Skyscrapers promise to accommodate more people in a smaller footprint, enhancing density and reducing urban sprawl. However, this vertical approach can strain infrastructure and may lack the sense of community that many residents crave. On the other hand, sustainable communities emphasize green spaces, local resources, and human-scale development, fostering a stronger connection between people and their environment. While both paths offer solutions to urban challenges, the future of cities may lie in blending these two concepts—integrating smart skyscrapers with sustainable, community-oriented design to create harmonious, livable urban ecosystems.",
+      "body": {
+        "content": "As urban populations swell and space becomes increasingly limited, the debate between vertical development and sustainable community-building intensifies. Skyscrapers promise to accommodate more people in a smaller footprint, enhancing density and reducing urban sprawl. However, this vertical approach can strain infrastructure and may lack the sense of community that many residents crave. On the other hand, sustainable communities emphasize green spaces, local resources, and human-scale development, fostering a stronger connection between people and their environment. While both paths offer solutions to urban challenges, the future of cities may lie in blending these two concepts—integrating smart skyscrapers with sustainable, community-oriented design to create harmonious, livable urban ecosystems."
+      },
       "slug": "urban-living-future-sustainable",
       "cardInfo": {
         "name": null,
