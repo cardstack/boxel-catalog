@@ -254,13 +254,14 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
         width: 3.5rem;
         height: 3.5rem;
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        grid-template-rows: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
         gap: 2px;
         background-color: var(--muted);
         color: var(--muted-foreground);
         padding: 2px;
         border-radius: 0.375rem;
+        overflow: hidden;
       }
       .ttt-cell {
         background-color: var(--card);
@@ -279,18 +280,18 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
       .ttt-o {
         color: var(--info-ink);
       }
+      /* Runs corner to corner through the X's in cells 0, 4 and 8, in the
+         winner's color. Its width is the board's diagonal. */
       .ttt-strike {
         position: absolute;
         top: 50%;
-        left: -0.25rem;
-        right: -0.25rem;
-        height: 2px;
-        background-color: var(--card);
-        color: var(--card-foreground);
-        transform: rotate(-45deg);
-        transform-origin: center;
-        border-radius: 2px;
-        box-shadow: 0 0 6px color-mix(in oklch, var(--card) 70%, transparent);
+        left: 50%;
+        width: calc(100% * sqrt(2));
+        height: 3px;
+        background-color: var(--warning-ink);
+        transform: translate(-50%, -50%) rotate(45deg);
+        border-radius: 62.4375rem;
+        pointer-events: none;
       }
       .ttt-fitted-meta {
         min-width: 0;
@@ -371,6 +372,9 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
         }
         .ttt-cell {
           font-size: 0.55rem;
+        }
+        .ttt-strike {
+          height: 2px;
         }
         .ttt-fitted-sub,
         .ttt-fitted-tag {
