@@ -355,7 +355,9 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
         }
       }
 
-      @container fitted-card ((1.0 < aspect-ratio) and (height <= 60px)) {
+      /* The regular icon needs 84px (4.75rem plus 0.5rem of padding), so
+         shorter strips, the 40px and 65px heights, get the compact icon. */
+      @container fitted-card ((1.0 < aspect-ratio) and (height < 85px)) {
         .ttt-fitted {
           grid-template-columns: 2.5rem 1fr;
           gap: 0.5rem;
@@ -376,8 +378,13 @@ class TicTacToeFitted extends Component<typeof TicTacToe> {
         .ttt-strike {
           height: 2px;
         }
-        .ttt-fitted-sub,
         .ttt-fitted-tag {
+          display: none;
+        }
+      }
+
+      @container fitted-card ((1.0 < aspect-ratio) and (height <= 60px)) {
+        .ttt-fitted-sub {
           display: none;
         }
       }
