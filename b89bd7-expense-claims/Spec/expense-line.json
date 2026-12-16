@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Expense Line\n\nOne receipt on a claim: date, merchant, a linked category, the amount, the receipt photo and a note, plus the fields AI filled (`aiFilled`) and values copied from the category so any format can show them.\n\nA field, not a card, on purpose: the claim is the document an approver signs, so a line can only change by changing the claim. Same shape as the books' `BillLine`, which is also a `containsMany` field on its `Bill`.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../expense-line",
+        "name": "ExpenseLine"
+      },
+      "specType": "field",
+      "cardInfo": {
+        "name": "Expense Line",
+        "summary": "One receipt on a claim: date, merchant, category, amount, receipt photo and note."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
