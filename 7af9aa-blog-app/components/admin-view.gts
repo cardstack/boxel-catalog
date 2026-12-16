@@ -174,20 +174,20 @@ export class BlogAdminData extends GlimmerComponent<CardAdminViewSignature> {
   };
 
   get authorLabel() {
-    const card = this.resource?.card as any;
-    if (!card) return 'N/A';
-    return card.formattedAuthors ?? 'N/A';
+    return this.resource?.card?.formattedAuthors ?? 'N/A';
   }
 
   get statusModifier() {
-    const status = (this.resource?.card as any)?.status;
-    return status === 'Published' ? 'is-published' : 'is-draft';
+    return this.resource?.card?.status === 'Published'
+      ? 'is-published'
+      : 'is-draft';
   }
 
+  // The host saves the post when `published` changes, so there's no save call.
   @action togglePublished() {
-    const card = this.resource?.card as any;
-    if (!card) return;
-    card.published = !card.published;
-    (this.args.context as any)?.actions?.saveCard?.(card);
+    const post = this.resource?.card;
+    if (post) {
+      post.published = !post.published;
+    }
   }
 }

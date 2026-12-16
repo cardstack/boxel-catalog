@@ -31,7 +31,7 @@ import type { BlogPost } from '../blog-post';
 const VIEW_OPTION_IDS = ['card', 'strip', 'grid'] as const;
 
 // Card types that belong to one blog through their `blog` field.
-const BLOG_SCOPED_TYPES = ['BlogPost', 'Author'];
+const BLOG_SCOPED_TYPES = ['BlogPost', 'Author', 'BlogCategory'];
 type ViewOption = (typeof VIEW_OPTION_IDS)[number];
 
 function isViewOption(id: string): id is ViewOption {
@@ -202,8 +202,8 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
   }
 
   private setFilters() {
-    // Posts and authors are listed only when their `blog` field links to this
-    // blog.
+    // Posts, authors and categories are listed only when their `blog` field
+    // links to this blog.
     let blogId = this.args.model.id ?? null;
     let makeQuery = (codeRef: ResolvedCodeRef) => ({
       filter: BLOG_SCOPED_TYPES.includes(codeRef.name)
@@ -288,8 +288,9 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
         },
       },
     };
-    // A new post or author links back to this blog, so the blog lists it, and
-    // it uses the blog's theme until it picks its own.
+    // A new post, author or category links back to this blog, so the blog
+    // lists it. A post or an author also uses the blog's theme until it picks
+    // its own.
     let blogId = this.args.model.id;
     if (BLOG_SCOPED_TYPES.includes(ref.name) && blogId) {
       doc.data.relationships = { blog: { links: { self: blogId } } };

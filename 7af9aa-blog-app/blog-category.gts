@@ -1,4 +1,10 @@
-import { contains, field, Component, CardDef } from '@cardstack/base/card-api';
+import {
+  contains,
+  field,
+  linksTo,
+  Component,
+  CardDef,
+} from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import ColorField from '@cardstack/base/color';
 import { htmlSafe } from '@ember/template';
@@ -73,6 +79,12 @@ export class BlogCategory extends CardDef {
   @field shortName = contains(StringField);
   @field slug = contains(StringField);
   @field pillColor = contains(ColorField);
+  // Typed as CardDef, not BlogApp, like a post's and an author's: blog-app
+  // imports this module through blog-post, and a circular import fails in the
+  // module loader of published realms.
+  @field blog = linksTo(CardDef, {
+    description: 'The Blog App this category belongs to',
+  });
 
   static embedded = BlogCategoryTemplate;
   static isolated = BlogCategoryTemplate;
