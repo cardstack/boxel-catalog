@@ -16273,7 +16273,7 @@ class Embedded extends AtAGlance {
           >
             <:leading>
               <Indicator
-                @tone='attention'
+                @tone='danger'
                 @invisible={{not this.needsAttention}}
                 @label='Needs attention'
                 data-test-automation-embedded-notice={{if
@@ -16312,7 +16312,7 @@ class Embedded extends AtAGlance {
           >
             <:leading>
               <Indicator
-                @tone='attention'
+                @tone='danger'
                 @invisible={{not this.needsAttention}}
                 @label='Needs attention'
                 data-test-automation-embedded-notice={{if
