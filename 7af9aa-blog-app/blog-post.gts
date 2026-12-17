@@ -27,6 +27,8 @@ import { fn } from '@ember/helper';
 import { bool, eq, or } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/boxel-ui/components';
 
+import { isLiveRender } from '@cardstack/base/render-context';
+
 import { formatDatetime, onClickOutside } from './blog-defaults';
 import { modifier } from 'ember-modifier';
 
@@ -65,6 +67,12 @@ const scrollProgress = modifier((element: HTMLElement) => {
 });
 
 const fadeInOnView = modifier((element: HTMLElement) => {
+  // Nothing scrolls a render nobody watches, such as the indexer's prerender
+  // or a capture, so it shows the element at once, with no transition.
+  if (!isLiveRender(element)) {
+    element.classList.add('is-in-view', 'is-static');
+    return () => {};
+  }
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
     element.classList.add('is-in-view');
     return () => {};
@@ -85,7 +93,10 @@ const fadeInOnView = modifier((element: HTMLElement) => {
         }
       }
     },
-    { threshold: 0.08, rootMargin: '0px 0px -40px 0px' },
+    // Any part on screen counts. A ratio would make a tall element wait for
+    // that share of it to be on screen, and a long post's body can need more
+    // than the viewport shows, so it would never appear.
+    { threshold: 0, rootMargin: '0px 0px -40px 0px' },
   );
   obs.observe(element);
   return () => obs.disconnect();
@@ -1676,6 +1687,9 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       .fade-in.is-in-view {
         opacity: 1;
         transform: translateY(0);
+      }
+      .fade-in.is-static {
+        transition: none;
       }
       @media (prefers-reduced-motion: reduce) {
         .fade-in {
