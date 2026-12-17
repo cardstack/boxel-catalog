@@ -11627,7 +11627,7 @@ class AutomationNoticeCallout extends GlimmerComponent<{
 
   <template>
     <Callout
-      @tone='warning'
+      @tone='danger'
       @title={{this.text.happened}}
       data-test-automation-notice={{@notice.reason}}
     >
