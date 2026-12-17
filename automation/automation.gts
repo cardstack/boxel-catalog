@@ -2801,11 +2801,6 @@ function automationRuns(
         // tracked read there would run the resource again on every answer.
         page: number;
         showPage: (page: number) => void;
-        // Reads the page that lists the run.
-        showRun: (runId: string) => void;
-        // A run whose page a read asked for and no read has answered yet:
-        // every read asks for that run's page until one answers.
-        lookingFor: string | undefined;
       }
     | undefined;
   return use(
@@ -2835,8 +2830,6 @@ function automationRuns(
           }),
           page: 1,
           showPage: () => undefined,
-          showRun: () => undefined,
-          lookingFor: undefined,
         };
       }
       let current = kept;
@@ -2853,16 +2846,12 @@ function automationRuns(
         if (ended || asked !== latest) {
           return;
         }
-        let run = pinnedRun ?? current.lookingFor;
         try {
-          let answer = await readRunsPage(tools, url, page, run);
+          let answer = await readRunsPage(tools, url, page, pinnedRun);
           if (ended || asked !== latest) {
             return;
           }
           if (answer) {
-            if (run !== undefined && current.lookingFor === run) {
-              current.lookingFor = undefined;
-            }
             current.page = answer.page;
             state.visible = answer.visible;
             state.runs = answer.runs;
@@ -2887,14 +2876,8 @@ function automationRuns(
       };
       current.showPage = (page: number) => {
         current.page = page;
-        current.lookingFor = undefined;
         state.paging = true;
         read(page);
-      };
-      current.showRun = (runId: string) => {
-        current.lookingFor = runId;
-        state.paging = true;
-        read(current.page);
       };
       read(current.page);
       let unsubscribe = subscribeToRealm(realm!, (event) => {
@@ -7675,13 +7658,27 @@ class RunSummary extends GlimmerComponent<{
   }
   cancel = () => this.args.onCancel?.(this.args.run);
   open = () => this.args.onOpen?.(this.args.run);
+  // The open button's name, which says which run it opens: every row's
+  // button reads View, and a list holds many runs of one trigger.
+  get openName() {
+    let at = new Date(this.runSlot ?? this.args.run.createdAt).toLocaleString(
+      'en-US',
+      {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: viewerHour12(),
+      },
+    );
+    return `View the ${this.startedBy} run of ${at}`;
+  }
 
   <template>
     <Item
       @size='s'
       @wrap={{true}}
       @alignStart={{true}}
-      data-automation-run-row={{@run.id}}
       data-test-automation-run={{@run.id}}
       data-test-automation-run-state={{this.look.label}}
       ...attributes
@@ -7727,6 +7724,7 @@ class RunSummary extends GlimmerComponent<{
             @size='s'
             @appearance='outlined'
             {{on 'click' this.open}}
+            aria-label={{this.openName}}
             data-test-automation-run-open={{@run.id}}
           >View</Button>
         {{/if}}
@@ -16839,6 +16837,17 @@ class RunIsolated extends Component<typeof AutomationRun> {
           @tools={{this.tools}}
           @onClose={{this.closeCancel}}
         />
+      {{else if (not this.automation)}}
+        {{! The realm serves a run's card only for a run it keeps, so the
+            run is there; its automation card is what didn't load. }}
+        <Callout
+          @tone='warning'
+          @title='Boxel couldn’t load the run’s automation'
+          data-test-automation-run-card-no-automation
+        >
+          Boxel reads a run through its automation, so it can show the run once
+          the automation card loads again.
+        </Callout>
       {{else if this.runs.loading}}
         <LoadingState @label='Loading the run' />
       {{else if this.runs.failed}}
