@@ -16772,12 +16772,6 @@ class RunIsolated extends Component<typeof AutomationRun> {
       this.args.viewCard?.(runCardURL(realm, runId), 'isolated');
     }
   };
-  openAutomation = () => {
-    let automation = this.automation;
-    if (automation) {
-      this.args.viewCard?.(automation as Automation, 'isolated');
-    }
-  };
   // The run the cancel confirmation is about.
   @tracked canceling: ListedRun | undefined;
   askCancel = (run: ListedRun) => {
@@ -16796,15 +16790,6 @@ class RunIsolated extends Component<typeof AutomationRun> {
         <div>
           <p class='automation-run__eyebrow'>Automation run</p>
           <h1 class='automation-run__title'>{{this.automationTitle}}</h1>
-          {{#if this.automation}}
-            <Button
-              class='automation-run__back'
-              @appearance='link'
-              @size='s'
-              {{on 'click' this.openAutomation}}
-              data-test-automation-run-card-automation
-            >Open the automation</Button>
-          {{/if}}
           <p class='automation-run__note'>
             A run is a record of what happened, so nobody edits it.
           </p>
