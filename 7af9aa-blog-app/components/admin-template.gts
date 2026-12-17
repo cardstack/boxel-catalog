@@ -26,6 +26,7 @@ import { IconPlus } from '@cardstack/boxel-ui/icons';
 import { BlogAdminData } from './admin-view';
 import type { BlogApp } from '../blog-app';
 import type { BlogPost } from '../blog-post';
+import { blogCategoriesFilter } from '../blog-category';
 
 // ViewSelector is used here without @items, so these mirror its own defaults.
 const VIEW_OPTION_IDS = ['card', 'strip', 'grid'] as const;
@@ -202,13 +203,16 @@ export class BlogAppTemplate extends Component<typeof BlogApp> {
   }
 
   private setFilters() {
-    // Posts, authors and categories are listed only when their `blog` field
-    // links to this blog.
+    // Posts and authors are listed only when their `blog` field links to this
+    // blog. Categories are also listed when they have no link.
     let blogId = this.args.model.id ?? null;
     let makeQuery = (codeRef: ResolvedCodeRef) => ({
-      filter: BLOG_SCOPED_TYPES.includes(codeRef.name)
-        ? { on: codeRef, eq: { 'blog.id': blogId } }
-        : { type: codeRef },
+      filter:
+        codeRef.name === 'BlogCategory'
+          ? blogCategoriesFilter(codeRef, blogId)
+          : BLOG_SCOPED_TYPES.includes(codeRef.name)
+            ? { on: codeRef, eq: { 'blog.id': blogId } }
+            : { type: codeRef },
     });
 
     this.filters =

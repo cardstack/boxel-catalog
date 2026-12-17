@@ -13,7 +13,7 @@ import { Button } from '@cardstack/boxel-ui/components';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { FilterChips } from '@cardstack/pretui/components/filter-chips';
 import { BlogPost } from '../blog-post';
-import { BlogCategory } from '../blog-category';
+import { BlogCategory, blogCategoriesFilter } from '../blog-category';
 import { Game } from '../games/game';
 import type { BlogApp } from '../blog-app';
 
@@ -317,7 +317,7 @@ export class BlogSiteView extends Component<typeof BlogApp> {
   private get categoriesQuery(): Query {
     const on = codeRef(here, '../blog-category', 'BlogCategory');
     return {
-      filter: { on, eq: { 'blog.id': this.blogId } },
+      filter: blogCategoriesFilter(on, this.blogId),
       sort: [{ on, by: 'shortName', direction: 'asc' }],
     };
   }
