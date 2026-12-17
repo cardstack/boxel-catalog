@@ -15316,7 +15316,7 @@ class Fitted extends AtAGlance {
       <div class='af__body' data-fit-body>
         <div class='af__head'>
           <Indicator
-            @tone='attention'
+            @tone='danger'
             @invisible={{not this.needsAttention}}
             @label='Needs attention'
             data-test-automation-fitted-notice={{if this.needsAttention 'true'}}
