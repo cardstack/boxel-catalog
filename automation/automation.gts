@@ -2924,7 +2924,7 @@ const CREDIT_LIMIT_REACHED: Record<string, string> = {
 // words: each says why, and who does what so the next run starts.
 const NOT_STARTED: Record<string, string> = {
   'insufficient-credits':
-    'Boxel didn’t start the run because the payer’s free credits were below the run’s minimum balance. The payer’s other automation runs in flight and unsettled batched AI hold credits until they finish. The next scheduled run tries again.',
+    'Boxel didn’t start the run because the payer’s available credits were below the run’s minimum balance. Available credits are the payer’s balance less what the payer’s automation runs in flight and unsettled batched AI hold. Boxel checks the payer’s available credits again each minute, and the automation runs again once they cover a run.',
   'daily-credit-cap-reached':
     'Boxel didn’t start the run because the automation reached the daily credit limit. Boxel starts runs again the next day, or once a realm administrator raises the limit and resumes the automation.',
   'monthly-credit-cap-reached':
@@ -3099,6 +3099,15 @@ function runReason(run: ListedRun): RunReason | undefined {
   let capReached = CREDIT_LIMIT_REACHED[reason];
   if (capReached && message && !message.startsWith(LOG_LINE_CAP_REFUSAL)) {
     return { text: capReached, explanation: message };
+  }
+  // A Preview or a Run now is charged to whoever started it, not the payer,
+  // and nothing starts it again, so its refusal names that person and no
+  // retry.
+  if (reason === 'insufficient-credits' && run.startedBy !== 'trigger') {
+    return {
+      text: 'Boxel didn’t start the run because the available credits of the person who started it were below the run’s minimum balance. Available credits are a person’s balance less what their automation runs in flight and unsettled batched AI hold.',
+      detail: message,
+    };
   }
   let notStarted = NOT_STARTED[reason];
   if (notStarted) {
@@ -3299,7 +3308,7 @@ function stateSentence(status: ServerStatus): string {
     case 'active':
       return 'Boxel runs this automation each time a trigger fires and charges the payer for every run.';
     case 'waiting-for-credits':
-      return 'A run didn’t start because the payer’s free credits were below one run’s minimum balance. Boxel checks the payer’s credits again each minute, and the next scheduled run tries again.';
+      return 'A run didn’t start because the payer’s available credits were below one run’s minimum balance. Available credits are the payer’s balance less what the payer’s automation runs in flight and unsettled batched AI hold. Boxel checks them again each minute, and the automation runs again once they cover a run.';
     case 'waiting-for-key-approval':
       return 'Boxel has paused every run until someone approves the automation’s use of each key.';
     case 'done':
