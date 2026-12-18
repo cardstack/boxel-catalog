@@ -2924,7 +2924,7 @@ const CREDIT_LIMIT_REACHED: Record<string, string> = {
 // words: each says why, and who does what so the next run starts.
 const NOT_STARTED: Record<string, string> = {
   'insufficient-credits':
-    'Boxel didn’t start the run because the payer’s credit balance was too low. Boxel starts the next run once the payer adds credits.',
+    'Boxel didn’t start the run because the payer’s free credits were below the run’s minimum balance. The payer’s other automation runs in flight and unsettled batched AI hold credits until they finish. The next scheduled run tries again.',
   'daily-credit-cap-reached':
     'Boxel didn’t start the run because the automation reached the daily credit limit. Boxel starts runs again the next day, or once a realm administrator raises the limit and resumes the automation.',
   'monthly-credit-cap-reached':
@@ -3299,7 +3299,7 @@ function stateSentence(status: ServerStatus): string {
     case 'active':
       return 'Boxel runs this automation each time a trigger fires and charges the payer for every run.';
     case 'waiting-for-credits':
-      return 'The payer has no credits left, so Boxel has paused every run. Boxel runs the automation again once the payer adds credits.';
+      return 'A run didn’t start because the payer’s free credits were below one run’s minimum balance. Boxel checks the payer’s credits again each minute, and the next scheduled run tries again.';
     case 'waiting-for-key-approval':
       return 'Boxel has paused every run until someone approves the automation’s use of each key.';
     case 'done':
