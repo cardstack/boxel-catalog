@@ -22,6 +22,7 @@ import {
   linksTo,
   type CardContext,
   type CardCrudFunctions,
+  type GetMenuItemParams,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
@@ -41,6 +42,7 @@ import {
   chooseCard,
   isAbsoluteIdentifier,
   chooseFile,
+  getMenuItems,
   identifyCard,
   realmURL,
   RealmPaths,
@@ -49,6 +51,7 @@ import {
   subscribeToRealm,
   type ResolvedCodeRef,
 } from '@cardstack/runtime-common';
+import type { MenuItemOptions } from '@cardstack/boxel-ui/helpers';
 import AuthedFetchTool from '@cardstack/boxel-host/tools/authed-fetch';
 import GetAllRealmMetasTool from '@cardstack/boxel-host/tools/get-all-realm-metas';
 import OpenSecureWindowTool from '@cardstack/boxel-host/tools/open-secure-window';
@@ -2721,6 +2724,11 @@ type RunsState = {
 };
 
 const RUNS_PATH = '_automation-runs';
+// Where the realm serves each run as an AutomationRun card, read-only, for
+// its direct writers: `<realm>_automation-runs/<run id>`.
+function runCardURL(realm: string, runId: string): URL {
+  return new URL(`${RUNS_PATH}/${encodeURIComponent(runId)}`, realm);
+}
 // The trigger label of a follow-up run: a run Boxel started to pick up a
 // batch's results, with the batch's id as its slot.
 const FOLLOW_UP_RUN_TRIGGER = 'batch';
@@ -2779,6 +2787,9 @@ function automationRuns(
     realm: string | undefined;
     realmId: string | undefined;
     tools: Tools | undefined;
+    // A run whose page every read asks for, wherever newer runs push it:
+    // what a run's own card reads.
+    run?: string;
   },
 ) {
   let kept:
@@ -2790,17 +2801,12 @@ function automationRuns(
         // tracked read there would run the resource again on every answer.
         page: number;
         showPage: (page: number) => void;
-        // Reads the page that lists the run.
-        showRun: (runId: string) => void;
-        // A run whose page a read asked for and no read has answered yet:
-        // every read asks for that run's page until one answers.
-        lookingFor: string | undefined;
       }
     | undefined;
   return use(
     owner,
     resource(({ on }) => {
-      let { id, realm, realmId, tools } = args();
+      let { id, realm, realmId, tools, run: pinnedRun } = args();
       let path = id && realmId ? pathInRealm(id, realmId) : undefined;
       let url =
         realm && path !== undefined
@@ -2824,8 +2830,6 @@ function automationRuns(
           }),
           page: 1,
           showPage: () => undefined,
-          showRun: () => undefined,
-          lookingFor: undefined,
         };
       }
       let current = kept;
@@ -2842,16 +2846,12 @@ function automationRuns(
         if (ended || asked !== latest) {
           return;
         }
-        let run = current.lookingFor;
         try {
-          let answer = await readRunsPage(tools, url, page, run);
+          let answer = await readRunsPage(tools, url, page, pinnedRun);
           if (ended || asked !== latest) {
             return;
           }
           if (answer) {
-            if (run !== undefined && current.lookingFor === run) {
-              current.lookingFor = undefined;
-            }
             current.page = answer.page;
             state.visible = answer.visible;
             state.runs = answer.runs;
@@ -2876,14 +2876,8 @@ function automationRuns(
       };
       current.showPage = (page: number) => {
         current.page = page;
-        current.lookingFor = undefined;
         state.paging = true;
         read(page);
-      };
-      current.showRun = (runId: string) => {
-        current.lookingFor = runId;
-        state.paging = true;
-        read(current.page);
       };
       read(current.page);
       let unsubscribe = subscribeToRealm(realm!, (event) => {
@@ -3219,11 +3213,6 @@ function rowTime(iso: string): string {
 
 // One row of the run list: a run, or a later slot that joined a run.
 // `skipped` is the joined slot on a skipped slot's row, absent on a run's.
-// A request to open one run in the Runs section and scroll to it.
-interface RevealRequest {
-  runId: string;
-}
-
 interface RunRow {
   key: string;
   run: ListedRun;
@@ -7530,132 +7519,103 @@ function refusalOf(result: {
   );
 }
 
-// The automation's runs, for the realm's direct writers: one row per run,
-// newest first, with what started the run, the run's state, and why a run
-// that didn't complete ended as the run did. A later slot of a schedule that
-// came due before the schedule's run had started, and joined that run, shows
-// as its own row above the run. Runs are listed a page at a time, from the
-// moment a trigger fires. Shows nothing to anyone else.
-class AutomationRuns extends GlimmerComponent<{
-  Args: {
-    runs: RunsState;
-    showPage: (page: number) => void;
-    // The kind of each trigger the card declares, by label.
-    triggerKind: (label: string | null) => string | undefined;
-    // What an opened run reads its details with, and the limits the run is
-    // measured against.
-    realm: string | undefined;
-    automation: string | undefined;
-    caps: AutomationCaps | undefined;
-    tools: Tools | undefined;
-    // A run to open and scroll into view, such as the run a notice is about.
-    // Each new request opens that run once the page shown lists it.
-    reveal?: RevealRequest;
-    // Opens another run of the automation, whatever page lists the run.
-    showRun?: (runId: string) => void;
-    // Whether the card turns on batched AI, which a Preview's callout
-    // mentions.
-    batchedAI?: boolean;
-  };
-}> {
-  get rows() {
-    return runRows(this.args.runs.runs);
-  }
-  // The rows whose detail is open: the List's own expansion, kept here so a
-  // revealed run opens too.
-  @tracked expandedKeys: (string | number)[] = [];
-  onExpandedChange = (keys: (string | number)[]) => {
-    this.expandedKeys = keys;
-  };
-  #revealed: RevealRequest | undefined;
-  // Opens the run `@reveal` names, scrolls the run's row into view and moves
-  // focus to the row's expander, once per request, as soon as the page shown
-  // lists the run.
-  revealRun = modifier(
-    (
-      element: HTMLElement,
-      [reveal, rows]: [RevealRequest | undefined, RunRow[]],
-    ) => {
-      if (
-        !reveal ||
-        reveal === this.#revealed ||
-        !rows.some((row) => row.key === reveal.runId)
-      ) {
-        return;
-      }
-      this.#revealed = reveal;
-      let { runId } = reveal;
-      requestAnimationFrame(() => {
-        if (!this.expandedKeys.includes(runId)) {
-          this.expandedKeys = [...this.expandedKeys, runId];
-        }
-        let row = element.querySelector<HTMLElement>(
-          `[data-automation-run-row='${CSS.escape(runId)}']`,
-        );
-        row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        row
-          ?.closest('li')
-          ?.querySelector<HTMLElement>('button[aria-expanded]')
-          ?.focus({ preventScroll: true });
-      });
-    },
-  );
-  // A Preview, by the run row's `dry_run`, which the list reads as
-  // `startedBy` 'preview'.
-  isPreview = (run: ListedRun) => run.startedBy === 'preview';
-  // The automation's run before `run` on the page shown that started and
-  // ended, leaving Previews out as the automation's last run does, and
-  // leaving out a run admission refused: the run whose milestone times an
-  // opened run's milestones read against.
-  previousRun = (run: ListedRun): LastRun | undefined => {
-    let runs = this.args.runs.runs;
-    let index = runs.findIndex(({ id }) => id === run.id);
-    return (
-      runs.slice(index + 1).find(
-        (earlier) =>
-          earlier.startedBy !== 'preview' &&
-          earlier.startedAt !== null &&
-          earlier.finishedAt !== null &&
-          // A run admission refused never ran the script, so the run
-          // has no milestone times to read against.
-          !(earlier.state === 'error' && earlier.step === 'admission'),
-      )?.milestones ?? undefined
-    );
-  };
-  rowKey = (row: RunRow) => row.key;
-  // Each row's accessible name, which names the row's expander and detail:
-  // with the slot's time, or, for a run that served no slot, the time the
-  // run was made, so rows of one trigger read apart.
-  rowLabel = (row: RunRow) => {
-    if (row.skipped) {
-      return `Skipped ${row.skipped.trigger} slot for ${rowTime(row.skipped.slot)}`;
-    }
-    let slot = slotTime(row.run.slot);
-    let when = slot
-      ? `for ${rowTime(slot)}`
-      : `made ${rowTime(row.run.createdAt)}`;
-    return `${this.startedBy(row.run)} run ${when}, ${runLook(row.run).label}`;
-  };
-  // Whether the run is a follow-up run. A card trigger may take the same
-  // label, so a run is one only when the automation has no trigger of that
-  // label.
-  followUp = (run: Pick<ListedRun, 'trigger'>) =>
+// The kind of each trigger the card declares, by label.
+type TriggerKindOf = (label: string | null) => string | undefined;
+
+// Whether the run is a follow-up run. A card trigger may take the same
+// label, so a run is one only when the automation has no trigger of that
+// label.
+function isFollowUp(
+  run: Pick<ListedRun, 'trigger'>,
+  triggerKind: TriggerKindOf,
+): boolean {
+  return (
     run.trigger === FOLLOW_UP_RUN_TRIGGER &&
-    this.args.triggerKind(run.trigger) === undefined;
-  startedBy = (run: ListedRun): string => {
-    switch (run.startedBy) {
-      case 'preview':
-        return 'Preview';
-      case 'run-now':
-        return 'Run now';
-      default:
-        return this.followUp(run)
-          ? 'Batched AI follow-up'
-          : run.trigger || 'Unnamed trigger';
-    }
+    triggerKind(run.trigger) === undefined
+  );
+}
+
+// The name a run goes by: its trigger's label, or Preview, Run now or
+// Batched AI follow-up. `unnamed` names a run whose trigger has no label.
+function runName(
+  run: Pick<ListedRun, 'startedBy' | 'trigger'>,
+  triggerKind: TriggerKindOf,
+  unnamed = 'Unnamed trigger',
+): string {
+  switch (run.startedBy) {
+    case 'preview':
+      return 'Preview';
+    case 'run-now':
+      return 'Run now';
+    default:
+      return isFollowUp(run, triggerKind)
+        ? 'Batched AI follow-up'
+        : run.trigger || unnamed;
+  }
+}
+
+// A run that hasn't ended can be canceled, until its commit starts: a run
+// waiting on a batch of AI requests too.
+function cancelable(
+  run: ListedRun,
+  realm: string | undefined,
+  tools: Tools | undefined,
+): boolean {
+  return (
+    Boolean(realm && tools) && runUnended(run.state) && run.step !== 'commit'
+  );
+}
+
+// One run at a glance: what started the run, the run's state, how far the
+// run got through the script's milestones, what a waiting run waits for, and
+// why a run that didn't complete ended as the run did. A row of the Runs
+// list, and the head of the run's own card.
+class RunSummary extends GlimmerComponent<{
+  Args: {
+    run: ListedRun;
+    triggerKind: TriggerKindOf;
+    // When the run was last read, which the relative time counts from.
+    now: Date;
+    realm: string | undefined;
+    tools: Tools | undefined;
+    // Asks to cancel the run; absent, the summary offers no cancel.
+    onCancel?: (run: ListedRun) => void;
+    // Opens the run's own card; absent, the summary offers no open.
+    onOpen?: (run: ListedRun) => void;
   };
+  Element: HTMLDivElement;
+}> {
+  get look() {
+    return runLook(this.args.run);
+  }
+  get reason() {
+    return runReason(this.args.run);
+  }
+  // The script line a script's error points at, as the token shows it.
+  get reasonLine() {
+    let line = this.reason?.line;
+    return line === undefined ? undefined : String(line);
+  }
+  get progress() {
+    return runProgress(this.args.run);
+  }
+  get isPreview() {
+    return this.args.run.startedBy === 'preview';
+  }
+  get startedBy() {
+    return runName(this.args.run, this.args.triggerKind);
+  }
+  get runSlot() {
+    return slotTime(this.args.run.slot);
+  }
+  // When the run last moved: when the run ended, started, or was made.
+  get when() {
+    let { run } = this.args;
+    return run.finishedAt ?? run.startedAt ?? run.createdAt;
+  }
   // What fired the run, under its name.
-  firedBy = (run: ListedRun): string => {
+  get firedBy(): string {
+    let { run, triggerKind } = this.args;
     switch (run.startedBy) {
       case 'preview':
         return `${runPayer(run)} previewed the script and ${
@@ -7666,10 +7626,10 @@ class AutomationRuns extends GlimmerComponent<{
           run.viewerIsActsAs ? 'pay' : 'pays'
         } for the run. A Run now saves what the script writes to the workspace.`;
     }
-    if (this.followUp(run)) {
+    if (isFollowUp(run, triggerKind)) {
       return 'Boxel started the run to pick up the results of batched AI requests.';
     }
-    let kind = this.args.triggerKind(run.trigger);
+    let kind = triggerKind(run.trigger);
     if (kind === 'webhook') {
       return 'A webhook delivery fired the run.';
     }
@@ -7678,76 +7638,254 @@ class AutomationRuns extends GlimmerComponent<{
         ? 'The one-time trigger fired the run for'
         : 'The schedule fired the run for'
       : 'The trigger fired the run.';
-  };
-  look = (run: ListedRun) => runLook(run);
+  }
   // The run ahead of a waiting run in the automation's queue, when one is.
-  aheadOf = (run: ListedRun) =>
-    run.waitingFor?.kind === 'run' ? run.waitingFor : undefined;
+  get ahead() {
+    let waitingFor = this.args.run.waitingFor;
+    return waitingFor?.kind === 'run' ? waitingFor : undefined;
+  }
+  get aheadName() {
+    let ahead = this.ahead;
+    return ahead
+      ? runName(ahead, this.args.triggerKind, 'unnamed trigger')
+      : undefined;
+  }
+  get aheadSlot() {
+    return this.ahead ? slotTime(this.ahead.slot) : undefined;
+  }
   // Whether the run is in its admission checks: an attempt started the run
   // and checks that the run may start before the script runs.
-  admitting = (run: ListedRun) =>
-    run.state === 'running' && run.step === 'admission';
-  // The name a run goes by in a sentence: its trigger's label, or Preview or
-  // Run now.
-  runName = (run: Pick<ListedRun, 'startedBy' | 'trigger'>): string => {
-    switch (run.startedBy) {
-      case 'preview':
-        return 'Preview';
-      case 'run-now':
-        return 'Run now';
-      default:
-        return this.followUp(run)
-          ? 'Batched AI follow-up'
-          : run.trigger || 'unnamed trigger';
+  get admitting() {
+    let { run } = this.args;
+    return run.state === 'running' && run.step === 'admission';
+  }
+  get cancelable() {
+    return (
+      Boolean(this.args.onCancel) &&
+      cancelable(this.args.run, this.args.realm, this.args.tools)
+    );
+  }
+  cancel = () => this.args.onCancel?.(this.args.run);
+  open = () => this.args.onOpen?.(this.args.run);
+  // The open button's name, which says which run it opens: every row's
+  // button reads View, and a list holds many runs of one trigger.
+  get openName() {
+    let at = new Date(this.runSlot ?? this.args.run.createdAt).toLocaleString(
+      'en-US',
+      {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: viewerHour12(),
+      },
+    );
+    return `View the ${this.startedBy} run of ${at}`;
+  }
+
+  <template>
+    <Item
+      @size='s'
+      @wrap={{true}}
+      @alignStart={{true}}
+      data-test-automation-run={{@run.id}}
+      data-test-automation-run-state={{this.look.label}}
+      ...attributes
+    >
+      <:leading>
+        <span class='run-summary__state'>
+          <Chip @label={{this.look.label}} @tone={{this.look.tone}} />
+        </span>
+      </:leading>
+      <:title>
+        {{#if this.isPreview}}
+          <Chip
+            @label='Preview'
+            @tone='info'
+            @appearance='soft'
+            data-test-automation-run-preview-badge={{@run.id}}
+          />
+        {{else}}
+          {{this.startedBy}}
+        {{/if}}
+      </:title>
+      <:description>
+        {{this.firedBy}}
+        {{#if this.runSlot}}
+          <FormatDate
+            @date={{this.runSlot}}
+            @month='short'
+            @day='numeric'
+            @hour='numeric'
+            @minute='2-digit'
+            @locale='en-US'
+            @hour12={{(viewerHour12)}}
+            @timeZoneName='short'
+          />
+        {{/if}}
+      </:description>
+      <:trailing>
+        <RelativeTime @date={{this.when}} @now={{@now}} />
+      </:trailing>
+      <:actions>
+        {{#if @onOpen}}
+          <Button
+            @size='s'
+            @appearance='outlined'
+            {{on 'click' this.open}}
+            aria-label={{this.openName}}
+            data-test-automation-run-open={{@run.id}}
+          >View</Button>
+        {{/if}}
+      </:actions>
+      <:default>
+        {{#if @run.waitingFor}}
+          <p
+            class='run-summary__reason'
+            data-test-automation-run-waiting={{@run.waitingFor.kind}}
+          >
+            {{#if this.ahead}}
+              Waiting for the
+              {{this.aheadName}}
+              run
+              {{#if this.aheadSlot}}
+                for
+                <FormatDate
+                  @date={{this.aheadSlot}}
+                  @month='short'
+                  @day='numeric'
+                  @hour='numeric'
+                  @minute='2-digit'
+                  @locale='en-US'
+                  @hour12={{(viewerHour12)}}
+                  @timeZoneName='short'
+                />
+              {{/if}}
+              to finish first: Boxel runs one run of an automation at a time.
+            {{else}}
+              Waiting for a Boxel worker.
+            {{/if}}
+          </p>
+        {{else if this.admitting}}
+          <p class='run-summary__reason' data-test-automation-run-admitting>
+            Boxel is checking that the run may start: the payer’s access, the
+            script, the outside services the automation calls, and the credits.
+          </p>
+        {{/if}}
+        {{#if this.progress}}
+          <p
+            class='run-summary__progress'
+            data-test-automation-run-progress
+          >{{this.progress}}</p>
+        {{/if}}
+        {{#if this.cancelable}}
+          <Button
+            class='run-summary__cancel'
+            @size='sm'
+            @appearance='outlined'
+            @tone='danger'
+            {{on 'click' this.cancel}}
+            data-test-automation-run-cancel={{@run.id}}
+          ><CircleStopIcon width='14' height='14' aria-hidden='true' />Cancel
+            run</Button>
+        {{/if}}
+        {{#if this.reason}}
+          <p
+            class='run-summary__reason'
+            data-test-automation-run-reason={{@run.errorReason}}
+          >
+            {{this.reason.text}}
+            {{#if this.reasonLine}}
+              <Token @value={{this.reasonLine}} />
+            {{/if}}
+          </p>
+          {{#if this.reason.explanation}}
+            <p
+              class='run-summary__explanation'
+              data-test-automation-run-explanation
+            >{{this.reason.explanation}}</p>
+          {{/if}}
+          {{#if this.reason.detail}}
+            <Token
+              class='run-summary__detail'
+              @value={{this.reason.detail}}
+              @wrap={{true}}
+              data-test-automation-run-detail
+            />
+          {{/if}}
+        {{/if}}
+      </:default>
+    </Item>
+    <style scoped>
+      /* One width for the state column, so each row's title starts at the
+         same place whatever the state's label. The longest label is
+         Waiting for batched AI. */
+      .run-summary__state {
+        display: block;
+        inline-size: 10rem;
+      }
+      .run-summary__progress {
+        margin-top: var(--boxel-sp-4xs);
+        font-weight: 600;
+      }
+      .run-summary__reason {
+        margin-top: var(--boxel-sp-4xs);
+      }
+      .run-summary__detail {
+        margin-top: var(--boxel-sp-4xs);
+      }
+      .run-summary__explanation {
+        margin-top: var(--boxel-sp-4xs);
+        color: var(--muted-foreground);
+      }
+      .run-summary__cancel {
+        margin-top: var(--boxel-sp-xs);
+      }
+    </style>
+  </template>
+}
+
+// Asks whether to cancel a run, and cancels the run on confirmation. Open
+// while `@run` names a run.
+class CancelRunDialog extends GlimmerComponent<{
+  Args: {
+    run: ListedRun | undefined;
+    realm: string | undefined;
+    tools: Tools | undefined;
+    // The dialog closed: the run was canceled, or the viewer kept it.
+    onClose: () => void;
+  };
+}> {
+  @tracked busy = false;
+  @tracked failure: string | undefined;
+  get open() {
+    return this.args.run !== undefined;
+  }
+  // The run waits on a batch of AI requests, which Boxel still charges for.
+  get waiting() {
+    return this.args.run?.state === 'waiting';
+  }
+  close = () => {
+    this.failure = undefined;
+    this.args.onClose();
+  };
+  onOpenChange = (open: boolean) => {
+    if (!open && !this.busy) {
+      this.close();
     }
   };
-  progress = (run: ListedRun) => runProgress(run);
-  reason = (run: ListedRun) => runReason(run);
-  // A run that hasn't ended can be canceled, until its commit starts: a run
-  // waiting on a batch of AI requests too.
-  cancelable = (run: ListedRun) =>
-    Boolean(this.args.realm && this.args.tools) &&
-    runUnended(run.state) &&
-    run.step !== 'commit';
-  // The run the cancel confirmation is about.
-  @tracked canceling: ListedRun | undefined;
-  @tracked cancelBusy = false;
-  @tracked cancelFailure: string | undefined;
-  get cancelOpen() {
-    return this.canceling !== undefined;
-  }
-  get cancelTitle() {
-    let run = this.canceling;
-    return run ? 'Cancel the run?' : '';
-  }
-  // The run the confirmation is about waits on a batch of AI requests, which
-  // Boxel still charges for.
-  get cancelingWaiting() {
-    return this.canceling?.state === 'waiting';
-  }
-  askCancel = (run: ListedRun) => {
-    this.cancelFailure = undefined;
-    this.canceling = run;
-  };
-  onCancelOpenChange = (open: boolean) => {
-    if (!open && !this.cancelBusy) {
-      this.canceling = undefined;
-      this.cancelFailure = undefined;
+  keep = () => {
+    if (!this.busy) {
+      this.close();
     }
   };
-  keepRun = () => {
-    if (!this.cancelBusy) {
-      this.canceling = undefined;
-      this.cancelFailure = undefined;
-    }
-  };
-  cancelRun = async () => {
-    let run = this.canceling;
-    if (!run || this.cancelBusy) {
+  confirm = async () => {
+    let run = this.args.run;
+    if (!run || this.busy) {
       return;
     }
-    this.cancelBusy = true;
-    this.cancelFailure = undefined;
+    this.busy = true;
+    this.failure = undefined;
     try {
       let result = await new AutomationRequestTool(this.args.tools!).execute({
         route: RUN_CANCEL_ROUTE,
@@ -7756,19 +7894,109 @@ class AutomationRuns extends GlimmerComponent<{
         run: run.id,
       });
       if (result.ok) {
-        this.canceling = undefined;
+        this.close();
       } else {
-        this.cancelFailure = refusalOf(result);
+        this.failure = refusalOf(result);
       }
     } catch (e) {
-      this.cancelFailure = e instanceof Error ? e.message : String(e);
+      this.failure = e instanceof Error ? e.message : String(e);
     } finally {
-      this.cancelBusy = false;
+      this.busy = false;
     }
   };
+
+  <template>
+    <AlertDialog
+      @open={{this.open}}
+      @onOpenChange={{this.onOpenChange}}
+      @title={{if this.open 'Cancel the run?' ''}}
+      @confirmLabel='Cancel run'
+      @cancelLabel='Keep the run'
+      @busy={{this.busy}}
+      @onConfirm={{this.confirm}}
+      @onCancel={{this.keep}}
+      data-test-automation-confirm={{if this.open 'cancel-run'}}
+    >
+      <Stack @gap='s'>
+        <p>
+          Boxel stops the run and saves nothing the run wrote. Canceling one run
+          leaves the automation as the automation is: on stays on, and paused
+          stays paused.
+        </p>
+        {{#if this.waiting}}
+          <p data-test-automation-confirm-cancel-waiting>
+            The run is waiting for batched AI. Boxel still charges for the
+            batched AI requests the run already sent.
+          </p>
+        {{/if}}
+        {{#if this.failure}}
+          <Callout
+            @tone='danger'
+            @title='Boxel didn’t cancel the run'
+            data-test-automation-confirm-failure
+          >{{this.failure}}</Callout>
+        {{/if}}
+      </Stack>
+    </AlertDialog>
+  </template>
+}
+
+// The automation's runs, for the realm's direct writers: one row per run,
+// newest first, with what started the run, the run's state, and why a run
+// that didn't complete ended as the run did. Each run opens as its own card
+// (AutomationRun), which holds the run's timeline, log, calls, writes and
+// cost. A later slot of a schedule that came due before the schedule's run
+// had started, and joined that run, shows as its own row above the run. Runs
+// are listed a page at a time, from the moment a trigger fires. Shows
+// nothing to anyone else.
+class AutomationRuns extends GlimmerComponent<{
+  Args: {
+    runs: RunsState;
+    showPage: (page: number) => void;
+    triggerKind: TriggerKindOf;
+    realm: string | undefined;
+    tools: Tools | undefined;
+    // Opens a run's own card.
+    openRun: (runId: string) => void;
+  };
+}> {
+  get rows() {
+    return runRows(this.args.runs.runs);
+  }
+  rowKey = (row: RunRow) => row.key;
+  // Each row's accessible name: with the slot's time, or, for a run that
+  // served no slot, the time the run was made, so rows of one trigger read
+  // apart.
+  rowLabel = (row: RunRow) => {
+    if (row.skipped) {
+      return `Skipped ${row.skipped.trigger} slot for ${rowTime(row.skipped.slot)}`;
+    }
+    let slot = slotTime(row.run.slot);
+    let when = slot
+      ? `for ${rowTime(slot)}`
+      : `made ${rowTime(row.run.createdAt)}`;
+    return `${runName(row.run, this.args.triggerKind)} run ${when}, ${
+      runLook(row.run).label
+    }`;
+  };
+  // A click on a run's row, or Enter on the focused row, opens the run's
+  // card. A skipped slot has no run of its own to open.
+  activate = (row: RunRow) => {
+    if (!row.skipped) {
+      this.args.openRun(row.run.id);
+    }
+  };
+  openRun = (run: ListedRun) => this.args.openRun(run.id);
+  // The run the cancel confirmation is about.
+  @tracked canceling: ListedRun | undefined;
+  askCancel = (run: ListedRun) => {
+    this.canceling = run;
+  };
+  closeCancel = () => {
+    this.canceling = undefined;
+  };
   slotTime = (slot: string | null) => slotTime(slot);
-  // When the row's run last moved: when the run ended, started, or was made.
-  when = (run: ListedRun) => run.finishedAt ?? run.startedAt ?? run.createdAt;
+  startedBy = (run: ListedRun) => runName(run, this.args.triggerKind);
   showPage = (page: number) => this.args.showPage(page);
 
   <template>
@@ -7789,9 +8017,7 @@ class AutomationRuns extends GlimmerComponent<{
         @label='Runs of the automation'
         @bordered={{true}}
         @busy={{@runs.paging}}
-        @expandedKeys={{this.expandedKeys}}
-        @onExpandedChange={{this.onExpandedChange}}
-        {{this.revealRun @reveal this.rows}}
+        @onActivate={{this.activate}}
         data-test-automation-runs
       >
         <:item as |row|>
@@ -7845,167 +8071,17 @@ class AutomationRuns extends GlimmerComponent<{
               </:trailing>
             </Item>
           {{else}}
-            {{#let (this.look row.run) (this.reason row.run) as |look reason|}}
-              <Item
-                @size='s'
-                @wrap={{true}}
-                @alignStart={{true}}
-                data-automation-run-row={{row.run.id}}
-                data-test-automation-run={{row.run.id}}
-                data-test-automation-run-state={{look.label}}
-              >
-                <:leading>
-                  <span class='runs__state'>
-                    <Chip @label={{look.label}} @tone={{look.tone}} />
-                  </span>
-                </:leading>
-                <:title>
-                  {{#if (this.isPreview row.run)}}
-                    <Chip
-                      @label='Preview'
-                      @tone='info'
-                      @appearance='soft'
-                      data-test-automation-run-preview-badge={{row.run.id}}
-                    />
-                  {{else}}
-                    {{this.startedBy row.run}}
-                  {{/if}}
-                </:title>
-                <:description>
-                  {{this.firedBy row.run}}
-                  {{#let (this.slotTime row.run.slot) as |runSlot|}}
-                    {{#if runSlot}}
-                      <FormatDate
-                        @date={{runSlot}}
-                        @month='short'
-                        @day='numeric'
-                        @hour='numeric'
-                        @minute='2-digit'
-                        @locale='en-US'
-                        @hour12={{(viewerHour12)}}
-                        @timeZoneName='short'
-                      />
-                    {{/if}}
-                  {{/let}}
-                </:description>
-                <:trailing>
-                  <RelativeTime
-                    @date={{this.when row.run}}
-                    @now={{@runs.readAt}}
-                  />
-                </:trailing>
-                <:default>
-                  {{#if row.run.waitingFor}}
-                    <p
-                      class='runs__reason'
-                      data-test-automation-run-waiting={{row.run.waitingFor.kind}}
-                    >
-                      {{#let (this.aheadOf row.run) as |ahead|}}
-                        {{#if ahead}}
-                          Waiting for the
-                          {{this.runName ahead}}
-                          run
-                          {{#let (this.slotTime ahead.slot) as |aheadSlot|}}
-                            {{#if aheadSlot}}
-                              for
-                              <FormatDate
-                                @date={{aheadSlot}}
-                                @month='short'
-                                @day='numeric'
-                                @hour='numeric'
-                                @minute='2-digit'
-                                @locale='en-US'
-                                @hour12={{(viewerHour12)}}
-                                @timeZoneName='short'
-                              />
-                            {{/if}}
-                          {{/let}}
-                          to finish first: Boxel runs one run of an automation
-                          at a time.
-                        {{else}}
-                          Waiting for a Boxel worker.
-                        {{/if}}
-                      {{/let}}
-                    </p>
-                  {{else if (this.admitting row.run)}}
-                    <p class='runs__reason' data-test-automation-run-admitting>
-                      Boxel is checking that the run may start: the payer’s
-                      access, the script, the outside services the automation
-                      calls, and the credits.
-                    </p>
-                  {{/if}}
-                  {{#let (this.progress row.run) as |progress|}}
-                    {{#if progress}}
-                      <p
-                        class='runs__progress'
-                        data-test-automation-run-progress
-                      >{{progress}}</p>
-                    {{/if}}
-                  {{/let}}
-                  {{#if (this.cancelable row.run)}}
-                    <Button
-                      class='runs__cancel'
-                      @size='sm'
-                      @appearance='outlined'
-                      @tone='danger'
-                      {{on 'click' (fn this.askCancel row.run)}}
-                      data-test-automation-run-cancel={{row.run.id}}
-                    ><CircleStopIcon
-                        width='14'
-                        height='14'
-                        aria-hidden='true'
-                      />Cancel run</Button>
-                  {{/if}}
-                  {{#if reason}}
-                    <p
-                      class='runs__reason'
-                      data-test-automation-run-reason={{row.run.errorReason}}
-                    >
-                      {{reason.text}}
-                      {{#if reason.line}}
-                        <Token @value={{reason.line}} />
-                      {{/if}}
-                    </p>
-                    {{#if reason.explanation}}
-                      <p
-                        class='runs__explanation'
-                        data-test-automation-run-explanation
-                      >{{reason.explanation}}</p>
-                    {{/if}}
-                    {{#if reason.detail}}
-                      <Token
-                        class='runs__detail'
-                        @value={{reason.detail}}
-                        @wrap={{true}}
-                        data-test-automation-run-detail
-                      />
-                    {{/if}}
-                  {{/if}}
-                </:default>
-              </Item>
-            {{/let}}
-          {{/if}}
-        </:item>
-        <:expanded as |row|>
-          {{#if row.skipped}}
-            <p class='runs__expanded-note'>
-              Boxel started no run for the skipped slot, so the skipped slot has
-              no milestones.
-            </p>
-          {{else}}
-            <RunDetail
+            <RunSummary
               @run={{row.run}}
-              @realm={{@realm}}
-              @automation={{@automation}}
-              @caps={{@caps}}
-              @tools={{@tools}}
-              @previous={{this.previousRun row.run}}
-              @showRun={{@showRun}}
+              @triggerKind={{@triggerKind}}
               @now={{@runs.readAt}}
-              @batchedAI={{@batchedAI}}
+              @realm={{@realm}}
+              @tools={{@tools}}
+              @onCancel={{this.askCancel}}
+              @onOpen={{this.openRun}}
             />
           {{/if}}
-        </:expanded>
+        </:item>
       </List>
       {{#if (gt @runs.pages 1)}}
         <Pagination
@@ -8016,38 +8092,12 @@ class AutomationRuns extends GlimmerComponent<{
           data-test-automation-runs-pager
         />
       {{/if}}
-      <AlertDialog
-        @open={{this.cancelOpen}}
-        @onOpenChange={{this.onCancelOpenChange}}
-        @title={{this.cancelTitle}}
-        @confirmLabel='Cancel run'
-        @cancelLabel='Keep the run'
-        @busy={{this.cancelBusy}}
-        @onConfirm={{this.cancelRun}}
-        @onCancel={{this.keepRun}}
-        data-test-automation-confirm={{if this.cancelOpen 'cancel-run'}}
-      >
-        <Stack @gap='s'>
-          <p>
-            Boxel stops the run and saves nothing the run wrote. Canceling one
-            run leaves the automation as the automation is: on stays on, and
-            paused stays paused.
-          </p>
-          {{#if this.cancelingWaiting}}
-            <p data-test-automation-confirm-cancel-waiting>
-              The run is waiting for batched AI. Boxel still charges for the
-              batched AI requests the run already sent.
-            </p>
-          {{/if}}
-          {{#if this.cancelFailure}}
-            <Callout
-              @tone='danger'
-              @title='Boxel didn’t cancel the run'
-              data-test-automation-confirm-failure
-            >{{this.cancelFailure}}</Callout>
-          {{/if}}
-        </Stack>
-      </AlertDialog>
+      <CancelRunDialog
+        @run={{this.canceling}}
+        @realm={{@realm}}
+        @tools={{@tools}}
+        @onClose={{this.closeCancel}}
+      />
     {{else if @runs.loading}}
       <LoadingState @label='Loading runs' />
     {{else}}
@@ -8060,36 +8110,12 @@ class AutomationRuns extends GlimmerComponent<{
       />
     {{/if}}
     <style scoped>
-      /* One width for the state column, so each row's title starts at the
-         same place whatever the state's label. The longest label is
-         Waiting for batched AI. */
       .runs__state {
         display: block;
         inline-size: 10rem;
       }
-      .runs__progress {
-        margin-top: var(--boxel-sp-4xs);
-        font-weight: 600;
-      }
-      .runs__expanded-note {
-        font-size: var(--boxel-font-size-sm);
-        color: var(--muted-foreground);
-      }
-      .runs__reason {
-        margin-top: var(--boxel-sp-4xs);
-      }
-      .runs__detail {
-        margin-top: var(--boxel-sp-4xs);
-      }
-      .runs__explanation {
-        margin-top: var(--boxel-sp-4xs);
-        color: var(--muted-foreground);
-      }
       .runs__pager {
         margin-top: var(--boxel-sp-sm);
-      }
-      .runs__cancel {
-        margin-top: var(--boxel-sp-xs);
       }
     </style>
   </template>
@@ -11027,7 +11053,8 @@ class StorageSection extends GlimmerComponent<{
     storage: AutomationStorage;
     // Opens the Runs section on the run that created a file, at the page of
     // the run list that holds the run.
-    showRun: (runId: string, page: number) => void;
+    // Opens a run's own card.
+    showRun: (runId: string) => void;
   };
 }> {
   get files() {
@@ -11192,16 +11219,13 @@ class StorageSection extends GlimmerComponent<{
     return cell.kind === 'month' ? `${days} billed` : days;
   };
   showRunName = (path: string) => `Show the run that created ${path}`;
-  // The run list's page that holds the run, or undefined when the run no
-  // longer exists or the server doesn't say where the run is.
-  runPage = (file: AutomationStorage['files'][number]) =>
-    typeof file.runsAhead === 'number'
-      ? Math.floor(file.runsAhead / RUNS_PAGE) + 1
-      : undefined;
+  // Whether the file's run still exists: the server places a run it still
+  // has in the run list, and says nothing of where a removed run was.
+  runExists = (file: AutomationStorage['files'][number]) =>
+    typeof file.runsAhead === 'number';
   showFileRun = (file: AutomationStorage['files'][number]) => {
-    let page = this.runPage(file);
-    if (page !== undefined) {
-      this.args.showRun(file.run, page);
+    if (this.runExists(file)) {
+      this.args.showRun(file.run);
     }
   };
 
@@ -11274,7 +11298,7 @@ class StorageSection extends GlimmerComponent<{
                   @base='decimal'
                 /></td>
               <td>
-                {{#if (this.runPage file)}}
+                {{#if (this.runExists file)}}
                   <Button
                     @appearance='link'
                     @size='s'
@@ -12647,22 +12671,17 @@ class Isolated extends Component<typeof Automation> {
   get noticeName() {
     return this.args.model.cardTitle?.trim() || 'the automation';
   }
-  // The Runs section's disclosure, which a notice's Show the run opens.
+  // The Runs section's disclosure, which a run a control starts opens.
   @tracked runsOpen = false;
-  // Each Show the run is a request of its own, so a second click for the
-  // same run opens and scrolls to the run again.
-  @tracked revealRun: RevealRequest | undefined;
   toggleRuns = (open: boolean) => {
     this.runsOpen = open;
   };
-  // Opens the Runs section on a run, at `page` of the run list: a notice's
-  // run is among the newest, and a stored file names how far down the list
-  // its run is.
-  showNoticeRun = (runId: string, page = 1) => {
-    this.runsOpen = true;
-    this.revealRun = { runId };
-    if (this.runList.current.state.page !== page) {
-      this.showRunsPage(page);
+  // Opens a run's own card, on the stack in interact mode or in code mode's
+  // preview: a notice's run, a stored file's, a batch's, or a row of Runs.
+  openRun = (runId: string) => {
+    let realm = this.realmHref;
+    if (realm) {
+      this.args.viewCard?.(runCardURL(realm, runId), 'isolated');
     }
   };
   // This view's own Limits section. The page can show several Automation
@@ -12700,22 +12719,14 @@ class Isolated extends Component<typeof Automation> {
     });
     section.focus({ preventScroll: true });
   };
-  // A run a control just started: the Runs section opens on page 1, read
-  // again so the page lists the new run, and the run's row opens.
+  // A run a control just started: the run's card opens, and the Runs
+  // section opens on page 1, read again so the page lists the new run.
   showStartedRun = (runId: string) => {
     this.runsOpen = true;
-    this.revealRun = { runId };
     this.showRunsPage(1);
+    this.openRun(runId);
   };
   showRunsPage = (page: number) => this.runList.current.showPage(page);
-  // Opens the Runs section on whichever page of runs lists a run another
-  // part of the card links to, such as the run waiting on a batch, and opens
-  // the run's row.
-  showLinkedRun = (runId: string) => {
-    this.runsOpen = true;
-    this.revealRun = { runId };
-    this.runList.current.showRun(runId);
-  };
   get runsSummary() {
     let total = this.runs.total;
     return total === 1 ? '1 run' : `${total.toLocaleString('en-US')} runs`;
@@ -12858,7 +12869,7 @@ class Isolated extends Component<typeof Automation> {
           @automation={{@model.id}}
           @realm={{this.realmHref}}
           @tools={{this.tools}}
-          @showRun={{this.showNoticeRun}}
+          @showRun={{this.openRun}}
         />
       {{/if}}
       {{#if this.status}}
@@ -13001,7 +13012,7 @@ class Isolated extends Component<typeof Automation> {
           <OpenBatches
             @batches={{this.openBatches.batches}}
             @count={{this.openBatches.count}}
-            @showRun={{this.showLinkedRun}}
+            @showRun={{this.openRun}}
           />
         </PanelSection>
       {{/if}}
@@ -13019,12 +13030,8 @@ class Isolated extends Component<typeof Automation> {
             @showPage={{this.showRunsPage}}
             @triggerKind={{this.triggerKindOf}}
             @realm={{this.realmHref}}
-            @automation={{@model.id}}
-            @caps={{@model.caps}}
             @tools={{this.tools}}
-            @reveal={{this.revealRun}}
-            @showRun={{this.showLinkedRun}}
-            @batchedAI={{this.showsBatchedAI}}
+            @openRun={{this.openRun}}
           />
         </PanelSection>
       {{/if}}
@@ -13076,7 +13083,7 @@ class Isolated extends Component<typeof Automation> {
           {{#if this.storage}}
             <StorageSection
               @storage={{this.storage}}
-              @showRun={{this.showNoticeRun}}
+              @showRun={{this.openRun}}
             />
           {{else if this.storageFailure}}
             <Callout
@@ -16697,4 +16704,237 @@ export class Automation extends CardDef {
   static embedded = Embedded;
   static fitted = Fitted;
   static edit = Edit;
+}
+
+// The automation's run before `runId` on the page `runs` lists that started
+// and ended, leaving Previews out as the automation's last run does, and
+// leaving out a run admission refused, which never ran the script: the run
+// whose milestone times an opened run's milestones read against.
+function previousRunOf(runs: ListedRun[], runId: string): LastRun | undefined {
+  let index = runs.findIndex(({ id }) => id === runId);
+  return (
+    runs
+      .slice(index + 1)
+      .find(
+        (earlier) =>
+          earlier.startedBy !== 'preview' &&
+          earlier.startedAt !== null &&
+          earlier.finishedAt !== null &&
+          !(earlier.state === 'error' && earlier.step === 'admission'),
+      )?.milestones ?? undefined
+  );
+}
+
+class RunIsolated extends Component<typeof AutomationRun> {
+  get automation() {
+    return this.args.model.automation as Automation | undefined;
+  }
+  get tools() {
+    return toolsOf(this.args.context);
+  }
+  get realmHref() {
+    return this.automation?.[realmURL]?.href;
+  }
+  get realmId() {
+    return this.automation
+      ? instanceRealmId(this.automation as Automation)
+      : undefined;
+  }
+  // The page of the automation's runs that lists this run, kept live as the
+  // run moves, so the card shows the run as it is now.
+  private runList = automationRuns(this, () => ({
+    id: this.automation?.id,
+    realm: this.realmHref,
+    realmId: this.realmId,
+    tools: this.tools,
+    run: this.args.model.runId ?? undefined,
+  }));
+  get runs() {
+    return this.runList.current.state;
+  }
+  get run(): ListedRun | undefined {
+    let runId = this.args.model.runId;
+    return this.runs.runs.find(({ id }) => id === runId);
+  }
+  get previous() {
+    let runId = this.args.model.runId;
+    return runId ? previousRunOf(this.runs.runs, runId) : undefined;
+  }
+  get automationTitle() {
+    return this.automation?.cardTitle?.trim() || 'Automation';
+  }
+  triggerKindOf = (label: string | null) =>
+    (this.automation?.triggers ?? []).find(
+      (trigger) => trigger?.label === label,
+    )?.kind ?? undefined;
+  get showsBatchedAI() {
+    let automation = this.automation;
+    return Boolean(
+      automation?.batchedAI && allowsAIRequests(automation as Automation),
+    );
+  }
+  // The run this run links to, such as the Preview that replaced this
+  // Preview's files, opens as its own card.
+  openRun = (runId: string) => {
+    let realm = this.realmHref;
+    if (realm) {
+      this.args.viewCard?.(runCardURL(realm, runId), 'isolated');
+    }
+  };
+  // The run the cancel confirmation is about.
+  @tracked canceling: ListedRun | undefined;
+  askCancel = (run: ListedRun) => {
+    this.canceling = run;
+  };
+  closeCancel = () => {
+    this.canceling = undefined;
+  };
+
+  <template>
+    <article class='automation-run' data-test-automation-run-card>
+      <header class='automation-run__header'>
+        <span class='automation-run__badge' aria-hidden='true'>
+          <CalendarClockIcon width='28' height='28' />
+        </span>
+        <div>
+          <p class='automation-run__eyebrow'>Automation run</p>
+          <h1 class='automation-run__title'>{{this.automationTitle}}</h1>
+          <p class='automation-run__note'>
+            A run is a record of what happened, so nobody edits it.
+          </p>
+        </div>
+      </header>
+      {{#if this.run}}
+        <RunSummary
+          class='automation-run__summary'
+          @run={{this.run}}
+          @triggerKind={{this.triggerKindOf}}
+          @now={{this.runs.readAt}}
+          @realm={{this.realmHref}}
+          @tools={{this.tools}}
+          @onCancel={{this.askCancel}}
+        />
+        <RunDetail
+          @run={{this.run}}
+          @realm={{this.realmHref}}
+          @automation={{this.automation.id}}
+          @caps={{this.automation.caps}}
+          @tools={{this.tools}}
+          @previous={{this.previous}}
+          @showRun={{this.openRun}}
+          @now={{this.runs.readAt}}
+          @batchedAI={{this.showsBatchedAI}}
+        />
+        <CancelRunDialog
+          @run={{this.canceling}}
+          @realm={{this.realmHref}}
+          @tools={{this.tools}}
+          @onClose={{this.closeCancel}}
+        />
+      {{else if (not this.automation)}}
+        {{! The realm serves a run's card only for a run it keeps, so the
+            run is there; its automation card is what didn't load. }}
+        <Callout
+          @tone='warning'
+          @title='Boxel couldn’t load the run’s automation'
+          data-test-automation-run-card-no-automation
+        >
+          Boxel reads a run through its automation, so it can show the run once
+          the automation card loads again.
+        </Callout>
+      {{else if this.runs.loading}}
+        <LoadingState @label='Loading the run' />
+      {{else if this.runs.failed}}
+        <Callout
+          @tone='warning'
+          @title='Boxel couldn’t read the run'
+          data-test-automation-run-card-failed
+        >
+          Boxel reads the run again the next time the run moves.
+        </Callout>
+      {{else}}
+        <EmptyState
+          @size='s'
+          @texture={{false}}
+          @title='No such run'
+          @message='Only the workspace’s direct writers see an automation’s runs, and Boxel keeps no run by this id.'
+          data-test-automation-run-card-missing
+        />
+      {{/if}}
+    </article>
+    <style scoped>
+      .automation-run {
+        position: relative;
+        display: grid;
+        align-content: start;
+        gap: var(--boxel-sp-lg);
+        height: 100%;
+        overflow-y: auto;
+        padding: var(--boxel-sp-xl);
+        container-type: inline-size;
+      }
+      .automation-run__header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+        gap: var(--boxel-sp);
+      }
+      .automation-run__badge {
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: var(--radius);
+        background-color: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .automation-run__eyebrow {
+        font-family: var(--boxel-eyebrow-font-family);
+        font-size: var(--boxel-eyebrow-font-size);
+        font-weight: var(--boxel-eyebrow-font-weight);
+        line-height: var(--boxel-eyebrow-line-height);
+        letter-spacing: var(--boxel-eyebrow-letter-spacing);
+        text-transform: uppercase;
+        color: var(--muted-foreground);
+      }
+      .automation-run__note {
+        margin-top: var(--boxel-sp-4xs);
+        color: var(--muted-foreground);
+      }
+      .automation-run__summary {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: var(--boxel-sp-xs) var(--boxel-sp-sm);
+      }
+      @container (inline-size < 40rem) {
+        .automation-run {
+          padding: var(--boxel-sp);
+        }
+      }
+    </style>
+  </template>
+}
+
+// One run of an automation, as its own card. The realm serves it at
+// `<realm>_automation-runs/<run id>`, from the run's server row rather than
+// a file, to the realm's direct writers alone, so it is never edited: a run
+// records what happened. Its view reads the run from the run list and keeps
+// it live.
+export class AutomationRun extends CardDef {
+  static displayName = 'Automation Run';
+  static icon = CalendarClockIcon;
+
+  @field automation = linksTo(() => Automation);
+  @field runId = contains(StringField);
+
+  static isolated = RunIsolated;
+
+  // A run records what happened, so its menu offers only its link: the
+  // other default items edit, copy, pin or render the card in ways that
+  // don't apply to a card no file or index row stands behind.
+  [getMenuItems](params: GetMenuItemParams): MenuItemOptions[] {
+    return super
+      [getMenuItems](params)
+      .filter((item) => item.label === 'Copy Card URL');
+  }
 }
