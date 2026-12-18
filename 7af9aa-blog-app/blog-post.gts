@@ -27,6 +27,8 @@ import { fn } from '@ember/helper';
 import { bool, eq, or } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/boxel-ui/components';
 
+import { isLiveRender } from '@cardstack/base/render-context';
+
 import { formatDatetime, onClickOutside } from './blog-defaults';
 import { modifier } from 'ember-modifier';
 
@@ -59,11 +61,18 @@ const scrollProgress = modifier((element: HTMLElement) => {
   };
   update();
   const opts: AddEventListenerOptions = { passive: true };
-  (scroller as any).addEventListener('scroll', update, opts);
-  return () => (scroller as any).removeEventListener('scroll', update);
+  const target: EventTarget = scroller;
+  target.addEventListener('scroll', update, opts);
+  return () => target.removeEventListener('scroll', update);
 });
 
 const fadeInOnView = modifier((element: HTMLElement) => {
+  // Nothing scrolls a render nobody watches, such as the indexer's prerender
+  // or a capture, so it shows the element at once, with no transition.
+  if (!isLiveRender(element)) {
+    element.classList.add('is-in-view', 'is-static');
+    return () => {};
+  }
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
     element.classList.add('is-in-view');
     return () => {};
@@ -84,7 +93,10 @@ const fadeInOnView = modifier((element: HTMLElement) => {
         }
       }
     },
-    { threshold: 0.08, rootMargin: '0px 0px -40px 0px' },
+    // Any part on screen counts. A ratio would make a tall element wait for
+    // that share of it to be on screen, and a long post's body can need more
+    // than the viewport shows, so it would never appear.
+    { threshold: 0, rootMargin: '0px 0px -40px 0px' },
   );
   obs.observe(element);
   return () => obs.disconnect();
@@ -743,14 +755,10 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
       realms: this.realmHrefs,
     };
   }
+  // The host sets `canEdit` from the realm's write permission, so a reader
+  // who can't save the post doesn't get its edit controls.
   get canEdit(): boolean {
-    const ctx = (this.args as any).context;
-    // If context defines actions, trust its saveCard signal.
-    // If context is missing entirely (some render paths), default to true.
-    if (ctx && ctx.actions) {
-      return Boolean(ctx.actions.saveCard);
-    }
-    return true;
+    return Boolean(this.args.canEdit);
   }
 
   @tracked editingField: string | null = null;
@@ -765,7 +773,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
   }
 
   get layout(): BlogLayout {
-    const raw = (this.args.model as any)?.layout;
+    const raw = this.args.model.layout;
     if (!raw) return DEFAULT_LAYOUT;
     try {
       const parsed = JSON.parse(raw);
@@ -776,11 +784,10 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
     return DEFAULT_LAYOUT;
   }
 
+  // The host saves the post whenever one of its fields changes, so these
+  // handlers make no save call of their own.
   @action onLayoutChange(next: BlogLayout) {
-    const model = this.args.model as any;
-    model.layout = JSON.stringify(next);
-    const actions = (this.args as any).context?.actions;
-    actions?.saveCard?.(this.args.model);
+    this.args.model.layout = JSON.stringify(next);
   }
 
   @action setEditing(field: string) {
@@ -795,10 +802,7 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
   }
 
   @action togglePublished() {
-    const model = this.args.model as any;
-    model.published = !model.published;
-    const actions = (this.args as any).context?.actions;
-    actions?.saveCard?.(this.args.model);
+    this.args.model.published = !this.args.model.published;
   }
 
   get themeQuery(): Query {
@@ -830,38 +834,37 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
     if (this._pendingThemeUrl !== undefined) {
       return this.normalizeUrl(this._pendingThemeUrl);
     }
-    const linked = (this.args.model as any)?.cardInfo?.theme;
-    // Try card.id (when loaded) or the relationship href as a fallback.
-    return this.normalizeUrl(linked?.id ?? linked?.url ?? '');
+    return this.normalizeUrl(this.args.model.cardInfo?.theme?.id);
   }
 
   isThemeSelected = (url: string | null | undefined): boolean => {
     return this.normalizeUrl(url) === this.currentThemeUrl;
   };
 
-  @action setTheme(url: string | null) {
-    const model = this.args.model as any;
-    const ctx = (this.args as any).context;
+  // The host saves the card when its theme changes, so there's no save call.
+  @action async setTheme(url: string | null) {
+    const cardInfo = this.args.model.cardInfo;
     this._pendingThemeUrl = url ?? '';
     if (!url) {
-      if (model.cardInfo) model.cardInfo.theme = null;
-      ctx?.actions?.saveCard?.(this.args.model);
+      // A link's type has no null, though null is what clears it.
+      if (cardInfo) cardInfo.theme = null as unknown as Theme;
       return;
     }
-    const resource = ctx?.getCard?.(this, () => url);
-    if (!resource) return;
-    const started = Date.now();
-    const poll = setInterval(() => {
-      if (this.isDestroying || this.isDestroyed) {
-        clearInterval(poll);
-      } else if (resource.card) {
-        clearInterval(poll);
-        if (model.cardInfo) model.cardInfo.theme = resource.card;
-        ctx?.actions?.saveCard?.(this.args.model);
-      } else if (Date.now() - started > 5000) {
-        clearInterval(poll);
-      }
-    }, 60);
+    const theme = await this.args.context?.store.get(url);
+    // A theme picked while this one loaded replaces it.
+    if (
+      this.isDestroying ||
+      this.isDestroyed ||
+      this._pendingThemeUrl !== url
+    ) {
+      return;
+    }
+    if (!(theme instanceof Theme)) {
+      // It didn't load as a theme, so the picker goes back to the linked one.
+      this._pendingThemeUrl = undefined;
+      return;
+    }
+    if (cardInfo) cardInfo.theme = theme;
   }
 
   @action onThemeRadioChange(url: string | null, event: Event) {
@@ -871,17 +874,17 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
   }
 
   get readMinutes(): number {
-    const wc = (this.args.model as any)?.wordCount ?? 0;
+    const wc = this.args.model.wordCount ?? 0;
     return Math.max(1, Math.round(wc / 220));
   }
 
   get realmHrefs(): string[] {
-    const u = (this.args.model as any)?.[realmURL];
+    const u = this.args.model[realmURL];
     return u ? [u.href] : [];
   }
 
   get currentCardId(): string | undefined {
-    return (this.args.model as any)?.id;
+    return this.args.model.id;
   }
 
   <template>
@@ -1685,6 +1688,9 @@ class IsolatedBlogPost extends Component<typeof BlogPost> {
         opacity: 1;
         transform: translateY(0);
       }
+      .fade-in.is-static {
+        transition: none;
+      }
       @media (prefers-reduced-motion: reduce) {
         .fade-in {
           opacity: 1;
@@ -1742,11 +1748,8 @@ export class BlogPost extends CardDef {
   });
   @field wordCount = contains(NumberField, {
     computeVia: function (this: BlogPost) {
-      const raw = (this.body as any)?.content ?? this.body;
-      // only count actual markdown text — a non-string body (e.g. a field
-      // object without .content) would stringify to "[object Object]" and
-      // produce a bogus count
-      if (!raw || typeof raw !== 'string') return 0;
+      const raw = this.body?.content;
+      if (!raw) return 0;
       const text = raw
         .replace(/```[\s\S]*?```/g, '')
         .replace(/`[^`]*`/g, '')

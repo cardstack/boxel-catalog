@@ -2,7 +2,7 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
-import { Component, realmURL } from '@cardstack/base/card-api';
+import { Component, realmURL, Theme } from '@cardstack/base/card-api';
 import {
   codeRef,
   rri,
@@ -22,7 +22,7 @@ const here: string = import.meta.url;
 
 export class IsolatedPortal extends Component<typeof BlogApp> {
   get hasLinkedTheme(): boolean {
-    return Boolean((this.args.model as any)?.cardInfo?.theme);
+    return Boolean(this.args.model.cardInfo?.theme);
   }
 
   get themeSearchQuery(): SearchEntryWireQuery {
@@ -84,37 +84,37 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
     if (this._pendingThemeUrl !== undefined) {
       return this.normalizeUrl(this._pendingThemeUrl);
     }
-    const linked = (this.args.model as any)?.cardInfo?.theme;
-    return this.normalizeUrl(linked?.id ?? linked?.url ?? '');
+    return this.normalizeUrl(this.args.model.cardInfo?.theme?.id);
   }
 
   isThemeSelected = (url: string | null | undefined): boolean => {
     return this.normalizeUrl(url) === this.currentThemeUrl;
   };
 
-  @action setTheme(url: string | null) {
-    const model = this.args.model as any;
-    const ctx = (this.args as any).context;
+  // The host saves the card when its theme changes, so there's no save call.
+  @action async setTheme(url: string | null) {
+    const cardInfo = this.args.model.cardInfo;
     this._pendingThemeUrl = url ?? '';
     if (!url) {
-      if (model.cardInfo) model.cardInfo.theme = null;
-      ctx?.actions?.saveCard?.(this.args.model);
+      // A link's type has no null, though null is what clears it.
+      if (cardInfo) cardInfo.theme = null as unknown as Theme;
       return;
     }
-    const resource = ctx?.getCard?.(this, () => url);
-    if (!resource) return;
-    const started = Date.now();
-    const poll = setInterval(() => {
-      if (this.isDestroying || this.isDestroyed) {
-        clearInterval(poll);
-      } else if (resource.card) {
-        clearInterval(poll);
-        if (model.cardInfo) model.cardInfo.theme = resource.card;
-        ctx?.actions?.saveCard?.(this.args.model);
-      } else if (Date.now() - started > 5000) {
-        clearInterval(poll);
-      }
-    }, 60);
+    const theme = await this.args.context?.store.get(url);
+    // A theme picked while this one loaded replaces it.
+    if (
+      this.isDestroying ||
+      this.isDestroyed ||
+      this._pendingThemeUrl !== url
+    ) {
+      return;
+    }
+    if (!(theme instanceof Theme)) {
+      // It didn't load as a theme, so the picker goes back to the linked one.
+      this._pendingThemeUrl = undefined;
+      return;
+    }
+    if (cardInfo) cardInfo.theme = theme;
   }
 
   @action onThemeRadioChange(url: string | null, event: Event) {

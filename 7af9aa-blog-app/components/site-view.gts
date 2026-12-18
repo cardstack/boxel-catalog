@@ -11,14 +11,24 @@ import {
 } from '@cardstack/runtime-common';
 import { Button } from '@cardstack/boxel-ui/components';
 import { eq } from '@cardstack/boxel-ui/helpers';
+import { FilterChips } from '@cardstack/pretui/components/filter-chips';
 import { BlogPost } from '../blog-post';
+import { BlogCategory, blogCategoriesFilter } from '../blog-category';
 import { Game } from '../games/game';
 import type { BlogApp } from '../blog-app';
 
 // @ts-expect-error import.meta is valid ESM but TS detects .gts as CJS
 const here: string = import.meta.url;
 
-type LatestFilter = 'all' | 'latest' | 'news' | 'new-york' | 'tech';
+// The value of the filter chip that lists every post. A category's chip has
+// the category's slug, since the feed filters posts by slug, so a category
+// without a slug gets no chip and no chip's value is empty but this one.
+const ALL_POSTS = '';
+
+interface FilterOption {
+  value: string;
+  label: string;
+}
 
 // Reader-facing view: NYT-inspired magazine layout, lists BlogPosts via search.
 export class BlogSiteView extends Component<typeof BlogApp> {
@@ -34,38 +44,8 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       realms: this.realmHrefs,
     };
   }
-  @tracked activeFilter: LatestFilter = 'all';
+  @tracked activeCategory = ALL_POSTS;
   @tracked dragOverSlot: string | null = null;
-
-  private waitForCardLoad(resource: any): Promise<void> {
-    // bounded poll: resolves on load/error, gives up after 5s, and stops
-    // outright if the component is torn down mid-wait
-    return new Promise((resolve) => {
-      const started = Date.now();
-      const check = () => {
-        if (
-          resource.card ||
-          resource.cardError ||
-          Date.now() - started > 5000 ||
-          this.isDestroying ||
-          this.isDestroyed
-        ) {
-          resolve();
-        } else {
-          setTimeout(check, 50);
-        }
-      };
-      check();
-    });
-  }
-
-  private async resolveCardFromUrl(url: string): Promise<BlogPost | null> {
-    const context = (this.args as any).context;
-    if (!context?.getCard) return null;
-    const resource = context.getCard(this, () => url);
-    await this.waitForCardLoad(resource);
-    return (resource?.card as BlogPost) ?? null;
-  }
 
   @tracked draggingFeaturedIndex: number | null = null;
   @tracked dragOverFeaturedIndex: number | null = null;
@@ -85,11 +65,18 @@ export class BlogSiteView extends Component<typeof BlogApp> {
     return types.includes('application/x-lead-slot');
   }
 
+  // The host auto-saves the blog when one of its fields changes, so the
+  // handlers that edit the blog need no save call. It doesn't auto-save a card
+  // reached only through one of the blog's links, so publishing the lead post
+  // saves it explicitly.
   @action publishLead() {
-    let lead = this.args.model.lead as any;
-    if (!lead) return;
-    lead.published = true;
-    (this.args.context as any)?.actions?.saveCard?.(lead);
+    let lead = this.args.model.lead;
+    if (lead) {
+      lead.published = true;
+      if (lead.id) {
+        this.args.context?.store.save(lead.id);
+      }
+    }
   }
 
   @action onLeadDragStart(event: Event) {
@@ -107,11 +94,11 @@ export class BlogSiteView extends Component<typeof BlogApp> {
   }
 
   private swapLeadWithFeatured(featuredIdx: number) {
-    const model = this.args.model as any;
-    const featured = [...((model.featured as BlogPost[]) ?? [])];
+    const model = this.args.model;
+    const featured = [...(model.featured ?? [])];
     if (featuredIdx < 0 || featuredIdx >= featured.length) return;
     const promoted = featured[featuredIdx];
-    const oldLead = model.lead as BlogPost | undefined;
+    const oldLead = model.lead;
     if (oldLead) {
       featured[featuredIdx] = oldLead;
     } else {
@@ -120,8 +107,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
     }
     model.lead = promoted;
     model.featured = featured;
-    const actions = (this.args as any).context?.actions;
-    actions?.saveCard?.(this.args.model);
   }
 
   @action onFeaturedDragStart(index: number, event: DragEvent) {
@@ -177,15 +162,13 @@ export class BlogSiteView extends Component<typeof BlogApp> {
     this.draggingFeaturedIndex = null;
     this.dragOverFeaturedIndex = null;
     if (Number.isNaN(sourceIdx) || sourceIdx === index) return;
-    const model = this.args.model as any;
-    const arr = [...((model.featured as BlogPost[]) ?? [])];
+    const model = this.args.model;
+    const arr = [...(model.featured ?? [])];
     if (sourceIdx < 0 || sourceIdx >= arr.length) return;
     const [moving] = arr.splice(sourceIdx, 1);
     const insertAt = Math.min(Math.max(0, index), arr.length);
     arr.splice(insertAt, 0, moving);
     model.featured = arr;
-    const actions = (this.args as any).context?.actions;
-    actions?.saveCard?.(this.args.model);
   }
 
   @action onFeaturedDragEnd() {
@@ -237,47 +220,42 @@ export class BlogSiteView extends Component<typeof BlogApp> {
     this.assignSlot(slotId, url);
   }
 
+  // Links the card dropped from the library drawer into a slot when it is the
+  // kind the slot holds: a post for the lead and featured slots, a game for the
+  // games row. A card already in the row isn't added twice.
   @action async assignSlot(slotId: string, url: string) {
-    const card = await this.resolveCardFromUrl(url);
-    if (!card) return;
-    const model = this.args.model as any;
-    if (slotId === 'lead') {
+    const card = await this.args.context?.store.get(url);
+    if (this.isDestroying || this.isDestroyed) return;
+    const model = this.args.model;
+    if (slotId === 'lead' && card instanceof BlogPost) {
       model.lead = card;
-    } else if (slotId === 'featured-append') {
-      const next = [...((model.featured as BlogPost[]) ?? [])];
-      const url = (card as any).id;
-      if (!next.some((p) => (p as any).id === url)) {
-        next.push(card);
-        model.featured = next;
+    } else if (slotId === 'featured-append' && card instanceof BlogPost) {
+      const featured = model.featured ?? [];
+      if (!featured.some((post) => post?.id === card.id)) {
+        model.featured = [...featured, card];
       }
-    } else if (slotId === 'games-append') {
-      const next = [...((model.games as Game[]) ?? [])];
-      // Avoid duplicates — if this game is already linked, do nothing.
-      const url = (card as any).id;
-      if (!next.some((g) => (g as any).id === url)) {
-        next.push(card as unknown as Game);
-        model.games = next;
+    } else if (slotId === 'games-append' && card instanceof Game) {
+      const games = model.games ?? [];
+      if (!games.some((game) => game?.id === card.id)) {
+        model.games = [...games, card];
       }
     }
-    const actions = (this.args as any).context?.actions;
-    actions?.saveCard?.(this.args.model);
   }
 
   get hasFeatured(): boolean {
-    return Boolean((this.args.model as any).featured?.length);
+    return Boolean(this.args.model.featured?.length);
   }
 
   // Two or three featured posts share the lead's height. More would be
   // squeezed and one would be stretched, so those take fixed-height rows.
   get featuredMatchesLead(): boolean {
-    let featured: (BlogPost | undefined)[] =
-      (this.args.model as any).featured ?? [];
+    let featured: (BlogPost | undefined)[] = this.args.model.featured ?? [];
     let count = featured.filter((post) => post?.published).length;
     return count >= 2 && count <= 3;
   }
 
   get hasGames(): boolean {
-    return Boolean((this.args.model as any).games?.length);
+    return Boolean(this.args.model.games?.length);
   }
 
   get realmHrefs(): string[] {
@@ -315,32 +293,70 @@ export class BlogSiteView extends Component<typeof BlogApp> {
 
   get latestQuery(): Query {
     const on = codeRef(here, '../blog-post', 'BlogPost');
-    const categorySlug =
-      this.activeFilter === 'news'
-        ? 'news'
-        : this.activeFilter === 'new-york'
-          ? 'new-york'
-          : this.activeFilter === 'tech'
-            ? 'future-tech'
-            : undefined;
+    const ownPosts = { 'blog.id': this.blogId, published: true };
     return {
       filter: {
         on,
-        eq: categorySlug
-          ? {
-              'blog.id': this.blogId,
-              published: true,
-              'categories.slug': categorySlug,
-            }
-          : { 'blog.id': this.blogId, published: true },
+        eq: this.selectedCategory
+          ? { ...ownPosts, 'categories.slug': this.selectedCategory }
+          : ownPosts,
       },
       sort: [{ on, by: 'publishDate', direction: 'desc' }],
     };
   }
 
-  @action setFilter(f: LatestFilter) {
-    this.activeFilter = f;
+  // This blog's categories, a filter chip each. It's live, so a category
+  // added or renamed in the admin view gets its chip without a reload.
+  private categories = this.args.context?.getCards(
+    this,
+    () => this.categoriesQuery,
+    () => this.realmHrefs,
+    { isLive: true },
+  );
+
+  private get categoriesQuery(): Query {
+    const on = codeRef(here, '../blog-category', 'BlogCategory');
+    return {
+      filter: blogCategoriesFilter(on, this.blogId),
+      sort: [{ on, by: 'shortName', direction: 'asc' }],
+    };
   }
+
+  get filterOptions(): FilterOption[] {
+    const options: FilterOption[] = [{ value: ALL_POSTS, label: 'All' }];
+    for (const card of this.categories?.instances ?? []) {
+      // FilterChips selects by value, so a repeated slug gets one chip.
+      if (
+        card instanceof BlogCategory &&
+        card.slug &&
+        !options.some((o) => o.value === card.slug)
+      ) {
+        options.push({
+          value: card.slug,
+          label: card.shortName || card.longName || card.cardTitle,
+        });
+      }
+    }
+    return options;
+  }
+
+  // The chosen category while it still has a chip. When it's deleted, or its
+  // slug renamed, the feed falls back to all posts.
+  get selectedCategory(): string {
+    if (this.categories?.isLoading) return this.activeCategory;
+    return this.filterOptions.some((o) => o.value === this.activeCategory)
+      ? this.activeCategory
+      : ALL_POSTS;
+  }
+
+  get selectedCategoryLabel(): string | undefined {
+    return this.filterOptions.find((o) => o.value === this.selectedCategory)
+      ?.label;
+  }
+
+  setCategory = (slug: string) => {
+    this.activeCategory = slug;
+  };
 
   get todayLabel(): string {
     return new Date()
@@ -528,49 +544,16 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       <section class='recent' aria-label='Latest posts'>
         <header class='recent-head' aria-label='Latest posts heading'>
           <h2 class='recent-title'>Latest Posts</h2>
-          <nav class='filter-pills' aria-label='Filter posts'>
-            <Button
-              @size='auto'
-              @kind='text-only'
-              class='pill'
-              aria-pressed={{if (eq this.activeFilter 'all') 'true' 'false'}}
-              {{on 'click' (fn this.setFilter 'all')}}
-            >All</Button>
-            <Button
-              @size='auto'
-              @kind='text-only'
-              class='pill'
-              aria-pressed={{if (eq this.activeFilter 'latest') 'true' 'false'}}
-              {{on 'click' (fn this.setFilter 'latest')}}
-            >Latest</Button>
-            <Button
-              @size='auto'
-              @kind='text-only'
-              class='pill'
-              aria-pressed={{if (eq this.activeFilter 'news') 'true' 'false'}}
-              {{on 'click' (fn this.setFilter 'news')}}
-            >News</Button>
-            <Button
-              @size='auto'
-              @kind='text-only'
-              class='pill'
-              aria-pressed={{if
-                (eq this.activeFilter 'new-york')
-                'true'
-                'false'
-              }}
-              {{on 'click' (fn this.setFilter 'new-york')}}
-            >New York</Button>
-            <Button
-              @size='auto'
-              @kind='text-only'
-              class='pill'
-              aria-pressed={{if (eq this.activeFilter 'tech') 'true' 'false'}}
-              {{on 'click' (fn this.setFilter 'tech')}}
-            >Tech</Button>
-          </nav>
+          <FilterChips
+            class='filter-pills'
+            @label='Filter posts by category'
+            @appearance='outlined'
+            @options={{this.filterOptions}}
+            @value={{this.selectedCategory}}
+            @onValueChange={{this.setCategory}}
+          />
         </header>
-        <div class='recent-grid filter-{{this.activeFilter}}'>
+        <div class='recent-grid'>
           {{#let (component @context.searchResultsComponent) as |Search|}}
             <Search
               @query={{this.latestSearchQuery}}
@@ -585,6 +568,10 @@ export class BlogSiteView extends Component<typeof BlogApp> {
               {{else}}
                 {{#if results.isLoading}}
                   <div class='recent-loading'>Loading…</div>
+                {{else if this.selectedCategory}}
+                  <div class='section-empty'>No published posts in
+                    {{this.selectedCategoryLabel}}
+                    yet.</div>
                 {{else}}
                   <div class='section-empty'>Nothing here yet — publish your
                     first post to start the feed.</div>
@@ -1027,42 +1014,45 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         margin: 0;
         color: var(--foreground);
       }
+      /* The category chips keep the blog's pill: a card face with a strong
+         edge, filled with the primary color once chosen. */
       .filter-pills {
-        display: inline-flex;
-        gap: 0.625rem;
-        flex-wrap: wrap;
+        --pretui-filterchip-h: 2rem;
+        --pretui-filterchip-border: var(--border-strong);
+        gap: var(--boxel-sp-xs);
       }
-      .filter-pills .pill {
-        padding: 0.5625rem 1.25rem;
+      .filter-pills :deep(.pretui-filterchip) {
+        padding-inline: var(--boxel-sp-lg);
         background-color: var(--card);
         color: var(--foreground);
-        border: 1px solid var(--border-strong);
-        border-radius: 62.4375rem;
-        cursor: pointer;
-        font-size: 0.8125rem;
+        font-size: var(--boxel-font-size-sm);
         font-weight: 600;
         line-height: 1;
-        letter-spacing: 0;
         transition:
           background-color 0.15s,
           color 0.15s,
+          box-shadow 0.15s,
           transform 0.1s;
       }
-      .filter-pills .pill:hover {
-        background-color: var(--card);
-        color: var(--card-foreground);
-      }
-      .filter-pills .pill:active {
-        transform: scale(0.97);
-      }
-      .filter-pills .pill[aria-pressed='true'],
-      .filter-pills .pill[aria-pressed='true']:hover {
+      /* The 2px foreground ring marks the chosen chip without relying on the
+         fill, which can sit close to the card in some themes. */
+      .filter-pills :deep(.pretui-filterchip[data-state='active']) {
         background-color: var(--primary);
         color: var(--primary-foreground);
-        border-color: var(--primary);
+        box-shadow: inset 0 0 0 2px var(--foreground);
       }
-      /* Recent grid — 2 rows × 3 columns of fitted cards.
-         Hides hero items 1-6 and overflow items 13+, leaving 7-12. */
+      @media (hover: hover) {
+        .filter-pills
+          :deep(.pretui-filterchip:not([data-state='active']):hover) {
+          box-shadow: inset 0 0 0 1px var(--foreground);
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .filter-pills :deep(.pretui-filterchip:active) {
+          transform: scale(0.96);
+        }
+      }
+      /* Recent grid: three columns of fitted cards, at most 12 of them. */
       .recent-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -1088,10 +1078,6 @@ export class BlogSiteView extends Component<typeof BlogApp> {
       }
       /* Cap at 12 items always so the grid stays bounded */
       .recent-grid .recent-card:nth-child(n + 13) {
-        display: none;
-      }
-      /* "Latest" pill: show only top 6 (2×3) */
-      .recent-grid.filter-latest .recent-card:nth-child(n + 7) {
         display: none;
       }
       .recent-loading {

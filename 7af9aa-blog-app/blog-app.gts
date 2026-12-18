@@ -11,6 +11,7 @@ import { codeRef } from '@cardstack/runtime-common';
 import { type SortOption, sortByCardTitleAsc } from '../components/sort';
 import { type LayoutFilter } from '../components/layout';
 import { BasicFitted } from '@cardstack/boxel-ui/components';
+import { EntityDisplay } from '@cardstack/pretui/components/entity-display';
 import CategoriesIcon from '@cardstack/boxel-icons/hierarchy-3';
 import BlogPostIcon from '@cardstack/boxel-icons/newspaper';
 import BlogAppIcon from '@cardstack/boxel-icons/notebook';
@@ -25,9 +26,6 @@ export { formatDatetime, toISOString } from './blog-defaults';
 // @ts-expect-error import.meta is valid ESM but TS detects .gts as CJS
 const here: string = import.meta.url;
 
-// TODO: BlogApp should extend AppCard
-// Using type CardDef instead of AppCard from catalog because of
-// the many type issues resulting from the lack types from catalog realm
 export class BlogApp extends CardDef {
   @field website = contains(StringField);
   // Manually-pinned posts; if unset, the Site view falls back to the
@@ -107,6 +105,84 @@ export class BlogApp extends CardDef {
   }
 
   static isolated = IsolatedPortal;
+  static embedded = class Embedded extends Component<typeof this> {
+    get subtitle() {
+      return [this.args.model.cardDescription, this.args.model.website]
+        .filter(Boolean)
+        .join(' · ');
+    }
+    <template>
+      <EntityDisplay
+        class='embedded-blog'
+        @variant='thumbnail'
+        @center={{true}}
+        @title={{@model.cardTitle}}
+        @subtitle={{this.subtitle}}
+      >
+        <:visual>
+          {{#if @model.cardThumbnailURL}}
+            <img class='blog-logo' src={{@model.cardThumbnailURL}} alt='' />
+          {{else}}
+            <BlogAppIcon
+              class='blog-icon'
+              width='24'
+              height='24'
+              aria-hidden='true'
+            />
+          {{/if}}
+        </:visual>
+      </EntityDisplay>
+      <style scoped>
+        .embedded-blog {
+          --pretui-entity-visual-size: 2.5rem;
+          padding: var(--boxel-sp-xs);
+        }
+        .blog-logo {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .blog-icon {
+          width: 60%;
+          height: 60%;
+          color: var(--muted-foreground);
+        }
+      </style>
+    </template>
+  };
+  static atom = class Atom extends Component<typeof this> {
+    <template>
+      <span class='atom-blog'>
+        {{#if @model.cardThumbnailURL}}
+          <img class='atom-logo' src={{@model.cardThumbnailURL}} alt='' />
+        {{else}}
+          <BlogAppIcon
+            class='atom-logo'
+            width='16'
+            height='16'
+            aria-hidden='true'
+          />
+        {{/if}}
+        {{@model.cardTitle}}
+      </span>
+      <style scoped>
+        .atom-blog {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.3em;
+          max-width: 100%;
+          vertical-align: middle;
+        }
+        .atom-logo {
+          flex: none;
+          width: 1.1em;
+          height: 1.1em;
+          border-radius: 0.2em;
+          object-fit: cover;
+        }
+      </style>
+    </template>
+  };
   static fitted = class Fitted extends Component<typeof this> {
     <template>
       <BasicFitted
