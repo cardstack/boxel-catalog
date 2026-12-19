@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Over the Shoulder\n\nGive it code, and optionally the code it started from. It types the code out at a human pace (line breaks and braces take a beat, indentation flies by), with syntax colours, line numbers and a blinking caret that stays in view.\n\n- **Rewrites:** with *Starting code*, it shows that first, deletes the part that changes, then types the new part. The lines both share stay put.\n- **Controls:** play or pause, replay, scrub, and 0.5× to 4× speed. Every moment comes from a timeline, so a paused frame always looks the same.\n- **The finished card:** link it as *Preview*, and it's one click away (or shown at the end, with *Show card at end*).\n- **Views:** full view with controls; the embedded and fitted views loop on their own.\n\nFields: title, request (what was asked for), fileName, language (gts, ts, js, json, css, html, python…), startingCode, code, typingSeconds (blank picks a pace from the code's length), preview, showCardAtEnd.\n\nThe two examples are real cards an AI host wrote live at a booth: a mortgage calculator and a tic-tac-toe game.",
+      "ref": {
+        "module": "../over-the-shoulder",
+        "name": "OverTheShoulder"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Over the Shoulder",
+      "cardDescription": "Watch code being written, like looking over a developer's shoulder: typed at a human pace with colours, line numbers and a caret, then flip to the finished card.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
