@@ -1,0 +1,134 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Over the Shoulder",
+      "summary": "Watch code being written, like looking over a developer's shoulder. Give it the code (and, if you like, the code it started from) and it types it out at a human pace, with syntax colours, line numbers and a caret, then flips to the finished card. Pause, scrub, replay or change the speed at any time. Great for demos, tutorials and showing what an AI just built. Comes with two cards an AI host wrote live at a booth: a mortgage calculator and a tic-tac-toe game. The code view and its clock are separate components, so any card can type its own code.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/over-the-shoulder"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/code-pane"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/code-timeline"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/code-highlight"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/mortgage-calculator"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/tic-tac-toe-showdown"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../OverTheShoulder/mortgage-calculator"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../OverTheShoulder/tic-tac-toe-showdown"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../MortgageCalculator/example"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../TicTacToeShowdown/example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/mortgage-typing.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/mortgage-card.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../Screenshots/tic-tac-toe-typing.png"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../Screenshots/tic-tac-toe-card.png"
+        }
+      },
+      "images.4": {
+        "links": {
+          "self": "../Screenshots/library-tiles.png"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/developer-tools-code"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/content-creation"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/over-the-shoulder.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      },
+      "_touched": 1797688371706
+    }
+  }
+}
