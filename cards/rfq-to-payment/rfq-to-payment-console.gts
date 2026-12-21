@@ -911,10 +911,14 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
                     >
                       {{#each this.vendorLanes as |lane|}}
                         <section class='lane' aria-label={{lane.label}}>
-                          <div class='lh'>
+                          <header
+                            class='lh'
+                            {{! A <header> inside its <section> is not a banner landmark. }}
+                            {{! template-lint-disable no-duplicate-landmark-elements }}
+                          >
                             <h3 class='cap'>{{lane.label}}</h3>
                             <span class='mono'>{{lane.count}}</span>
-                          </div>
+                          </header>
                           <ul class='ul'>
                             {{#each lane.rows as |p|}}
                               <li class='vrow'>

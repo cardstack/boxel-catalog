@@ -1307,14 +1307,18 @@ export class VendorOnboardingConsole extends Component<
                   >
                     {{#each this.lanes key='key' as |lane|}}
                       <section class='lane' aria-labelledby='lane-{{lane.key}}'>
-                        <div class='lh'>
+                        <header
+                          class='lh'
+                          {{! A <header> inside its <section> is not a banner landmark. }}
+                          {{! template-lint-disable no-duplicate-landmark-elements }}
+                        >
                           <h3 id='lane-{{lane.key}}' class='st'><span
                               class='dot {{lane.tone}}'
                               aria-hidden='true'
                             ></span><span class='cap'>{{lane.label}}</span></h3>
                           <span class='mono'>{{lane.cards.length}}</span>
                           <p class='meta lane-hint'>{{lane.hint}}</p>
-                        </div>
+                        </header>
                         <ul class='ul'>
                           {{#each lane.cards as |c|}}
                             <li class='bi'>
