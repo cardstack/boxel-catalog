@@ -8648,7 +8648,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
           ? `${creditsPhrase(e.credits, { roundUp: true })} a month, plus AI`
           : `${creditsPhrase(e.credits, { roundUp: true })} a month`,
         hint: e.aiUnmeasured
-          ? 'What each run is likely to cost, times the runs the triggers make in a month, without AI: no run has spent on AI yet, so there is nothing to estimate it from. Run the automation once with Run now to measure it.'
+          ? 'What each run is likely to cost, times the runs the triggers make in a month, without AI: no run has spent on AI yet, so there is nothing to estimate it from. A Preview measures it.'
           : 'What each run is likely to cost, times the runs the triggers make in a month. A run’s AI counts at twice the most a recent run spent on AI, a Preview included, and never above the AI spending limit.',
       },
       {
