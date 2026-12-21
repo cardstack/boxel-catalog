@@ -406,7 +406,8 @@ jobs:
       # doesn't write a realm's `scoped_css` rows; its HTML render does, after indexing, so the wait
       # covers the render too (`awaitPrerenderHtml`). Without it the dump races the render: it fails
       # dump-index-cache.sh's stylesheet check, or passes it with only part of the HTML and
-      # stylesheets. The catalog's render takes about half an hour, so the realms share one hour.
+      # stylesheets. From scratch, the catalog's render takes 40 to 55 minutes, so the realms share
+      # 90 minutes, and each logs how long it took to clear.
       # An optimization: a cache that can't be built leaves the tests to run, and the last step
       # fails the job once they have.
       - name: Build the catalog index cache
@@ -414,16 +415,19 @@ jobs:
         if: needs.choose-cache.outputs.build == 'true'
         continue-on-error: true
         run: |
-          deadline=$(( $(date +%s) + 3600 ))
+          start=$(date +%s)
+          deadline=$(( start + 5400 ))
           for realm in base catalog skills openrouter; do
             url="https://localhost:4201/$realm/_readiness-check?acceptHeader=application%2Fvnd.api%2Bjson&awaitPrerenderHtml=true"
             until curl -skf -o /dev/null "$url"; do
               if [ "$(date +%s)" -ge "$deadline" ]; then
-                echo "::error title=Index cache not built::$realm didn't finish indexing and rendering its HTML within an hour."
+                echo "::error title=Index cache not built::$realm didn't finish indexing and rendering its HTML within 90 minutes."
                 exit 1
               fi
               sleep 10
             done
+            elapsed=$(( $(date +%s) - start ))
+            echo "$realm indexed and rendered $((elapsed / 60))m$((elapsed % 60))s into the wait"
           done
           scripts/dump-index-cache.sh boxel /tmp/catalog-index-cache.sql.gz base catalog skills openrouter
           scripts/verify-index-cache.sh /tmp/catalog-index-cache.sql.gz /tmp/catalog-index-cache.tables
