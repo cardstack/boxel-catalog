@@ -134,7 +134,6 @@ jobs:
           fi
           boxel profile add \
             --user "@${MATRIX_USERNAME}:${DOMAIN}" \
-            --password "${MATRIX_PASSWORD}" \
             --matrix-url "${MATRIX_URL}"
 
       # The push skips dotfiles, but the realm applies its own copy of
