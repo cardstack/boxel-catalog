@@ -8642,7 +8642,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
         key: 'estimate',
         label: 'Estimate',
         value: `${creditsPhrase(e.credits, { roundUp: true })} a month`,
-        hint: 'The most each run can cost, times the runs the triggers make in a month.',
+        hint: 'What each run is likely to cost, times the runs the triggers make in a month. A run’s AI counts at twice the most a recent run spent on AI, or at its AI limit until a run has spent some.',
       },
       {
         key: 'perRun',
