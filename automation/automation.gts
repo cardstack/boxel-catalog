@@ -8648,8 +8648,8 @@ export class SwitchOnDialog extends GlimmerComponent<{
           ? `${creditsPhrase(e.credits, { roundUp: true })} a month, plus AI`
           : `${creditsPhrase(e.credits, { roundUp: true })} a month`,
         hint: e.aiUnmeasured
-          ? 'What each run is likely to cost, times the runs the triggers make in a month, without AI: no run has spent on AI yet, so there is nothing to estimate it from. A Preview measures it.'
-          : 'What each run is likely to cost, times the runs the triggers make in a month. A run’s AI counts at twice the most a recent run spent on AI, a Preview included, and never above the AI spending limit.',
+          ? 'What each run is likely to cost, times the runs the triggers make in a month, without AI. Time and downloads count at their per-run limits. No run has spent on AI yet, so there is nothing to estimate it from. A Preview measures it.'
+          : 'What each run is likely to cost, times the runs the triggers make in a month. Time and downloads count at their per-run limits. A run’s AI counts at twice the most a recent run spent on AI, a Preview included, and never above the AI spending limit.',
       },
       {
         key: 'perRun',
@@ -8675,7 +8675,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
           e.recentPreviewCredits === undefined
             ? 'No Preview yet'
             : creditsPhrase(e.recentPreviewCredits),
-        hint: 'Boxel charges a Preview to the person who runs the Preview, so the estimate leaves Previews out.',
+        hint: 'Boxel charges a Preview to the person who runs it, so the estimate doesn’t count Previews as runs. What a Preview spent on AI still counts toward each run’s AI.',
       },
     ];
   }
