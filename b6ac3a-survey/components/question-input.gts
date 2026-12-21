@@ -2,6 +2,7 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { action } from '@ember/object';
 import GlimmerComponent from '@glimmer/component';
+import { modifier } from 'ember-modifier';
 import { Button, BoxelInput } from '@cardstack/boxel-ui/components';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import type { SurveyQuestion } from '../survey-question';
@@ -13,12 +14,23 @@ interface QuestionInputSignature {
     question: SurveyQuestion;
     value: unknown;
     onChange: (value: unknown) => void;
+    autofocus?: boolean;
     invalid?: boolean;
   };
   Element: HTMLElement;
 }
 
 const RATING_SCALE = [1, 2, 3, 4, 5];
+
+// What the `autofocus` attribute did, without the attribute: focus the field
+// when it is inserted, but only while nothing else on the page has focus, as
+// the HTML autofocus rules require.
+const autofocusWhen = modifier(
+  (el: HTMLElement, [on]: [boolean | undefined]) => {
+    let active = document.activeElement;
+    if (on && (!active || active === document.body)) el.focus();
+  },
+);
 
 export default class QuestionInput extends GlimmerComponent<QuestionInputSignature> {
   get options(): string[] {
@@ -73,6 +85,7 @@ export default class QuestionInput extends GlimmerComponent<QuestionInputSignatu
           @value={{this.textValue}}
           placeholder='Your answer'
           @onInput={{this.updateText}}
+          {{autofocusWhen @autofocus}}
         />
 
       {{else if (eq @question.kind 'long-text')}}
@@ -82,6 +95,7 @@ export default class QuestionInput extends GlimmerComponent<QuestionInputSignatu
           rows='4'
           placeholder='Your answer'
           @onInput={{this.updateText}}
+          {{autofocusWhen @autofocus}}
           @value={{this.textValue}}
         />
 

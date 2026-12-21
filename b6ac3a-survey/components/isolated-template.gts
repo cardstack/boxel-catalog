@@ -385,7 +385,7 @@ export class SurveyIsolated extends Component<typeof Survey> {
               {{! template-lint-disable no-invalid-interactive }}
               {{on 'keydown' this.onKeydown}}
             >
-              {{#each this.activePageItems as |item|}}
+              {{#each this.activePageItems as |item idx|}}
                 <fieldset class='survey-question'>
                   <div class='survey-q-num'>{{this.questionNumber
                       item.index
@@ -407,6 +407,7 @@ export class SurveyIsolated extends Component<typeof Survey> {
                     @question={{item.question}}
                     @value={{this.answerFor item.index}}
                     @onChange={{fn this.setAnswer item.index}}
+                    @autofocus={{eq idx 0}}
                     @invalid={{this.isInvalid item.question item.index}}
                   />
                   {{#if (this.isInvalid item.question item.index)}}
