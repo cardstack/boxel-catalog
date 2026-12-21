@@ -391,7 +391,7 @@ jobs:
 
       # A run that builds the cache waits for every realm it dumps. On one worker
       # the skills and openrouter boot indexes queue behind the catalog's
-      # half-hour HTML prerender, so a second worker takes them.
+      # HTML prerender, which takes 40 to 55 minutes, so a second worker takes them.
       - name: Start test services (icons + host dist + realm servers)
         env:
           WORKER_ALL_PRIORITY_COUNT: ${{ needs.choose-cache.outputs.build == 'true' && '2' || '1' }}
@@ -419,9 +419,17 @@ jobs:
           deadline=$(( start + 5400 ))
           for realm in base catalog skills openrouter; do
             url="https://localhost:4201/$realm/_readiness-check?acceptHeader=application%2Fvnd.api%2Bjson&awaitPrerenderHtml=true"
-            until curl -skf -o /dev/null "$url"; do
+            # A not-ready answer is held up to about 70 seconds on older boxel commits, so each
+            # attempt is bounded above that: a request the server never answers can't hold the step
+            # past the deadline. X-Boxel-Not-Ready names the stage the realm is waiting on.
+            until : > /tmp/ready-headers; [ "$(curl -sk --max-time 90 -o /dev/null -D /tmp/ready-headers -w '%{http_code}' "$url")" = 200 ]; do
+              stage=$(tr -d '\r' < /tmp/ready-headers | awk -F': *' 'tolower($1) == "x-boxel-not-ready" { print $2 }')
+              if [ "$stage" = index-failed ]; then
+                echo "::error title=Index cache not built::$realm's boot index failed, so it won't become ready in this run."
+                exit 1
+              fi
               if [ "$(date +%s)" -ge "$deadline" ]; then
-                echo "::error title=Index cache not built::$realm didn't finish indexing and rendering its HTML within 90 minutes."
+                echo "::error title=Index cache not built::$realm didn't finish indexing and rendering its HTML within 90 minutes; it was last waiting on '${stage:-no answer}'."
                 exit 1
               fi
               sleep 10
