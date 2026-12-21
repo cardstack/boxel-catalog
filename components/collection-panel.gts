@@ -3,6 +3,7 @@ import PlusIcon from '@cardstack/boxel-icons/plus';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import { guidFor } from '@ember/object/internals';
 import { consume } from 'ember-provide-consume-context';
 import { debounce } from 'lodash-es';
 import { eq, not } from '@cardstack/boxel-ui/helpers';
@@ -143,6 +144,8 @@ export function compareCells(a: unknown, b: unknown): number {
 }
 
 export class CollectionPanel extends GlimmerComponent<Signature> {
+  // Prefixes the ids that name each tile's button after its own card.
+  uid = guidFor(this);
   get canAdd(): boolean {
     return Boolean(this.canCreate && this.cardCrudFunctions?.createCard);
   }
@@ -358,13 +361,6 @@ export class CollectionPanel extends GlimmerComponent<Signature> {
     }
   };
 
-  onTileKey = (id: string, event: KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.openEntry(id);
-    }
-  };
-
   <template>
     <section class='cp' aria-label={{@label}} ...attributes>
       <div class='cp-bar'>
@@ -455,16 +451,21 @@ export class CollectionPanel extends GlimmerComponent<Signature> {
               'hover' would fetch one card per hover, which a catalogue people
               scan is exactly the wrong place for. }}
           <Search @query={{this.wireQuery}} @mode='none' as |results|>
+            <span id='{{this.uid}}-open' hidden>Open</span>
             <div class='cp-grid {{if (eq this.view "strip") "cp-strip"}}'>
-              {{#each results.entries key='id' as |entry|}}
+              {{#each results.entries key='id' as |entry i|}}
                 <div
                   class='cp-tile {{if (eq this.view "strip") "cp-tile-strip"}}'
-                  role={{if this.cardCrudFunctions.viewCard 'button'}}
-                  tabindex={{if this.cardCrudFunctions.viewCard '0'}}
-                  {{on 'click' (fn this.openEntry entry.id)}}
-                  {{on 'keydown' (fn this.onTileKey entry.id)}}
                 >
-                  <entry.component />
+                  <entry.component id='{{this.uid}}-card-{{i}}' />
+                  {{#if this.cardCrudFunctions.viewCard}}
+                    <button
+                      type='button'
+                      class='tile-hit'
+                      aria-labelledby='{{this.uid}}-open {{this.uid}}-card-{{i}}'
+                      {{on 'click' (fn this.openEntry entry.id)}}
+                    ></button>
+                  {{/if}}
                 </div>
               {{else}}
                 {{#if results.isLoading}}
@@ -548,13 +549,13 @@ export class CollectionPanel extends GlimmerComponent<Signature> {
       /* The host's fitted container lives inside this box, so the tile sets a
          height and lets the card decide what fits in it. */
       .cp-tile {
+        position: relative;
         height: 10.5rem;
         min-width: 0;
         border: 1px solid var(--border);
         border-radius: var(--boxel-border-radius);
         overflow: hidden;
         background: var(--card);
-        cursor: pointer;
         transition: border-color 0.1s ease-out;
       }
       /* List view is the same tiles at one per row and half the height. The
@@ -569,8 +570,21 @@ export class CollectionPanel extends GlimmerComponent<Signature> {
       .cp-tile:hover {
         border-color: var(--primary);
       }
-      .cp-tile:focus-visible {
-        outline: 2px solid var(--primary);
+      /* The tile's click target is a real button stretched over the card;
+         the tile clips overflow, so the ring goes on the tile. */
+      .tile-hit {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        padding: 0;
+        border: 0;
+        background: transparent;
+      }
+      .tile-hit:focus-visible {
+        outline: none;
+      }
+      .cp-tile:has(> .tile-hit:focus-visible) {
+        outline: 2px solid var(--ring);
         outline-offset: 2px;
       }
       .cp-note {

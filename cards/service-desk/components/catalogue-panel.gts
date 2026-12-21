@@ -441,7 +441,6 @@ export class CataloguePanel extends GlimmerComponent<Signature> {
         border: 0;
         border-radius: var(--radius);
         background: transparent;
-        cursor: pointer;
       }
       .tile-hit:focus-visible {
         outline: 2px solid var(--ring);

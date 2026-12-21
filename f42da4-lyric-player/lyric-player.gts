@@ -2026,8 +2026,11 @@ export class LyricPlayer extends Component<Signature> {
     </div>
 
     <style scoped>
-      /* What the reel and <Lyric> render sits outside this template, so
-         these rules reach it through :deep() under .lv-player. */
+      /* The old page-wide sheet's rules, unchanged. Some targets (the motes,
+         the front canvas) are in this template; Reel and <Lyric> render the
+         rest. Each rule reaches its target through :deep() under .lv-player,
+         which adds the scope attribute there: one attribute selector more
+         specificity than the old global rule. */
       .lv-player :deep(.cf-reel-stage) {
         container-type: size;
         perspective: 1800px;

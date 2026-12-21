@@ -182,7 +182,9 @@ export class SurveyIsolated extends Component<typeof Survey> {
   onKeydown(event: Event) {
     let ke = event as KeyboardEvent;
     let target = event.target as HTMLElement;
-    if (ke.key !== 'Enter' || target.tagName === 'TEXTAREA') return;
+    // Enter adds a line in a textarea and presses a choice or rating button;
+    // anywhere else in the questions it moves to the next page.
+    if (ke.key !== 'Enter' || target.closest('textarea, button')) return;
     event.preventDefault();
     this.next();
   }

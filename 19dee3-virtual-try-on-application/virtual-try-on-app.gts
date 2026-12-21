@@ -15,6 +15,7 @@ import { action } from '@ember/object';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { guidFor } from '@ember/object/internals';
+import { modifier } from 'ember-modifier';
 import { task, timeout } from 'ember-concurrency';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import {
@@ -213,6 +214,13 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
   }
 
   // Click a sidebar garment → drop it into its category slot.
+  // Enter or Space on a garment tile picks it, as a button would.
+  @action onGarmentKey(id: string, event: KeyboardEvent): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.pickGarmentById(id);
+  }
+
   @action async pickGarmentById(id: string): Promise<void> {
     if (this.isLocked) return;
     const g = await this.hydrateGarment(id);
@@ -228,6 +236,11 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
   }
 
   // ── Derived ──
+  // The model slot's visible label, which its button's name starts with.
+  get modelLabel(): string {
+    return this.activeModel?.cardTitle || 'Your photo';
+  }
+
   get activeModel(): Model | null {
     return this.args.model.model ?? null;
   }
@@ -328,6 +341,23 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
   @action closeLightbox(): void {
     this.lightboxUrl = null;
   }
+
+  // While the lightbox is open, focus sits on its Close button and Escape
+  // closes it; closing hands focus back to whatever opened it.
+  lightboxFocus = modifier((el: HTMLElement) => {
+    const trigger = document.activeElement as HTMLElement | null;
+    el.querySelector<HTMLElement>('.lightbox-close')?.focus();
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      this.closeLightbox();
+    };
+    el.addEventListener('keydown', onKeydown);
+    return () => {
+      el.removeEventListener('keydown', onKeydown);
+      if (trigger?.isConnected) trigger.focus();
+    };
+  });
 
   // Download the currently-shown view (front/side/back) as an image file.
   // The `download` attribute is ignored for cross-origin URLs (the browser
@@ -1351,12 +1381,15 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                         <entry.component
                           id='{{this.uid}}-{{section.key}}-{{i}}'
                         />
-                        <button
-                          type='button'
+                        {{! Not a <button>: Firefox can't start a drag from one, and this covers the draggable tile. }}
+                        <div
                           class='tile-hit'
+                          role='button'
+                          tabindex='0'
                           aria-labelledby='{{this.uid}}-wear {{this.uid}}-{{section.key}}-{{i}}'
                           {{on 'click' (fn this.pickGarmentById entry.id)}}
-                        ></button>
+                          {{on 'keydown' (fn this.onGarmentKey entry.id)}}
+                        ></div>
                       </div>
                     {{else}}
                       {{#if results.isLoading}}
@@ -1390,7 +1423,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                 <button
                   type='button'
                   class='tile-hit'
-                  aria-label='Choose model photo'
+                  aria-label='{{this.modelLabel}}: choose model photo'
                   {{on 'click' this.toggleModelMenu}}
                 ></button>
                 {{#if this.activeModel.photo.resolvedUrl}}
@@ -1428,16 +1461,8 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                 </div>
                 <span
                   class='sq-lbl'
-                  title={{if
-                    this.activeModel.cardTitle
-                    this.activeModel.cardTitle
-                    'Your photo'
-                  }}
-                >{{if
-                    this.activeModel.cardTitle
-                    this.activeModel.cardTitle
-                    'Your photo'
-                  }}</span>
+                  title={{this.modelLabel}}
+                >{{this.modelLabel}}</span>
               </div>
 
               {{! ── Divider ── }}
@@ -1928,8 +1953,9 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
           role='dialog'
           aria-modal='true'
           aria-label='Full-size try-on result'
+          {{this.lightboxFocus}}
         >
-          {{! Clicking the backdrop closes; the Close button is the keyboard path. }}
+          {{! Clicking the backdrop closes; Escape and the Close button are the keyboard paths. }}
           <button
             type='button'
             class='lightbox-backdrop'
@@ -2597,8 +2623,8 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
           border-color 0.15s,
           transform 0.15s;
       }
-      /* Stretched hit area: the tile's click target is a real button laid over
-         the card, so the badges and remove buttons (z-index 3+) stay above it. */
+      /* Stretched hit area laid over the tile, so the badges and remove
+         buttons (z-index 3+) stay above it. The tile sets the cursor. */
       .tile-hit {
         position: absolute;
         inset: 0;
@@ -2607,7 +2633,6 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
         border: 0;
         border-radius: inherit;
         background: transparent;
-        cursor: pointer;
       }
       /* Inset: the garment tile clips overflow. */
       .tile-hit:focus-visible {

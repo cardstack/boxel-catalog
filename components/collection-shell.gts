@@ -393,7 +393,6 @@ export class CollectionShell extends GlimmerComponent<Signature> {
       }
       .tile {
         position: relative;
-        cursor: pointer;
         border: 1px solid var(--border);
         border-radius: var(--radius);
         background: var(--card);
@@ -428,7 +427,6 @@ export class CollectionShell extends GlimmerComponent<Signature> {
         padding: 0;
         border: 0;
         background: transparent;
-        cursor: pointer;
       }
       .tile-hit:focus-visible {
         outline: none;

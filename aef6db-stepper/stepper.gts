@@ -450,7 +450,6 @@ export default class Stepper extends Component<StepperSignature> {
         border: 0;
         border-radius: 0.75rem;
         background: transparent;
-        cursor: pointer;
       }
       .stepper-step-hit:focus-visible {
         outline: 2px solid var(--ring);
@@ -635,6 +634,10 @@ export default class Stepper extends Component<StepperSignature> {
         }
         .stepper-step {
           flex: none;
+        }
+        /* The steps sit closer in a row, so the hit areas don't reach sideways. */
+        .stepper-step-hit {
+          inset: -0.5rem;
         }
         .stepper-step:not(:last-child)::before {
           display: none;
