@@ -401,20 +401,25 @@ jobs:
         run: pnpm register-realm-users
         working-directory: packages/matrix
 
-      # Taken once the boot index of every realm in the dump is done and before any test writes, so the
-      # cache holds the index and nothing the tests did. An optimization: a cache that can't be built
-      # leaves the tests to run.
+      # Taken once every realm in the dump has finished its boot index and rendered its HTML, and
+      # before any test writes, so the cache holds the index and nothing the tests did. Indexing
+      # doesn't write a realm's `scoped_css` rows; its HTML render does, after indexing, so the wait
+      # covers the render too (`awaitPrerenderHtml`). Without it the dump races the render: it fails
+      # dump-index-cache.sh's stylesheet check, or passes it with only part of the HTML and
+      # stylesheets. The catalog's render takes about half an hour, so the realms share one hour.
+      # An optimization: a cache that can't be built leaves the tests to run, and the last step
+      # fails the job once they have.
       - name: Build the catalog index cache
         id: build_cache
         if: needs.choose-cache.outputs.build == 'true'
         continue-on-error: true
         run: |
+          deadline=$(( $(date +%s) + 3600 ))
           for realm in base catalog skills openrouter; do
-            url="https://localhost:4201/$realm/_readiness-check?acceptHeader=application%2Fvnd.api%2Bjson"
-            deadline=$(( $(date +%s) + 1800 ))
+            url="https://localhost:4201/$realm/_readiness-check?acceptHeader=application%2Fvnd.api%2Bjson&awaitPrerenderHtml=true"
             until curl -skf -o /dev/null "$url"; do
               if [ "$(date +%s)" -ge "$deadline" ]; then
-                echo "::warning title=Index cache not built::$realm didn't finish indexing within 30 minutes."
+                echo "::error title=Index cache not built::$realm didn't finish indexing and rendering its HTML within an hour."
                 exit 1
               fi
               sleep 10
@@ -493,3 +498,15 @@ jobs:
       - name: Print realm server logs
         if: ${{ !cancelled() }}
         run: cat /tmp/server.log
+
+      # Building the cache doesn't hold up the tests, but a run meant to build one fails once they
+      # have run. Otherwise every PR run keeps restoring the last cache and testing against the
+      # boxel commit that built it, however old, while every run that should replace it shows green.
+      - name: Fail when the index cache wasn't built
+        if: ${{ !cancelled() && steps.build_cache.outcome == 'failure' }}
+        run: |
+          message="This run didn't save a catalog index cache, so PR runs keep restoring the last one and testing on the boxel commit that built it. The \"Build the catalog index cache\" step says why."
+          echo "### Index cache not saved" >> "$GITHUB_STEP_SUMMARY"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Index cache not saved::$message"
+          exit 1
