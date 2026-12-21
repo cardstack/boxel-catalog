@@ -14,6 +14,7 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import { guidFor } from '@ember/object/internals';
 import { task, timeout } from 'ember-concurrency';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import {
@@ -45,6 +46,8 @@ interface CachedResult {
 }
 
 class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
+  // Prefixes the ids that name each garment tile's button after its card.
+  uid = guidFor(this);
   // ── Selection ──
   @tracked modelMenuOpen = false;
   @tracked slotItems: Record<string, Garment | null> = {
@@ -1277,6 +1280,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
 
         {{! Left: garment sidebar (categorised) }}
         <aside class='sidebar'>
+          <span id='{{this.uid}}-wear' hidden>Wear</span>
           <div class='sidebar-head'>
             <h2 class='sidebar-title'>Garments</h2>
           </div>
@@ -1334,7 +1338,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                     @overlays={{false}}
                     as |results|
                   >
-                    {{#each results.entries key='id' as |entry|}}
+                    {{#each results.entries key='id' as |entry i|}}
                       <div
                         class='garment-item
                           {{if this.isLocked "garment-item--off" ""}}'
@@ -1344,11 +1348,13 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                           (fn this.onGarmentDragStart entry.id section.key)
                         }}
                       >
-                        <entry.component />
+                        <entry.component
+                          id='{{this.uid}}-{{section.key}}-{{i}}'
+                        />
                         <button
                           type='button'
                           class='tile-hit'
-                          aria-label='Wear this garment'
+                          aria-labelledby='{{this.uid}}-wear {{this.uid}}-{{section.key}}-{{i}}'
                           {{on 'click' (fn this.pickGarmentById entry.id)}}
                         ></button>
                       </div>

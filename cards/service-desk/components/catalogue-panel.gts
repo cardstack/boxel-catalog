@@ -2,6 +2,7 @@ import GlimmerComponent from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import { guidFor } from '@ember/object/internals';
 import { consume } from 'ember-provide-consume-context';
 import { debounce } from 'lodash-es';
 import PlusIcon from '@cardstack/boxel-icons/plus';
@@ -72,6 +73,8 @@ const VIEWS = [
 // One catalogue tab: a ruled table (or the cards' own fitted tiles) over one
 // live query, with a LayoutControl toolbar.
 export class CataloguePanel extends GlimmerComponent<Signature> {
+  // Prefixes the ids that name each tile's button after its own card.
+  uid = guidFor(this);
   @consume(CardCrudFunctionsContextName)
   declare cardCrudFunctions: CardCrudFunctions | undefined;
 
@@ -347,14 +350,15 @@ export class CataloguePanel extends GlimmerComponent<Signature> {
       {{else if @context.searchResultsComponent}}
         {{#let (component @context.searchResultsComponent) as |Search|}}
           <Search @query={{this.wireQuery}} @mode='none' as |results|>
+            <span id='{{this.uid}}-open' hidden>Open</span>
             <div class='grid {{if (eq this.view "strip") "strip"}}'>
-              {{#each results.entries key='id' as |entry|}}
+              {{#each results.entries key='id' as |entry i|}}
                 <div class='tile'>
-                  <entry.component />
+                  <entry.component id='{{this.uid}}-card-{{i}}' />
                   <button
                     type='button'
                     class='tile-hit'
-                    aria-label='Open in {{@label}}'
+                    aria-labelledby='{{this.uid}}-open {{this.uid}}-card-{{i}}'
                     {{on 'click' (fn this.openEntry entry.id)}}
                   ></button>
                 </div>

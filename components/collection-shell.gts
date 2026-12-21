@@ -1,6 +1,7 @@
 import GlimmerComponent from '@glimmer/component';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import { guidFor } from '@ember/object/internals';
 import { tracked } from '@glimmer/tracking';
 import { debounce } from 'lodash-es';
 import {
@@ -76,6 +77,8 @@ function valueAt(card: any, path: string): unknown {
 }
 
 export class CollectionShell extends GlimmerComponent<Signature> {
+  // Prefixes the ids that name each tile's button after its own card.
+  uid = guidFor(this);
   @tracked search = '';
   @tracked typed = '';
   @tracked badge = 'all';
@@ -284,14 +287,16 @@ export class CollectionShell extends GlimmerComponent<Signature> {
               {{#if results.isLoading}}
                 <p class='state'>Loading {{@noun}}…</p>
               {{else if results.entries.length}}
+                <span id='{{this.uid}}-open' hidden>Open</span>
                 <ul class='cards {{this.view}}'>
-                  {{#each results.entries key='id' as |entry|}}
+                  {{#each results.entries key='id' as |entry i|}}
                     <li class='tile'><entry.component
                         class='tile-card'
+                        id='{{this.uid}}-card-{{i}}'
                       /><button
                         type='button'
                         class='tile-hit'
-                        aria-label='Open {{@singular}}'
+                        aria-labelledby='{{this.uid}}-open {{this.uid}}-card-{{i}}'
                         {{on 'click' (fn this.openEntry entry.id)}}
                       ></button></li>
                   {{/each}}
