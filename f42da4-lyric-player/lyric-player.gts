@@ -44,7 +44,7 @@ import {
   type Version,
 } from './song-clock';
 import { DepthPicture, LOW_POWER } from './stage-gl';
-import type { MixHint } from './mix-analysis';
+import { lyricFonts, type MixHint } from './mix-analysis';
 import type { SongLyrics } from './lyric-types';
 
 const FPS = 30;
@@ -347,33 +347,6 @@ export class LyricPlayer extends Component<Signature> {
       }),
     }));
   }
-
-  // The faces are files in the realm, so they are registered through the
-  // FontFace API; an @font-face would need a page-wide <style>.
-  registerFonts = modifier(() => {
-    if (typeof FontFace === 'undefined') return;
-    const file = (name: string) =>
-      `url("${this.args.mediaUrl(`fonts/${name}`)}")`;
-    const pre = (weight: string, name: string) =>
-      new FontFace('Pretendard', `${file(name)} format("opentype")`, {
-        weight,
-        display: 'block',
-      });
-    const faces = [
-      pre('200', 'Pretendard-ExtraLight.otf'),
-      pre('300', 'Pretendard-Light.otf'),
-      pre('500', 'Pretendard-Medium.otf'),
-      new FontFace(
-        'Instrument Serif',
-        `${file('InstrumentSerif-Italic.ttf')} format("truetype")`,
-        { style: 'italic', display: 'block' },
-      ),
-    ];
-    for (const face of faces) document.fonts.add(face);
-    return () => {
-      for (const face of faces) document.fonts.delete(face);
-    };
-  });
 
   fonts = [
     '200 64px Pretendard',
@@ -1660,15 +1633,10 @@ export class LyricPlayer extends Component<Signature> {
   }
 
   <template>
-    {{! the metadata face: a condensed mono with a slight edge }}
-    {{! Moved from the old sheet's @import. Loading fonts through a linked Theme card is CS-16415. }}
-    <link
-      rel='stylesheet'
-      href='https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..500&display=block'
-    />
     <div
       class='lv-page'
-      {{this.registerFonts}}
+      {{! lyricFonts finds media/fonts/ next to a file in media/audio/. }}
+      {{lyricFonts (@mediaUrl 'audio/')}}
       data-lang={{this.lang}}
       data-title={{this.titleStyle}}
       data-started='false'

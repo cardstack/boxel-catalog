@@ -213,7 +213,6 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
     return g as Garment | undefined;
   }
 
-  // Click a sidebar garment → drop it into its category slot.
   // Enter or Space on a garment tile picks it, as a button would.
   @action onGarmentKey(id: string, event: KeyboardEvent): void {
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -221,6 +220,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
     this.pickGarmentById(id);
   }
 
+  // Click a sidebar garment → drop it into its category slot.
   @action async pickGarmentById(id: string): Promise<void> {
     if (this.isLocked) return;
     const g = await this.hydrateGarment(id);

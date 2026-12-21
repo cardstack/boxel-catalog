@@ -26,9 +26,9 @@ const RATING_SCALE = [1, 2, 3, 4, 5];
 // when it is inserted, but only while nothing else on the page has focus, as
 // the HTML autofocus rules require.
 const autofocusWhen = modifier(
-  (el: HTMLElement, [on]: [boolean | undefined]) => {
+  (el: HTMLElement, [enabled]: [boolean | undefined]) => {
     let active = document.activeElement;
-    if (on && (!active || active === document.body)) el.focus();
+    if (enabled && (!active || active === document.body)) el.focus();
   },
 );
 

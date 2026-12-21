@@ -235,7 +235,7 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
   @tracked keyYear: number | null = null;
 
   get readoutYear(): number {
-    return this.hoverYear ?? 0;
+    return this.hoverYear ?? this.keyYear ?? 0;
   }
 
   get readoutText(): string {
