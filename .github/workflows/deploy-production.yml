@@ -171,9 +171,11 @@ jobs:
             });
             core.setOutput('id', String(data.id));
 
+      # Pinned: a new boxel-cli release can change the flags these steps pass,
+      # so move to one on purpose.
       - name: Install Boxel CLI
         if: steps.check.outputs.action == 'deploy'
-        run: npm install -g @cardstack/boxel-cli@latest
+        run: npm install -g @cardstack/boxel-cli@0.13.0
 
       # A password profile stores no password: it signs in from
       # MATRIX_PASSWORD whenever it needs to. So the production password is in

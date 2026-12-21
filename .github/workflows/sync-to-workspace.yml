@@ -36,7 +36,6 @@ jobs:
     env:
       MATRIX_URL: https://matrix-staging.stack.cards
       MATRIX_USERNAME: ${{ secrets.STAGING_SUBMISSIONBOT_MATRIX_USERNAME }}
-      MATRIX_PASSWORD: ${{ secrets.STAGING_SUBMISSIONBOT_MATRIX_PASSWORD }}
 
     steps:
       - name: Checkout repository
@@ -120,10 +119,17 @@ jobs:
             });
             core.setOutput('id', String(data.id));
 
+      # Pinned: a new boxel-cli release can change the flags these steps pass,
+      # so move to one on purpose.
       - name: Install Boxel CLI
-        run: npm install -g @cardstack/boxel-cli@latest
+        run: npm install -g @cardstack/boxel-cli@0.13.0
 
+      # A password profile stores no password: it signs in from
+      # MATRIX_PASSWORD whenever it needs to. So the password is in the
+      # environment of the steps that run boxel, and of no other step.
       - name: Configure Boxel profile
+        env:
+          MATRIX_PASSWORD: ${{ secrets.STAGING_SUBMISSIONBOT_MATRIX_PASSWORD }}
         run: |
           if echo "$MATRIX_URL" | grep -q "boxel.ai"; then
             DOMAIN="boxel.ai"
@@ -144,6 +150,8 @@ jobs:
       # catalog up on their next load rather than reset mid-session. A
       # boxel-cli without --no-realm-events rejects it, so that one announces.
       - name: Write .boxelignore to the staging realm
+        env:
+          MATRIX_PASSWORD: ${{ secrets.STAGING_SUBMISSIONBOT_MATRIX_PASSWORD }}
         run: |
           realm_events=()
           if grep -q -- '--no-realm-events' <<< "$(boxel file write --help 2>&1 || true)"; then
@@ -159,6 +167,7 @@ jobs:
       - name: Push to the staging realm
         id: sync
         env:
+          MATRIX_PASSWORD: ${{ secrets.STAGING_SUBMISSIONBOT_MATRIX_PASSWORD }}
           REVISIONS: ${{ steps.baseline.outputs.revisions }}
         run: |
           echo "Starting sync to staging workspace..."
