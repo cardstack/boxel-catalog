@@ -8136,6 +8136,9 @@ interface SwitchOnEstimate {
     boundedRunsPerMonth: number;
     onceRuns: number;
     webhookTriggers: string[];
+    // True when no run of the automation has spent on AI yet, so `credits`
+    // leaves AI out. Absent from servers that price AI at its limit then.
+    aiUnmeasured?: boolean;
     // What the viewer's latest finished Preview of the automation cost,
     // absent before the viewer's first one.
     recentPreviewCredits?: number;
@@ -8641,8 +8644,12 @@ export class SwitchOnDialog extends GlimmerComponent<{
       {
         key: 'estimate',
         label: 'Estimate',
-        value: `${creditsPhrase(e.credits, { roundUp: true })} a month`,
-        hint: 'What each run is likely to cost, times the runs the triggers make in a month. A run’s AI counts at twice the most a recent run spent on AI, a Preview included, and never above the AI spending limit. Until a run has spent some, it counts at that limit.',
+        value: e.aiUnmeasured
+          ? `${creditsPhrase(e.credits, { roundUp: true })} a month, plus AI`
+          : `${creditsPhrase(e.credits, { roundUp: true })} a month`,
+        hint: e.aiUnmeasured
+          ? 'What each run is likely to cost, times the runs the triggers make in a month, without AI: no run has spent on AI yet, so there is nothing to estimate it from. Run the automation once with Run now to measure it.'
+          : 'What each run is likely to cost, times the runs the triggers make in a month. A run’s AI counts at twice the most a recent run spent on AI, a Preview included, and never above the AI spending limit.',
       },
       {
         key: 'perRun',
