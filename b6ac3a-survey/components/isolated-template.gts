@@ -377,8 +377,13 @@ export class SurveyIsolated extends Component<typeof Survey> {
               {{/each}}
             </div>
           {{else}}
-            <div class='survey-questions' {{on 'keydown' this.onKeydown}}>
-              {{#each this.activePageItems as |item idx|}}
+            <div
+              class='survey-questions'
+              {{! Delegated: Enter in any answer field below moves to the next page. }}
+              {{! template-lint-disable no-invalid-interactive }}
+              {{on 'keydown' this.onKeydown}}
+            >
+              {{#each this.activePageItems as |item|}}
                 <fieldset class='survey-question'>
                   <div class='survey-q-num'>{{this.questionNumber
                       item.index
@@ -400,7 +405,6 @@ export class SurveyIsolated extends Component<typeof Survey> {
                     @question={{item.question}}
                     @value={{this.answerFor item.index}}
                     @onChange={{fn this.setAnswer item.index}}
-                    @autofocus={{eq idx 0}}
                     @invalid={{this.isInvalid item.question item.index}}
                   />
                   {{#if (this.isInvalid item.question item.index)}}

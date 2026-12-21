@@ -1307,14 +1307,14 @@ export class VendorOnboardingConsole extends Component<
                   >
                     {{#each this.lanes key='key' as |lane|}}
                       <section class='lane' aria-labelledby='lane-{{lane.key}}'>
-                        <header class='lh'>
+                        <div class='lh'>
                           <h3 id='lane-{{lane.key}}' class='st'><span
                               class='dot {{lane.tone}}'
                               aria-hidden='true'
                             ></span><span class='cap'>{{lane.label}}</span></h3>
                           <span class='mono'>{{lane.cards.length}}</span>
                           <p class='meta lane-hint'>{{lane.hint}}</p>
-                        </header>
+                        </div>
                         <ul class='ul'>
                           {{#each lane.cards as |c|}}
                             <li class='bi'>

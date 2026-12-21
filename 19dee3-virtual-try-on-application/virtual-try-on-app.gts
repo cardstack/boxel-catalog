@@ -730,10 +730,6 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
     this.newItemCategory = cat ?? '';
   }
 
-  @action stopModalPropagation(event: Event): void {
-    event.stopPropagation();
-  }
-
   saveUpload = task(async () => {
     const commandContext = (this.args as any).context?.commandContext;
     if (!commandContext || !this.capturedDataUrl || !this.newItemSlug.trim())
@@ -1203,8 +1199,8 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
         <div class='brand'>
           <span class='brand-mark'>✦</span>
           <h1 class='brand-name'>{{if
-              this.args.model.cardTitle
-              this.args.model.cardTitle
+              @model.cardTitle
+              @model.cardTitle
               'Virtual Try-On'
             }}</h1>
         </div>
@@ -1343,15 +1339,18 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                         class='garment-item
                           {{if this.isLocked "garment-item--off" ""}}'
                         draggable='true'
-                        role='button'
-                        tabindex='0'
                         {{on
                           'dragstart'
                           (fn this.onGarmentDragStart entry.id section.key)
                         }}
-                        {{on 'click' (fn this.pickGarmentById entry.id)}}
                       >
                         <entry.component />
+                        <button
+                          type='button'
+                          class='tile-hit'
+                          aria-label='Wear this garment'
+                          {{on 'click' (fn this.pickGarmentById entry.id)}}
+                        ></button>
                       </div>
                     {{else}}
                       {{#if results.isLoading}}
@@ -1381,10 +1380,13 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
               <div
                 class='sq-slot sq-slot--model
                   {{if this.isLocked "sq-slot--off" ""}}'
-                role='button'
-                tabindex='0'
-                {{on 'click' this.toggleModelMenu}}
               >
+                <button
+                  type='button'
+                  class='tile-hit'
+                  aria-label='Choose model photo'
+                  {{on 'click' this.toggleModelMenu}}
+                ></button>
                 {{#if this.activeModel.photo.resolvedUrl}}
                   <Button
                     @kind='text-only'
@@ -1444,14 +1446,17 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                     {{if (eq this.activeSlot slot.key) "sq-slot--active" ""}}
                     {{if (this.isSlotDisabled slot.key) "sq-slot--covered" ""}}
                     {{if this.isLocked "sq-slot--off" ""}}'
-                  role='button'
-                  tabindex='0'
                   data-bx-popover-anchor='vto-slot-{{slot.key}}'
-                  {{on 'click' (fn this.openChooser slot.key)}}
                   {{on 'dragover' (fn this.onDragOver slot.key)}}
                   {{on 'dragleave' this.onDragLeave}}
                   {{on 'drop' (fn this.onDrop slot.key)}}
                 >
+                  <button
+                    type='button'
+                    class='tile-hit'
+                    aria-label='Choose {{slot.label}}'
+                    {{on 'click' (fn this.openChooser slot.key)}}
+                  ></button>
                   {{! + badge on empty slots; filled slots show the remove (✕) button instead }}
                   {{#unless slot.garment}}
                     <span class='sq-badge'>+</span>
@@ -1613,6 +1618,8 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                 {{else if this.frontImageUrl}}
                   <div
                     class='carousel'
+                    {{! Drag-to-rotate starts on press: there is no click to move to pointerup. }}
+                    {{! template-lint-disable no-pointer-down-event-binding }}
                     {{on 'pointerdown' this.onRotateStart}}
                     {{on 'pointermove' this.onRotateMove}}
                     {{on 'pointerup' this.onRotateEnd}}
@@ -1915,8 +1922,15 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
           role='dialog'
           aria-modal='true'
           aria-label='Full-size try-on result'
-          {{on 'click' this.closeLightbox}}
         >
+          {{! Clicking the backdrop closes; the Close button is the keyboard path. }}
+          <button
+            type='button'
+            class='lightbox-backdrop'
+            tabindex='-1'
+            aria-hidden='true'
+            {{on 'click' this.closeLightbox}}
+          ></button>
           <Button
             @kind='text-only'
             @size='auto'
@@ -1928,7 +1942,6 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
             src={{this.lightboxUrl}}
             alt='Full-size try-on result'
             class='lightbox-img'
-            {{on 'click' this.stopModalPropagation}}
           />
         </div>
       {{/if}}
@@ -2577,6 +2590,23 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
           opacity 0.15s,
           border-color 0.15s,
           transform 0.15s;
+      }
+      /* Stretched hit area: the tile's click target is a real button laid over
+         the card, so the badges and remove buttons (z-index 3+) stay above it. */
+      .tile-hit {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        padding: 0;
+        border: 0;
+        border-radius: inherit;
+        background: transparent;
+        cursor: pointer;
+      }
+      /* Inset: the garment tile clips overflow. */
+      .tile-hit:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: -2px;
       }
       .garment-item:hover {
         border-color: var(--gold);
@@ -3704,7 +3734,16 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
         z-index: 200;
         backdrop-filter: blur(8px);
       }
+      .lightbox-backdrop {
+        position: absolute;
+        inset: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: zoom-out;
+      }
       .lightbox-img {
+        position: relative;
         max-width: 100%;
         max-height: 100%;
         object-fit: contain;

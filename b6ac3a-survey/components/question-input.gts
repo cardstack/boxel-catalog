@@ -13,7 +13,6 @@ interface QuestionInputSignature {
     question: SurveyQuestion;
     value: unknown;
     onChange: (value: unknown) => void;
-    autofocus?: boolean;
     invalid?: boolean;
   };
   Element: HTMLElement;
@@ -73,7 +72,6 @@ export default class QuestionInput extends GlimmerComponent<QuestionInputSignatu
           @type='text'
           @value={{this.textValue}}
           placeholder='Your answer'
-          autofocus={{@autofocus}}
           @onInput={{this.updateText}}
         />
 
@@ -83,7 +81,6 @@ export default class QuestionInput extends GlimmerComponent<QuestionInputSignatu
           @type='textarea'
           rows='4'
           placeholder='Your answer'
-          autofocus={{@autofocus}}
           @onInput={{this.updateText}}
           @value={{this.textValue}}
         />

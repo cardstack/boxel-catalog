@@ -218,10 +218,19 @@ export default class Stepper extends Component<StepperSignature> {
               <li
                 class='stepper-step
                   {{if step.isComplete "is-done"}}
-                  {{if (eq this.index i) "is-active"}}
-                  {{if @allowStepJump "is-jumpable"}}'
-                {{on 'click' (fn this.railJump i)}}
+                  {{if (eq this.index i) "is-active"}}'
               >
+                {{#if @allowStepJump}}
+                  <button
+                    type='button'
+                    class='stepper-step-hit'
+                    aria-label='Go to step {{this.stepNumber
+                      i
+                    }}: {{step.label}}'
+                    aria-current={{if (eq this.index i) 'step'}}
+                    {{on 'click' (fn this.railJump i)}}
+                  ></button>
+                {{/if}}
                 <span class='stepper-dot'>{{if
                     step.isComplete
                     '✓'
@@ -431,8 +440,21 @@ export default class Stepper extends Component<StepperSignature> {
         background-color: color-mix(in oklch, var(--primary) 10%, transparent);
         pointer-events: none;
       }
-      .stepper-step.is-jumpable {
+      /* Jumping is a real button stretched over the whole step row, above
+         the dot and label (z-index 1). */
+      .stepper-step-hit {
+        position: absolute;
+        inset: -0.5rem -0.625rem;
+        z-index: 2;
+        padding: 0;
+        border: 0;
+        border-radius: 0.75rem;
+        background: transparent;
         cursor: pointer;
+      }
+      .stepper-step-hit:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 0;
       }
       .stepper-step:not(:last-child)::before {
         content: '';

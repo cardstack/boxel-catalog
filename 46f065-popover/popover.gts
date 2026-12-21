@@ -1355,6 +1355,8 @@ export default class Popover extends Component<PopoverSignature> {
             data-bx-popover-instance={{this.instanceId}}
             {{this.allocatePopoverLayer this.layerTier @zIndex}}
             {{this.bridgeThemeVars @anchor}}
+            {{! A hidden, unfocusable backdrop: clicking it dismisses, and keyboard users dismiss with Escape. A button here would take focus away from the trapped popover. }}
+            {{! template-lint-disable no-invalid-interactive }}
             {{on 'click' this.handleDimClick}}
             aria-hidden='true'
           ></div>
@@ -1565,11 +1567,11 @@ export default class Popover extends Component<PopoverSignature> {
     <style scoped>
       /* ════════════════════════════════════════════════════════════
        * Popover visual system — driven by 5 orthogonal class modifiers:
-       *   .bx-popover--{kind}        details | edit | tools
-       *   .bx-popover--placement-{p} beside | shadow | center
-       *   .bx-popover--size-{s}      compact | comfortable | spacious | auto
-       *   .bx-popover--backdrop-{b}  none | tint | blur | dim
-       *   .bx-popover--elevation-{e} flat | raised | elevated | floating
+       * .bx-popover--{kind} details | edit | tools
+       * .bx-popover--placement-{p} beside | shadow | center
+       * .bx-popover--size-{s} compact | comfortable | spacious | auto
+       * .bx-popover--backdrop-{b} none | tint | blur | dim
+       * .bx-popover--elevation-{e} flat | raised | elevated | floating
        *
        * Each axis paints ONE thing, so the cartesian product is
        * predictable. CSS custom properties let hosts re-skin
@@ -1611,9 +1613,9 @@ export default class Popover extends Component<PopoverSignature> {
        * is just below that so picker rows don't shrink under their
        * content. Hosts override per-token via CSS custom properties.
        *
-       *   compact     status pill picker, true/false picker (~6-8 word menus)
-       *   comfortable date picker grid, chips picker, slider editor
-       *   spacious    formula builder, color picker grid, year-12-grid
+       * compact status pill picker, true/false picker (~6-8 word menus)
+       * comfortable date picker grid, chips picker, slider editor
+       * spacious formula builder, color picker grid, year-12-grid
        */
       .bx-popover--size-compact {
         min-width: var(--bx-popover-size-compact-min-w, 11rem);
@@ -1648,12 +1650,12 @@ export default class Popover extends Component<PopoverSignature> {
       /* ─── BACKDROP — surface material ─────────────────────────
        * Each value sets the surface fill (`--bx-popover-bg`); the base
        * rule paints it. The alpha is what makes them distinct:
-       *   none   fully opaque        — flat solid card
-       *   tint   ~80% opaque         — the page tints through
-       *   blur   ~55% opaque + blur  — frosted glass (the bg MUST be
-       *          translucent or the backdrop-filter shows nothing)
-       *   dim  opaque + page dim   — the separate .bx-popover-dim
-       *          element dims the page behind it */
+       * none fully opaque — flat solid card
+       * tint ~80% opaque — the page tints through
+       * blur ~55% opaque + blur — frosted glass (the bg MUST be
+       * translucent or the backdrop-filter shows nothing)
+       * dim opaque + page dim — the separate .bx-popover-dim
+       * element dims the page behind it */
       .bx-popover--backdrop-none {
         --bx-popover-bg: var(--popover);
       }
@@ -1704,9 +1706,9 @@ export default class Popover extends Component<PopoverSignature> {
 
       /* ─── ELEVATION — shadow + ring ladder ─────────────────────
        * Each tier ONE notch up:
-       *   radius      4 → 6 → 8 → 12
-       *   shadow      none → xs → md → xl
-       *   border      none → subtle → subtle → subtle
+       * radius 4 → 6 → 8 → 12
+       * shadow none → xs → md → xl
+       * border none → subtle → subtle → subtle
        * Shadow depth increases with each tier so 'raised', 'elevated',
        * and 'floating' are visually distinct. */
       /* The whole ladder derives from the theme's own --radius and

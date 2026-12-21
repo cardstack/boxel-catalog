@@ -911,10 +911,10 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
                     >
                       {{#each this.vendorLanes as |lane|}}
                         <section class='lane' aria-label={{lane.label}}>
-                          <header class='lh'>
+                          <div class='lh'>
                             <h3 class='cap'>{{lane.label}}</h3>
                             <span class='mono'>{{lane.count}}</span>
-                          </header>
+                          </div>
                           <ul class='ul'>
                             {{#each lane.rows as |p|}}
                               <li class='vrow'>

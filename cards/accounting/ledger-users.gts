@@ -128,6 +128,8 @@ const ROLE_OPTIONS = [
 // Shown on a row whose grants match no role. Choosing it changes nothing.
 const CUSTOM_OPTION = { value: 'custom', label: 'Custom grants' };
 const isRole = (key: unknown) => key === 'roleLabel';
+// A Matrix user id; held in a constant so the template doesn't read `@name` as an argument.
+const USER_ID_EXAMPLE = '@name:server';
 const REALM_CONFIG = {
   module: '@cardstack/base/realm-config',
   name: 'RealmConfig',
@@ -361,7 +363,7 @@ export class UsersPage extends GlimmerComponent<UsersSignature> {
               <:default as |id|><Input
                   @controlId={{id}}
                   @value={{this.newUser}}
-                  @placeholder='@name:server'
+                  @placeholder={{USER_ID_EXAMPLE}}
                   @onInput={{this.setNewUser}}
                 /></:default>
             </Field>

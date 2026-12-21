@@ -349,13 +349,14 @@ export class CataloguePanel extends GlimmerComponent<Signature> {
           <Search @query={{this.wireQuery}} @mode='none' as |results|>
             <div class='grid {{if (eq this.view "strip") "strip"}}'>
               {{#each results.entries key='id' as |entry|}}
-                <div
-                  class='tile'
-                  role='button'
-                  tabindex='0'
-                  {{on 'click' (fn this.openEntry entry.id)}}
-                >
+                <div class='tile'>
                   <entry.component />
+                  <button
+                    type='button'
+                    class='tile-hit'
+                    aria-label='Open in {{@label}}'
+                    {{on 'click' (fn this.openEntry entry.id)}}
+                  ></button>
                 </div>
               {{else}}
                 <p class='dim note'>{{this.emptyMessage}}</p>
@@ -424,8 +425,23 @@ export class CataloguePanel extends GlimmerComponent<Signature> {
         grid-template-columns: 1fr;
       }
       .tile {
-        cursor: pointer;
+        position: relative;
         block-size: 6.5rem;
+      }
+      /* The tile's click target is a real button stretched over the card. */
+      .tile-hit {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius);
+        background: transparent;
+        cursor: pointer;
+      }
+      .tile-hit:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
       }
       .strip .tile {
         block-size: 2.5rem;

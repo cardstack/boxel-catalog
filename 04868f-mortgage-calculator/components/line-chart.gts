@@ -263,6 +263,8 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
         class='lc-svg'
         role='img'
         aria-label='Mortgage pay-off over time'
+        {{! Hovering only moves the readout crosshair over a chart that is already labelled as an image. }}
+        {{! template-lint-disable no-invalid-interactive }}
         {{on 'mousemove' this.handleMouseMove}}
         {{on 'mouseleave' this.handleMouseLeave}}
       >

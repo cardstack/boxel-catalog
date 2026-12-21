@@ -321,6 +321,7 @@ Use reasonable defaults whenever a value is missing. Never return null.`;
           <div class='mc-quickfill'>
             <textarea
               class='mc-quickfill-input'
+              aria-label='Listing to fill from'
               placeholder='Paste a Zillow URL or listing description (e.g. "3-bed, 2-bath in Austin TX, $625k, $4,200 annual taxes")'
               value={{this.quickFillText}}
               {{on 'input' this.updateQuickFillText}}

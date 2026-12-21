@@ -187,9 +187,6 @@ export class CollectionShell extends GlimmerComponent<Signature> {
     let card = (this.args.items ?? []).find((c) => c && stripJson(c.id) === id);
     this.args.onOpen(card ?? new URL(entryId));
   };
-  onTileKey = (entryId: string, ev: KeyboardEvent) => {
-    if (ev.key === 'Enter' || ev.key === ' ') this.openEntry(entryId, ev);
-  };
 
   get tableColumns(): TableColumn[] {
     return [
@@ -289,14 +286,14 @@ export class CollectionShell extends GlimmerComponent<Signature> {
               {{else if results.entries.length}}
                 <ul class='cards {{this.view}}'>
                   {{#each results.entries key='id' as |entry|}}
-                    <li
-                      class='tile'
-                      role='button'
-                      tabindex='0'
-                      aria-label='Open {{@singular}}'
-                      {{on 'click' (fn this.openEntry entry.id)}}
-                      {{on 'keydown' (fn this.onTileKey entry.id)}}
-                    ><entry.component class='tile-card' /></li>
+                    <li class='tile'><entry.component
+                        class='tile-card'
+                      /><button
+                        type='button'
+                        class='tile-hit'
+                        aria-label='Open {{@singular}}'
+                        {{on 'click' (fn this.openEntry entry.id)}}
+                      ></button></li>
                   {{/each}}
                 </ul>
               {{else}}
@@ -418,7 +415,20 @@ export class CollectionShell extends GlimmerComponent<Signature> {
         bottom: var(--boxel-sp-xs);
         transform: none;
       }
-      .tile:focus-visible {
+      /* The tile's click target is a real button stretched over the card. */
+      .tile-hit {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      .tile-hit:focus-visible {
+        outline: none;
+      }
+      .tile:has(> .tile-hit:focus-visible) {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
       }
