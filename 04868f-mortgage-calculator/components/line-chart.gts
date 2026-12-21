@@ -226,10 +226,14 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
 
   @action
   handleMouseLeave() {
-    this.hoverYear = null;
+    // Hand the readout back to the range input while it has focus.
+    this.hoverYear = this.keyYear;
   }
 
   // The keyboard path to the readout: a range input over the chart's years.
+  // keyYear is its year while it has focus, and null otherwise.
+  @tracked keyYear: number | null = null;
+
   get readoutYear(): number {
     return this.hoverYear ?? 0;
   }
@@ -245,12 +249,19 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
 
   @action
   handleReadoutInput(evt: Event) {
-    this.hoverYear = Number((evt.target as HTMLInputElement).value);
+    this.keyYear = this.hoverYear = Number(
+      (evt.target as HTMLInputElement).value,
+    );
   }
 
   @action
   handleReadoutFocus() {
-    this.hoverYear ??= 0;
+    this.keyYear = this.hoverYear ??= 0;
+  }
+
+  @action
+  handleReadoutBlur() {
+    this.keyYear = this.hoverYear = null;
   }
 
   @action
@@ -366,7 +377,7 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
         aria-valuetext={{this.readoutText}}
         {{on 'input' this.handleReadoutInput}}
         {{on 'focus' this.handleReadoutFocus}}
-        {{on 'blur' this.handleMouseLeave}}
+        {{on 'blur' this.handleReadoutBlur}}
       />
       {{#if this.hoverPoint}}
         <div class='lc-tooltip'>

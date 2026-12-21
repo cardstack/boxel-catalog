@@ -428,6 +428,9 @@ export default class Stepper extends Component<StepperSignature> {
         position: relative;
         display: flex;
         gap: 0.875rem;
+        /* How far the active highlight and the jump button reach past the row. */
+        --_step-bleed: -0.5rem -0.625rem;
+        --_step-radius: 0.75rem;
       }
       /* Current-step highlight — a soft accent wash behind the whole
          row, so "you are here" stays visible even once the step is
@@ -435,8 +438,8 @@ export default class Stepper extends Component<StepperSignature> {
       .stepper-step.is-active::after {
         content: '';
         position: absolute;
-        inset: -0.5rem -0.625rem;
-        border-radius: 0.75rem;
+        inset: var(--_step-bleed);
+        border-radius: var(--_step-radius);
         background-color: color-mix(in oklch, var(--primary) 10%, transparent);
         pointer-events: none;
       }
@@ -444,11 +447,11 @@ export default class Stepper extends Component<StepperSignature> {
          the dot and label (z-index 1). */
       .stepper-step-hit {
         position: absolute;
-        inset: -0.5rem -0.625rem;
+        inset: var(--_step-bleed);
         z-index: 2;
         padding: 0;
         border: 0;
-        border-radius: 0.75rem;
+        border-radius: var(--_step-radius);
         background: transparent;
       }
       .stepper-step-hit:focus-visible {

@@ -346,15 +346,25 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
   // closes it; closing hands focus back to whatever opened it.
   lightboxFocus = modifier((el: HTMLElement) => {
     const trigger = document.activeElement as HTMLElement | null;
-    el.querySelector<HTMLElement>('.lightbox-close')?.focus();
+    const close = el.querySelector<HTMLElement>('[data-lightbox-close]');
+    close?.focus();
+    // On the document, in capture: Escape still works after a click on the
+    // image moves focus to the body, and it stops here instead of also
+    // reaching the host's Escape, which would close the card.
     const onKeydown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      this.closeLightbox();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeLightbox();
+      } else if (event.key === 'Tab') {
+        // Close is the lightbox's only control, so Tab stays on it.
+        event.preventDefault();
+        close?.focus();
+      }
     };
-    el.addEventListener('keydown', onKeydown);
+    document.addEventListener('keydown', onKeydown, true);
     return () => {
-      el.removeEventListener('keydown', onKeydown);
+      document.removeEventListener('keydown', onKeydown, true);
       if (trigger?.isConnected) trigger.focus();
     };
   });
@@ -1385,7 +1395,8 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                         <div
                           class='tile-hit'
                           role='button'
-                          tabindex='0'
+                          tabindex={{if this.isLocked '-1' '0'}}
+                          aria-disabled={{if this.isLocked 'true'}}
                           aria-labelledby='{{this.uid}}-wear {{this.uid}}-{{section.key}}-{{i}}'
                           {{on 'click' (fn this.pickGarmentById entry.id)}}
                           {{on 'keydown' (fn this.onGarmentKey entry.id)}}
@@ -1424,6 +1435,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                   type='button'
                   class='tile-hit'
                   aria-label='{{this.modelLabel}}: choose model photo'
+                  disabled={{this.isLocked}}
                   {{on 'click' this.toggleModelMenu}}
                 ></button>
                 {{#if this.activeModel.photo.resolvedUrl}}
@@ -1486,6 +1498,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                     type='button'
                     class='tile-hit'
                     aria-label='Choose {{slot.label}}'
+                    disabled={{this.isLocked}}
                     {{on 'click' (fn this.openChooser slot.key)}}
                   ></button>
                   {{! + badge on empty slots; filled slots show the remove (✕) button instead }}
@@ -1968,6 +1981,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
             @size='auto'
             class='lightbox-close'
             aria-label='Close'
+            data-lightbox-close
             {{on 'click' this.closeLightbox}}
           >✕</Button>
           <img

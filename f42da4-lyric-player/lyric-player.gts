@@ -1661,6 +1661,7 @@ export class LyricPlayer extends Component<Signature> {
 
   <template>
     {{! the metadata face: a condensed mono with a slight edge }}
+    {{! Moved from the old sheet's @import. Loading fonts through a linked Theme card is CS-16415. }}
     <link
       rel='stylesheet'
       href='https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..500&display=block'

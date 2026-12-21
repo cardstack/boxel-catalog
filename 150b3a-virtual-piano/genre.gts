@@ -69,9 +69,10 @@ const GENRE_THEME: Record<string, GenreTheme> = {
 };
 
 // The genre's palette and photo as custom properties under `prefix`; the
-// image URL may come from the card, so quotes in it are percent-encoded.
+// image URL may come from the card, so the characters that could end its
+// CSS string early (quote, backslash, line breaks) are percent-encoded.
 function themeStyle(prefix: string, theme: GenreTheme, image: string) {
-  let url = image.replace(/"/g, '%22');
+  let url = image.replace(/["\\\n\r]/g, encodeURIComponent);
   return htmlSafe(
     `--${prefix}-from:${theme.from};--${prefix}-to:${theme.to};--${prefix}-accent:${theme.accent};--${prefix}-accent-dim:${theme.accentDim};--${prefix}-accent-border:${theme.accentBorder};--${prefix}-image:url("${url}");`,
   );
