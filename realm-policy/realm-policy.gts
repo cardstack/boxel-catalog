@@ -382,6 +382,11 @@ export class PolicyRule extends FieldDef {
   // out.
   @field paths = contains(PathSpecifierField);
   @field grants = containsMany(OperationGrant);
+  // The tool that wrote this rule, when one did, as a name only that tool
+  // writes. A tool finds its own rules by it and leaves every other rule as it
+  // is. It has no effect on what the rule grants, and a rule a person writes
+  // leaves it empty.
+  @field source = contains(StringField);
 
   // Base doesn't edit a list of fields held inside another field, so the rule
   // lists its own grants. Each grant opens with the line the policy's view
