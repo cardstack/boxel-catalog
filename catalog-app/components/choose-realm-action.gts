@@ -1,6 +1,7 @@
 import GlimmerComponent from '@glimmer/component';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
+import { tracked } from '@glimmer/tracking';
 
 import {
   BoxelDropdown,
@@ -9,6 +10,7 @@ import {
 } from '@cardstack/boxel-ui/components';
 import { MenuItem } from '@cardstack/boxel-ui/helpers';
 import { CardContext } from '@cardstack/base/card-api';
+import { Alert } from '@cardstack/pretui/components/alert';
 import { task } from 'ember-concurrency';
 
 interface ChooseRealmActionSignature {
@@ -45,8 +47,19 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     e.stopPropagation();
   }
 
+  // Name of the workspace the last attempt failed for, if it failed.
+  @tracked failedRealmName: string | undefined;
+
   runAction = task(async (realm: string) => {
-    await this.args.onAction(realm);
+    this.failedRealmName = undefined;
+    try {
+      await this.args.onAction(realm);
+    } catch (error) {
+      console.error(`"${this.args.name}" failed for ${realm}`, error);
+      this.failedRealmName =
+        this.args.writableRealms.find((r) => r.url === realm)?.name ??
+        'that workspace';
+    }
   });
 
   <template>
@@ -73,6 +86,17 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
           />
         </:content>
       </BoxelDropdown>
+      {{#if this.failedRealmName}}
+        <Alert
+          class='action-error'
+          @tone='danger'
+          data-test-catalog-listing-action-error={{@name}}
+        >
+          Couldn't remix into
+          {{this.failedRealmName}}. Check you can write to that workspace and
+          try again.
+        </Alert>
+      {{/if}}
     {{/unless}}
 
     <style scoped>
@@ -93,6 +117,11 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
         flex: 0 0 auto;
         line-height: 1;
         --boxel-button-padding: var(--boxel-sp-xs) var(--boxel-sp);
+      }
+      /* Takes its own line below the button, in a block or a wrapping row. */
+      .action-error {
+        flex-basis: 100%;
+        margin-top: var(--boxel-sp-xs);
       }
     </style>
   </template>

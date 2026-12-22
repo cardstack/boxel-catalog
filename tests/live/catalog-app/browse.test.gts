@@ -7,6 +7,7 @@ import {
   triggerEvent,
 } from '@ember/test-helpers';
 
+import { getService } from '@universal-ember/test-support';
 import { module, test } from 'qunit';
 
 import {
@@ -488,6 +489,43 @@ export function runTests() {
           .containsText(
             'Remix done! Please suggest two example prompts on how to edit this card.',
           );
+      });
+
+      test('a failed remix shows an error under the remix button', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [
+              {
+                id: catalogRealmAuthorListingId,
+                format: 'isolated',
+              },
+            ],
+          ],
+        });
+        // The destination realm refuses the install's write.
+        let { virtualNetwork } = getService('network');
+        let refuseWrite = async (request: Request) =>
+          request.url === `${testDestinationRealmURL}_atomic`
+            ? new Response(
+                JSON.stringify({ errors: [{ detail: 'write refused' }] }),
+                { status: 500 },
+              )
+            : null;
+        virtualNetwork.mount(refuseWrite, { prepend: true });
+        try {
+          let remixButton = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="Remix into my realm"]`;
+          let remixError = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action-error="Remix into my realm"]`;
+          await waitFor(remixButton);
+          assert.dom(remixError).doesNotExist();
+          await click(remixButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(remixError, { timeout: 30_000 });
+          assert
+            .dom(remixError)
+            .containsText("Couldn't remix into Test Workspace B");
+        } finally {
+          virtualNetwork.unmount(refuseWrite);
+        }
       });
 
       test('after clicking "Use Skills" button, the skills is attached to the skill menu', async function (assert) {
