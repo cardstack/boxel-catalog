@@ -355,7 +355,6 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @size='auto'
                 role='tab'
                 aria-selected='{{if (eq this.selectedTab tab) "true" "false"}}'
-                tabindex='{{if (eq this.selectedTab tab) "0" "-1"}}'
                 class='tab {{if (eq this.selectedTab tab) "is-active"}}'
                 data-test-listing-tab={{tab}}
                 {{on 'click' (fn this.setTab tab)}}
