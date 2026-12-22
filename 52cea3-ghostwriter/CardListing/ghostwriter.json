@@ -24,20 +24,10 @@
       },
       "specs.2": {
         "links": {
-          "self": "../Spec/code-timeline"
-        }
-      },
-      "specs.3": {
-        "links": {
-          "self": "../Spec/code-highlight"
-        }
-      },
-      "specs.4": {
-        "links": {
           "self": "../Spec/mortgage-calculator"
         }
       },
-      "specs.5": {
+      "specs.3": {
         "links": {
           "self": "../Spec/tic-tac-toe-showdown"
         }

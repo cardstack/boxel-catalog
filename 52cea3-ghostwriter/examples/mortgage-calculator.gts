@@ -101,11 +101,11 @@ class MortgageCalculatorIsolated extends Component<typeof MortgageCalculator> {
   <template>
     <article class='calc-stage'>
       <header class='calc-header'>
-        <h1 class='calc-title'><@fields.headline /></h1>
+        <h2 class='calc-title'><@fields.headline /></h2>
         <div class='badge'>Interactive Mortgage Engine</div>
       </header>
 
-      <main class='calc-body'>
+      <section class='calc-body'>
         <section class='controls-pane'>
           <div class='control-card'>
             <div class='control-label'>
@@ -273,7 +273,7 @@ class MortgageCalculatorIsolated extends Component<typeof MortgageCalculator> {
             </div>
           </div>
         </section>
-      </main>
+      </section>
     </article>
 
     <style scoped>

@@ -49,7 +49,7 @@ export class Timeline {
       const max = Math.min(from.length, to.length);
       while (p < max && from[p] === to[p]) p++;
       // start the change at a whole line: it reads better
-      p = to.lastIndexOf('\n', p - 1) + 1;
+      p = p > 0 ? to.lastIndexOf('\n', p - 1) + 1 : 0;
       const room = Math.min(from.length, to.length) - p;
       while (s < room && from[from.length - 1 - s] === to[to.length - 1 - s])
         s++;

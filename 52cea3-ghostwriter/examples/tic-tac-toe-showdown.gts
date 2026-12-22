@@ -106,7 +106,7 @@ class TicTacToeShowdownIsolated extends Component<typeof TicTacToeShowdown> {
   <template>
     <article class='game-container'>
       <header class='header'>
-        <h1 class='title'>{{@model.headline}}</h1>
+        <h2 class='title'>{{@model.headline}}</h2>
       </header>
 
       <section class='scoreboard'>

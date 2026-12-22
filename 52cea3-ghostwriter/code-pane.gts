@@ -73,7 +73,7 @@ export class CodePane extends GlimmerComponent<CodePaneSignature> {
               l.segs
               as |s|
             }}<span class='t-{{s.kind}}'>{{s.text}}</span>{{/each}}</span>
-        {{/each}}</code></pre>
+        {{~/each~}}</code></pre>
     <style scoped>
       .ots-code {
         position: relative;
@@ -95,6 +95,10 @@ export class CodePane extends GlimmerComponent<CodePaneSignature> {
         tab-size: 2;
         scrollbar-width: thin;
         scrollbar-color: #2b3647 transparent;
+      }
+      /* one line per block: the template's own line breaks are trimmed */
+      .ln {
+        display: block;
       }
       .ln::before {
         counter-increment: ln;
@@ -169,6 +173,8 @@ export class ReplayClock {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private last = 0;
   private alive = true;
+  // false while the view is scrolled out of sight: the clock holds still
+  private visible = true;
 
   timeline: Timeline;
   private opts: { loop?: boolean; loopPause?: number; onEnd?: () => void };
@@ -187,6 +193,8 @@ export class ReplayClock {
   get done() {
     return this.t >= this.timeline.duration;
   }
+  // only where there's a page to draw on; views decide whether a render is
+  // live (not the indexer's prerender) before they call play()
   get canAnimate() {
     return typeof window !== 'undefined';
   }
@@ -217,8 +225,18 @@ export class ReplayClock {
   setSpeed = (s: number) => {
     this.speed = s > 0 ? s : 1;
   };
+  // pause the ticking (not the play state) while nobody can see it
+  setVisible = (v: boolean) => {
+    if (v === this.visible) return;
+    this.visible = v;
+    clearTimeout(this.timer);
+    if (v && this.playing && this.alive) {
+      this.last = performance.now();
+      this.timer = setTimeout(this.step, FRAME_MS);
+    }
+  };
   private step = () => {
-    if (!this.playing || !this.alive) return;
+    if (!this.playing || !this.alive || !this.visible) return;
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;

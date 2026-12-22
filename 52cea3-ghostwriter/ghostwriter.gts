@@ -15,10 +15,13 @@ import StringField from '@cardstack/base/string';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
+import type { TemplateOnlyComponent as TOC } from '@ember/component/template-only';
 import { tracked } from '@glimmer/tracking';
+import { modifier } from 'ember-modifier';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { eq } from '@cardstack/boxel-ui/helpers';
+import { isLiveRender } from '@cardstack/base/render-context';
 import CodeIcon from '@cardstack/boxel-icons/code';
 import { Timeline } from './code-timeline';
 import { CodePane, ReplayClock } from './code-pane';
@@ -191,17 +194,31 @@ class Replay extends Component<typeof Ghostwriter> {
     });
     this.clockKey = key;
     this.clockMemo = clock;
-    // no animation while indexing, or for people who asked for less motion
-    if (!clock.canAnimate || reducedMotion()) clock.finish();
-    else if (this.autoplay) {
-      // looping views open on the finished code (so a still taken at any
-      // moment, like the picture made while indexing, shows code), sit on it
-      // briefly, then type it again
-      if (this.loops) clock.seek(clock.timeline.duration * 0.999);
-      queueMicrotask(() => clock.play());
-    }
     return clock;
   }
+  // starts a view's clock once it is on the page. A render nobody watches
+  // (the indexer's prerender, a screenshot) and people who asked for less
+  // motion get the finished code, still. Otherwise it plays, and pauses while
+  // the view is scrolled out of sight, so a grid of tiles costs nothing.
+  runClock = modifier((el: HTMLElement, [clock]: [ReplayClock]) => {
+    let observer: IntersectionObserver | undefined;
+    queueMicrotask(() => {
+      if (!isLiveRender(el) || reducedMotion()) {
+        clock.finish();
+        return;
+      }
+      // looping views open on the finished code, sit on it, then type again
+      if (this.loops) clock.seek(clock.timeline.duration * 0.999);
+      if (this.autoplay) clock.play();
+      if ('IntersectionObserver' in window) {
+        observer = new IntersectionObserver((entries) =>
+          clock.setVisible(entries.some((e) => e.isIntersecting)),
+        );
+        observer.observe(el);
+      }
+    });
+    return () => observer?.disconnect();
+  });
   get frame() {
     return this.clock.frame;
   }
@@ -268,137 +285,190 @@ class Replay extends Component<typeof Ghostwriter> {
   }
 }
 
+// The editor look is fixed on purpose (a dark code window whatever the
+// theme), so its colours and sizes are pinned here, once, as --ots-* values
+// that every format reads. The finished card shown inside uses its own theme.
+const OtsFrame: TOC<{ Blocks: { default: [] } }> = <template>
+  <div class='ots-frame'>{{yield}}</div>
+  <style scoped>
+    .ots-frame {
+      display: contents;
+      --ots-bg: #10141b;
+      --ots-well: #0a0d12;
+      --ots-raised: #161c26;
+      --ots-chip: #1d2430;
+      --ots-selected: #1d2b3b;
+      --ots-line: #222b38;
+      --ots-line-strong: #2b3647;
+      --ots-ink: #dfe6f0;
+      --ots-ink-soft: #c4cfdd;
+      --ots-muted: #9fb0c6;
+      --ots-dim: #8796aa;
+      --ots-bright: #fff;
+      --ots-accent: #6fd3ff;
+      --ots-accent-ink: #06202c;
+      --ots-live-bg: #12384a;
+      --ots-live-ink: #a9e6ff;
+      --ots-done-bg: #173d26;
+      --ots-done-ink: #9ff0b9;
+      --ots-dot-red: #ff5f57;
+      --ots-dot-amber: #febc2e;
+      --ots-dot-green: #28c840;
+      --ots-font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --ots-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      --ots-text: 14px;
+      --ots-text-sm: 13px;
+      --ots-text-xs: 12px;
+      --ots-text-2xs: 11px;
+      --ots-label: 10.5px;
+      --ots-gap: var(--boxel-sp-xs);
+      --ots-gap-sm: calc(var(--boxel-sp) * 0.5);
+      --ots-gap-xs: calc(var(--boxel-sp) * 0.375);
+      --ots-radius: 10px;
+      --ots-radius-sm: 6px;
+      --ots-button: 36px;
+    }
+  </style>
+</template>;
+
+// the three window dots; their size comes from --ots-dot
+const Dots = <template>
+  <span class='dots' aria-hidden='true'><i></i><i></i><i></i></span>
+  <style scoped>
+    .dots {
+      display: flex;
+      gap: calc(var(--ots-dot, 11px) * 0.5);
+    }
+    .dots i {
+      width: var(--ots-dot, 11px);
+      height: var(--ots-dot, 11px);
+      border-radius: 50%;
+      background: var(--ots-dot-red);
+    }
+    .dots i:nth-child(2) {
+      background: var(--ots-dot-amber);
+    }
+    .dots i:nth-child(3) {
+      background: var(--ots-dot-green);
+    }
+  </style>
+</template>;
+
 class Isolated extends Replay {
   <template>
-    <article class='ots'>
-      <header class='bar'>
-        <span class='dots' aria-hidden='true'><i></i><i></i><i></i></span>
-        <span class='file'>{{this.fileLabel}}</span>
-        <span
-          class='chip {{this.frame.phase}} {{if this.clock.playing "on"}}'
-          data-ots-stage={{this.frame.phase}}
-        >{{this.stageLabel}}</span>
-      </header>
-      {{#if @model.request}}<p class='asked'><span>Asked for</span>
-          “{{@model.request}}”</p>{{/if}}
-      <div class='pane'>
-        {{#if this.showingCard}}
-          <div class='preview' data-ots-preview><@fields.preview
-              @format='isolated'
-            /></div>
-        {{else if this.waitingNote}}
-          <p class='waiting' data-ots-waiting>{{this.waitingNote}}</p>
-        {{else}}
-          <CodePane
-            @text={{this.frame.text}}
-            @cursor={{this.frame.cursor}}
-            @language={{this.lang}}
-            @follow={{true}}
+    <OtsFrame>
+      <article class='ots' {{this.runClock this.clock}}>
+        <header class='bar'>
+          <Dots />
+          <span class='file'>{{this.fileLabel}}</span>
+          <span
+            class='chip {{this.frame.phase}} {{if this.clock.playing "on"}}'
+            data-ots-stage={{this.frame.phase}}
+          >{{this.stageLabel}}</span>
+        </header>
+        {{#if @model.request}}<p class='asked'><span>Asked for</span>
+            “{{@model.request}}”</p>{{/if}}
+        <div class='pane'>
+          {{#if this.showingCard}}
+            <div class='preview' data-ots-preview><@fields.preview
+                @format='isolated'
+              /></div>
+          {{else if this.waitingNote}}
+            <p class='waiting' data-ots-waiting>{{this.waitingNote}}</p>
+          {{else}}
+            <CodePane
+              @text={{this.frame.text}}
+              @cursor={{this.frame.cursor}}
+              @language={{this.lang}}
+              @follow={{true}}
+            />
+          {{/if}}
+        </div>
+        <footer class='controls'>
+          <button
+            type='button'
+            class='btn main'
+            data-ots-play
+            aria-label={{if this.clock.playing 'Pause' 'Play'}}
+            {{on 'click' this.toggle}}
+          >{{if this.clock.playing '❚❚' '▶'}}</button>
+          <button
+            type='button'
+            class='btn'
+            data-ots-replay
+            aria-label='Replay from the start'
+            {{on 'click' this.restart}}
+          >↺</button>
+          <input
+            class='scrub'
+            type='range'
+            min='0'
+            max={{this.duration}}
+            step='0.01'
+            value={{this.position}}
+            aria-label='Position'
+            {{on 'input' this.scrub}}
           />
-        {{/if}}
-      </div>
-      <footer class='controls'>
-        <button
-          type='button'
-          class='btn main'
-          data-ots-play
-          aria-label={{if this.clock.playing 'Pause' 'Play'}}
-          {{on 'click' this.toggle}}
-        >{{if this.clock.playing '❚❚' '▶'}}</button>
-        <button
-          type='button'
-          class='btn'
-          data-ots-replay
-          aria-label='Replay from the start'
-          {{on 'click' this.restart}}
-        >↺</button>
-        <input
-          class='scrub'
-          type='range'
-          min='0'
-          max={{this.duration}}
-          step='0.01'
-          value={{this.position}}
-          aria-label='Position'
-          {{on 'input' this.scrub}}
-        />
-        <span class='time'>{{this.timeLabel}}</span>
-        <span class='speeds' role='group' aria-label='Speed'>
-          {{#each this.speeds as |s|}}
-            <button
-              type='button'
-              class='spd {{if (eq s this.clock.speed) "on"}}'
-              {{on 'click' (fn this.setSpeed s)}}
-            >{{s}}×</button>
-          {{/each}}
-        </span>
-        {{#if this.hasCard}}
-          <span class='flip' role='group' aria-label='Show'>
-            <button
-              type='button'
-              class='spd {{unless this.showingCard "on"}}'
-              {{on 'click' this.showCode}}
-            >Code</button>
-            <button
-              type='button'
-              class='spd {{if this.showingCard "on"}}'
-              data-ots-show-card
-              {{on 'click' this.showCard}}
-            >Card</button>
+          <span class='time'>{{this.timeLabel}}</span>
+          <span class='speeds' role='group' aria-label='Speed'>
+            {{#each this.speeds as |s|}}
+              <button
+                type='button'
+                class='spd {{if (eq s this.clock.speed) "on"}}'
+                aria-pressed={{if (eq s this.clock.speed) 'true' 'false'}}
+                {{on 'click' (fn this.setSpeed s)}}
+              >{{s}}×</button>
+            {{/each}}
           </span>
-        {{/if}}
-      </footer>
-    </article>
+          {{#if this.hasCard}}
+            <span class='flip' role='group' aria-label='Show'>
+              <button
+                type='button'
+                class='spd {{unless this.showingCard "on"}}'
+                aria-pressed={{if this.showingCard 'false' 'true'}}
+                {{on 'click' this.showCode}}
+              >Code</button>
+              <button
+                type='button'
+                class='spd {{if this.showingCard "on"}}'
+                aria-pressed={{if this.showingCard 'true' 'false'}}
+                data-ots-show-card
+                {{on 'click' this.showCard}}
+              >Card</button>
+            </span>
+          {{/if}}
+        </footer>
+      </article>
+    </OtsFrame>
     <style scoped>
       .ots {
-        --ots-accent: #6fd3ff;
         --ots-code-size: 13.5px;
         height: 100%;
         min-height: 520px;
         display: grid;
         grid-template-rows: auto auto minmax(0, 1fr) auto;
-        gap: 10px;
-        padding: 16px;
-        background: #10141b;
-        color: #dfe6f0;
-        font-family:
-          system-ui,
-          -apple-system,
-          'Segoe UI',
-          sans-serif;
+        gap: var(--ots-gap);
+        padding: var(--boxel-sp);
+        background: var(--ots-bg);
+        color: var(--ots-ink);
+        font-family: var(--ots-font-ui);
       }
       .bar {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: var(--boxel-sp-sm);
         min-width: 0;
       }
-      .dots {
-        display: flex;
-        gap: 6px;
-      }
-      .dots i {
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        background: #ff5f57;
-      }
-      .dots i:nth-child(2) {
-        background: #febc2e;
-      }
-      .dots i:nth-child(3) {
-        background: #28c840;
-      }
       .file {
-        font:
-          600 13px/1 ui-monospace,
-          Menlo,
-          monospace;
-        color: #9fb0c6;
-        padding: 6px 10px;
-        border-radius: 6px 6px 0 0;
-        background: #0a0d12;
-        border: 1px solid #222b38;
+        font-family: var(--ots-font-mono);
+        font-size: var(--ots-text-sm);
+        font-weight: 600;
+        line-height: 1;
+        color: var(--ots-muted);
+        padding: var(--ots-gap-xs) var(--ots-gap);
+        border-radius: var(--ots-radius-sm) var(--ots-radius-sm) 0 0;
+        background: var(--ots-well);
+        border: 1px solid var(--ots-line);
         border-bottom: 0;
         white-space: nowrap;
         overflow: hidden;
@@ -408,43 +478,45 @@ class Isolated extends Replay {
       .chip {
         margin-left: auto;
         flex: none;
-        font-size: 12px;
-        padding: 4px 10px;
+        font-size: var(--ots-text-xs);
+        padding: calc(var(--ots-gap-sm) * 0.5) var(--ots-gap);
         border-radius: 999px;
-        background: #1d2430;
-        color: #9fb0c6;
+        background: var(--ots-chip);
+        color: var(--ots-muted);
         font-variant-numeric: tabular-nums;
       }
       .chip.on {
-        background: #12384a;
-        color: #a9e6ff;
+        background: var(--ots-live-bg);
+        color: var(--ots-live-ink);
       }
       .chip.done {
-        background: #173d26;
-        color: #9ff0b9;
+        background: var(--ots-done-bg);
+        color: var(--ots-done-ink);
       }
       .asked {
         margin: 0;
-        font-size: 14px;
+        font-size: var(--ots-text);
         line-height: 1.4;
-        color: #c4cfdd;
+        color: var(--ots-ink-soft);
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
       .asked span {
-        font: 600 10.5px/1 system-ui;
+        font-size: var(--ots-label);
+        font-weight: 600;
+        line-height: 1;
         letter-spacing: 0.14em;
         text-transform: uppercase;
         color: var(--ots-accent);
-        margin-right: 6px;
+        margin-right: var(--ots-gap-xs);
       }
       .pane {
         min-height: 0;
-        border-radius: 10px;
-        background: #0a0d12;
-        border: 1px solid #222b38;
+        border-radius: var(--ots-radius);
+        background: var(--ots-well);
+        border: 1px solid var(--ots-line);
         overflow: hidden;
       }
       .waiting {
@@ -452,38 +524,39 @@ class Isolated extends Replay {
         height: 100%;
         display: grid;
         place-items: center;
-        padding: 24px;
+        padding: var(--boxel-sp-lg);
         text-align: center;
-        font-size: 14px;
+        font-size: var(--ots-text);
         line-height: 1.5;
-        color: #8796aa;
+        color: var(--ots-dim);
       }
+      /* the finished card, in its own theme */
       .preview {
         height: 100%;
         overflow: auto;
-        background: var(--background, #fff);
-        color: var(--foreground, #111);
+        background: var(--background);
+        color: var(--foreground);
       }
       .controls {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: var(--ots-gap);
         flex-wrap: wrap;
       }
       .btn {
-        width: 36px;
-        height: 36px;
+        width: var(--ots-button);
+        height: var(--ots-button);
         border-radius: 50%;
-        border: 1px solid #2b3647;
-        background: #161c26;
-        color: #dfe6f0;
-        font-size: 14px;
+        border: 1px solid var(--ots-line-strong);
+        background: var(--ots-raised);
+        color: var(--ots-ink);
+        font-size: var(--ots-text);
         cursor: pointer;
       }
       .btn.main {
         background: var(--ots-accent);
         border-color: var(--ots-accent);
-        color: #06202c;
+        color: var(--ots-accent-ink);
       }
       .scrub {
         flex: 1;
@@ -491,31 +564,33 @@ class Isolated extends Replay {
         accent-color: var(--ots-accent);
       }
       .time {
-        font:
-          12px/1 ui-monospace,
-          Menlo,
-          monospace;
-        color: #8796aa;
+        font-family: var(--ots-font-mono);
+        font-size: var(--ots-text-xs);
+        line-height: 1;
+        color: var(--ots-dim);
         font-variant-numeric: tabular-nums;
       }
       .speeds,
       .flip {
         display: inline-flex;
-        border: 1px solid #2b3647;
-        border-radius: 8px;
+        border: 1px solid var(--ots-line-strong);
+        border-radius: var(--ots-radius-sm);
         overflow: hidden;
       }
       .spd {
         border: 0;
         background: none;
-        color: #9fb0c6;
-        font: 600 12px/1 system-ui;
-        padding: 8px 10px;
+        color: var(--ots-muted);
+        font-family: var(--ots-font-ui);
+        font-size: var(--ots-text-xs);
+        font-weight: 600;
+        line-height: 1;
+        padding: var(--ots-gap-sm) var(--ots-gap);
         cursor: pointer;
       }
       .spd.on {
-        background: #1d2b3b;
-        color: #fff;
+        background: var(--ots-selected);
+        color: var(--ots-bright);
       }
       button:focus-visible,
       .scrub:focus-visible {
@@ -530,66 +605,53 @@ class Isolated extends Replay {
 class Embedded extends Replay {
   loops = true;
   <template>
-    <article class='ots-e'>
-      <header class='bar'>
-        <span class='dots' aria-hidden='true'><i></i><i></i><i></i></span>
-        <span class='file'>{{this.fileLabel}}</span>
-        <button
-          type='button'
-          class='chip {{this.frame.phase}}'
-          aria-label={{if this.clock.playing 'Pause' 'Play'}}
-          {{on 'click' this.toggle}}
-        >{{if this.clock.playing '❚❚' '▶'}} {{this.stageLabel}}</button>
-      </header>
-      <div class='pane'>
-        <CodePane
-          @text={{this.shownText}}
-          @cursor={{this.frame.cursor}}
-          @language={{this.lang}}
-          @follow={{true}}
-        />
-      </div>
-    </article>
+    <OtsFrame>
+      <article class='ots-e' {{this.runClock this.clock}}>
+        <header class='bar'>
+          <Dots />
+          <span class='file'>{{this.fileLabel}}</span>
+          <button
+            type='button'
+            class='chip {{this.frame.phase}}'
+            aria-label={{if this.clock.playing 'Pause' 'Play'}}
+            {{on 'click' this.toggle}}
+          >{{if this.clock.playing '❚❚' '▶'}} {{this.stageLabel}}</button>
+        </header>
+        <div class='pane'>
+          <CodePane
+            @text={{this.shownText}}
+            @cursor={{this.frame.cursor}}
+            @language={{this.lang}}
+            @follow={{true}}
+          />
+        </div>
+      </article>
+    </OtsFrame>
     <style scoped>
       .ots-e {
         --ots-code-size: 12px;
+        --ots-dot: 9px;
         height: 340px;
         display: grid;
         grid-template-rows: auto minmax(0, 1fr);
-        gap: 8px;
-        padding: 12px;
-        background: #10141b;
-        color: #dfe6f0;
-        font-family: system-ui, sans-serif;
+        gap: var(--ots-gap-sm);
+        padding: var(--boxel-sp-sm);
+        background: var(--ots-bg);
+        color: var(--ots-ink);
+        font-family: var(--ots-font-ui);
       }
       .bar {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: var(--ots-gap);
         min-width: 0;
       }
-      .dots {
-        display: flex;
-        gap: 5px;
-      }
-      .dots i {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: #ff5f57;
-      }
-      .dots i:nth-child(2) {
-        background: #febc2e;
-      }
-      .dots i:nth-child(3) {
-        background: #28c840;
-      }
       .file {
-        font:
-          600 12px/1 ui-monospace,
-          Menlo,
-          monospace;
-        color: #9fb0c6;
+        font-family: var(--ots-font-mono);
+        font-size: var(--ots-text-xs);
+        font-weight: 600;
+        line-height: 1;
+        color: var(--ots-muted);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -599,23 +661,25 @@ class Embedded extends Replay {
         margin-left: auto;
         flex: none;
         border: 0;
-        font: 12px/1 system-ui;
-        padding: 5px 10px;
+        font-family: var(--ots-font-ui);
+        font-size: var(--ots-text-xs);
+        line-height: 1;
+        padding: calc(var(--ots-gap-sm) * 0.625) var(--ots-gap);
         border-radius: 999px;
-        background: #1d2430;
-        color: #9fb0c6;
+        background: var(--ots-chip);
+        color: var(--ots-muted);
         cursor: pointer;
         font-variant-numeric: tabular-nums;
       }
       .chip.done {
-        background: #173d26;
-        color: #9ff0b9;
+        background: var(--ots-done-bg);
+        color: var(--ots-done-ink);
       }
       .pane {
         min-height: 0;
-        border-radius: 8px;
-        background: #0a0d12;
-        border: 1px solid #222b38;
+        border-radius: var(--ots-gap-sm);
+        background: var(--ots-well);
+        border: 1px solid var(--ots-line);
         overflow: hidden;
       }
     </style>
@@ -626,75 +690,64 @@ class Embedded extends Replay {
 class Fitted extends Replay {
   loops = true;
   <template>
-    <article class='fit'>
-      <div class='win' aria-hidden='true'>
-        <span class='dots'><i></i><i></i><i></i></span>
-        <CodePane
-          class='mini'
-          @text={{this.shownText}}
-          @cursor={{this.frame.cursor}}
-          @language={{this.lang}}
-          @follow={{true}}
-        />
-      </div>
-      <div class='meta'>
-        <span class='icon'><CodeIcon width='16' height='16' /></span>
-        <span class='title'>{{@model.cardTitle}}</span>
-        <span class='sub'>{{this.lineCount}} lines · {{this.lang}}</span>
-      </div>
-    </article>
+    <OtsFrame>
+      <article class='fit' {{this.runClock this.clock}}>
+        <div class='win' aria-hidden='true'>
+          <span class='win-dots'><Dots /></span>
+          <CodePane
+            class='mini'
+            @text={{this.shownText}}
+            @cursor={{this.frame.cursor}}
+            @language={{this.lang}}
+            @follow={{true}}
+          />
+        </div>
+        <div class='meta'>
+          <span class='icon'><CodeIcon width='16' height='16' /></span>
+          <span class='title'>{{@model.cardTitle}}</span>
+          <span class='sub'>{{this.lineCount}} lines · {{this.lang}}</span>
+        </div>
+      </article>
+    </OtsFrame>
     <style scoped>
       .fit {
         --ots-code-size: 9px;
+        --ots-dot: 6px;
         width: 100%;
         height: 100%;
         display: grid;
         grid-template-rows: minmax(0, 1fr) auto;
         overflow: hidden;
-        background: #10141b;
-        color: #dfe6f0;
-        font-family: system-ui, sans-serif;
+        background: var(--ots-bg);
+        color: var(--ots-ink);
+        font-family: var(--ots-font-ui);
       }
       .win {
         position: relative;
         min-height: 0;
         overflow: hidden;
-        margin: 8px 8px 0;
-        border-radius: 6px;
-        background: #0a0d12;
-        border: 1px solid #222b38;
-        padding-top: 16px;
+        margin: var(--ots-gap-sm) var(--ots-gap-sm) 0;
+        border-radius: var(--ots-radius-sm);
+        background: var(--ots-well);
+        border: 1px solid var(--ots-line);
+        padding-top: var(--boxel-sp);
       }
-      .dots {
+      .win-dots {
         position: absolute;
         top: 5px;
         left: 7px;
-        display: flex;
-        gap: 4px;
-      }
-      .dots i {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #ff5f57;
-      }
-      .dots i:nth-child(2) {
-        background: #febc2e;
-      }
-      .dots i:nth-child(3) {
-        background: #28c840;
       }
       .win :deep(.ots-code) {
         overflow: hidden;
-        padding-bottom: 8px;
+        padding-bottom: var(--ots-gap-sm);
       }
       .meta {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         grid-template-areas: 'icon title' 'icon sub';
-        column-gap: 8px;
+        column-gap: var(--ots-gap-sm);
         align-items: center;
-        padding: 8px 10px 10px;
+        padding: var(--ots-gap-sm) var(--ots-gap) var(--ots-gap);
         overflow: hidden;
       }
       .icon {
@@ -704,23 +757,24 @@ class Fitted extends Replay {
         width: 28px;
         height: 28px;
         border-radius: 7px;
-        background: #12384a;
-        color: #6fd3ff;
+        background: var(--ots-live-bg);
+        color: var(--ots-accent);
       }
       .title {
         grid-area: title;
-        font: 700 13px/1.25 system-ui;
+        font-size: var(--ots-text-sm);
+        font-weight: 700;
+        line-height: 1.25;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .sub {
         grid-area: sub;
-        font:
-          11px/1.3 ui-monospace,
-          Menlo,
-          monospace;
-        color: #8796aa;
+        font-family: var(--ots-font-mono);
+        font-size: var(--ots-text-2xs);
+        line-height: 1.3;
+        color: var(--ots-dim);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -734,7 +788,7 @@ class Fitted extends Replay {
           display: none;
         }
         .meta {
-          padding: 6px 8px;
+          padding: var(--ots-gap-xs) var(--ots-gap-sm);
         }
       }
       @container fitted-card (height <= 50px) {
