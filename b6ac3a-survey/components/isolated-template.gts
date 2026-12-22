@@ -5,7 +5,7 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { Button } from '@cardstack/boxel-ui/components';
-import { eq } from '@cardstack/boxel-ui/helpers';
+import { and, eq } from '@cardstack/boxel-ui/helpers';
 import SaveCardCommand from '@cardstack/boxel-host/commands/save-card';
 import type { Survey } from '../survey';
 import type { SurveyQuestion } from '../survey-question';
@@ -407,7 +407,7 @@ export class SurveyIsolated extends Component<typeof Survey> {
                     @question={{item.question}}
                     @value={{this.answerFor item.index}}
                     @onChange={{fn this.setAnswer item.index}}
-                    @autofocus={{eq idx 0}}
+                    @autofocus={{and (eq this.currentStep 0) (eq idx 0)}}
                     @invalid={{this.isInvalid item.question item.index}}
                   />
                   {{#if (this.isInvalid item.question item.index)}}

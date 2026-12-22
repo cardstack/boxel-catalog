@@ -22,9 +22,9 @@ interface QuestionInputSignature {
 
 const RATING_SCALE = [1, 2, 3, 4, 5];
 
-// What the `autofocus` attribute did, without the attribute: focus the field
-// when it is inserted, but only while nothing else on the page has focus, as
-// the HTML autofocus rules require.
+// Stands in for the `autofocus` attribute: focus the field when it is inserted,
+// while nothing else has focus. The caller passes true only on the first page,
+// because the attribute only ever ran once per document, so it never fired after a page turn.
 const autofocusWhen = modifier(
   (el: HTMLElement, [enabled]: [boolean | undefined]) => {
     let active = document.activeElement;

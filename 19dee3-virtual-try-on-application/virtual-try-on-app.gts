@@ -1435,6 +1435,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                   type='button'
                   class='tile-hit'
                   aria-label='{{this.modelLabel}}: choose model photo'
+                  title={{this.modelLabel}}
                   disabled={{this.isLocked}}
                   {{on 'click' this.toggleModelMenu}}
                 ></button>
