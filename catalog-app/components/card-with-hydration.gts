@@ -31,7 +31,7 @@ export class CardWithHydration extends GlimmerComponent<CardWithHydrationSignatu
   }
   get isHydrated() {
     return (
-      new Boolean(this.hydratedCardId) &&
+      Boolean(this.hydratedCardId) &&
       this.cardResource?.isLoaded &&
       !this.cardResource?.cardError //defensive guard
     );
