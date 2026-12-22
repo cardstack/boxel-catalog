@@ -1,6 +1,6 @@
-// Over the Shoulder: watch code being written, like looking over a
-// developer's shoulder. Give it the code (and, if you like, the code it
-// started from); it types it out at a human pace with colours, line
+// Ghostwriter: watch code being written by an unseen hand. Point it at a
+// card and it types out the code that card is made from; or give it any
+// code (and, if you like, the code it started from). It types it out at a human pace with colours, line
 // numbers and a caret, and can flip to the finished card at the end.
 // Pause, scrub, replay or change the speed at any time: every moment is
 // worked out from the timeline, so a frame always looks the same.
@@ -42,8 +42,58 @@ function reducedMotion() {
   );
 }
 
+type CardSource =
+  | { status: 'loading' }
+  | { status: 'failed'; message: string }
+  | { status: 'ready'; code: string; fileName: string; language: string };
+
+const SOURCE = { headers: { Accept: 'application/vnd.card+source' } };
+const EXTS = ['.gts', '.ts', '.gjs', '.js'];
+
+// the code a card is made from: read the card's file to see which module it
+// adopts from, then read that module as written (never the compiled one)
+export async function sourceOfCard(cardId: string): Promise<CardSource> {
+  const res = await fetch(`${cardId}.json`, SOURCE);
+  if (!res.ok)
+    return {
+      status: 'failed',
+      message: `Couldn’t read that card (${res.status}).`,
+    };
+  const doc: any = await res.json().catch(() => null);
+  const mod = doc?.data?.meta?.adoptsFrom?.module;
+  if (typeof mod !== 'string')
+    return {
+      status: 'failed',
+      message: 'That card doesn’t say what code it’s made from.',
+    };
+  if (!/^(\.|\/|https?:)/.test(mod))
+    return {
+      status: 'failed',
+      message:
+        'That card is one of Boxel’s own types, so its code isn’t in a workspace to replay.',
+    };
+  const base = new URL(mod, cardId).href;
+  const tries = /\.[a-z]+$/i.test(base) ? [base] : EXTS.map((e) => base + e);
+  for (const url of tries) {
+    const r = await fetch(url, SOURCE);
+    if (!r.ok) continue;
+    const code = await r.text();
+    const fileName = url.split('/').pop() ?? '';
+    return {
+      status: 'ready',
+      code,
+      fileName,
+      language: fileName.split('.').pop() || 'gts',
+    };
+  }
+  return {
+    status: 'failed',
+    message: 'Couldn’t find the code that card is made from.',
+  };
+}
+
 // shared by every format: one clock per view, rebuilt if the code changes
-class Replay extends Component<typeof OverTheShoulder> {
+class Replay extends Component<typeof Ghostwriter> {
   @tracked view: 'code' | 'card' = 'code';
   private clockKey = '';
   private clockMemo: ReplayClock | null = null;
@@ -51,13 +101,70 @@ class Replay extends Component<typeof OverTheShoulder> {
   loops = false;
   autoplay = true;
 
+  // the linked card's own code, fetched when no code was pasted in
+  @tracked fetched: CardSource | null = null;
+  private fetchedFor = '';
+
+  get pasted() {
+    return (this.args.model?.code ?? '').trim() ? this.args.model!.code! : '';
+  }
+  get source(): CardSource | null {
+    if (this.pasted) return null;
+    const id = String((this.args.model?.preview as any)?.id ?? '');
+    if (!id) return null;
+    if (id !== this.fetchedFor) {
+      // (state only changes once the fetch answers: never during render)
+      this.fetchedFor = id;
+      sourceOfCard(id).then(
+        (r) => {
+          if (this.fetchedFor === id) this.fetched = r;
+        },
+        (e) => {
+          if (this.fetchedFor === id)
+            this.fetched = {
+              status: 'failed',
+              message: String(e?.message ?? e),
+            };
+        },
+      );
+    }
+    return this.fetched && this.fetchedFor === id
+      ? this.fetched
+      : { status: 'loading' };
+  }
+  get code() {
+    return (
+      this.pasted || (this.source?.status === 'ready' ? this.source.code : '')
+    );
+  }
+  get waitingNote() {
+    const s = this.source;
+    if (this.pasted) return '';
+    if (!this.args.model?.preview)
+      return 'Link a card to replay the code it’s made from, or paste some code in.';
+    if (!s || s.status === 'loading') return 'Fetching the card’s code…';
+    if (s.status === 'failed') return s.message;
+    return '';
+  }
+  // until the linked card's code has arrived (and in the pictures taken while
+  // indexing, which don't wait for it), say what will be replayed
+  get shownText() {
+    if (this.code) return this.frame.text;
+    const p: any = this.args.model?.preview;
+    if (!p) return '';
+    return `// replays the code behind\n// “${p.cardTitle ?? p.title ?? 'a card'}”\n`;
+  }
   get lang() {
-    return this.args.model?.language?.trim() || 'gts';
+    return (
+      this.args.model?.language?.trim() ||
+      (this.source?.status === 'ready' ? this.source.language : '') ||
+      'gts'
+    );
   }
   get clock(): ReplayClock {
     const m = this.args.model;
     const before = m?.startingCode ?? '';
-    const after = m?.code ?? '';
+    const after = this.code;
     const secs = Number(m?.typingSeconds) || 0;
     const key = `${secs}\u0001${before}\u0001${after}`;
     if (this.clockMemo && key === this.clockKey) return this.clockMemo;
@@ -75,7 +182,13 @@ class Replay extends Component<typeof OverTheShoulder> {
     this.clockMemo = clock;
     // no animation while indexing, or for people who asked for less motion
     if (!clock.canAnimate || reducedMotion()) clock.finish();
-    else if (this.autoplay) queueMicrotask(() => clock.play());
+    else if (this.autoplay) {
+      // looping views open on the finished code (so a still taken at any
+      // moment, like the picture made while indexing, shows code), sit on it
+      // briefly, then type it again
+      if (this.loops) clock.seek(clock.timeline.duration * 0.999);
+      queueMicrotask(() => clock.play());
+    }
     return clock;
   }
   get frame() {
@@ -100,7 +213,11 @@ class Replay extends Component<typeof OverTheShoulder> {
     return Math.min(this.clock.t, this.clock.timeline.duration).toFixed(2);
   }
   get fileLabel() {
-    return this.args.model?.fileName?.trim() || `untitled.${this.lang}`;
+    return (
+      this.args.model?.fileName?.trim() ||
+      (this.source?.status === 'ready' ? this.source.fileName : '') ||
+      `untitled.${this.lang}`
+    );
   }
   get hasCard() {
     return !!this.args.model?.preview;
@@ -112,7 +229,7 @@ class Replay extends Component<typeof OverTheShoulder> {
     return SPEEDS;
   }
   get lineCount() {
-    const code = this.args.model?.code ?? '';
+    const code = this.code;
     return code ? code.split('\n').length : 0;
   }
   toggle = () => {
@@ -158,6 +275,8 @@ class Isolated extends Replay {
           <div class='preview' data-ots-preview><@fields.preview
               @format='isolated'
             /></div>
+        {{else if this.waitingNote}}
+          <p class='waiting' data-ots-waiting>{{this.waitingNote}}</p>
         {{else}}
           <CodePane
             @text={{this.frame.text}}
@@ -317,6 +436,17 @@ class Isolated extends Replay {
         border: 1px solid #222b38;
         overflow: hidden;
       }
+      .waiting {
+        margin: 0;
+        height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        text-align: center;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #8796aa;
+      }
       .preview {
         height: 100%;
         overflow: auto;
@@ -402,7 +532,7 @@ class Embedded extends Replay {
       </header>
       <div class='pane'>
         <CodePane
-          @text={{this.frame.text}}
+          @text={{this.shownText}}
           @cursor={{this.frame.cursor}}
           @language={{this.lang}}
           @follow={{true}}
@@ -490,7 +620,7 @@ class Fitted extends Replay {
         <span class='dots'><i></i><i></i><i></i></span>
         <CodePane
           class='mini'
-          @text={{this.frame.text}}
+          @text={{this.shownText}}
           @cursor={{this.frame.cursor}}
           @language={{this.lang}}
           @follow={{true}}
@@ -622,8 +752,8 @@ class Fitted extends Replay {
   </template>
 }
 
-export class OverTheShoulder extends CardDef {
-  static displayName = 'Over the Shoulder';
+export class Ghostwriter extends CardDef {
+  static displayName = 'Ghostwriter';
   static icon = CodeIcon;
   static prefersWideFormat = true;
 
@@ -644,8 +774,8 @@ export class OverTheShoulder extends CardDef {
   @field showCardAtEnd = contains(BooleanField);
 
   @field cardTitle = contains(StringField, {
-    computeVia: function (this: OverTheShoulder) {
-      return this.title?.trim() || this.fileName?.trim() || 'Over the Shoulder';
+    computeVia: function (this: Ghostwriter) {
+      return this.title?.trim() || this.fileName?.trim() || 'Ghostwriter';
     },
   });
 

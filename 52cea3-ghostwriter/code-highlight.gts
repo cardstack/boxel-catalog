@@ -1,4 +1,4 @@
-// Over the Shoulder: a small, forgiving syntax colourer. It is built for
+// Ghostwriter: a small, forgiving syntax colourer. It is built for
 // code that is half-typed (an unclosed string or comment just colours to the
 // end), and for the languages Boxel cards are written in: TypeScript and
 // .gts (code, Glimmer templates, scoped CSS), plus JSON, CSS, HTML and

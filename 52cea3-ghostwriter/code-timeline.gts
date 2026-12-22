@@ -1,4 +1,4 @@
-// Over the Shoulder: the timeline. Given the code before (optional) and the
+// Ghostwriter: the timeline. Given the code before (optional) and the
 // code after, it says exactly what is on screen at any moment, so playback
 // can be paused, scrubbed or replayed and always lands on the same frame.
 //

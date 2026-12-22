@@ -24,8 +24,8 @@
     },
     "meta": {
       "adoptsFrom": {
-        "module": "../over-the-shoulder",
-        "name": "OverTheShoulder"
+        "module": "../ghostwriter",
+        "name": "Ghostwriter"
       }
     }
   }

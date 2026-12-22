@@ -1,4 +1,4 @@
-// Over the Shoulder: the code view and its clock.
+// Ghostwriter: the code view and its clock.
 //
 //   <CodePane @text= @cursor= @language= @follow=/>  draws code with colours,
 //   line numbers and a blinking caret, and keeps the caret in view.

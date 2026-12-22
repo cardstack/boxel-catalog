@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Replay a card",
+      "request": "How was the tic-tac-toe card built? (Nothing pasted: Ghostwriter reads the card’s own code.)",
+      "showCardAtEnd": true
+    },
+    "relationships": {
+      "preview": {
+        "links": {
+          "self": "../TicTacToeShowdown/example"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../ghostwriter",
+        "name": "Ghostwriter"
+      }
+    }
+  }
+}

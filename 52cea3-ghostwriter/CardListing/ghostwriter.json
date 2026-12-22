@@ -2,8 +2,8 @@
   "data": {
     "type": "card",
     "attributes": {
-      "name": "Over the Shoulder",
-      "summary": "Watch code being written, like looking over a developer's shoulder. Give it the code (and, if you like, the code it started from) and it types it out at a human pace, with syntax colours, line numbers and a caret, then flips to the finished card. Pause, scrub, replay or change the speed at any time. Great for demos, tutorials and showing what an AI just built. Comes with two cards an AI host wrote live at a booth: a mortgage calculator and a tic-tac-toe game. The code view and its clock are separate components, so any card can type its own code.",
+      "name": "Ghostwriter",
+      "summary": "Watch code being written by an unseen hand. Point it at any card in your workspace and it types out the code that card is made from, at a human pace with syntax colours, line numbers and a caret, then flips to the finished card. Or paste in any code, and the code it started from to show a rewrite. Pause, scrub, replay or change the speed at any time. Great for showing how a card was built, teaching, and demos. Comes with three examples, including two cards an AI host wrote live.",
       "cardInfo": {
         "name": null,
         "notes": null,
@@ -14,7 +14,7 @@
     "relationships": {
       "specs.0": {
         "links": {
-          "self": "../Spec/over-the-shoulder"
+          "self": "../Spec/ghostwriter"
         }
       },
       "specs.1": {
@@ -44,45 +44,55 @@
       },
       "examples.0": {
         "links": {
-          "self": "../OverTheShoulder/mortgage-calculator"
+          "self": "../Ghostwriter/replay-a-card"
         }
       },
       "examples.1": {
         "links": {
-          "self": "../OverTheShoulder/tic-tac-toe-showdown"
+          "self": "../Ghostwriter/mortgage-calculator"
         }
       },
       "examples.2": {
         "links": {
-          "self": "../MortgageCalculator/example"
+          "self": "../Ghostwriter/tic-tac-toe-showdown"
         }
       },
       "examples.3": {
+        "links": {
+          "self": "../MortgageCalculator/example"
+        }
+      },
+      "examples.4": {
         "links": {
           "self": "../TicTacToeShowdown/example"
         }
       },
       "images.0": {
         "links": {
-          "self": "../Screenshots/mortgage-typing.png"
+          "self": "../Screenshots/replay-typing.png"
         }
       },
       "images.1": {
         "links": {
-          "self": "../Screenshots/mortgage-card.png"
+          "self": "../Screenshots/mortgage-typing.png"
         }
       },
       "images.2": {
         "links": {
-          "self": "../Screenshots/tic-tac-toe-typing.png"
+          "self": "../Screenshots/mortgage-card.png"
         }
       },
       "images.3": {
         "links": {
-          "self": "../Screenshots/tic-tac-toe-card.png"
+          "self": "../Screenshots/tic-tac-toe-typing.png"
         }
       },
       "images.4": {
+        "links": {
+          "self": "../Screenshots/tic-tac-toe-card.png"
+        }
+      },
+      "images.5": {
         "links": {
           "self": "../Screenshots/library-tiles.png"
         }
@@ -119,7 +129,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": "../ListingThumbnails/over-the-shoulder.png"
+          "self": "../ListingThumbnails/ghostwriter.png"
         }
       }
     },
@@ -127,8 +137,7 @@
       "adoptsFrom": {
         "module": "@cardstack/catalog/catalog-app/listing/listing",
         "name": "CardListing"
-      },
-      "_touched": 1797688371706
+      }
     }
   }
 }
