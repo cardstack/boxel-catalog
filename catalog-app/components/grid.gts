@@ -8,6 +8,8 @@ import {
 } from '@cardstack/runtime-common';
 
 import { on } from '@ember/modifier';
+import { fn } from '@ember/helper';
+import ShowCardCommand from '@cardstack/boxel-host/commands/show-card';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
 import ListingFittedSkeleton from './listing-fitted-skeleton';
@@ -39,6 +41,20 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
     };
   }
 
+  // A tile opens its listing on click. Tiles start as prerendered HTML and only
+  // turn live on mouseenter, so without this a tap on a touch screen (which
+  // has no hover) did nothing. The live tile's own buttons stop propagation.
+  openListing = async (cardId: string) => {
+    let commandContext = this.args.context?.commandContext;
+    if (!commandContext) {
+      return;
+    }
+    await new ShowCardCommand(commandContext).execute({
+      cardId,
+      format: 'isolated',
+    });
+  };
+
   <template>
     <@context.searchResultsComponent
       @query={{this.searchResultsQuery}}
@@ -52,9 +68,12 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
           ...attributes
         >
           {{#each results.entries key='id' as |card|}}
+            {{! Keyboard users reach the same listing through the tile's View details button. }}
+            {{! template-lint-disable no-invalid-interactive }}
             <li
               class='{{@selectedView}}-view-container'
               data-test-card-url={{card.id}}
+              {{on 'click' (fn this.openListing card.id)}}
             >
               <CardWithHydration @card={{card}} @context={{@context}} />
             </li>

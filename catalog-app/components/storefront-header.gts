@@ -135,6 +135,7 @@ export default class StorefrontHeader extends GlimmerComponent<StorefrontHeaderS
       }
       div.search {
         margin-left: auto;
+        min-width: 0;
         position: relative;
         display: flex;
         align-items: center;
@@ -144,6 +145,7 @@ export default class StorefrontHeader extends GlimmerComponent<StorefrontHeaderS
         --boxel-input-search-color: var(--foreground, #16161c);
         --boxel-input-search-icon-color: var(--primary, #00b886);
         width: 17rem;
+        max-width: 100%;
         height: 2.5rem;
         background: var(--card, #fff);
         border: 1px solid var(--border, #ddd8cb);
@@ -161,6 +163,10 @@ export default class StorefrontHeader extends GlimmerComponent<StorefrontHeaderS
       @container (max-width: 56rem) {
         .nav {
           display: none;
+        }
+        .header-inner {
+          padding: 0 var(--boxel-sp);
+          gap: var(--boxel-sp);
         }
       }
     </style>
