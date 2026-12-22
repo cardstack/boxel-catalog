@@ -259,6 +259,11 @@ export function runTests() {
           await selectTab('card');
           await waitForGrid();
           await waitForCardOnGrid(authorListingId, 'Author');
+          assert
+            .dom(
+              `[data-test-cards-grid-item="${authorListingId}"][data-test-hydrated-card]`,
+            )
+            .doesNotExist('the tile is still the prerendered HTML');
           await click(`[data-test-card-url="${authorListingId}"]`);
           await waitForCardOnStack(authorListingId);
           assert

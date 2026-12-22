@@ -58,7 +58,10 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
   };
 
   <template>
-    <div class='hover-card' ...attributes>
+    {{! A click outside the buttons opens the listing too, since a touch screen
+        has no hover to reveal them. Keyboard users have View details. }}
+    {{! template-lint-disable no-invalid-interactive }}
+    <div class='hover-card' {{on 'click' this.viewDetails}} ...attributes>
       {{yield}}
 
       <div class='hover-layer'>
@@ -100,6 +103,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         width: 100%;
         height: 100%;
         overflow: hidden;
+        cursor: pointer;
       }
       .hover-layer {
         position: absolute;

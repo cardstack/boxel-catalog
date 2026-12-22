@@ -8,7 +8,6 @@ import { CardDef, CardContext } from '@cardstack/base/card-api';
 import { type Listing } from '../listing/listing';
 import { typeMetaForDisplayName } from '../listing/listing-type-meta';
 import ListingHoverCard from './listing-hover-card';
-import ShowCardCommand from '@cardstack/boxel-host/commands/show-card';
 
 interface SlideSignature {
   Args: {
@@ -34,19 +33,6 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
   get listing(): Listing {
     return (this.liveListingResource?.card as Listing) ?? this.args.listing;
   }
-
-  // A tap on a touch screen has no hover to reveal the actions, so a click on
-  // the slide itself opens the listing. The action buttons stop propagation.
-  openListing = async () => {
-    let commandContext = this.args.context?.commandContext;
-    if (!commandContext || !this.listing.id) {
-      return;
-    }
-    await new ShowCardCommand(commandContext).execute({
-      cardId: this.listing.id,
-      format: 'isolated',
-    });
-  };
 
   get imageUrl(): string | undefined {
     // Screenshot only — no thumbnail fallback; the monogram cover handles the
@@ -78,14 +64,7 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
   }
 
   <template>
-    {{! Keyboard users reach the same listing through the slide's View details button. }}
-    {{! template-lint-disable no-invalid-interactive }}
-    <div
-      class='slide'
-      data-test-hero-slide={{@index}}
-      {{on 'click' this.openListing}}
-      ...attributes
-    >
+    <div class='slide' data-test-hero-slide={{@index}} ...attributes>
       <ListingHoverCard @listing={{this.listing}} @context={{@context}}>
         {{#if this.imageUrl}}
           {{! Image holds the frame on its loading ground and fades the
@@ -112,7 +91,6 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
       .slide {
         display: block;
         height: 100%;
-        cursor: pointer;
       }
       .cover {
         width: 100%;
