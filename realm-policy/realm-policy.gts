@@ -1552,6 +1552,10 @@ const FILTER_PLACEHOLDER = asJson({
 // How many cards one page of a listing explains.
 const LISTING_PAGE_SIZE = 10;
 
+// An example user id for the explain form; held in a constant so the template
+// doesn't read `@teacher` as an argument.
+const ACTOR_PLACEHOLDER = '@teacher:example.org';
+
 // A listing question as it was last asked, so paging through it asks the same
 // question of the next page whatever has been typed since.
 interface AskedListing {
@@ -1952,7 +1956,7 @@ class ExplainPanel extends GlimmerComponent<ExplainPanelSignature> {
           @id='explain-actor'
           @value={{this.actor}}
           @onInput={{this.updateActor}}
-          @placeholder='@teacher:example.org'
+          @placeholder={{ACTOR_PLACEHOLDER}}
           data-test-explain-actor
         />
       </FieldContainer>
@@ -2796,7 +2800,11 @@ export class RealmPolicy extends CardDef {
                     }}'
                   data-test-policy-rule
                 >
-                  <header class='target'>
+                  <header
+                    class='target'
+                    {{! A <header> inside its <section> is not a banner landmark. }}
+                    {{! template-lint-disable no-duplicate-landmark-elements }}
+                  >
                     {{#if policyRule.targetType}}
                       <span class='type-name' data-test-policy-rule-type-name>
                         {{policyRule.targetType.name}}
@@ -2908,7 +2916,11 @@ export class RealmPolicy extends CardDef {
             <ul class='issues'>
               {{#each this.issues as |issue|}}
                 <li class='issue' data-test-policy-issue={{issue.code}}>
-                  <header class='issue-heading'>
+                  <header
+                    class='issue-heading'
+                    {{! A <header> inside its <section> is not a banner landmark. }}
+                    {{! template-lint-disable no-duplicate-landmark-elements }}
+                  >
                     <code class='issue-code'>{{issue.code}}</code>
                     {{#if (this.issuePolicyRuleName issue)}}
                       <span class='type-name' data-test-policy-issue-rule>

@@ -168,7 +168,7 @@ export class MortgageCalculatorFitted extends Component<
       }
 
       /* ══════════════════════════════════════
-         BADGE  ≤150 × ≤169
+         BADGE ≤150 × ≤169
          Left-aligned: thumbnail | title + amount + sub
       ══════════════════════════════════════ */
       @container (max-width: 150px) and (max-height: 169px) {
@@ -230,7 +230,7 @@ export class MortgageCalculatorFitted extends Component<
       }
 
       /* ══════════════════════════════════════
-         STRIP  ≥151px wide, ≤169px tall
+         STRIP ≥151px wide, ≤169px tall
          image | title (never truncated) + meta | amount | cc pill
       ══════════════════════════════════════ */
       @container (min-width: 151px) and (max-height: 169px) {
@@ -323,7 +323,7 @@ export class MortgageCalculatorFitted extends Component<
       }
 
       /* ══════════════════════════════════════
-         TILE  ≤399px wide, ≥170px tall
+         TILE ≤399px wide, ≥170px tall
          image header | name | monthly hero | bottom chips (magnetic)
       ══════════════════════════════════════ */
       @container (max-width: 399px) and (min-height: 170px) {
@@ -442,7 +442,7 @@ export class MortgageCalculatorFitted extends Component<
       }
 
       /* ══════════════════════════════════════
-         CARD  ≥400px wide, ≥170px tall
+         CARD ≥400px wide, ≥170px tall
          Compact (170-299): horizontal golden-ratio split (38% img | 62% body)
          Tall (≥300): image header stacked on top
       ══════════════════════════════════════ */

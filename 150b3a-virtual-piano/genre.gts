@@ -1,6 +1,7 @@
 import { CardDef, Component, field, contains } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import TagIcon from '@cardstack/boxel-icons/tag';
+import { htmlSafe } from '@ember/template';
 
 export const GENRE_EMOJI: Record<string, string> = {
   POP: '🎤',
@@ -67,6 +68,16 @@ const GENRE_THEME: Record<string, GenreTheme> = {
   },
 };
 
+// The genre's palette and photo as custom properties under `prefix`; the
+// image URL may come from the card, so the characters that could end its
+// CSS string early (quote, backslash, line breaks) are percent-encoded.
+function themeStyle(prefix: string, theme: GenreTheme, image: string) {
+  let url = image.replace(/["\\\n\r]/g, encodeURIComponent);
+  return htmlSafe(
+    `--${prefix}-from:${theme.from};--${prefix}-to:${theme.to};--${prefix}-accent:${theme.accent};--${prefix}-accent-dim:${theme.accentDim};--${prefix}-accent-border:${theme.accentBorder};--${prefix}-image:url("${url}");`,
+  );
+}
+
 const DEFAULT_THEME: GenreTheme = {
   from: '#1e1b4b',
   to: '#312e81',
@@ -112,11 +123,12 @@ export class Genre extends CardDef {
       );
     }
 
+    get themeStyle() {
+      return themeStyle('gi', this.theme, this.bgImage);
+    }
+
     <template>
-      <div
-        class='gi-root'
-        style='--gi-from:{{this.theme.from}};--gi-to:{{this.theme.to}};--gi-accent:{{this.theme.accent}};--gi-accent-dim:{{this.theme.accentDim}};--gi-accent-border:{{this.theme.accentBorder}};--gi-image:url("{{this.bgImage}}");'
-      >
+      <div class='gi-root' style={{this.themeStyle}}>
         {{! Photo layer }}
         <div class='gi-photo'></div>
         {{! Dark gradient scrim }}
@@ -367,11 +379,12 @@ export class Genre extends CardDef {
       );
     }
 
+    get themeStyle() {
+      return themeStyle('gf', this.theme, this.bgImage);
+    }
+
     <template>
-      <article
-        class='gf'
-        style='--gf-from:{{this.theme.from}};--gf-to:{{this.theme.to}};--gf-accent:{{this.theme.accent}};--gf-accent-dim:{{this.theme.accentDim}};--gf-accent-border:{{this.theme.accentBorder}};--gf-image:url("{{this.bgImage}}");'
-      >
+      <article class='gf' style={{this.themeStyle}}>
         {{! ══ BADGE ≤150 × <170 ══ }}
         <section class='badge'>
           <div class='badge-photo'></div>

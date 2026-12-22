@@ -1172,9 +1172,8 @@ export class LyricTimingEditor extends GlimmerComponent<{
         border: 1px solid #c8ccd4;
         border-radius: 5px;
       }
-    </style>
-    <style>
-      .ed .row span.on {
+      /* the row's word spans are built in script, outside the template */
+      .ed .row :deep(span.on) {
         color: #141418;
         text-shadow:
           -1.5px 0 rgba(25, 219, 239, 0.7),

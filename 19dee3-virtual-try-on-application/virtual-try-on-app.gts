@@ -14,6 +14,8 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import { guidFor } from '@ember/object/internals';
+import { modifier } from 'ember-modifier';
 import { task, timeout } from 'ember-concurrency';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import {
@@ -45,6 +47,8 @@ interface CachedResult {
 }
 
 class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
+  // Prefixes the ids that name each garment tile's button after its card.
+  uid = guidFor(this);
   // ── Selection ──
   @tracked modelMenuOpen = false;
   @tracked slotItems: Record<string, Garment | null> = {
@@ -209,6 +213,13 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
     return g as Garment | undefined;
   }
 
+  // Enter or Space on a garment tile picks it, as a button would.
+  @action onGarmentKey(id: string, event: KeyboardEvent): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.pickGarmentById(id);
+  }
+
   // Click a sidebar garment → drop it into its category slot.
   @action async pickGarmentById(id: string): Promise<void> {
     if (this.isLocked) return;
@@ -225,6 +236,11 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
   }
 
   // ── Derived ──
+  // The model slot's visible label, which its button's name starts with.
+  get modelLabel(): string {
+    return this.activeModel?.cardTitle || 'Your photo';
+  }
+
   get activeModel(): Model | null {
     return this.args.model.model ?? null;
   }
@@ -325,6 +341,33 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
   @action closeLightbox(): void {
     this.lightboxUrl = null;
   }
+
+  // While the lightbox is open, focus sits on its Close button and Escape
+  // closes it; closing hands focus back to whatever opened it.
+  lightboxFocus = modifier((el: HTMLElement) => {
+    const trigger = document.activeElement as HTMLElement | null;
+    const close = el.querySelector<HTMLElement>('[data-lightbox-close]');
+    close?.focus();
+    // On the document, in capture: Escape still works after a click on the
+    // image moves focus to the body, and it stops here instead of also
+    // reaching the host's Escape, which would close the card.
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeLightbox();
+      } else if (event.key === 'Tab') {
+        // Close is the lightbox's only control, so Tab stays on it.
+        event.preventDefault();
+        close?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeydown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeydown, true);
+      if (trigger?.isConnected) trigger.focus();
+    };
+  });
 
   // Download the currently-shown view (front/side/back) as an image file.
   // The `download` attribute is ignored for cross-origin URLs (the browser
@@ -728,10 +771,6 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
 
   @action setCategory(cat: string | null): void {
     this.newItemCategory = cat ?? '';
-  }
-
-  @action stopModalPropagation(event: Event): void {
-    event.stopPropagation();
   }
 
   saveUpload = task(async () => {
@@ -1203,8 +1242,8 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
         <div class='brand'>
           <span class='brand-mark'>✦</span>
           <h1 class='brand-name'>{{if
-              this.args.model.cardTitle
-              this.args.model.cardTitle
+              @model.cardTitle
+              @model.cardTitle
               'Virtual Try-On'
             }}</h1>
         </div>
@@ -1281,6 +1320,7 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
 
         {{! Left: garment sidebar (categorised) }}
         <aside class='sidebar'>
+          <span id='{{this.uid}}-wear' hidden>Wear</span>
           <div class='sidebar-head'>
             <h2 class='sidebar-title'>Garments</h2>
           </div>
@@ -1338,20 +1378,29 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                     @overlays={{false}}
                     as |results|
                   >
-                    {{#each results.entries key='id' as |entry|}}
+                    {{#each results.entries key='id' as |entry i|}}
                       <div
                         class='garment-item
                           {{if this.isLocked "garment-item--off" ""}}'
                         draggable='true'
-                        role='button'
-                        tabindex='0'
                         {{on
                           'dragstart'
                           (fn this.onGarmentDragStart entry.id section.key)
                         }}
-                        {{on 'click' (fn this.pickGarmentById entry.id)}}
                       >
-                        <entry.component />
+                        <entry.component
+                          id='{{this.uid}}-{{section.key}}-{{i}}'
+                        />
+                        {{! Not a <button>: Firefox can't start a drag from one, and this covers the draggable tile. }}
+                        <div
+                          class='tile-hit'
+                          role='button'
+                          tabindex={{if this.isLocked '-1' '0'}}
+                          aria-disabled={{if this.isLocked 'true'}}
+                          aria-labelledby='{{this.uid}}-wear {{this.uid}}-{{section.key}}-{{i}}'
+                          {{on 'click' (fn this.pickGarmentById entry.id)}}
+                          {{on 'keydown' (fn this.onGarmentKey entry.id)}}
+                        ></div>
                       </div>
                     {{else}}
                       {{#if results.isLoading}}
@@ -1381,10 +1430,15 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
               <div
                 class='sq-slot sq-slot--model
                   {{if this.isLocked "sq-slot--off" ""}}'
-                role='button'
-                tabindex='0'
-                {{on 'click' this.toggleModelMenu}}
               >
+                <button
+                  type='button'
+                  class='tile-hit'
+                  aria-label='{{this.modelLabel}}: choose model photo'
+                  title={{this.modelLabel}}
+                  disabled={{this.isLocked}}
+                  {{on 'click' this.toggleModelMenu}}
+                ></button>
                 {{#if this.activeModel.photo.resolvedUrl}}
                   <Button
                     @kind='text-only'
@@ -1420,16 +1474,8 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                 </div>
                 <span
                   class='sq-lbl'
-                  title={{if
-                    this.activeModel.cardTitle
-                    this.activeModel.cardTitle
-                    'Your photo'
-                  }}
-                >{{if
-                    this.activeModel.cardTitle
-                    this.activeModel.cardTitle
-                    'Your photo'
-                  }}</span>
+                  title={{this.modelLabel}}
+                >{{this.modelLabel}}</span>
               </div>
 
               {{! ── Divider ── }}
@@ -1444,14 +1490,18 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                     {{if (eq this.activeSlot slot.key) "sq-slot--active" ""}}
                     {{if (this.isSlotDisabled slot.key) "sq-slot--covered" ""}}
                     {{if this.isLocked "sq-slot--off" ""}}'
-                  role='button'
-                  tabindex='0'
                   data-bx-popover-anchor='vto-slot-{{slot.key}}'
-                  {{on 'click' (fn this.openChooser slot.key)}}
                   {{on 'dragover' (fn this.onDragOver slot.key)}}
                   {{on 'dragleave' this.onDragLeave}}
                   {{on 'drop' (fn this.onDrop slot.key)}}
                 >
+                  <button
+                    type='button'
+                    class='tile-hit'
+                    aria-label='Choose {{slot.label}}'
+                    disabled={{this.isLocked}}
+                    {{on 'click' (fn this.openChooser slot.key)}}
+                  ></button>
                   {{! + badge on empty slots; filled slots show the remove (✕) button instead }}
                   {{#unless slot.garment}}
                     <span class='sq-badge'>+</span>
@@ -1613,6 +1663,8 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
                 {{else if this.frontImageUrl}}
                   <div
                     class='carousel'
+                    {{! Drag-to-rotate starts on press: there is no click to move to pointerup. }}
+                    {{! template-lint-disable no-pointer-down-event-binding }}
                     {{on 'pointerdown' this.onRotateStart}}
                     {{on 'pointermove' this.onRotateMove}}
                     {{on 'pointerup' this.onRotateEnd}}
@@ -1915,20 +1967,28 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
           role='dialog'
           aria-modal='true'
           aria-label='Full-size try-on result'
-          {{on 'click' this.closeLightbox}}
+          {{this.lightboxFocus}}
         >
+          {{! Clicking the backdrop closes; Escape and the Close button are the keyboard paths. }}
+          <button
+            type='button'
+            class='lightbox-backdrop'
+            tabindex='-1'
+            aria-hidden='true'
+            {{on 'click' this.closeLightbox}}
+          ></button>
           <Button
             @kind='text-only'
             @size='auto'
             class='lightbox-close'
             aria-label='Close'
+            data-lightbox-close
             {{on 'click' this.closeLightbox}}
           >✕</Button>
           <img
             src={{this.lightboxUrl}}
             alt='Full-size try-on result'
             class='lightbox-img'
-            {{on 'click' this.stopModalPropagation}}
           />
         </div>
       {{/if}}
@@ -2577,6 +2637,22 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
           opacity 0.15s,
           border-color 0.15s,
           transform 0.15s;
+      }
+      /* Stretched hit area laid over the tile, so the badges and remove
+         buttons (z-index 3+) stay above it. The tile sets the cursor. */
+      .tile-hit {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        padding: 0;
+        border: 0;
+        border-radius: inherit;
+        background: transparent;
+      }
+      /* Inset: the garment tile clips overflow. */
+      .tile-hit:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: -2px;
       }
       .garment-item:hover {
         border-color: var(--gold);
@@ -3704,7 +3780,16 @@ class IsolatedTemplate extends Component<typeof VirtualTryOnApp> {
         z-index: 200;
         backdrop-filter: blur(8px);
       }
+      .lightbox-backdrop {
+        position: absolute;
+        inset: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: zoom-out;
+      }
       .lightbox-img {
+        position: relative;
         max-width: 100%;
         max-height: 100%;
         object-fit: contain;

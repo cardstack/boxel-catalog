@@ -1,6 +1,7 @@
 import GlimmerComponent from '@glimmer/component';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import { guidFor } from '@ember/object/internals';
 import { tracked } from '@glimmer/tracking';
 import { debounce } from 'lodash-es';
 import {
@@ -76,6 +77,8 @@ function valueAt(card: any, path: string): unknown {
 }
 
 export class CollectionShell extends GlimmerComponent<Signature> {
+  // Prefixes the ids that name each tile's button after its own card.
+  uid = guidFor(this);
   @tracked search = '';
   @tracked typed = '';
   @tracked badge = 'all';
@@ -187,9 +190,6 @@ export class CollectionShell extends GlimmerComponent<Signature> {
     let card = (this.args.items ?? []).find((c) => c && stripJson(c.id) === id);
     this.args.onOpen(card ?? new URL(entryId));
   };
-  onTileKey = (entryId: string, ev: KeyboardEvent) => {
-    if (ev.key === 'Enter' || ev.key === ' ') this.openEntry(entryId, ev);
-  };
 
   get tableColumns(): TableColumn[] {
     return [
@@ -287,16 +287,18 @@ export class CollectionShell extends GlimmerComponent<Signature> {
               {{#if results.isLoading}}
                 <p class='state'>Loading {{@noun}}…</p>
               {{else if results.entries.length}}
+                <span id='{{this.uid}}-open' hidden>Open</span>
                 <ul class='cards {{this.view}}'>
-                  {{#each results.entries key='id' as |entry|}}
-                    <li
-                      class='tile'
-                      role='button'
-                      tabindex='0'
-                      aria-label='Open {{@singular}}'
-                      {{on 'click' (fn this.openEntry entry.id)}}
-                      {{on 'keydown' (fn this.onTileKey entry.id)}}
-                    ><entry.component class='tile-card' /></li>
+                  {{#each results.entries key='id' as |entry i|}}
+                    <li class='tile'><entry.component
+                        class='tile-card'
+                        id='{{this.uid}}-card-{{i}}'
+                      /><button
+                        type='button'
+                        class='tile-hit'
+                        aria-labelledby='{{this.uid}}-open {{this.uid}}-card-{{i}}'
+                        {{on 'click' (fn this.openEntry entry.id)}}
+                      ></button></li>
                   {{/each}}
                 </ul>
               {{else}}
@@ -391,7 +393,6 @@ export class CollectionShell extends GlimmerComponent<Signature> {
       }
       .tile {
         position: relative;
-        cursor: pointer;
         border: 1px solid var(--border);
         border-radius: var(--radius);
         background: var(--card);
@@ -418,7 +419,19 @@ export class CollectionShell extends GlimmerComponent<Signature> {
         bottom: var(--boxel-sp-xs);
         transform: none;
       }
-      .tile:focus-visible {
+      /* The tile's click target is a real button stretched over the card. */
+      .tile-hit {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        padding: 0;
+        border: 0;
+        background: transparent;
+      }
+      .tile-hit:focus-visible {
+        outline: none;
+      }
+      .tile:has(> .tile-hit:focus-visible) {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
       }

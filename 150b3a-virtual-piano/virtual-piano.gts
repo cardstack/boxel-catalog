@@ -15,6 +15,7 @@ import { CardDef, Component, field, contains } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
+import { htmlSafe } from '@ember/template';
 import { on } from '@ember/modifier';
 import { fn, get } from '@ember/helper';
 import { modifier } from 'ember-modifier';
@@ -274,6 +275,12 @@ class IsolatedVirtualPiano extends Component<typeof VirtualPiano> {
     if (this.totalBeats === 0) return 0;
     return Math.round((this.currentBeatIndex / this.totalBeats) * 100);
   }
+
+  get progressStyle() {
+    return htmlSafe(`width: ${this.progressPercent}%`);
+  }
+
+  keyLeftStyle = (leftPx: number) => htmlSafe(`left: ${leftPx}px`);
 
   /* sheet rows — one row per NEWLINE in the raw notation field, matching
      how VP.net's left panel displays the sheet: each typed line = one row.
@@ -1698,7 +1705,7 @@ class IsolatedVirtualPiano extends Component<typeof VirtualPiano> {
               <div class='vp-sb-progress-track'>
                 <div
                   class='vp-sb-progress-fill'
-                  style='width: {{this.progressPercent}}%'
+                  style={{this.progressStyle}}
                 ></div>
               </div>
             </div>
@@ -1936,6 +1943,8 @@ class IsolatedVirtualPiano extends Component<typeof VirtualPiano> {
           </div>
 
           <div class='vp-faq-body'>
+            {{! Key sequences like `t y u i` are notation, where the spaces are the beats. }}
+            {{! template-lint-disable no-whitespace-within-word no-whitespace-for-layout }}
 
             {{! ── 1. About VP.net notation ── }}
             <section class='vp-faq-section'>
@@ -2174,6 +2183,8 @@ class IsolatedVirtualPiano extends Component<typeof VirtualPiano> {
                 {{if (get this.pressedMap keyData.id) "vp-key--active"}}'
               type='button'
               aria-label='{{keyData.note}}{{keyData.octave}}'
+              {{! A piano key sounds on press and holds until release. }}
+              {{! template-lint-disable no-pointer-down-event-binding }}
               {{on 'mousedown' (fn this.handleMouseDown keyData)}}
               {{on 'mouseup' (fn this.handleMouseUp keyData)}}
               {{on 'mouseleave' (fn this.handleMouseUp keyData)}}
@@ -2187,9 +2198,11 @@ class IsolatedVirtualPiano extends Component<typeof VirtualPiano> {
             <button
               class='vp-key vp-key--black
                 {{if (get this.pressedMap keyData.id) "vp-key--active"}}'
-              style='left: {{keyData.leftPx}}px'
+              style={{this.keyLeftStyle keyData.leftPx}}
               type='button'
               aria-label='{{keyData.note}}{{keyData.octave}}'
+              {{! A piano key sounds on press and holds until release. }}
+              {{! template-lint-disable no-pointer-down-event-binding }}
               {{on 'mousedown' (fn this.handleMouseDown keyData)}}
               {{on 'mouseup' (fn this.handleMouseUp keyData)}}
               {{on 'mouseleave' (fn this.handleMouseUp keyData)}}

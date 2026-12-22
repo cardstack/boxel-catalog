@@ -57,14 +57,13 @@ class EditSectionNavExampleIsolated extends Component<
         @ariaLabel='Contract sections'
       />
       <div class='form'>
-        {{#each @model.sections as |section|}}
+        {{#each @model.sections as |entry|}}
           <section
-            class='section
-              {{if (eq section.sectionId this.currentId) "active"}}'
-            data-section={{section.sectionId}}
+            class='section {{if (eq entry.sectionId this.currentId) "active"}}'
+            data-section={{entry.sectionId}}
           >
-            <h3>{{section.label}}</h3>
-            <p>{{section.body}}</p>
+            <h3>{{entry.label}}</h3>
+            <p>{{entry.body}}</p>
           </section>
         {{/each}}
       </div>

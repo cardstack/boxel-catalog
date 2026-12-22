@@ -106,6 +106,7 @@ const FACES: [
   descriptors: FontFaceDescriptors,
 ][] = [
   ['Pretendard', 'Pretendard-ExtraLight.otf', { weight: '200' }],
+  ['Pretendard', 'Pretendard-Light.otf', { weight: '300' }],
   ['Pretendard', 'Pretendard-Medium.otf', { weight: '500' }],
   ['Instrument Serif', 'InstrumentSerif-Italic.ttf', { style: 'italic' }],
 ];

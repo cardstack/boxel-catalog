@@ -2260,7 +2260,7 @@ class HomeworkFitted extends Component<typeof HomeworkGrader> {
       }
 
       /* ══════════════════════════════════════
-         BADGE  ≤150 × <170
+         BADGE ≤150 × <170
       ══════════════════════════════════════ */
       @container fitted-card (max-width: 150px) and (max-height: 169px) {
         .badge {
@@ -2309,7 +2309,7 @@ class HomeworkFitted extends Component<typeof HomeworkGrader> {
       }
 
       /* ══════════════════════════════════════
-         STRIP  >150 × <170
+         STRIP >150 × <170
       ══════════════════════════════════════ */
       @container fitted-card (min-width: 151px) and (max-height: 169px) {
         .strip {
@@ -2373,7 +2373,7 @@ class HomeworkFitted extends Component<typeof HomeworkGrader> {
       }
 
       /* ══════════════════════════════════════
-         TILE  <400 × ≥170
+         TILE <400 × ≥170
       ══════════════════════════════════════ */
       @container fitted-card (max-width: 399px) and (min-height: 170px) {
         .tile {
@@ -2481,7 +2481,7 @@ class HomeworkFitted extends Component<typeof HomeworkGrader> {
       }
 
       /* ══════════════════════════════════════
-         CARD  ≥400 × ≥170
+         CARD ≥400 × ≥170
       ══════════════════════════════════════ */
       @container fitted-card (min-width: 400px) and (min-height: 170px) {
         .card {

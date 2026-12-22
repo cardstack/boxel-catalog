@@ -44,7 +44,7 @@ import {
   type Version,
 } from './song-clock';
 import { DepthPicture, LOW_POWER } from './stage-gl';
-import type { MixHint } from './mix-analysis';
+import { lyricFonts, type MixHint } from './mix-analysis';
 import type { SongLyrics } from './lyric-types';
 
 const FPS = 30;
@@ -346,77 +346,6 @@ export class LyricPlayer extends Component<Signature> {
         };
       }),
     }));
-  }
-
-  get fontFaces(): string {
-    const face = (family: string, file: string, style = 'normal') =>
-      `@font-face{font-family:"${family}";src:url("${this.args.mediaUrl(`fonts/${file}`)}") format("truetype");font-style:${style};font-display:block}`;
-    const pre = (weight: number, file: string) =>
-      `@font-face{font-family:"Pretendard";src:url("${this.args.mediaUrl(`fonts/${file}`)}") format("opentype");font-weight:${weight};font-display:block}`;
-    return [
-      // the metadata face: a condensed mono with a slight edge
-      `@import url('https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..500&display=block');`,
-      pre(200, 'Pretendard-ExtraLight.otf'),
-      pre(300, 'Pretendard-Light.otf'),
-      pre(500, 'Pretendard-Medium.otf'),
-      face('Instrument Serif', 'InstrumentSerif-Italic.ttf', 'italic'),
-    ].join('\n');
-  }
-
-  /* rules for what the reel and <Lyric> render: outside this template's scope */
-  get sheet(): string {
-    return `${this.fontFaces}
-.lv-player .cf-reel-stage { container-type: size; perspective: 1800px; }
-.lv-player .cf-reel-layer, .lv-player .cf-reel-scene { --u: min(100cqw / 1920, 100cqh / 1080); --boost: 1.6; }
-@container (aspect-ratio < 1) { .lv-player .cf-reel-layer, .lv-player .cf-reel-scene { --u: min(100cqw / 1080, 100cqh / 1920); --boost: 1.75; } }
-.lv-player [data-lang-layer] { transform-origin: 50% 50%; will-change: transform; }
-.lv-player[data-lang="en"] [data-lang-layer="ko"] .cf-lyric, .lv-player[data-lang="ko"] [data-lang-layer="en"] .cf-lyric { display: none; }
-.lv-player .cf-lyric { position: absolute; display: flex; flex-direction: column; opacity: 0; color: #fff; }
-.lv-player .cf-lyric-words { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: calc(var(--lyric-size) * 0.26 * var(--u) * var(--boost, 1.3)); font: 200 calc(var(--lyric-size) * var(--u) * var(--boost, 1.3)) / 1.08 Pretendard, sans-serif; letter-spacing: -0.01em; text-transform: lowercase; }
-.lv-player .cf-lyric-word { position: relative; display: inline-block; }
-.lv-player .lv-motes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.lv-player .lv-mote { position: absolute; left: 0; top: 0; width: calc(26 * var(--u, 1px)); height: calc(26 * var(--u, 1px)); margin: calc(-13 * var(--u, 1px)); border-radius: 50%; opacity: .45; background: radial-gradient(closest-side, rgba(255,255,255,.9), rgba(255,255,255,.25) 45%, transparent); }
-.lv-player .lv-mote:nth-child(3n+1) { background: radial-gradient(closest-side, rgba(150,240,255,.85), rgba(25,219,239,.25) 45%, transparent); }
-.lv-player .lv-mote:nth-child(3n+2) { background: radial-gradient(closest-side, rgba(255,170,185,.8), rgba(255,45,79,.22) 45%, transparent); opacity: .4; }
-.lv-player .cf-lyric-word.key { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; font-size: 2em; letter-spacing: 0; line-height: 0.9; }
-.lv-player .cf-lyric-base { color: rgba(255,255,255,.62); text-shadow: calc(-1 * var(--split, 0) * var(--u)) 0 rgba(25,219,239,.35), calc(var(--split, 0) * var(--u)) 0 rgba(255,45,79,.35), 0 0 calc(3 * var(--u)) rgba(8,10,28,.35), 0 0 calc(34 * var(--u)) rgba(8,10,28,.6); }
-.lv-player .cf-lyric-hot { position: absolute; left: 0; top: 0; color: #fff; clip-path: inset(-30% 100% -30% 0); text-shadow: calc(-1 * (1.5 + var(--split, 0)) * var(--u)) 0 rgba(25,219,239,.8), calc((1.5 + var(--split, 0)) * var(--u)) 0 rgba(255,45,79,.8), 0 0 calc(3 * var(--u)) rgba(8,10,28,.35), 0 0 calc(34 * var(--u)) rgba(8,10,28,.55); }
-.lv-player .lv-ink-dark .cf-lyric-base { color: rgba(18,18,26,.38); text-shadow: 0 0 calc(30 * var(--u)) rgba(235,240,248,.7); }
-.lv-player .lv-ink-dark .cf-lyric-hot { color: #121218; text-shadow: calc(-1 * (1.5 + var(--split, 0)) * var(--u)) 0 rgba(25,219,239,.7), calc((1.5 + var(--split, 0)) * var(--u)) 0 rgba(255,45,79,.7), 0 0 calc(30 * var(--u)) rgba(235,240,248,.6); }
-.lv-player .lv-ink-dark .cf-lyric-translation { color: rgba(18,18,26,.8); text-shadow: 0 0 calc(16 * var(--u)) rgba(235,240,248,.8); }
-.lv-player .cf-lyric-translation { margin: calc(16 * var(--u)) 0 0; font: 300 calc(28 * var(--u)) / 1.3 Pretendard, sans-serif; letter-spacing: 0.01em; color: rgba(255,255,255,.88); text-shadow: 0 0 calc(16 * var(--u)) rgba(8,10,28,.7); }
-.lv-player .lv-place-low { left: 7%; right: 7%; bottom: calc(80 * var(--u) + 90px); align-items: center; }
-.lv-player .lv-place-low .cf-lyric-words { justify-content: center; }
-.lv-player .lv-place-top { left: 7%; right: 7%; top: calc(250 * var(--u)); align-items: center; }
-.lv-player .lv-place-top .cf-lyric-words { justify-content: center; }
-.lv-player .lv-place-left { left: 8%; right: 50%; top: calc(330 * var(--u)); align-items: center; rotate: -4deg; }
-.lv-player .lv-place-left .cf-lyric-words { justify-content: center; }
-.lv-player .lv-place-right { left: 50%; right: 8%; top: calc(300 * var(--u)); align-items: center; rotate: 4deg; }
-.lv-player .lv-place-right .cf-lyric-words { justify-content: center; }
-.lv-player .lv-place-diag { left: 5%; right: 34%; top: calc(560 * var(--u)); align-items: flex-start; rotate: -11deg; }
-.lv-player .lv-place-side { right: 5%; top: calc(140 * var(--u)); width: 30%; align-items: flex-end; }
-.lv-player .lv-place-side .cf-lyric-words { flex-direction: column; align-items: flex-end; }
-/* the lyrics are never behind her: no cut-out layer in front of the type */
-.lv-player canvas.lv-front { visibility: hidden; }
-/* the video: 16:9 on wide screens, the phone's full height upright */
-.lv-player .cf-reel.lv { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: calc(100vh - 100px); min-height: 200px; overflow: hidden; }
-.lv-card:fullscreen .lv-player .cf-reel.lv { aspect-ratio: auto; height: 100vh; max-height: none; }
-@media (max-width: 700px) and (orientation: portrait) {
-  .lv-player .cf-reel.lv { aspect-ratio: auto; height: min(calc((100vw - 16px) * 16 / 9), calc(100svh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); min-height: 420px; max-height: none; }
-}
-@container (aspect-ratio < 1) {
-  .lv-player canvas.lv-front { visibility: hidden; }
-  .lv-player .lv-over .lv-ka-plate { top: 4%; right: -12%; width: 118%; height: auto; -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 78%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 78%, transparent); mask-composite: intersect; }
-  .lv-player .lv-over .lv-ka-cut { -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); mask-image: linear-gradient(to bottom, #000 78%, transparent); }
-  .lv-player .lv-over .lv-title { z-index: 3; }
-  .lv-player .lv-place-side .cf-lyric-words { flex-direction: row; align-items: baseline; justify-content: center; }
-  .lv-player .lv-over .lv-title { left: 6%; top: auto; bottom: 26%; font-size: min(calc(88cqw / var(--tw, 3.1)), 11.5cqh); line-height: 0.86; }
-  .lv-player .lv-over .lv-writer { font-size: min(calc(120 * var(--u)), 8.6cqw); }
-  .lv-player .lv-place-left, .lv-player .lv-place-right, .lv-player .lv-place-diag, .lv-player .lv-place-side, .lv-player .lv-place-low { left: 6%; right: 6%; top: calc(430 * var(--u)); bottom: auto; width: auto; align-items: center; rotate: -3deg; }
-  .lv-player .cf-lyric-words { justify-content: center; flex-direction: row; align-items: baseline; }
-  .lv-player .lv-over .lv-writers { bottom: 24%; }
-}
-`;
   }
 
   fonts = [
@@ -1704,11 +1633,10 @@ export class LyricPlayer extends Component<Signature> {
   }
 
   <template>
-    <style>
-      {{this.sheet}}
-    </style>
     <div
       class='lv-page'
+      {{! lyricFonts finds media/fonts/ next to a file in media/audio/. }}
+      {{lyricFonts (@mediaUrl 'audio/')}}
       data-lang={{this.lang}}
       data-title={{this.titleStyle}}
       data-started='false'
@@ -2067,6 +1995,327 @@ export class LyricPlayer extends Component<Signature> {
     </div>
 
     <style scoped>
+      /* The old page-wide sheet's rules, unchanged. Some targets (the motes,
+         the front canvas) are in this template; Reel and <Lyric> render the
+         rest. Each rule reaches its target through :deep() under .lv-player,
+         which adds the scope attribute there: one attribute selector more
+         specificity than the old global rule. */
+      .lv-player :deep(.cf-reel-stage) {
+        container-type: size;
+        perspective: 1800px;
+      }
+      .lv-player :deep(.cf-reel-layer),
+      .lv-player :deep(.cf-reel-scene) {
+        --u: min(100cqw / 1920, 100cqh / 1080);
+        --boost: 1.6;
+      }
+      @container (aspect-ratio < 1) {
+        .lv-player :deep(.cf-reel-layer),
+        .lv-player :deep(.cf-reel-scene) {
+          --u: min(100cqw / 1080, 100cqh / 1920);
+          --boost: 1.75;
+        }
+      }
+      .lv-player :deep([data-lang-layer]) {
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .lv-player[data-lang='en'] :deep([data-lang-layer='ko'] .cf-lyric),
+      .lv-player[data-lang='ko'] :deep([data-lang-layer='en'] .cf-lyric) {
+        display: none;
+      }
+      .lv-player :deep(.cf-lyric) {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        color: #fff;
+      }
+      .lv-player :deep(.cf-lyric-words) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: calc(
+          var(--lyric-size) * 0.26 * var(--u) * var(--boost, 1.3)
+        );
+        font:
+          200 calc(var(--lyric-size) * var(--u) * var(--boost, 1.3)) / 1.08
+            Pretendard,
+          sans-serif;
+        letter-spacing: -0.01em;
+        text-transform: lowercase;
+      }
+      .lv-player :deep(.cf-lyric-word) {
+        position: relative;
+        display: inline-block;
+      }
+      .lv-player :deep(.lv-motes) {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .lv-player :deep(.lv-mote) {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: calc(26 * var(--u, 1px));
+        height: calc(26 * var(--u, 1px));
+        margin: calc(-13 * var(--u, 1px));
+        border-radius: 50%;
+        opacity: 0.45;
+        background: radial-gradient(
+          closest-side,
+          rgba(255, 255, 255, 0.9),
+          rgba(255, 255, 255, 0.25) 45%,
+          transparent
+        );
+      }
+      .lv-player :deep(.lv-mote:nth-child(3n + 1)) {
+        background: radial-gradient(
+          closest-side,
+          rgba(150, 240, 255, 0.85),
+          rgba(25, 219, 239, 0.25) 45%,
+          transparent
+        );
+      }
+      .lv-player :deep(.lv-mote:nth-child(3n + 2)) {
+        background: radial-gradient(
+          closest-side,
+          rgba(255, 170, 185, 0.8),
+          rgba(255, 45, 79, 0.22) 45%,
+          transparent
+        );
+        opacity: 0.4;
+      }
+      .lv-player :deep(.cf-lyric-word.key) {
+        font-family: 'Instrument Serif', serif;
+        font-style: italic;
+        font-weight: 400;
+        font-size: 2em;
+        letter-spacing: 0;
+        line-height: 0.9;
+      }
+      .lv-player :deep(.cf-lyric-base) {
+        color: rgba(255, 255, 255, 0.62);
+        text-shadow:
+          calc(-1 * var(--split, 0) * var(--u)) 0 rgba(25, 219, 239, 0.35),
+          calc(var(--split, 0) * var(--u)) 0 rgba(255, 45, 79, 0.35),
+          0 0 calc(3 * var(--u)) rgba(8, 10, 28, 0.35),
+          0 0 calc(34 * var(--u)) rgba(8, 10, 28, 0.6);
+      }
+      .lv-player :deep(.cf-lyric-hot) {
+        position: absolute;
+        left: 0;
+        top: 0;
+        color: #fff;
+        clip-path: inset(-30% 100% -30% 0);
+        text-shadow:
+          calc(-1 * (1.5 + var(--split, 0)) * var(--u)) 0
+            rgba(25, 219, 239, 0.8),
+          calc((1.5 + var(--split, 0)) * var(--u)) 0 rgba(255, 45, 79, 0.8),
+          0 0 calc(3 * var(--u)) rgba(8, 10, 28, 0.35),
+          0 0 calc(34 * var(--u)) rgba(8, 10, 28, 0.55);
+      }
+      .lv-player :deep(.lv-ink-dark .cf-lyric-base) {
+        color: rgba(18, 18, 26, 0.38);
+        text-shadow: 0 0 calc(30 * var(--u)) rgba(235, 240, 248, 0.7);
+      }
+      .lv-player :deep(.lv-ink-dark .cf-lyric-hot) {
+        color: #121218;
+        text-shadow:
+          calc(-1 * (1.5 + var(--split, 0)) * var(--u)) 0
+            rgba(25, 219, 239, 0.7),
+          calc((1.5 + var(--split, 0)) * var(--u)) 0 rgba(255, 45, 79, 0.7),
+          0 0 calc(30 * var(--u)) rgba(235, 240, 248, 0.6);
+      }
+      .lv-player :deep(.lv-ink-dark .cf-lyric-translation) {
+        color: rgba(18, 18, 26, 0.8);
+        text-shadow: 0 0 calc(16 * var(--u)) rgba(235, 240, 248, 0.8);
+      }
+      .lv-player :deep(.cf-lyric-translation) {
+        margin: calc(16 * var(--u)) 0 0;
+        font:
+          300 calc(28 * var(--u)) / 1.3 Pretendard,
+          sans-serif;
+        letter-spacing: 0.01em;
+        color: rgba(255, 255, 255, 0.88);
+        text-shadow: 0 0 calc(16 * var(--u)) rgba(8, 10, 28, 0.7);
+      }
+      .lv-player :deep(.lv-place-low) {
+        left: 7%;
+        right: 7%;
+        bottom: calc(80 * var(--u) + 90px);
+        align-items: center;
+      }
+      .lv-player :deep(.lv-place-low .cf-lyric-words) {
+        justify-content: center;
+      }
+      .lv-player :deep(.lv-place-top) {
+        left: 7%;
+        right: 7%;
+        top: calc(250 * var(--u));
+        align-items: center;
+      }
+      .lv-player :deep(.lv-place-top .cf-lyric-words) {
+        justify-content: center;
+      }
+      .lv-player :deep(.lv-place-left) {
+        left: 8%;
+        right: 50%;
+        top: calc(330 * var(--u));
+        align-items: center;
+        rotate: -4deg;
+      }
+      .lv-player :deep(.lv-place-left .cf-lyric-words) {
+        justify-content: center;
+      }
+      .lv-player :deep(.lv-place-right) {
+        left: 50%;
+        right: 8%;
+        top: calc(300 * var(--u));
+        align-items: center;
+        rotate: 4deg;
+      }
+      .lv-player :deep(.lv-place-right .cf-lyric-words) {
+        justify-content: center;
+      }
+      .lv-player :deep(.lv-place-diag) {
+        left: 5%;
+        right: 34%;
+        top: calc(560 * var(--u));
+        align-items: flex-start;
+        rotate: -11deg;
+      }
+      .lv-player :deep(.lv-place-side) {
+        right: 5%;
+        top: calc(140 * var(--u));
+        width: 30%;
+        align-items: flex-end;
+      }
+      .lv-player :deep(.lv-place-side .cf-lyric-words) {
+        flex-direction: column;
+        align-items: flex-end;
+      }
+      /* the lyrics are never behind her: no cut-out layer in front of the type */
+      .lv-player :deep(canvas.lv-front) {
+        visibility: hidden;
+      }
+      /* the video: 16:9 on wide screens, the phone's full height upright */
+      .lv-player :deep(.cf-reel.lv) {
+        position: relative;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        max-height: calc(100vh - 100px);
+        min-height: 200px;
+        overflow: hidden;
+      }
+      .lv-card:fullscreen .lv-player :deep(.cf-reel.lv) {
+        aspect-ratio: auto;
+        height: 100vh;
+        max-height: none;
+      }
+      @media (max-width: 700px) and (orientation: portrait) {
+        .lv-player :deep(.cf-reel.lv) {
+          aspect-ratio: auto;
+          height: min(
+            calc((100vw - 16px) * 16 / 9),
+            calc(
+              100svh - 104px - env(safe-area-inset-top) -
+                env(safe-area-inset-bottom)
+            )
+          );
+          min-height: 420px;
+          max-height: none;
+        }
+      }
+      @container (aspect-ratio < 1) {
+        .lv-player :deep(canvas.lv-front) {
+          visibility: hidden;
+        }
+        .lv-player :deep(.lv-over .lv-ka-plate) {
+          top: 4%;
+          right: -12%;
+          width: 118%;
+          height: auto;
+          -webkit-mask-image:
+            linear-gradient(
+              to right,
+              transparent,
+              #000 10%,
+              #000 90%,
+              transparent
+            ),
+            linear-gradient(
+              to bottom,
+              transparent,
+              #000 8%,
+              #000 78%,
+              transparent
+            );
+          -webkit-mask-composite: source-in;
+          mask-image:
+            linear-gradient(
+              to right,
+              transparent,
+              #000 10%,
+              #000 90%,
+              transparent
+            ),
+            linear-gradient(
+              to bottom,
+              transparent,
+              #000 8%,
+              #000 78%,
+              transparent
+            );
+          mask-composite: intersect;
+        }
+        .lv-player :deep(.lv-over .lv-ka-cut) {
+          -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
+          mask-image: linear-gradient(to bottom, #000 78%, transparent);
+        }
+        .lv-player :deep(.lv-over .lv-title) {
+          z-index: 3;
+        }
+        .lv-player :deep(.lv-place-side .cf-lyric-words) {
+          flex-direction: row;
+          align-items: baseline;
+          justify-content: center;
+        }
+        .lv-player :deep(.lv-over .lv-title) {
+          left: 6%;
+          top: auto;
+          bottom: 26%;
+          font-size: min(calc(88cqw / var(--tw, 3.1)), 11.5cqh);
+          line-height: 0.86;
+        }
+        .lv-player :deep(.lv-over .lv-writer) {
+          font-size: min(calc(120 * var(--u)), 8.6cqw);
+        }
+        .lv-player :deep(.lv-place-left),
+        .lv-player :deep(.lv-place-right),
+        .lv-player :deep(.lv-place-diag),
+        .lv-player :deep(.lv-place-side),
+        .lv-player :deep(.lv-place-low) {
+          left: 6%;
+          right: 6%;
+          top: calc(430 * var(--u));
+          bottom: auto;
+          width: auto;
+          align-items: center;
+          rotate: -3deg;
+        }
+        .lv-player :deep(.cf-lyric-words) {
+          justify-content: center;
+          flex-direction: row;
+          align-items: baseline;
+        }
+        .lv-player :deep(.lv-over .lv-writers) {
+          bottom: 24%;
+        }
+      }
       .lv-page {
         background: #0f0f10;
         color: #f1f1f1;

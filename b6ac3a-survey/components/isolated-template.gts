@@ -5,7 +5,7 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { Button } from '@cardstack/boxel-ui/components';
-import { eq } from '@cardstack/boxel-ui/helpers';
+import { and, eq } from '@cardstack/boxel-ui/helpers';
 import SaveCardCommand from '@cardstack/boxel-host/commands/save-card';
 import type { Survey } from '../survey';
 import type { SurveyQuestion } from '../survey-question';
@@ -182,7 +182,9 @@ export class SurveyIsolated extends Component<typeof Survey> {
   onKeydown(event: Event) {
     let ke = event as KeyboardEvent;
     let target = event.target as HTMLElement;
-    if (ke.key !== 'Enter' || target.tagName === 'TEXTAREA') return;
+    // Enter adds a line in a textarea and presses a choice or rating button;
+    // anywhere else in the questions it moves to the next page.
+    if (ke.key !== 'Enter' || target.closest('textarea, button')) return;
     event.preventDefault();
     this.next();
   }
@@ -377,7 +379,12 @@ export class SurveyIsolated extends Component<typeof Survey> {
               {{/each}}
             </div>
           {{else}}
-            <div class='survey-questions' {{on 'keydown' this.onKeydown}}>
+            <div
+              class='survey-questions'
+              {{! Delegated: Enter in any answer field below moves to the next page. }}
+              {{! template-lint-disable no-invalid-interactive }}
+              {{on 'keydown' this.onKeydown}}
+            >
               {{#each this.activePageItems as |item idx|}}
                 <fieldset class='survey-question'>
                   <div class='survey-q-num'>{{this.questionNumber
@@ -400,7 +407,7 @@ export class SurveyIsolated extends Component<typeof Survey> {
                     @question={{item.question}}
                     @value={{this.answerFor item.index}}
                     @onChange={{fn this.setAnswer item.index}}
-                    @autofocus={{eq idx 0}}
+                    @autofocus={{and (eq this.currentStep 0) (eq idx 0)}}
                     @invalid={{this.isInvalid item.question item.index}}
                   />
                   {{#if (this.isInvalid item.question item.index)}}

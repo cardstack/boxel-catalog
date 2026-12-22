@@ -226,7 +226,42 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
 
   @action
   handleMouseLeave() {
-    this.hoverYear = null;
+    // Hand the readout back to the range input while it has focus.
+    this.hoverYear = this.keyYear;
+  }
+
+  // The keyboard path to the readout: a range input over the chart's years.
+  // keyYear is its year while it has focus, and null otherwise.
+  @tracked keyYear: number | null = null;
+
+  get readoutYear(): number {
+    return this.hoverYear ?? this.keyYear ?? 0;
+  }
+
+  get readoutText(): string {
+    const p = this.hoverPoint;
+    if (!p) return 'Move to read a year';
+    const rows = this.tooltipRows.map(
+      (r) => `${r.label} ${formatCurrency(r.value, this.args.currencyCode)}`,
+    );
+    return [`Year ${p.year}`, ...rows].join(', ');
+  }
+
+  @action
+  handleReadoutInput(evt: Event) {
+    this.keyYear = this.hoverYear = Number(
+      (evt.target as HTMLInputElement).value,
+    );
+  }
+
+  @action
+  handleReadoutFocus() {
+    this.keyYear = this.hoverYear ??= 0;
+  }
+
+  @action
+  handleReadoutBlur() {
+    this.keyYear = this.hoverYear = null;
   }
 
   @action
@@ -263,6 +298,8 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
         class='lc-svg'
         role='img'
         aria-label='Mortgage pay-off over time'
+        {{! Hovering moves the readout; the range input after the chart is the keyboard path to it. }}
+        {{! template-lint-disable no-invalid-interactive }}
         {{on 'mousemove' this.handleMouseMove}}
         {{on 'mouseleave' this.handleMouseLeave}}
       >
@@ -329,6 +366,19 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
           {{/each}}
         {{/if}}
       </svg>
+      <input
+        type='range'
+        class='lc-readout'
+        min='0'
+        max={{this.xMax}}
+        step='1'
+        value={{this.readoutYear}}
+        aria-label='Year to read on the chart'
+        aria-valuetext={{this.readoutText}}
+        {{on 'input' this.handleReadoutInput}}
+        {{on 'focus' this.handleReadoutFocus}}
+        {{on 'blur' this.handleReadoutBlur}}
+      />
       {{#if this.hoverPoint}}
         <div class='lc-tooltip'>
           <div class='lc-tooltip-year'>Year {{this.hoverPoint.year}}</div>
@@ -395,6 +445,23 @@ export class LineChart extends GlimmerComponent<LineChartSignature> {
         width: 0.625rem;
         height: 0.625rem;
         border-radius: 0.1875rem;
+      }
+      /* Visually hidden; while it has focus the chart shows the ring. */
+      .lc-readout {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+        opacity: 0;
+      }
+      .line-chart:has(.lc-readout:focus-visible) .lc-svg {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
       }
       .lc-svg {
         width: 100%;
