@@ -8,6 +8,7 @@ import { CardDef, CardContext } from '@cardstack/base/card-api';
 import { type Listing } from '../listing/listing';
 import { typeMetaForDisplayName } from '../listing/listing-type-meta';
 import ListingHoverCard from './listing-hover-card';
+import { viewListing } from '../resources/helpers/listing-action-resolver';
 
 interface SlideSignature {
   Args: {
@@ -42,6 +43,13 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
       .find((url): url is string => Boolean(url));
   }
 
+  // The hover card's buttons stop their clicks, so this gets the rest.
+  openListing = async () => {
+    if (this.listing.id) {
+      await viewListing(this.args.context, this.listing.id);
+    }
+  };
+
   get monogram(): string {
     return (this.listing.name?.trim()[0] ?? '?').toUpperCase();
   }
@@ -64,7 +72,15 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
   }
 
   <template>
-    <div class='slide' data-test-hero-slide={{@index}} ...attributes>
+    {{! Pointer-only: the slide isn't a card, so no card overlay opens it.
+        Keyboard users have the hover card's View details. }}
+    {{! template-lint-disable no-invalid-interactive }}
+    <div
+      class='slide'
+      {{on 'click' this.openListing}}
+      data-test-hero-slide={{@index}}
+      ...attributes
+    >
       <ListingHoverCard @listing={{this.listing}} @context={{@context}}>
         {{#if this.imageUrl}}
           {{! Image holds the frame on its loading ground and fades the
@@ -91,6 +107,7 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
       .slide {
         display: block;
         height: 100%;
+        cursor: pointer;
       }
       .cover {
         width: 100%;

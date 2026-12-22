@@ -58,10 +58,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
   };
 
   <template>
-    {{! A click outside the buttons opens the listing too, since a touch screen
-        has no hover to reveal them. Keyboard users have View details. }}
-    {{! template-lint-disable no-invalid-interactive }}
-    <div class='hover-card' {{on 'click' this.viewDetails}} ...attributes>
+    <div class='hover-card' ...attributes>
       {{yield}}
 
       <div class='hover-layer'>
@@ -103,7 +100,6 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         width: 100%;
         height: 100%;
         overflow: hidden;
-        cursor: pointer;
       }
       .hover-layer {
         position: absolute;
@@ -121,10 +117,16 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         transition: opacity 160ms ease;
         pointer-events: none;
       }
-      .hover-card:hover .hover-layer,
       .hover-card:focus-within .hover-layer {
         opacity: 1;
         pointer-events: auto;
+      }
+      /* A touch screen keeps :hover on the tapped card; leave it to hover devices. */
+      @media (hover: hover) {
+        .hover-card:hover .hover-layer {
+          opacity: 1;
+          pointer-events: auto;
+        }
       }
       .hover-actions {
         display: flex;

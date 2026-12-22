@@ -253,8 +253,8 @@ export function runTests() {
             .hasText('CardListing - Author');
         });
 
-        // A touch screen has no hover, so the tile is still the prerendered
-        // HTML when it is tapped.
+        // A tap sends mouseenter and click in one gesture, so the click lands
+        // before the tile has hydrated.
         test('clicking a tile before it is hydrated opens the listing details onto the stack', async function (assert) {
           await selectTab('card');
           await waitForGrid();

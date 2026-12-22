@@ -41,10 +41,11 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
     };
   }
 
-  // Tiles start as prerendered HTML with no handlers and only turn live on
-  // mouseenter, which a touch screen never sends before the tap. So a click on
-  // a tile that isn't live yet opens its listing here, whichever part of the
-  // tile it lands on. A live tile handles its own clicks and stops them.
+  // Tiles start as prerendered HTML with no handlers and turn live on
+  // mouseenter. A tap sends mouseenter and then click in the same gesture, so
+  // the click arrives before the card has loaded, while the tile is still
+  // prerendered. A click on a tile that isn't live yet opens its listing here.
+  // A live tile handles its own clicks.
   openListing = (cardId: string) => viewListing(this.args.context, cardId);
 
   <template>
@@ -130,9 +131,11 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
         break-inside: avoid;
         margin-bottom: 1.375rem;
       }
-      .cards.grid-view .grid-view-container:hover {
-        transform: translateY(-4px);
-        box-shadow: var(--shadow-lg, 0 26px 44px -22px rgba(0, 0, 0, 0.45));
+      @media (hover: hover) {
+        .cards.grid-view .grid-view-container:hover {
+          transform: translateY(-4px);
+          box-shadow: var(--shadow-lg, 0 26px 44px -22px rgba(0, 0, 0, 0.45));
+        }
       }
       /* No-screenshot (monogram) cards are shorter than screenshot ones.
          Mirror the codebase's proven `.parent :deep(descendant:has(x))` shape
