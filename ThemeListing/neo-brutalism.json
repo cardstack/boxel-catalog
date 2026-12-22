@@ -31,6 +31,11 @@
         "links": {
           "self": "../Category/ui-components-design"
         }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/neo-brutalism.webp"
+        }
       }
     },
     "meta": {
