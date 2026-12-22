@@ -5,6 +5,22 @@ import UseAiAssistantCommand from '@cardstack/boxel-host/commands/ai-assistant';
 import ListingRemixCommand from '@cardstack/catalog/commands/listing-remix';
 import ShowCardCommand from '@cardstack/boxel-host/commands/show-card';
 
+// Opens a listing's details on the stack. Takes the id alone so a prerendered
+// tile, which has no Listing instance yet, can open its listing too.
+export async function viewListing(
+  context: CardContext | undefined,
+  cardId: string,
+): Promise<void> {
+  const commandContext = context?.commandContext;
+  if (!commandContext) {
+    return;
+  }
+  await new ShowCardCommand(commandContext).execute({
+    cardId,
+    format: 'isolated',
+  });
+}
+
 // Typed available actions mapped to function signatures
 
 export interface BaseAction {
@@ -114,14 +130,7 @@ export class BaseListingAdapter {
 
   async view(listing: Listing): Promise<void> {
     if (!listing.id) throw new Error('No listing id available');
-    const commandContext = this.context.commandContext;
-    if (!commandContext) {
-      return;
-    }
-    await new ShowCardCommand(commandContext).execute({
-      cardId: listing.id,
-      format: 'isolated',
-    });
+    await viewListing(this.context, listing.id);
   }
 }
 

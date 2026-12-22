@@ -8,6 +8,8 @@ import {
 } from '@cardstack/runtime-common';
 
 import { on } from '@ember/modifier';
+import { fn } from '@ember/helper';
+import { viewListing } from '../resources/helpers/listing-action-resolver';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
 import ListingFittedSkeleton from './listing-fitted-skeleton';
@@ -39,6 +41,13 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
     };
   }
 
+  // Tiles start as prerendered HTML with no handlers and turn live on
+  // mouseenter. A tap sends mouseenter and then click in the same gesture, so
+  // the click arrives before the card has loaded, while the tile is still
+  // prerendered. A click on a tile that isn't live yet opens its listing here.
+  // A live tile handles its own clicks.
+  openListing = (cardId: string) => viewListing(this.args.context, cardId);
+
   <template>
     <@context.searchResultsComponent
       @query={{this.searchResultsQuery}}
@@ -52,8 +61,11 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
           ...attributes
         >
           {{#each results.entries key='id' as |card|}}
+            {{! Pointer-only fallback; the tile's View details button is the keyboard path. }}
+            {{! template-lint-disable no-invalid-interactive }}
             <li
               class='{{@selectedView}}-view-container'
+              {{on 'click' (fn this.openListing card.id)}}
               data-test-card-url={{card.id}}
             >
               <CardWithHydration @card={{card}} @context={{@context}} />
@@ -119,9 +131,11 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
         break-inside: avoid;
         margin-bottom: 1.375rem;
       }
-      .cards.grid-view .grid-view-container:hover {
-        transform: translateY(-4px);
-        box-shadow: var(--shadow-lg, 0 26px 44px -22px rgba(0, 0, 0, 0.45));
+      @media (hover: hover) {
+        .cards.grid-view .grid-view-container:hover {
+          transform: translateY(-4px);
+          box-shadow: var(--shadow-lg, 0 26px 44px -22px rgba(0, 0, 0, 0.45));
+        }
       }
       /* No-screenshot (monogram) cards are shorter than screenshot ones.
          Mirror the codebase's proven `.parent :deep(descendant:has(x))` shape

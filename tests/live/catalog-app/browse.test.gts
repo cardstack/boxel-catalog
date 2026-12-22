@@ -253,6 +253,26 @@ export function runTests() {
             .hasText('CardListing - Author');
         });
 
+        // A tap sends mouseenter and click in one gesture, so the click lands
+        // before the tile has hydrated.
+        test('clicking a tile before it is hydrated opens the listing details onto the stack', async function (assert) {
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assert
+            .dom(
+              `[data-test-cards-grid-item="${authorListingId}"][data-test-hydrated-card]`,
+            )
+            .doesNotExist('the tile is still the prerendered HTML');
+          await click(`[data-test-card-url="${authorListingId}"]`);
+          await waitForCardOnStack(authorListingId);
+          assert
+            .dom(
+              `[data-test-stack-card="${authorListingId}"] [data-test-boxel-card-header-title]`,
+            )
+            .hasText('CardListing - Author');
+        });
+
         test('fitted card shows a screenshot when present and a monogram cover when not', async function (assert) {
           await selectTab('card');
           await waitForGrid();

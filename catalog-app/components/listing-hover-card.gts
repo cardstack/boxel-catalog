@@ -117,10 +117,16 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         transition: opacity 160ms ease;
         pointer-events: none;
       }
-      .hover-card:hover .hover-layer,
       .hover-card:focus-within .hover-layer {
         opacity: 1;
         pointer-events: auto;
+      }
+      /* A touch screen keeps :hover on the tapped card; leave it to hover devices. */
+      @media (hover: hover) {
+        .hover-card:hover .hover-layer {
+          opacity: 1;
+          pointer-events: auto;
+        }
       }
       .hover-actions {
         display: flex;
