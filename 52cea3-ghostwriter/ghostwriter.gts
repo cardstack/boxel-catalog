@@ -50,6 +50,17 @@ type CardSource =
 const SOURCE = { headers: { Accept: 'application/vnd.card+source' } };
 const EXTS = ['.gts', '.ts', '.gjs', '.js'];
 
+// a reference (module path) resolved against the file it appears in; card
+// ids aren't always web addresses (catalog cards are "@cardstack/catalog/…"),
+// and fetch understands those prefixes, so keep them in the same form
+function resolveRef(ref: string, base: string) {
+  if (/^https?:/.test(ref) || (!ref.startsWith('.') && !ref.startsWith('/')))
+    return ref;
+  if (/^https?:/.test(base)) return new URL(ref, base).href;
+  return new URL(ref, `https://prefix.invalid/${base}`).pathname.slice(1);
+}
+const BUILT_IN = /^(@cardstack\/base\/|https:\/\/cardstack\.com\/base\/)/;
+
 // the code a card is made from: read the card's file to see which module it
 // adopts from, then read that module as written (never the compiled one)
 export async function sourceOfCard(cardId: string): Promise<CardSource> {
@@ -66,17 +77,17 @@ export async function sourceOfCard(cardId: string): Promise<CardSource> {
       status: 'failed',
       message: 'That card doesn’t say what code it’s made from.',
     };
-  if (!/^(\.|\/|https?:)/.test(mod))
+  const base = resolveRef(mod, cardId);
+  if (BUILT_IN.test(base))
     return {
       status: 'failed',
       message:
         'That card is one of Boxel’s own types, so its code isn’t in a workspace to replay.',
     };
-  const base = new URL(mod, cardId).href;
   const tries = /\.[a-z]+$/i.test(base) ? [base] : EXTS.map((e) => base + e);
   for (const url of tries) {
-    const r = await fetch(url, SOURCE);
-    if (!r.ok) continue;
+    const r = await fetch(url, SOURCE).catch(() => null);
+    if (!r?.ok) continue;
     const code = await r.text();
     const fileName = url.split('/').pop() ?? '';
     return {
