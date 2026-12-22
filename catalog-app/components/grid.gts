@@ -9,7 +9,7 @@ import {
 
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
-import ShowCardCommand from '@cardstack/boxel-host/commands/show-card';
+import { viewListing } from '../resources/helpers/listing-action-resolver';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
 import ListingFittedSkeleton from './listing-fitted-skeleton';
@@ -45,16 +45,7 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
   // mouseenter, which a touch screen never sends before the tap. So a click on
   // a tile that isn't live yet opens its listing here, whichever part of the
   // tile it lands on. A live tile handles its own clicks and stops them.
-  openListing = async (cardId: string) => {
-    let commandContext = this.args.context?.commandContext;
-    if (!commandContext) {
-      return;
-    }
-    await new ShowCardCommand(commandContext).execute({
-      cardId,
-      format: 'isolated',
-    });
-  };
+  openListing = (cardId: string) => viewListing(this.args.context, cardId);
 
   <template>
     <@context.searchResultsComponent
