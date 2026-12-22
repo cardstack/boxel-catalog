@@ -251,7 +251,13 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     let main = el.closest('.main') as HTMLElement | null;
     let isOneColumn = (main?.getBoundingClientRect().width ?? 0) <= 56 * 16;
     if (isOneColumn) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      let reduceMotion = window.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches;
+      el.scrollIntoView({
+        behavior: reduceMotion ? 'instant' : 'smooth',
+        block: 'start',
+      });
     }
     el.classList.add('is-focused');
     let timer = setTimeout(() => el.classList.remove('is-focused'), 1800);
@@ -860,6 +866,11 @@ class EmbeddedTemplate extends Component<typeof Listing> {
       }
       .remix-panel.is-focused {
         animation: remixPulse 900ms ease-in-out 2;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .remix-panel.is-focused {
+          animation: none;
+        }
       }
       .remix-eyebrow {
         font: 600 0.6875rem/1 var(--font-mono, 'IBM Plex Mono', monospace);
