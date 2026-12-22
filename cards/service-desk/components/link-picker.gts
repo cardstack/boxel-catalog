@@ -335,15 +335,14 @@ export class LinkPicker extends GlimmerComponent<Signature> {
           <div class='lp-body'>
             <label class='sr-only' for='lp-q-{{this.anchorId}}'>Search
               {{@label}}</label>
-            <Input
-              class='lp-q'
-              id='lp-q-{{this.anchorId}}'
-              @type='search'
-              @value={{this.search}}
-              @onInput={{this.setSearch}}
-              @placeholder='Search…'
-              {{on 'keydown' this.fromSearch}}
-            />
+            <div class='lp-q'><Input
+                id='lp-q-{{this.anchorId}}'
+                @type='search'
+                @value={{this.search}}
+                @onInput={{this.setSearch}}
+                @placeholder='Search…'
+                {{on 'keydown' this.fromSearch}}
+              /></div>
 
             {{#if this.problem}}
               <Alert
@@ -534,16 +533,8 @@ export class LinkPicker extends GlimmerComponent<Signature> {
         min-width: 17rem;
         padding: var(--boxel-sp-xs);
       }
-      /* BoxelInput's search skin defaults to a near-black ground, which is
-         correct on a dark toolbar and wrong inside a light popover — it drew a
-         black slab as the first thing in the panel. Re-skinned through the
-         component's own knobs, paired background and foreground together so a
-         theme flip cannot produce black-on-black. */
       .lp-q {
-        --boxel-input-search-background-color: var(--card);
-        --boxel-input-search-color: var(--foreground);
-        --boxel-input-search-icon-color: var(--muted-foreground);
-        --boxel-input-height: 2rem;
+        --pretui-field-h: 2rem;
       }
       .lp-list {
         list-style: none;
