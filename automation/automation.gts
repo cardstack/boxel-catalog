@@ -2070,6 +2070,7 @@ type PauseReason =
   | 'read-realm-archived'
   | 'read-realm-deleted'
   | 'repeated-failures'
+  | 'too-many-files'
   | 'invalid-declaration';
 // One thing the server found wrong when the server read the card as an
 // automation: a `path` into the card (`triggers.0.expression`, `caps.writes`)
@@ -2345,6 +2346,7 @@ interface KeyApprovalStatus {
 interface AutomationNotice {
   reason:
     | 'repeated-failures'
+    | 'too-many-files'
     | 'payer-lost-access'
     | 'caps-raised'
     | 'batched-ai-enabled'
@@ -2992,6 +2994,8 @@ const PAUSE_CANCELED: Record<string, string> = {
     'Boxel canceled the run because someone archived this workspace.',
   'repeated-failures':
     'Boxel canceled the run because the automation’s runs kept failing.',
+  'too-many-files':
+    'Boxel canceled the run because the automation’s runs created too many files.',
   'invalid-declaration':
     'Boxel canceled the run because the automation’s settings have problems.',
   'waiting-for-key-approval':
@@ -3332,6 +3336,8 @@ function stateSentence(status: ServerStatus): string {
         }
         case 'repeated-failures':
           return repeatedFailuresSentence(status);
+        case 'too-many-files':
+          return 'Boxel paused the automation because the automation’s runs created too many files. An automation can keep up to 10,000 files in one folder, and 25,000 files in all. Boxel runs nothing until a realm administrator deletes files the automation created, changes the automation so that the automation creates fewer files, and resumes the automation.';
         case 'invalid-declaration':
           return 'Boxel paused the automation because the automation’s settings have problems. Boxel will resume the automation once a realm administrator fixes each problem below.';
         default:
