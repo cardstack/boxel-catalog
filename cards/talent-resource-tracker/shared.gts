@@ -799,6 +799,9 @@ export class ListToolbar extends GlimmerComponent<ListToolbarSignature> {
       .lt-search[data-form='field-xs'] {
         inline-size: 6rem;
       }
+      .lt-search[data-form='collapsed'] {
+        inline-size: auto;
+      }
       .lt-spacer {
         flex-grow: 1;
       }
