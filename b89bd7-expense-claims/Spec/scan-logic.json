@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Scan Logic\n\nPure rules for reading receipt photos with AI, with no card imports: the prompt, parsing the model's reply, and which fields get filled. The reader only fills EMPTY fields, never fills an amount in another currency, and leaves a date more than a year old empty with a note.\n\nTested on its own in `scan-logic.test.gts`. The default model is a constant here; the policy's `scanModel` overrides it.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../scan-logic",
+        "name": "parseReceiptRead"
+      },
+      "cardInfo": {
+        "name": "Scan Logic",
+        "summary": "Pure rules for reading receipt photos with AI: the prompt, parsing, and what gets filled."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

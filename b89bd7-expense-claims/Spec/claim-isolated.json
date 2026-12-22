@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Claim Page\n\nThe isolated format of an Expense Claim: the lines with their receipt photos, the status, the approval chain with Approve and Send back for the current approver, the policy flags, and Submit, Read receipts and Send to books when they apply. Actions are hidden from read-only viewers.\n\nBuilt with the catalog's HR page kit.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../components/claim-isolated",
+        "name": "ClaimIsolated"
+      },
+      "specType": "component",
+      "cardInfo": {
+        "name": "Claim Page",
+        "summary": "The claim's page: lines with receipts, status, approval chain, policy flags and the actions."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

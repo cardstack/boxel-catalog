@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Books Settings\n\nReads the books settings (`realm.json` → `config`: currency, chart of accounts) of the realm a card lives in, from inside a command.\n\nA card fetched in a command does not load its query-backed `settings` link, so a computed that reads it (such as the claim's currency) falls back to the defaults. This reads the realm's config card directly instead.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../commands/books-settings",
+        "name": "realmBooksSettings"
+      },
+      "cardInfo": {
+        "name": "Books Settings",
+        "summary": "Reads the workspace's books settings (realm.json config) from inside a command."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
