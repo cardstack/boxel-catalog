@@ -2346,7 +2346,6 @@ interface KeyApprovalStatus {
 interface AutomationNotice {
   reason:
     | 'repeated-failures'
-    | 'too-many-files'
     | 'payer-lost-access'
     | 'caps-raised'
     | 'batched-ai-enabled'
