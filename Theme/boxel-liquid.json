@@ -1,0 +1,319 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "version": null,
+      "cardInfo": {
+        "name": "Boxel Liquid",
+        "summary": "The Boxel brand in a calm, Mac-style liquid-glass look: quiet grey canvas, white rounded tiles, frosted floating chrome, SF Pro, and Boxel teal for action.",
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "markUsage": {
+        "primaryMark1": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/5de76ce4-d7f6-4203-1b22-009031a0bc00/public",
+        "primaryMark2": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/2c5dc51c-7269-4e7b-538e-9d9f5202b400/public",
+        "secondaryMark1": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/47b743a2-3a61-4c85-5277-39d764fea100/public",
+        "secondaryMark2": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/2842930b-f3df-44f9-e78d-40aaa0d2f200/public",
+        "primaryMarkMinHeight": "20px",
+        "primaryMarkGreyscale1": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/20fe9504-5b42-4cbe-6402-0872ba33b000/public",
+        "primaryMarkGreyscale2": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/cb8e09b0-d55f-421c-8a46-a9d7da935a00/public",
+        "secondaryMarkMinHeight": "32px",
+        "socialMediaProfileIcon": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/96e9cc96-484c-4dd4-ea9f-5a6d1fad6a00/public",
+        "secondaryMarkGreyscale1": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/83edd48e-7d26-4038-3452-777ee713e000/public",
+        "secondaryMarkGreyscale2": "https://imagedelivery.net/TB1OM65i5Go9UkT2wcBzeA/eae47388-af68-4ba7-1f88-7a05f08ed100/public",
+        "primaryMarkClearanceRatio": "1.5",
+        "secondaryMarkClearanceRatio": "1.25"
+      },
+      "styleName": "Boxel Liquid",
+      "visualDNA": "Product-page calm. A near-white #f5f5f7 canvas carries white tiles with large continuous corners (28px on hero cards) and soft, borderless shadows. Type is SF Pro: big, tight, confident headlines and comfortable 17px body copy. Colour is rare and meaningful \u2014 Boxel teal marks the one action or highlight on a surface, violet is the secondary accent, and a faint teal-and-violet glow sits behind the page. Frosted glass appears only on floating chrome (bars, pills, popovers).",
+      "typography": {
+        "heading": {
+          "fontFamily": "-apple-system, BlinkMacSystemFont, SF Pro Display, Inter, Helvetica Neue, Arial, sans-serif",
+          "fontSize": "3.5rem",
+          "fontWeight": "600",
+          "lineHeight": "1.07",
+          "sampleText": "Build what's next."
+        },
+        "subheading": {
+          "fontFamily": "-apple-system, BlinkMacSystemFont, SF Pro Display, Inter, Helvetica Neue, Arial, sans-serif",
+          "fontSize": "1.75rem",
+          "fontWeight": "600",
+          "lineHeight": "1.14",
+          "sampleText": "On Boxel."
+        },
+        "sectionHeading": {
+          "fontFamily": "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, Helvetica Neue, Arial, sans-serif",
+          "fontSize": "0.75rem",
+          "fontWeight": "600",
+          "lineHeight": "1.33",
+          "sampleText": "GETTING STARTED"
+        },
+        "body": {
+          "fontFamily": "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, Helvetica Neue, Arial, sans-serif",
+          "fontSize": "1.0625rem",
+          "fontWeight": "400",
+          "lineHeight": "1.47",
+          "sampleText": "Ship cards, apps and skills to the catalog."
+        },
+        "caption": {
+          "fontFamily": "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, Helvetica Neue, Arial, sans-serif",
+          "fontSize": "0.75rem",
+          "fontWeight": "400",
+          "lineHeight": "1.33",
+          "sampleText": "Boxel Builder Programme"
+        }
+      },
+      "colorPalette": "Neutrals do almost all the work: #f5f5f7 canvas, #ffffff tiles, #1d1d1f ink, #6e6e73 secondary text, #d2d2d7 hairlines. Boxel Teal is the action colour (always with ink text, never as text on white). Violet is the secondary accent. Apple blue #0071e3 is reserved for focus rings and info.",
+      "contentVoice": "Short, declarative, product-page confident. One headline per tile, one supporting sentence.",
+      "inspirations": [
+        "apple.com/mac (2026)",
+        "Apple Liquid Glass",
+        "Cardstack Teal Paper"
+      ],
+      "designMindset": null,
+      "rootVariables": {
+        "card": "#ffffffeb",
+        "ring": "#0071e3",
+        "input": "#d2d2d7",
+        "muted": "#e8e8ed",
+        "accent": "#6638FF",
+        "border": "#d2d2d7",
+        "chart1": "#00FFBA",
+        "chart2": "#6638FF",
+        "chart3": "#C3FC33",
+        "chart4": "#AC00FF",
+        "chart5": "#00b884",
+        "radius": "1.125rem",
+        "shadow": "0 6px 20px 0px rgb(0 0 0 / 0.06)",
+        "popover": "#fffffff2",
+        "primary": "#00FFBA",
+        "sidebar": "#f5f5f7f2",
+        "spacing": "0.25rem",
+        "fontMono": "SF Mono, IBM Plex Mono, ui-monospace, monospace",
+        "fontSans": "-apple-system, BlinkMacSystemFont, SF Pro Display, Inter, Helvetica Neue, Arial, sans-serif",
+        "shadowLg": "0 16px 44px 0px rgb(0 0 0 / 0.08)",
+        "shadowMd": "0 10px 30px 0px rgb(0 0 0 / 0.07)",
+        "shadowSm": "0 4px 12px 0px rgb(0 0 0 / 0.05)",
+        "shadowXl": "0 22px 60px 0px rgb(0 0 0 / 0.1)",
+        "shadowXs": "0 2px 6px 0px rgb(0 0 0 / 0.04)",
+        "fontSerif": "Newsreader, serif",
+        "secondary": "#ffffff",
+        "shadow2xl": "0 30px 90px 0px rgb(0 0 0 / 0.12)",
+        "shadow2xs": "0 1px 2px 0px rgb(0 0 0 / 0.03)",
+        "background": "#f5f5f7",
+        "foreground": "#1d1d1f",
+        "themeScale": null,
+        "destructive": "#e30000",
+        "sidebarRing": "#0071e3",
+        "sidebarAccent": "#ffffff",
+        "sidebarBorder": "#d2d2d7",
+        "themeFontSize": null,
+        "cardForeground": "#1d1d1f",
+        "sidebarPrimary": "#00FFBA",
+        "trackingNormal": "-0.01em",
+        "mutedForeground": "#6e6e73",
+        "accentForeground": "#ffffff",
+        "popoverForeground": "#1d1d1f",
+        "primaryForeground": "#1d1d1f",
+        "sidebarForeground": "#1d1d1f",
+        "secondaryForeground": "#1d1d1f",
+        "destructiveForeground": "#ffffff",
+        "sidebarAccentForeground": "#1d1d1f",
+        "sidebarPrimaryForeground": "#1d1d1f",
+        "canvas": "#f5f5f7",
+        "inset": "#ededf2",
+        "stripe": "#fafafc",
+        "field": "#ffffff",
+        "hover": "#1d1d1f0a",
+        "selected": "#00ffba33",
+        "overlay": "#0b122059",
+        "tooltip": "#1d1d1fe6",
+        "tooltipForeground": "#f5f5f7",
+        "subtleForeground": "#6e6e73",
+        "borderStrong": "#86868b",
+        "success": "#248a3d",
+        "successForeground": "#ffffff",
+        "warning": "#b25000",
+        "warningForeground": "#ffffff",
+        "info": "#0071e3",
+        "infoForeground": "#ffffff",
+        "attention": "#c4277a",
+        "attentionForeground": "#ffffff"
+      },
+      "motionLanguage": "Smooth and unhurried: 400\u2013600ms, cubic-bezier(0.32, 0.72, 0, 1). Content fades and rises; nothing bounces. Respect reduced motion.",
+      "technicalSpecs": null,
+      "wallpaperImages": [],
+      "compositionRules": null,
+      "qualityStandards": "Body text never sits directly on the glow; keep tiles opaque enough for AA contrast. Teal is a fill, never text on white.",
+      "typographySystem": "SF Pro Display for headlines (600 weight, tracking -0.022em, line-height ~1.07), SF Pro Text for body at 17px / 1.47. Falls back to Inter off-Apple. Mono labels in SF Mono / IBM Plex Mono.",
+      "brandColorPalette": [
+        {
+          "name": "Boxel Teal",
+          "value": "#00FFBA"
+        },
+        {
+          "name": "Violet",
+          "value": "#6638FF"
+        },
+        {
+          "name": "Ink",
+          "value": "#1d1d1f"
+        },
+        {
+          "name": "Canvas",
+          "value": "#F5F5F7"
+        },
+        {
+          "name": "White",
+          "value": "#FFFFFF"
+        },
+        {
+          "name": "Lime",
+          "value": "#C3FC33"
+        }
+      ],
+      "darkModeVariables": {
+        "card": "#1d1d1feb",
+        "ring": "#2997ff",
+        "input": "#424245",
+        "muted": "#272729",
+        "accent": "#8f6bff",
+        "border": "#424245",
+        "chart1": "#00FFBA",
+        "chart2": "#8f6bff",
+        "chart3": "#C3FC33",
+        "chart4": "#c54dff",
+        "chart5": "#00b884",
+        "radius": "1.125rem",
+        "shadow": "0 6px 20px 0px rgb(0 0 0 / 0.4)",
+        "popover": "#1d1d1ff2",
+        "primary": "#00FFBA",
+        "sidebar": "#161617f2",
+        "spacing": "0.25rem",
+        "fontMono": "SF Mono, IBM Plex Mono, ui-monospace, monospace",
+        "fontSans": "-apple-system, BlinkMacSystemFont, SF Pro Display, Inter, Helvetica Neue, Arial, sans-serif",
+        "shadowLg": "0 16px 44px 0px rgb(0 0 0 / 0.5)",
+        "shadowMd": "0 10px 30px 0px rgb(0 0 0 / 0.45)",
+        "shadowSm": "0 4px 12px 0px rgb(0 0 0 / 0.35)",
+        "shadowXl": "0 22px 60px 0px rgb(0 0 0 / 0.55)",
+        "shadowXs": "0 2px 6px 0px rgb(0 0 0 / 0.32)",
+        "fontSerif": "Newsreader, serif",
+        "secondary": "#272729",
+        "shadow2xl": "0 30px 90px 0px rgb(0 0 0 / 0.6)",
+        "shadow2xs": "0 1px 2px 0px rgb(0 0 0 / 0.3)",
+        "background": "#000000",
+        "foreground": "#f5f5f7",
+        "themeScale": null,
+        "destructive": "#ff453a",
+        "sidebarRing": "#2997ff",
+        "sidebarAccent": "#272729",
+        "sidebarBorder": "#424245",
+        "themeFontSize": null,
+        "cardForeground": "#f5f5f7",
+        "sidebarPrimary": "#00FFBA",
+        "trackingNormal": "-0.01em",
+        "mutedForeground": "#a1a1a6",
+        "accentForeground": "#1d1d1f",
+        "popoverForeground": "#f5f5f7",
+        "primaryForeground": "#1d1d1f",
+        "sidebarForeground": "#f5f5f7",
+        "secondaryForeground": "#f5f5f7",
+        "destructiveForeground": "#05070d",
+        "sidebarAccentForeground": "#f5f5f7",
+        "sidebarPrimaryForeground": "#1d1d1f",
+        "canvas": "#000000",
+        "inset": "#161617",
+        "stripe": "#0a0a0b",
+        "field": "#1d1d1f",
+        "hover": "#f5f5f70f",
+        "selected": "#00ffba33",
+        "overlay": "#000000a6",
+        "tooltip": "#f2f5fae6",
+        "tooltipForeground": "#05070d",
+        "subtleForeground": "#86868b",
+        "borderStrong": "#6e6e73",
+        "success": "#30d158",
+        "successForeground": "#05070d",
+        "warning": "#ffb340",
+        "warningForeground": "#05070d",
+        "info": "#64d2ff",
+        "infoForeground": "#05070d",
+        "attention": "#ff6ab1",
+        "attentionForeground": "#05070d"
+      },
+      "functionalPalette": {
+        "primary": "#00FFBA",
+        "secondary": "#6638FF",
+        "accent": "#C3FC33",
+        "light": "#F5F5F7",
+        "dark": "#1d1d1f"
+      },
+      "geometricLanguage": "Continuous rounded rectangles: 18px base radius, 28px on hero cards, full capsules for buttons and pills. Generous padding; one idea per tile.",
+      "historicalContext": "Apple introduced Liquid Glass in 2025 as the unified material across iOS, iPadOS, macOS and visionOS \u2014 a dynamic glass that refracts and reflects what is behind it, replacing flat opaque chrome.",
+      "customCssVariables": [
+        {
+          "name": "lg-blur",
+          "value": "blur(20px) saturate(180%)"
+        },
+        {
+          "name": "lg-rim",
+          "value": "rgb(255 255 255 / 0)"
+        },
+        {
+          "name": "lg-highlight",
+          "value": "0 0 0 0 transparent"
+        },
+        {
+          "name": "lg-wallpaper",
+          "value": "radial-gradient(55% 45% at 12% 0%, #00ffba40 0%, transparent 70%), radial-gradient(45% 40% at 92% 8%, #6638ff2e 0%, transparent 70%), radial-gradient(60% 50% at 55% 105%, #c3fc3326 0%, transparent 70%)"
+        },
+        {
+          "name": "lg-ease",
+          "value": "cubic-bezier(0.32, 0.72, 0, 1)"
+        },
+        {
+          "name": "slideshow-background",
+          "value": "var(--lg-wallpaper), var(--background)"
+        },
+        {
+          "name": "slideshow-rim",
+          "value": "var(--lg-rim)"
+        },
+        {
+          "name": "slideshow-glass-blur",
+          "value": "var(--lg-blur)"
+        },
+        {
+          "name": "slideshow-glass-shadow",
+          "value": "var(--lg-highlight), var(--shadow-xl)"
+        },
+        {
+          "name": "slideshow-controls-shadow",
+          "value": "var(--lg-highlight), var(--shadow-xl)"
+        },
+        {
+          "name": "slideshow-pane-background",
+          "value": "var(--card)"
+        },
+        {
+          "name": "slideshow-frame-width",
+          "value": "64rem"
+        },
+        {
+          "name": "slideshow-ease",
+          "value": "var(--lg-ease)"
+        }
+      ],
+      "materialVocabulary": "Solid white tiles with soft shadows for content. Frosted glass (backdrop blur + saturation) only for floating chrome: the slide bar, pills, popovers. No hard borders on tiles.",
+      "componentVocabulary": "Hero tiles, capsule buttons (primary: Boxel teal with ink text; secondary: white with ink text), small mono eyebrow pills, chip lists, product-style stat rows.",
+      "applicationScenarios": null,
+      "brandImageAttachments": []
+    },
+    "meta": {
+      "adoptsFrom": {
+        "name": "default",
+        "module": "https://cardstack.com/base/brand-guide"
+      }
+    }
+  }
+}

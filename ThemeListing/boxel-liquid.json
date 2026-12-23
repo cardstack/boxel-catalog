@@ -1,0 +1,48 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Boxel Liquid",
+      "summary": "The Boxel brand in a calm, liquid-glass look. A near-white canvas carries white tiles with large rounded corners and soft shadows, frosted glass is kept for floating bars and pills, and Boxel teal marks the one action on a surface. Link it to any card or slide deck to apply the palette, type, radius and shadows.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "examples.0": {
+        "links": {
+          "self": "../Theme/boxel-liquid"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/brand-guide"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/theme"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/boxel-liquid.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "ThemeListing"
+      }
+    }
+  }
+}
