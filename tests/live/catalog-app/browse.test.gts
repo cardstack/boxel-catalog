@@ -215,6 +215,79 @@ export function runTests() {
             );
         });
 
+        // Opens the author listing through its tile's Remix, with the
+        // reduced-motion query answering `reduceMotion`, and returns the
+        // argument of each scrollIntoView call made on the remix panel.
+        async function remixPanelScrollCalls(reduceMotion: boolean) {
+          let calls: unknown[] = [];
+          let originalMatchMedia = window.matchMedia;
+          let originalScrollIntoView = Element.prototype.scrollIntoView;
+          // The panel only scrolls in the one-column layout, which the
+          // listing picks when its content is at most 56rem wide. Capping the
+          // listing's stack card keeps it under that at any window size.
+          let narrowStackCard = document.createElement('style');
+          narrowStackCard.textContent = `[data-test-stack-card="${authorListingId}"] { max-width: 40rem !important; }`;
+          document.head.append(narrowStackCard);
+          window.matchMedia = (query: string) =>
+            query === '(prefers-reduced-motion: reduce)'
+              ? ({
+                  matches: reduceMotion,
+                  media: query,
+                  onchange: null,
+                  addEventListener() {},
+                  removeEventListener() {},
+                  addListener() {},
+                  removeListener() {},
+                  dispatchEvent: () => false,
+                } as MediaQueryList)
+              : originalMatchMedia.call(window, query);
+          Element.prototype.scrollIntoView = function (
+            this: Element,
+            arg?: boolean | ScrollIntoViewOptions,
+          ) {
+            if (this.matches('[data-remix-panel]')) {
+              calls.push(arg);
+              return;
+            }
+            originalScrollIntoView.call(this, arg);
+          };
+          try {
+            await selectTab('card');
+            await waitForGrid();
+            await waitForCardOnGrid(authorListingId, 'Author');
+            await hoverToHydrateCard(
+              `[data-test-cards-grid-item="${authorListingId}"]`,
+            );
+            await waitFor(
+              `[data-test-cards-grid-item="${authorListingId}"] [data-test-listing-fitted-preview]`,
+            );
+            await click(
+              `[data-test-cards-grid-item="${authorListingId}"] [data-test-listing-fitted-remix]`,
+            );
+            await waitForCardOnStack(authorListingId);
+            await waitFor(
+              `[data-test-stack-card="${authorListingId}"] [data-remix-panel]`,
+            );
+          } finally {
+            window.matchMedia = originalMatchMedia;
+            Element.prototype.scrollIntoView = originalScrollIntoView;
+            narrowStackCard.remove();
+          }
+          return calls;
+        }
+
+        test('the remix panel scrolls into view smoothly in the one-column layout', async function (assert) {
+          assert.deepEqual(await remixPanelScrollCalls(false), [
+            { behavior: 'smooth', block: 'start' },
+          ]);
+        });
+
+        test('the remix panel scrolls into view instantly when reduced motion is preferred', async function (assert) {
+          assert.deepEqual(await remixPanelScrollCalls(true), [
+            { behavior: 'instant', block: 'start' },
+          ]);
+        });
+
         test('after clicking "Preview" button, the first example card opens up onto the stack', async function (assert) {
           await selectTab('card');
           await waitForGrid();
