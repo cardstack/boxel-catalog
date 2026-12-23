@@ -141,6 +141,10 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     );
   }
 
+  get summaryTitle(): string {
+    return `What this ${this.typeMeta.label.toLowerCase()} does`;
+  }
+
   get publisherHandle(): string {
     let name = this.args.model.publisher?.name;
     return name ? '@' + name : '';
@@ -365,7 +369,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
 
           {{#if (eq this.selectedTab 'Summary')}}
             <div class='panel' data-test-listing-summary>
-              <h3 class='panel-title'>What this card does</h3>
+              <h3 class='panel-title'>{{this.summaryTitle}}</h3>
               {{#if @model.summary}}
                 <@fields.summary />
               {{else}}
@@ -862,7 +866,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         animation: remixPulse 900ms ease-in-out 2;
       }
       .remix-eyebrow {
-        font: 600 0.6875rem/1 var(--font-mono, 'IBM Plex Mono', monospace);
+        font: 600 0.75rem/1 var(--font-mono, 'IBM Plex Mono', monospace);
         letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--accent, #16e098);
@@ -887,8 +891,10 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         cursor: pointer;
         font: 600 0.8125rem/1 var(--font-sans, 'IBM Plex Sans', sans-serif);
       }
-      .remix-secondary:hover {
-        background: rgba(255, 255, 255, 0.05);
+      @media (hover: hover) {
+        .remix-secondary:hover {
+          background: rgba(255, 255, 255, 0.05);
+        }
       }
 
       .info-card {
