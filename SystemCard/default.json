@@ -56,65 +56,60 @@
       },
       "modelConfigurations.6": {
         "links": {
-          "self": "../ModelConfiguration/openai-gpt-61-terra"
+          "self": "../ModelConfiguration/openai-gpt-6-luna"
         }
       },
       "modelConfigurations.7": {
         "links": {
-          "self": "../ModelConfiguration/openai-gpt-6-luna"
+          "self": "../ModelConfiguration/google-gemini-helium"
         }
       },
       "modelConfigurations.8": {
         "links": {
-          "self": "../ModelConfiguration/google-gemini-helium"
+          "self": "../ModelConfiguration/google-gemini-4-carbon"
         }
       },
       "modelConfigurations.9": {
         "links": {
-          "self": "../ModelConfiguration/google-gemini-4-carbon"
+          "self": "../ModelConfiguration/google-gemini-38-flash"
         }
       },
       "modelConfigurations.10": {
         "links": {
-          "self": "../ModelConfiguration/google-gemini-38-flash"
+          "self": "../ModelConfiguration/x-ai-grok-47"
         }
       },
       "modelConfigurations.11": {
         "links": {
-          "self": "../ModelConfiguration/x-ai-grok-47"
+          "self": "../ModelConfiguration/x-ai-grok-46"
         }
       },
       "modelConfigurations.12": {
         "links": {
-          "self": "../ModelConfiguration/x-ai-grok-46"
+          "self": "../ModelConfiguration/deepseek-deepseek-v41-flash"
         }
       },
       "modelConfigurations.13": {
         "links": {
-          "self": "../ModelConfiguration/deepseek-deepseek-v41-flash"
+          "self": "../ModelConfiguration/moonshotai-kimi-k31-pro"
         }
       },
       "modelConfigurations.14": {
         "links": {
-          "self": "../ModelConfiguration/moonshotai-kimi-k31-pro"
+          "self": "../ModelConfiguration/qwen-qwen4-max"
         }
       },
       "modelConfigurations.15": {
         "links": {
-          "self": "../ModelConfiguration/qwen-qwen4-max"
+          "self": "../ModelConfiguration/qwen-qwen4-35b-a3b"
         }
       },
       "modelConfigurations.16": {
         "links": {
-          "self": "../ModelConfiguration/qwen-qwen4-35b-a3b"
-        }
-      },
-      "modelConfigurations.17": {
-        "links": {
           "self": "../ModelConfiguration/mistralai-mistral-large-4-0"
         }
       },
-      "modelConfigurations.18": {
+      "modelConfigurations.17": {
         "links": {
           "self": "../ModelConfiguration/mistralai-mistral-5-flash"
         }
