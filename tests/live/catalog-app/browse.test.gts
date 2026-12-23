@@ -548,6 +548,25 @@ export function runTests() {
         assert.dom('[data-test-listing-license]').containsText('MIT License');
       });
 
+      test('summary heading names the listing type', async function (assert) {
+        assert
+          .dom('[data-test-listing-summary-title]')
+          .hasText('What this card does');
+
+        for (let [id, heading] of [
+          [
+            `${nonCatalogRealmURL}FieldListing/contact-link`,
+            'What this field does',
+          ],
+          [`${nonCatalogRealmURL}AppListing/blog-app`, 'What this app does'],
+        ]) {
+          await visitOperatorMode({
+            stacks: [[{ id, format: 'isolated' }]],
+          });
+          assert.dom('[data-test-listing-summary-title]').hasText(heading);
+        }
+      });
+
       test('listing with spec that has a missing specType groups it under unknown', async function (assert) {
         const unknownListingId = `${nonCatalogRealmURL}Listing/unknown-only`;
         await visitOperatorMode({

@@ -369,7 +369,10 @@ class EmbeddedTemplate extends Component<typeof Listing> {
 
           {{#if (eq this.selectedTab 'Summary')}}
             <div class='panel' data-test-listing-summary>
-              <h3 class='panel-title'>{{this.summaryTitle}}</h3>
+              <h3
+                class='panel-title'
+                data-test-listing-summary-title
+              >{{this.summaryTitle}}</h3>
               {{#if @model.summary}}
                 <@fields.summary />
               {{else}}
@@ -893,7 +896,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
       }
       @media (hover: hover) {
         .remix-secondary:hover {
-          background: rgba(255, 255, 255, 0.05);
+          background: color-mix(in srgb, currentColor 5%, transparent);
         }
       }
 
