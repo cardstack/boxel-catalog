@@ -289,7 +289,10 @@ class EmbeddedTemplate extends Component<typeof Listing> {
             </li>
             <li>
               <span class='sep' aria-hidden='true'>/</span>
-              <span class='crumb-current' aria-current='page'>{{@model.name}}</span>
+              <span
+                class='crumb-current'
+                aria-current='page'
+              >{{@model.name}}</span>
             </li>
           </ol>
           <span class='type-chip'>
