@@ -533,6 +533,11 @@ export function runTests() {
           .dom('[data-test-listing-publisher]')
           .containsText('@Boxel Publishing');
         assert.dom('[data-test-listing-tags]').containsText('Calculator');
+        assert
+          .dom(
+            '[data-test-listing-summary] [data-test-listing-summary-example]',
+          )
+          .exists({ count: 1 }, 'examples show on the default Summary tab');
 
         await click('[data-test-listing-tab="Includes"]');
         assert
@@ -589,6 +594,9 @@ export function runTests() {
         assert
           .dom('[data-test-listing-summary]')
           .containsText('No summary provided.');
+        assert
+          .dom('[data-test-listing-summary-example]')
+          .doesNotExist('no examples section on Summary without examples');
         assert
           .dom('[data-test-listing-tags]')
           .doesNotExist('tags card is omitted when there are no tags');

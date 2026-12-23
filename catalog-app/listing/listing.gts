@@ -26,7 +26,7 @@ import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { task } from 'ember-concurrency';
-import { eq, not, type MenuItemOptions } from '@cardstack/boxel-ui/helpers';
+import { eq, lt, not, type MenuItemOptions } from '@cardstack/boxel-ui/helpers';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
 import Refresh from '@cardstack/boxel-icons/refresh';
@@ -370,6 +370,20 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 <@fields.summary />
               {{else}}
                 <p class='muted'>No summary provided.</p>
+              {{/if}}
+              {{#if this.hasExamples}}
+                <h3 class='panel-title fields-title'>Live examples</h3>
+                <div class='examples-grid'>
+                  {{#each @fields.examples as |Example index|}}
+                    {{#if (lt index 2)}}
+                      <Example
+                        class='example-card'
+                        @format='fitted'
+                        data-test-listing-summary-example
+                      />
+                    {{/if}}
+                  {{/each}}
+                </div>
               {{/if}}
               {{#if this.primarySpec}}
                 <h3 class='panel-title fields-title'>Fields</h3>
