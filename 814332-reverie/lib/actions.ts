@@ -1,0 +1,192 @@
+// What happens when an image arrives, is moved, or gets new notes. Shared by
+// the board and the image's own page so both teach Reverie the same way.
+import { BoardGroup } from '../fields/board-group';
+import {
+  learnFromMove,
+  learnFromNote,
+  placeImage,
+  readMainColours,
+  saveCard,
+  withRule,
+  type PlaceInput,
+} from './reverie';
+
+function imageFacts(image: any): PlaceInput['image'] {
+  return {
+    title: image.title ?? '',
+    notes: image.notes ?? '',
+    tags: [...(image.tags ?? [])],
+    place: image.place ?? '',
+    people: [...(image.people ?? [])],
+    takenOn: image.takenOn ? String(image.takenOn).slice(0, 10) : '',
+    colours: [...(image.mainColours ?? [])],
+  };
+}
+
+function placeInput(image: any, board: any): PlaceInput {
+  return {
+    sortingSkill: board?.sortingSkill?.instructions ?? '',
+    preferences: board?.preferencesSkill?.instructions ?? '',
+    boardPurpose: board?.purpose ?? '',
+    groups: (board?.groups ?? []).map((g: any) => ({
+      name: g.name,
+      description: g.description,
+    })),
+    image: imageFacts(image),
+  };
+}
+
+/** Finds a group by name, adding it (as the AI's) when it is new. */
+async function ensureGroup(
+  toolContext: unknown,
+  board: any,
+  name: string,
+  colour: string | undefined,
+  madeBy: 'ai' | 'me',
+) {
+  let groups: any[] = board.groups ?? [];
+  let found = groups.find(
+    (g) => (g.name ?? '').toLowerCase() === name.toLowerCase(),
+  );
+  if (found) return found.name as string;
+  board.groups = [
+    ...groups,
+    new BoardGroup({
+      name,
+      colour: colour ?? null,
+      madeBy,
+      order: groups.length,
+    }),
+  ];
+  await saveCard(toolContext, board);
+  return name;
+}
+
+/** A group the AI made that no image is in any more goes away. */
+async function dropIfEmpty(
+  toolContext: unknown,
+  board: any,
+  name: string,
+  moved: any,
+) {
+  if (!board || !name) return;
+  let group = (board.groups ?? []).find((g: any) => g.name === name);
+  if (!group || group.madeBy !== 'ai') return;
+  let left = (board.images ?? []).some(
+    (i: any) => i && i.id !== moved.id && i.group === name,
+  );
+  if (left) return;
+  board.groups = (board.groups ?? []).filter((g: any) => g.name !== name);
+  await saveCard(toolContext, board);
+}
+
+/** Reads an image's colours if needed, asks the AI where it goes, and places it. */
+export async function sortImage(toolContext: unknown, image: any, board: any) {
+  if (!(image.mainColours ?? []).length && image.imageUrl) {
+    let colours = await readMainColours(image.imageUrl);
+    if (colours.length) image.mainColours = colours;
+  }
+  let placed = await placeImage(toolContext, placeInput(image, board));
+  let name = await ensureGroup(
+    toolContext,
+    board,
+    placed.group,
+    image.mainColours?.[0],
+    'ai',
+  );
+  image.group = name;
+  image.aiGroup = name;
+  image.placedBy = 'ai';
+  image.reason = placed.reason;
+  if (!image.title) image.title = placed.title || 'Untitled image';
+  image.position = (board.images ?? []).filter(
+    (i: any) => i?.group === name,
+  ).length;
+  image.lastMovedAt = new Date();
+  await saveCard(toolContext, image);
+}
+
+/**
+ * The user moved an image. When it goes somewhere the AI did not put it,
+ * Reverie writes one plain rule into the board's preferences skill.
+ */
+export async function moveImage(
+  toolContext: unknown,
+  image: any,
+  board: any,
+  to: string,
+): Promise<string | undefined> {
+  let from = image.group ?? '';
+  if (!to || from === to) return undefined;
+  image.group = to;
+  image.placedBy = 'me';
+  image.lastMovedAt = new Date();
+  await saveCard(toolContext, image);
+  await dropIfEmpty(toolContext, board, from, image);
+  if (to === image.aiGroup || image.lessonFor === to) return undefined;
+
+  let skill = board?.preferencesSkill;
+  if (!skill) return undefined;
+  let groupNotes = (board.images ?? [])
+    .filter((i: any) => i && i.id !== image.id && i.group === to)
+    .map((i: any) => `- ${i.title}${i.notes ? `: ${i.notes}` : ''}`)
+    .join('\n');
+  let lesson = await learnFromMove(toolContext, {
+    preferences: skill.instructions ?? '',
+    image: imageFacts(image),
+    from: image.aiGroup ?? from,
+    to,
+    groupNotes,
+  });
+  if (!lesson.rule) return undefined;
+  skill.instructions = withRule(
+    skill.instructions ?? '',
+    lesson.rule,
+    `taught by moving “${image.title}” from ${image.aiGroup || from || 'Just added'} to ${to}`,
+    lesson.replaces,
+  );
+  await saveCard(toolContext, skill);
+  image.lessonFor = to;
+  await saveCard(toolContext, image);
+  return lesson.rule;
+}
+
+/** New notes: Reverie re-reads the image, may move it, and may learn a rule. */
+export async function saveNotes(
+  toolContext: unknown,
+  image: any,
+  board: any,
+  notes: string,
+): Promise<{ moved: boolean; rule: string }> {
+  image.notes = notes;
+  await saveCard(toolContext, image);
+  if (!board) return { moved: false, rule: '' };
+  let out = await learnFromNote(toolContext, placeInput(image, board));
+  let moved = false;
+  if (out.group && out.group !== image.group && image.placedBy !== 'me') {
+    let name = await ensureGroup(
+      toolContext,
+      board,
+      out.group,
+      image.mainColours?.[0],
+      'ai',
+    );
+    image.group = name;
+    image.aiGroup = name;
+    image.placedBy = 'ai';
+    image.reason = out.reason;
+    image.lastMovedAt = new Date();
+    moved = true;
+  }
+  let skill = board.preferencesSkill;
+  if (out.rule && skill) {
+    skill.instructions = withRule(
+      skill.instructions ?? '',
+      out.rule,
+      `taught by the notes on “${image.title}”`,
+    );
+    await saveCard(toolContext, skill);
+  }
+  await saveCard(toolContext, image);
+  return { moved, rule: out.rule };
+}
