@@ -1,4 +1,8 @@
-import { CardContext } from '@cardstack/base/card-api';
+import {
+  getRelationshipMembershipState,
+  getStore,
+  type CardContext,
+} from '@cardstack/base/card-api';
 import { Listing } from '../../listing/listing';
 
 import UseAiAssistantCommand from '@cardstack/boxel-host/commands/ai-assistant';
@@ -47,6 +51,23 @@ export interface ThemeActions extends BaseAction {
 
 export type ListingActions = SkillActions | RegularActions | ThemeActions;
 
+// Whether a linksToMany field holds any link, without reading the field. The
+// field's getter loads every card it links to, and this runs on each render of
+// a listing, so reading `listing.examples` here made a listing's prerender
+// load all of its examples and their modules.
+function hasLinks(listing: Listing, fieldName: string): boolean {
+  return Boolean(
+    getRelationshipMembershipState(listing, fieldName).membership?.length,
+  );
+}
+
+// Reads a linksToMany field and waits for the cards it links to.
+async function loadLinks<T>(listing: Listing, read: () => T[]): Promise<T[]> {
+  read();
+  await getStore(listing).loaded();
+  return read().filter(Boolean);
+}
+
 /**
  * Resolves listing type and returns appropriate action configuration
  */
@@ -54,9 +75,9 @@ export function resolveListingActions(
   listing: Listing,
   context: CardContext,
 ): ListingActions {
-  const hasExamples = Boolean(listing.examples?.length);
-  const hasSpecs = Boolean(listing.specs?.length);
-  const hasSkills = Boolean(listing.skills?.length);
+  const hasExamples = hasLinks(listing, 'examples');
+  const hasSpecs = hasLinks(listing, 'specs');
+  const hasSkills = hasLinks(listing, 'skills');
   const isSkillListing = listing.constructor?.name === 'SkillListing';
   const isThemeListing = listing.constructor?.name === 'ThemeListing';
 
@@ -118,13 +139,14 @@ export class BaseListingAdapter {
   }
 
   async preview(listing: Listing): Promise<void> {
-    if (!listing.examples?.length) throw new Error('No examples available');
     const commandContext = this.context.commandContext;
     if (!commandContext) {
       return;
     }
+    const [example] = await loadLinks(listing, () => listing.examples ?? []);
+    if (!example) throw new Error('No examples available');
     await new ShowCardCommand(commandContext).execute({
-      cardId: listing.examples[0].id,
+      cardId: example.id,
     });
   }
 
@@ -154,12 +176,13 @@ export class CardOrFieldListingAdapter extends BaseListingAdapter {
  */
 export class SkillListingAdapter extends CardOrFieldListingAdapter {
   async addSkillsToRoom(listing: Listing): Promise<void> {
-    if (!listing.skills?.length) throw new Error('No skills available');
     const commandContext = this.context.commandContext;
     if (!commandContext) throw new Error('Missing commandContext');
+    const skills = await loadLinks(listing, () => listing.skills ?? []);
+    if (!skills.length) throw new Error('No skills available');
     const useAiAssistantCommand = new UseAiAssistantCommand(commandContext);
     await useAiAssistantCommand.execute({
-      skillCards: [...listing.skills],
+      skillCards: skills,
       openRoom: true,
     });
   }
