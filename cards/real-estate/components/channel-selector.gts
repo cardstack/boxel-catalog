@@ -104,12 +104,10 @@ export class ChannelSelector extends GlimmerComponent<Signature> {
           {{describeControl row.describedBy}}
         >
           <Checkbox
-            class='channel-check'
-            @label={{row.label}}
             @checked={{this.isSelected row.channel}}
             @disabled={{row.required}}
             @onCheckedChange={{fn this.toggle row.channel}}
-          />
+          ><span class='channel-check'>{{row.label}}</span></Checkbox>
           <span class='channel-tag' id={{row.tagId}}>{{row.tag}}</span>
           {{#if row.subline}}
             <span
