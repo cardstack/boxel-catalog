@@ -9,6 +9,7 @@ import {
   Component,
   instanceOf,
   realmURL,
+  getRelationshipMembershipState,
   type GetMenuItemParams,
 } from '@cardstack/base/card-api';
 import { commandData } from '@cardstack/base/resources/command-data';
@@ -26,7 +27,7 @@ import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { task } from 'ember-concurrency';
-import { eq, lt, not, type MenuItemOptions } from '@cardstack/boxel-ui/helpers';
+import { eq, not, type MenuItemOptions } from '@cardstack/boxel-ui/helpers';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
 import Refresh from '@cardstack/boxel-icons/refresh';
@@ -168,9 +169,24 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     return this.images.length > 1;
   }
 
-  get hasExamples() {
-    return Boolean(this.args.model.examples?.length);
+  // The examples link list, read without reading the field: the field's
+  // getter loads every card it links to, and the Summary tab is the default
+  // one, so reading `model.examples` there loaded all of them on every view.
+  get exampleIds(): string[] {
+    return (
+      getRelationshipMembershipState(this.args.model as Listing, 'examples')
+        .membership ?? []
+    ).flatMap((slot) => (slot.reference ? [slot.reference] : []));
   }
+
+  get hasExamples() {
+    return this.exampleIds.length > 0;
+  }
+
+  // The Summary tab shows the first two examples, so it loads only those two.
+  summaryExamples = this.args.context?.getCardCollection(this, () =>
+    this.exampleIds.slice(0, 2),
+  );
 
   get hasTags() {
     return Boolean(this.args.model.tags?.length);
@@ -372,21 +388,31 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 <p class='muted'>No summary provided.</p>
               {{/if}}
               {{#if this.hasExamples}}
-                <h3 class='panel-title fields-title'>Live examples</h3>
+                <h3 class='panel-title panel-title--spaced'>Live examples</h3>
                 <div class='examples-grid'>
-                  {{#each @fields.examples as |Example index|}}
-                    {{#if (lt index 2)}}
-                      <Example
-                        class='example-card'
-                        @format='fitted'
+                  {{#each this.summaryExamples.cards as |example|}}
+                    {{#let (this.getComponent example) as |Example|}}
+                      {{! The modifier keeps the card opening on click, which
+                          a card rendered outside its field does not get. It
+                          sits on a wrapper because the card's own element
+                          already carries one. }}
+                      <div
+                        {{@context.cardComponentModifier
+                          cardId=example.id
+                          format='data'
+                          fieldType=undefined
+                          fieldName=undefined
+                        }}
                         data-test-listing-summary-example
-                      />
-                    {{/if}}
+                      >
+                        <Example class='example-card' @format='fitted' />
+                      </div>
+                    {{/let}}
                   {{/each}}
                 </div>
               {{/if}}
               {{#if this.primarySpec}}
-                <h3 class='panel-title fields-title'>Fields</h3>
+                <h3 class='panel-title panel-title--spaced'>Fields</h3>
                 <SpecFieldsGrid @spec={{this.primarySpec}} />
               {{/if}}
             </div>
@@ -450,7 +476,11 @@ class EmbeddedTemplate extends Component<typeof Listing> {
               {{#if this.hasExamples}}
                 <div class='examples-grid'>
                   {{#each @fields.examples as |Example|}}
-                    <Example class='example-card' @format='fitted' />
+                    <Example
+                      class='example-card'
+                      @format='fitted'
+                      data-test-listing-example
+                    />
                   {{/each}}
                 </div>
               {{else}}
@@ -766,7 +796,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         margin: 0 0 0.75rem;
         font: 600 1.1875rem/1.2 var(--font-sans, 'IBM Plex Sans', sans-serif);
       }
-      .fields-title {
+      .panel-title--spaced {
         margin-top: 1.875rem;
       }
       .panel-sub {

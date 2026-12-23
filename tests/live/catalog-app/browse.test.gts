@@ -45,6 +45,12 @@ const personListingId = `${nonCatalogRealmURL}Listing/person`;
 const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
+const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
+const threeExampleIds = [
+  `${nonCatalogRealmURL}author/Author/example`,
+  `${nonCatalogRealmURL}blog-post/BlogPost/example`,
+  `${nonCatalogRealmURL}photo-post/PhotoPost/example`,
+];
 
 export function runTests() {
   module('Acceptance | Catalog | catalog app - browse tests', function (hooks) {
@@ -89,6 +95,26 @@ export function runTests() {
           contents: {
             ...SYSTEM_CARD_FIXTURE_CONTENTS,
             ...makeDestinationRealmContents(),
+            // Lives outside the mock catalog realm so the gallery counts there
+            // stay as they are.
+            'Listing/three-examples.json': {
+              data: {
+                type: 'card',
+                attributes: { name: 'Three Examples' },
+                relationships: Object.fromEntries(
+                  threeExampleIds.map((id, i) => [
+                    `examples.${i}`,
+                    { links: { self: id } },
+                  ]),
+                ),
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/listing/listing`,
+                    name: 'CardListing',
+                  },
+                },
+              },
+            },
           },
         });
         // Catalog realm whose URL ends with /catalog/ so isRemixableRealm returns true
@@ -551,6 +577,31 @@ export function runTests() {
 
         await click('[data-test-listing-tab="License"]');
         assert.dom('[data-test-listing-license]').containsText('MIT License');
+      });
+
+      test("Summary shows only the first two of a listing's examples", async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: threeExamplesListingId, format: 'isolated' }]],
+        });
+
+        await waitFor('[data-test-listing-summary-example]');
+        assert
+          .dom(
+            '[data-test-listing-summary] [data-test-listing-summary-example]',
+          )
+          .exists({ count: 2 }, 'Summary stops at two examples');
+
+        await click('[data-test-listing-tab="Examples"]');
+        await waitUntil(
+          () =>
+            document.querySelectorAll(
+              '[data-test-listing-examples] [data-test-listing-example]',
+            ).length === 3,
+          { timeout: 10_000 },
+        );
+        assert
+          .dom('[data-test-listing-examples] [data-test-listing-example]')
+          .exists({ count: 3 }, 'the Examples tab shows every example');
       });
 
       test('listing with spec that has a missing specType groups it under unknown', async function (assert) {
