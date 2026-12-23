@@ -51,11 +51,13 @@ export interface ThemeActions extends BaseAction {
 
 export type ListingActions = SkillActions | RegularActions | ThemeActions;
 
-// Whether a linksToMany field holds any link, without reading the field. The
-// field's getter loads every card it links to, and this runs on each render of
-// a listing, so reading `listing.examples` here made a listing's prerender
-// load all of its examples and their modules.
-function hasLinks(listing: Listing, fieldName: string): boolean {
+// Whether a linksToMany field holds any link. Reading a linksToMany field
+// loads every card it links to, so an action's availability is derived from
+// the link list, without reading the field.
+function hasLinks(
+  listing: Listing,
+  fieldName: 'examples' | 'specs' | 'skills',
+): boolean {
   return Boolean(
     getRelationshipMembershipState(listing, fieldName).membership?.length,
   );
