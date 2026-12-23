@@ -7407,10 +7407,10 @@ class RunDetail extends GlimmerComponent<{
                 <p data-test-automation-run-file-traffic>
                   File traffic is the data a run reads from and writes to files.
                   File traffic isn’t part of the run’s total. Boxel adds up the
-                  file traffic of the automation’s runs and charges for the file
-                  traffic the day after. The payer pays for the automation’s own
-                  runs, and the person who starts a Preview or a Run now pays
-                  for that run.
+                  daily file traffic of the automation’s runs and charges the
+                  days together once the days cost at least 1 credit. The payer
+                  pays for the automation’s own runs, and the person who starts
+                  a Preview or a Run now pays for that run.
                 </p>
 
               {{else if this.reportFailure}}
@@ -11013,11 +11013,11 @@ class CostSection extends GlimmerComponent<{
       automation’s payer for the automation’s own runs and storage, and the
       limits count those charges. File traffic, the data the runs read from and
       write to files, shows on the day the traffic happened, and Boxel charges
-      for the traffic the day after. Boxel charges a Preview or a Run now to the
-      person who starts the run, so the limits don’t count Previews and Run
-      nows. Each bar stacks the charges the limits count by kind, then the
-      Previews and Run nows by kind in faded, hatched versions of the same
-      colors.
+      the days together once the days cost at least 1 credit. Boxel charges a
+      Preview or a Run now to the person who starts the run, so the limits don’t
+      count Previews and Run nows. Each bar stacks the charges the limits count
+      by kind, then the Previews and Run nows by kind in faded, hatched versions
+      of the same colors.
     </p>
     <p class='cost__summary' data-test-automation-cost-summary>
       {{this.summary}}
