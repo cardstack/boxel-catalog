@@ -26,7 +26,12 @@ import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { task } from 'ember-concurrency';
-import { eq, not, type MenuItemOptions } from '@cardstack/boxel-ui/helpers';
+import {
+  add,
+  eq,
+  not,
+  type MenuItemOptions,
+} from '@cardstack/boxel-ui/helpers';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
 import Refresh from '@cardstack/boxel-icons/refresh';
@@ -340,9 +345,18 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                   @kind='text-only'
                   @size='auto'
                   class='thumb {{if (eq index this.selectedShot) "is-active"}}'
+                  aria-pressed={{if
+                    (eq index this.selectedShot)
+                    'true'
+                    'false'
+                  }}
+                  data-test-listing-thumb={{index}}
                   {{on 'click' (fn this.selectShot index)}}
                 >
-                  <img src={{shot}} alt='Screenshot' />
+                  <img
+                    src={{shot}}
+                    alt='Screenshot {{add index 1}} of {{this.images.length}}'
+                  />
                 </BoxelButton>
               {{/each}}
             </div>
