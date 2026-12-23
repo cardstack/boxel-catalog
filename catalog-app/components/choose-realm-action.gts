@@ -8,6 +8,7 @@ import {
   Menu as BoxelMenu,
 } from '@cardstack/boxel-ui/components';
 import { MenuItem } from '@cardstack/boxel-ui/helpers';
+import CreateWorkspaceCommand from '@cardstack/boxel-host/commands/create-workspace';
 import { CardContext } from '@cardstack/base/card-api';
 import { task } from 'ember-concurrency';
 
@@ -25,6 +26,9 @@ interface ChooseRealmActionSignature {
 
 export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActionSignature> {
   get realmOptions() {
+    if (this.args.writableRealms.length === 0) {
+      return this.noWorkspaceOptions;
+    }
     return this.args.writableRealms.map((realm) => {
       return new MenuItem({
         label: realm.name,
@@ -34,6 +38,42 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
         iconURL: realm.iconURL ?? '/default-realm-icon.png',
       });
     });
+  }
+
+  // With no workspace to write to, the menu says so and offers to create one,
+  // so it never opens empty.
+  get noWorkspaceOptions() {
+    let options = [
+      new MenuItem({
+        label: 'No workspace to remix into',
+        action: () => {},
+        header: true,
+      }),
+    ];
+    if (this.args.context?.commandContext) {
+      options.push(
+        new MenuItem({
+          label: 'Create a workspace to remix into',
+          action: () => {
+            this.createWorkspace.perform();
+          },
+        }),
+      );
+    }
+    return options;
+  }
+
+  // The host names the new workspace and opens it.
+  createWorkspace = task(async () => {
+    let commandContext = this.args.context?.commandContext;
+    if (!commandContext) {
+      return;
+    }
+    await new CreateWorkspaceCommand(commandContext).execute({});
+  });
+
+  get isBusy() {
+    return this.runAction.isRunning || this.createWorkspace.isRunning;
   }
 
   // this is neeeded to prevent click on the remix/build button
@@ -58,7 +98,7 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
             class='card-action-button'
             @kind='primary'
             @size={{@size}}
-            @loading={{this.runAction.isRunning}}
+            @loading={{this.isBusy}}
             {{on 'click' this.handleStopPropagation}}
             {{bindings}}
           >

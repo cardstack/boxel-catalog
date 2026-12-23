@@ -643,4 +643,60 @@ export function runTests() {
       });
     });
   });
+
+  module(
+    'Acceptance | Catalog | catalog app - no writable workspace',
+    function (hooks) {
+      setupApplicationTest(hooks);
+      setupLocalIndexing(hooks);
+      setupOnSave(hooks);
+      setupRealmCacheTeardown(hooks);
+
+      // The catalog is the only realm the user has, and a listing can't be
+      // remixed into its own realm.
+      let mockMatrixUtils = setupMockMatrix(hooks, {
+        loggedInAs: '@testuser:localhost',
+        activeRealms: [catalogRealmMockURL],
+      });
+
+      hooks.beforeEach(async function () {
+        setupUserSubscription();
+        setupAuthEndpoints();
+        await withCachedRealmSetup(async () => {
+          await setupAcceptanceTestRealm({
+            realmURL: catalogRealmMockURL,
+            mockMatrixUtils,
+            contents: {
+              ...SYSTEM_CARD_FIXTURE_CONTENTS,
+              ...makeMockCatalogContents(catalogRealmMockURL, catalogRealmURL),
+            },
+          });
+        });
+      });
+
+      test('the remix menu offers to create a workspace', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: catalogRealmAuthorListingId, format: 'isolated' }]],
+        });
+        let remixButton = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="Remix into my realm"]`;
+        await waitFor(remixButton);
+        await click(remixButton);
+        let menu = '[data-test-boxel-dropdown-content]';
+        await waitFor(`${menu} [data-test-boxel-menu-item]`);
+        assert
+          .dom(`${menu} [data-test-boxel-menu-item]`)
+          .exists({ count: 2 }, 'the menu is not empty');
+        assert
+          .dom(
+            `${menu} [data-test-boxel-menu-item-header] [data-test-boxel-menu-item-text="No workspace to remix into"]`,
+          )
+          .exists();
+        assert
+          .dom(
+            `${menu} [data-test-boxel-menu-item-text="Create a workspace to remix into"]`,
+          )
+          .exists();
+      });
+    },
+  );
 }

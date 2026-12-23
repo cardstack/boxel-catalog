@@ -290,6 +290,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @writableRealms={{this.writableRealms}}
                 @onAction={{this.remix}}
                 @hide={{not this.isRemixableRealm}}
+                @context={{@context}}
               />
             {{/if}}
           </div>
@@ -474,6 +475,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @writableRealms={{this.writableRealms}}
                 @onAction={{this.remix}}
                 @hide={{not this.isRemixableRealm}}
+                @context={{@context}}
               />
             {{/if}}
             {{#if this.actions.preview}}
