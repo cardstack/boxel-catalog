@@ -264,6 +264,7 @@ class BoardView extends Component<typeof MoodBoard> {
     if (!toolContext) return;
     this.drafting = true;
     try {
+      // @ts-expect-error import.meta runs in the realm; the catalog type check compiles to CommonJS
       let skillCardId = new URL('./Skill/reverie-storyteller', import.meta.url)
         .href;
       await new UseAiAssistantCommand(toolContext as any).execute({

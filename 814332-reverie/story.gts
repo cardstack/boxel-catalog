@@ -126,6 +126,7 @@ class StoryView extends Component<typeof Story> {
     this.asking = true;
     this.error = undefined;
     try {
+      // @ts-expect-error import.meta runs in the realm; the catalog type check compiles to CommonJS
       let skillCardId = new URL('./Skill/reverie-storyteller', import.meta.url)
         .href;
       let attached: CardDef[] = [this.s];
