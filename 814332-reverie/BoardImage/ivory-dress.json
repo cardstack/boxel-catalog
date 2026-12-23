@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Ivory silk dress detail",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Second fitting. Covered buttons all the way down.",
+      "takenOn": "2026-04-12",
+      "place": null,
+      "people": [],
+      "tags": [
+        "dress"
+      ],
+      "mainColours": [
+        "#afa98f",
+        "#d2d4d3",
+        "#736950"
+      ],
+      "group": "Greens",
+      "position": 0,
+      "placedBy": "me",
+      "aiGroup": "Whites",
+      "reason": "pale ivory and cream",
+      "lessonFor": "Greens",
+      "addedAt": "2026-04-12T15:30:00.000Z",
+      "lastMovedAt": "2026-10-16T13:08:41.810Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/ivory-dress.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/glasshouse-wedding"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

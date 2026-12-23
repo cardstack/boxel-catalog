@@ -1,0 +1,62 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Eucalyptus table runner",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Mei's favourite. Must be on every table.",
+      "takenOn": null,
+      "place": null,
+      "people": [],
+      "tags": [
+        "flowers",
+        "tables"
+      ],
+      "mainColours": [
+        "#cfd0cc",
+        "#736855",
+        "#959488"
+      ],
+      "group": "Greens",
+      "position": 0,
+      "placedBy": "ai",
+      "aiGroup": "Greens",
+      "reason": "mostly sage green leaves",
+      "lessonFor": null,
+      "addedAt": "2026-03-10T09:12:00.000Z",
+      "lastMovedAt": "2026-03-10T09:12:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/eucalyptus-runner.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/glasshouse-wedding"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

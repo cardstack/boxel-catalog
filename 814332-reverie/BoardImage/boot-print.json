@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Boot print on marble",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Size 43, found by the plinth. Matches nobody on staff.",
+      "takenOn": "2026-03-02",
+      "place": "Harcourt Gallery, Room 4",
+      "people": [],
+      "tags": [
+        "footwear"
+      ],
+      "mainColours": [
+        "#adb6b3",
+        "#768894",
+        "#52504b"
+      ],
+      "group": "Evidence",
+      "position": 0,
+      "placedBy": "me",
+      "aiGroup": "Greys",
+      "reason": "cool grey marble",
+      "lessonFor": "Evidence",
+      "addedAt": "2026-03-03T08:20:00.000Z",
+      "lastMovedAt": "2026-03-03T08:20:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/boot-print.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/harcourt-gallery-theft"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

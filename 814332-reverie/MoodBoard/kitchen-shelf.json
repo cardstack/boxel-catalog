@@ -1,0 +1,63 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Kitchen Shelf, Weekend Build",
+      "purpose": "Floating oak shelves for the kitchen wall, 2.4 m wide.",
+      "createdAt": "2026-09-20T09:00:00.000Z",
+      "lastSortedAt": null,
+      "groups": [
+        {
+          "name": "Browns",
+          "description": "Wood and grain",
+          "colour": "#9A6B3F",
+          "madeBy": "ai",
+          "order": 0
+        },
+        {
+          "name": "Whites",
+          "description": "Tile and wall",
+          "colour": "#EDEBE6",
+          "madeBy": "ai",
+          "order": 1
+        },
+        {
+          "name": "Plans & tools",
+          "description": "Hardware, drawings, measurements",
+          "colour": "#6B6F73",
+          "madeBy": "me",
+          "order": 2
+        }
+      ],
+      "cardInfo": {
+        "name": "Kitchen Shelf, Weekend Build",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "sortingSkill": {
+        "links": {
+          "self": "../Skill/sort-by-colour"
+        }
+      },
+      "preferencesSkill": {
+        "links": {
+          "self": "../Skill/preferences-kitchen-shelf"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../mood-board",
+        "name": "MoodBoard"
+      }
+    }
+  }
+}

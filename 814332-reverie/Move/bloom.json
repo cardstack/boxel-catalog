@@ -1,0 +1,50 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Bloom",
+      "description": "Images open from one point like petals, each turning slightly as it grows.",
+      "kind": "settings",
+      "madeBy": "agent",
+      "requestedAs": "make the flowers bloom outward",
+      "tested": true,
+      "createdAt": "2026-10-16T09:20:00.000Z",
+      "settings": {
+        "origin": "centre",
+        "travel": 1,
+        "startScale": 0.2,
+        "endScale": 1,
+        "spin": 12,
+        "stagger": 0.15,
+        "enter": 1.6,
+        "ease": "gentle",
+        "drift": 1.03,
+        "leave": "fade"
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "firstUsedIn": {
+        "links": {
+          "self": "../Story/our-day"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../move",
+        "name": "Move"
+      }
+    }
+  }
+}

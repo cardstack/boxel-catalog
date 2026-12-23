@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Oak board offcuts",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "From the timber yard on Mill Road, 25 mm thick.",
+      "takenOn": null,
+      "place": null,
+      "people": [],
+      "tags": [
+        "wood"
+      ],
+      "mainColours": [
+        "#2b1c15",
+        "#8d704f",
+        "#c9b195"
+      ],
+      "group": "Browns",
+      "position": 0,
+      "placedBy": "ai",
+      "aiGroup": "Browns",
+      "reason": "honey brown oak grain",
+      "lessonFor": null,
+      "addedAt": "2026-09-20T09:30:00.000Z",
+      "lastMovedAt": "2026-09-20T09:30:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/oak-offcuts.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/kitchen-shelf"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Hidden floating brackets",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Rated 40 kg each. Need four for 2.4 m.",
+      "takenOn": null,
+      "place": null,
+      "people": [],
+      "tags": [
+        "hardware"
+      ],
+      "mainColours": [
+        "#73726a",
+        "#a9a39a",
+        "#2b332e"
+      ],
+      "group": "Plans & tools",
+      "position": 0,
+      "placedBy": "me",
+      "aiGroup": "Greys",
+      "reason": "black steel on grey concrete",
+      "lessonFor": "Plans & tools",
+      "addedAt": "2026-09-20T09:40:00.000Z",
+      "lastMovedAt": "2026-09-20T09:40:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/floating-bracket.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/kitchen-shelf"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

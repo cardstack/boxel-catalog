@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "My preferences · Kitchen Shelf, Weekend Build",
+      "cardDescription": "Rules Reverie learned from how you arrange this board. They win over the sorting skill.",
+      "instructions": "# My preferences · Kitchen Shelf, Weekend Build\n\nRules Reverie learned from how you arrange this board. They win over the sorting skill when the two disagree. Edit or delete any line; Reverie reads this card every time it places an image.\n\n## Learned rules\n- 2026-09-20 · Hardware, tools and drawings go in Plans & tools. _(taught by moving “Hidden floating brackets” from Greys to Plans & tools)_\n",
+      "commands": [],
+      "cardInfo": {
+        "name": "My preferences · Kitchen Shelf, Weekend Build",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/skill",
+        "name": "Skill"
+      }
+    }
+  }
+}

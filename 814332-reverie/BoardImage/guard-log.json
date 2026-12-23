@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Night guard's logbook",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "The 02:00 round is signed, but the handwriting is not the guard's.",
+      "takenOn": "2026-03-02",
+      "place": "Security desk",
+      "people": [],
+      "tags": [
+        "staff"
+      ],
+      "mainColours": [
+        "#19292c",
+        "#6e4e32",
+        "#ceac73"
+      ],
+      "group": "Evidence",
+      "position": 1,
+      "placedBy": "ai",
+      "aiGroup": "Evidence",
+      "reason": "found at the scene, as your rule says",
+      "lessonFor": null,
+      "addedAt": "2026-03-03T09:00:00.000Z",
+      "lastMovedAt": "2026-03-03T09:00:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/guard-log.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/harcourt-gallery-theft"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Zoom",
+      "description": "The view starts close on the image and pulls back, then pushes slowly in again.",
+      "kind": "settings",
+      "madeBy": "built-in",
+      "requestedAs": null,
+      "tested": true,
+      "createdAt": "2026-10-16T09:02:00.000Z",
+      "settings": {
+        "origin": "centre",
+        "travel": 0,
+        "startScale": 1.35,
+        "endScale": 1,
+        "spin": 0,
+        "stagger": 0,
+        "enter": 1.4,
+        "ease": "gentle",
+        "drift": 1.06,
+        "leave": "fade"
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../move",
+        "name": "Move"
+      }
+    }
+  }
+}

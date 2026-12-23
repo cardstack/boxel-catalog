@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Board Image\n\nOne image on a Mood Board: the picture, your notes about it (\"from my birthday party in 2025\"), its group, its colours, and who placed it (you or Reverie). Moving it or editing its notes teaches the board a new preference.",
+      "ref": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Board Image",
+      "cardDescription": "One image on a board, with your notes (which the AI reads), its group, and who placed it.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

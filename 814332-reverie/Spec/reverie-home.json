@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Reverie Home\n\nThe app's front door. It lists your mood boards, the films made from them and the move library, and opens with *Watch how it works*: a six-chapter tutorial (attach, place, move, learn, ask for a film, watch it) staged on a copy of the Glasshouse Wedding board, so nothing it shows changes your cards.\n\nFields: title, boards, stories, moves, tutorialFilm.",
+      "ref": {
+        "module": "../reverie-home",
+        "name": "ReverieHome"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Reverie Home",
+      "cardDescription": "The front door: your boards, your films, the move library, and a six-chapter tutorial played on a sample board.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

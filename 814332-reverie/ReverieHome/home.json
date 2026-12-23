@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Reverie",
+      "tagline": "Attach an image and Reverie places it. Move it somewhere else, and Reverie learns why.",
+      "cardInfo": {
+        "name": "Reverie",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "tutorialFilm": {
+        "links": {
+          "self": "../Story/our-day"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../reverie-home",
+        "name": "ReverieHome"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Story\n\nA film made from a board's images. The agent writes it as scene data (images, captions, timing, and a move for each scene), and it plays as a Choreo film you can play, pause and scrub, with a strip of scenes underneath.\n\nAsk the agent to change it in plain words. If the film needs a move it doesn't know yet (\"make the flowers bloom outward\"), the agent writes it once as a new Move card that every later story can use.",
+      "ref": {
+        "module": "../story",
+        "name": "Story"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Story",
+      "cardDescription": "A film the agent writes from a board's images, as scene data that plays, pauses and scrubs.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
