@@ -1589,6 +1589,8 @@ const RUN_LIMITS = [
     label: 'Saves',
     hint: 'Files and cards a run may create or change',
     noneHint: 'A run may not create or change any file or card',
+    editHint: 'Files and cards a run may create or change, up to 10,000',
+    max: 10_000,
   },
   {
     key: 'resolveCalls',
@@ -1647,6 +1649,7 @@ export class AutomationCaps extends FieldDef {
   // Credits a run's AI requests may cost in all. Boxel refuses an AI request
   // whose most possible cost would take the run past it.
   @field aiCredits = contains(NumberField);
+  // At most 10,000.
   @field writes = contains(NumberField);
   // At most 1200 (20 minutes).
   @field seconds = contains(NumberField);
@@ -3338,7 +3341,7 @@ function stateSentence(status: ServerStatus): string {
         case 'repeated-failures':
           return repeatedFailuresSentence(status);
         case 'too-many-files':
-          return 'Boxel paused the automation because the automation’s runs created too many files. An automation can keep up to 10,000 files in one folder, and 25,000 files in all. Boxel runs nothing until a realm administrator deletes files the automation created, changes the automation so that the automation creates fewer files, and resumes the automation.';
+          return 'Boxel paused the automation because the automation’s runs created too many files. An automation can keep up to 10,000 files in one folder, and 25,000 files in all. A realm administrator can resume the automation after deleting enough of the files the automation created to bring the automation under both limits. Changing the automation so that the automation creates fewer files keeps the automation from pausing again.';
         case 'invalid-declaration':
           return 'Boxel paused the automation because the automation’s settings have problems. Boxel will resume the automation once a realm administrator fixes each problem below.';
         default:
