@@ -737,7 +737,7 @@ class Fitted extends Replay {
         top: 5px;
         left: 7px;
       }
-      .win :deep(.ots-code) {
+      .win .mini {
         overflow: hidden;
         padding-bottom: var(--ots-gap-sm);
       }
