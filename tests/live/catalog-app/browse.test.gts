@@ -445,6 +445,16 @@ export function runTests() {
           .exists('Generate Example with AI action is present');
       });
 
+      test('the "Catalog" breadcrumb opens the catalog', async function (assert) {
+        await click(
+          `[data-test-stack-card="${authorListingId}"] [data-test-listing-breadcrumb-catalog]`,
+        );
+        await waitFor(`[data-test-stack-card="${nonCatalogRealmURL}index"]`);
+        assert
+          .dom(`[data-test-stack-card="${nonCatalogRealmURL}index"]`)
+          .exists('the catalog index opens');
+      });
+
       test('remix button is hidden in isolated view when listing is not under catalog realm', async function (assert) {
         assert
           .dom(
