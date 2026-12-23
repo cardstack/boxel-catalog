@@ -2,7 +2,6 @@ import GlimmerComponent from '@glimmer/component';
 import { fn } from '@ember/helper';
 import { guidFor } from '@ember/object/internals';
 import { Checkbox } from '@cardstack/pretui/components/checkbox';
-import { describeControl } from '../real-estate-ui';
 
 // The channel vocabulary lives HERE (a leaf module) so both this selector
 // and the publish command can import it without a module cycle — the
@@ -99,11 +98,9 @@ export class ChannelSelector extends GlimmerComponent<Signature> {
   <template>
     <ul class='channels' ...attributes>
       {{#each this.rows as |row|}}
-        <li
-          class='channel {{if row.required "required"}}'
-          {{describeControl row.describedBy}}
-        >
+        <li class='channel {{if row.required "required"}}'>
           <Checkbox
+            aria-describedby={{row.describedBy}}
             @checked={{this.isSelected row.channel}}
             @disabled={{row.required}}
             @onCheckedChange={{fn this.toggle row.channel}}
