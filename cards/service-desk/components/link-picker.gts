@@ -336,7 +336,7 @@ export class LinkPicker extends GlimmerComponent<Signature> {
             <label class='sr-only' for='lp-q-{{this.anchorId}}'>Search
               {{@label}}</label>
             <div class='lp-q'><Input
-                id='lp-q-{{this.anchorId}}'
+                @controlId='lp-q-{{this.anchorId}}'
                 @type='search'
                 @value={{this.search}}
                 @onInput={{this.setSearch}}
