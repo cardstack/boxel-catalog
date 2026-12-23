@@ -710,14 +710,16 @@ export class ListToolbar extends GlimmerComponent<ListToolbarSignature> {
           as |form|
         >
           {{! the field never leaves the row: typing is the main job of a list }}
-          <SearchInput
-            @display={{if (eq form 'collapsed') 'collapsed' 'field'}}
-            class='lt-search'
-            data-form={{form}}
-            @value={{@searchValue}}
-            @placeholder={{if (eq form 'field-xs') 'Search' @searchPlaceholder}}
-            @onInput={{@onSearch}}
-          />
+          <div class='lt-search' data-form={{form}}><SearchInput
+              @display={{if (eq form 'collapsed') 'collapsed' 'field'}}
+              @value={{@searchValue}}
+              @placeholder={{if
+                (eq form 'field-xs')
+                'Search'
+                @searchPlaceholder
+              }}
+              @onInput={{@onSearch}}
+            /></div>
         </lc.Slot>
         {{#if @filterOptions}}
           <lc.Slot
@@ -796,6 +798,9 @@ export class ListToolbar extends GlimmerComponent<ListToolbarSignature> {
       }
       .lt-search[data-form='field-xs'] {
         inline-size: 6rem;
+      }
+      .lt-search[data-form='collapsed'] {
+        inline-size: auto;
       }
       .lt-spacer {
         flex-grow: 1;
