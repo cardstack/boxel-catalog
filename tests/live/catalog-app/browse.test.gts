@@ -7,6 +7,7 @@ import {
   triggerEvent,
 } from '@ember/test-helpers';
 
+import { getService } from '@universal-ember/test-support';
 import { module, test } from 'qunit';
 
 import {
@@ -660,8 +661,17 @@ export function runTests() {
       });
 
       hooks.beforeEach(async function () {
+        // The mocks hand out write sessions by default, and the realm sessions
+        // an earlier module left in the browser are restored as writable
+        // workspaces. This signs out of those and leaves the user read-only
+        // everywhere but the catalog. It also sets up the auth endpoints, in
+        // place of `setupAuthEndpoints()`, which would grant write on the
+        // default test realm.
+        mockMatrixUtils.setRealmPermissions({
+          [nonCatalogRealmURL]: ['read'],
+          [testDestinationRealmURL]: ['read'],
+        });
         setupUserSubscription();
-        setupAuthEndpoints();
         await withCachedRealmSetup(async () => {
           await setupAcceptanceTestRealm({
             realmURL: catalogRealmMockURL,
@@ -674,28 +684,79 @@ export function runTests() {
         });
       });
 
-      test('the remix menu offers to create a workspace', async function (assert) {
+      let remixButton = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="Remix into my realm"]`;
+      let menu = '[data-test-boxel-dropdown-content]';
+      let noWorkspaceItem = `${menu} [data-test-boxel-menu-item-header] [data-test-boxel-menu-item-text="No workspace to remix into"]`;
+      let createItem = `${menu} [data-test-boxel-menu-item-text="Create a workspace to remix into"]`;
+
+      async function openRemixMenu() {
         await visitOperatorMode({
           stacks: [[{ id: catalogRealmAuthorListingId, format: 'isolated' }]],
         });
-        let remixButton = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="Remix into my realm"]`;
         await waitFor(remixButton);
         await click(remixButton);
-        let menu = '[data-test-boxel-dropdown-content]';
-        await waitFor(`${menu} [data-test-boxel-menu-item]`);
+      }
+
+      test('the remix menu offers to create a workspace', async function (assert) {
+        await openRemixMenu();
+        await waitFor(noWorkspaceItem);
         assert
           .dom(`${menu} [data-test-boxel-menu-item]`)
-          .exists({ count: 2 }, 'the menu is not empty');
-        assert
-          .dom(
-            `${menu} [data-test-boxel-menu-item-header] [data-test-boxel-menu-item-text="No workspace to remix into"]`,
-          )
-          .exists();
-        assert
-          .dom(
-            `${menu} [data-test-boxel-menu-item-text="Create a workspace to remix into"]`,
-          )
-          .exists();
+          .exists({ count: 2 }, 'the menu lists no workspace');
+        assert.dom(createItem).exists();
+      });
+
+      test('the remix menu does not offer to create a workspace while the workspaces are loading', async function (assert) {
+        // Holds the listing's workspace list open until released.
+        let { default: GetAllRealmMetas } = await getService(
+          'loader-service',
+        ).loader.import<any>(
+          '@cardstack/boxel-host/commands/get-all-realm-metas',
+        );
+        let execute = GetAllRealmMetas.prototype.execute;
+        let release!: () => void;
+        let held = new Promise<void>((resolve) => (release = resolve));
+        GetAllRealmMetas.prototype.execute = async function (
+          this: unknown,
+          ...args: unknown[]
+        ) {
+          await held;
+          return execute.apply(this, args);
+        };
+        try {
+          await openRemixMenu();
+          assert.dom(`${menu} [data-test-boxel-menu-loading]`).exists();
+          assert.dom(noWorkspaceItem).doesNotExist();
+          assert.dom(createItem).doesNotExist();
+          release();
+          await waitFor(noWorkspaceItem);
+          assert.dom(createItem).exists();
+        } finally {
+          release();
+          GetAllRealmMetas.prototype.execute = execute;
+        }
+      });
+
+      test('creating a workspace from the remix menu runs the create and reports its failure', async function (assert) {
+        // The realm-server mock has no realm-creation endpoint, so the create
+        // is stubbed to record the call and refuse it.
+        let createRealmCalls: unknown[] = [];
+        getService('realm-server').createRealm = async (args: unknown) => {
+          createRealmCalls.push(args);
+          throw new Error('realm creation refused');
+        };
+        let createError = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-create-workspace-error="Remix into my realm"]`;
+        await openRemixMenu();
+        await waitFor(createItem);
+        assert.dom(createError).doesNotExist();
+        await click(createItem);
+        await waitFor(createError);
+        assert.strictEqual(
+          createRealmCalls.length,
+          1,
+          'the create-workspace command ran',
+        );
+        assert.dom(createError).containsText("Couldn't create a workspace");
       });
     },
   );

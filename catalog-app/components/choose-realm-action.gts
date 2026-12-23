@@ -1,6 +1,7 @@
 import GlimmerComponent from '@glimmer/component';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
+import { tracked } from '@glimmer/tracking';
 
 import {
   BoxelDropdown,
@@ -10,6 +11,7 @@ import {
 import { MenuItem } from '@cardstack/boxel-ui/helpers';
 import CreateWorkspaceCommand from '@cardstack/boxel-host/commands/create-workspace';
 import { CardContext } from '@cardstack/base/card-api';
+import { Alert } from '@cardstack/pretui/components/alert';
 import { task } from 'ember-concurrency';
 
 interface ChooseRealmActionSignature {
@@ -17,6 +19,9 @@ interface ChooseRealmActionSignature {
   Args: {
     name: string;
     writableRealms: { name: string; url: string; iconURL?: string }[];
+    // True until the workspace list has resolved. `writableRealms` is empty
+    // until then, which must not read as the user having no workspace.
+    isLoadingRealms?: boolean;
     onAction: (realmUrl: string) => Promise<void>;
     context?: CardContext;
     size?: 'extra-small';
@@ -63,13 +68,21 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     return options;
   }
 
+  @tracked createWorkspaceFailed = false;
+
   // The host names the new workspace and opens it.
   createWorkspace = task(async () => {
     let commandContext = this.args.context?.commandContext;
     if (!commandContext) {
       return;
     }
-    await new CreateWorkspaceCommand(commandContext).execute({});
+    this.createWorkspaceFailed = false;
+    try {
+      await new CreateWorkspaceCommand(commandContext).execute({});
+    } catch (error) {
+      console.error('Creating a workspace to remix into failed', error);
+      this.createWorkspaceFailed = true;
+    }
   });
 
   get isBusy() {
@@ -110,9 +123,19 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
             class='realm-dropdown-menu'
             @closeMenu={{dd.close}}
             @items={{this.realmOptions}}
+            @loading={{@isLoadingRealms}}
           />
         </:content>
       </BoxelDropdown>
+      {{#if this.createWorkspaceFailed}}
+        <Alert
+          class='action-error'
+          @tone='danger'
+          data-test-catalog-listing-create-workspace-error={{@name}}
+        >
+          Couldn't create a workspace. Try again.
+        </Alert>
+      {{/if}}
     {{/unless}}
 
     <style scoped>
@@ -133,6 +156,11 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
         flex: 0 0 auto;
         line-height: 1;
         --boxel-button-padding: var(--boxel-sp-xs) var(--boxel-sp);
+      }
+      /* Takes its own line below the button, in a block or a wrapping row. */
+      .action-error {
+        flex-basis: 100%;
+        margin-top: var(--boxel-sp-xs);
       }
     </style>
   </template>
