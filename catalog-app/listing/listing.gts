@@ -33,7 +33,9 @@ import Refresh from '@cardstack/boxel-icons/refresh';
 import Wand from '@cardstack/boxel-icons/wand';
 import Package from '@cardstack/boxel-icons/package';
 
-import ChooseRealmAction from '../components/choose-realm-action';
+import ChooseRealmAction, {
+  type ChooseRealmActionFailure,
+} from '../components/choose-realm-action';
 import { ListingFittedTemplate } from '../components/listing-fitted';
 import { typeMetaForDisplayName, typeMetaForKey } from './listing-type-meta';
 import SpecFieldsGrid from './spec-fields-grid';
@@ -62,6 +64,11 @@ const REMIXABLE_REVIEW_REALMS = [
 class EmbeddedTemplate extends Component<typeof Listing> {
   @tracked selectedTab = 'Summary';
   @tracked selectedShot = 0;
+  // Shared by both Remix buttons, so a new attempt through either clears it.
+  @tracked remixFailure: ChooseRealmActionFailure | undefined;
+  setRemixFailure = (failure: ChooseRealmActionFailure | undefined) => {
+    this.remixFailure = failure;
+  };
 
   actionsResource = listingActions(this, () => ({
     listing: this.args.model as Listing,
@@ -289,6 +296,8 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @name='Remix'
                 @writableRealms={{this.writableRealms}}
                 @onAction={{this.remix}}
+                @failure={{this.remixFailure}}
+                @onFailureChange={{this.setRemixFailure}}
                 @hide={{not this.isRemixableRealm}}
               />
             {{/if}}
@@ -473,6 +482,8 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @name='Remix into my realm'
                 @writableRealms={{this.writableRealms}}
                 @onAction={{this.remix}}
+                @failure={{this.remixFailure}}
+                @onFailureChange={{this.setRemixFailure}}
                 @hide={{not this.isRemixableRealm}}
               />
             {{/if}}
