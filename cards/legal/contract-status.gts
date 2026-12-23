@@ -1,19 +1,20 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import { StringField } from '@cardstack/base/card-api';
+import enumField from '@cardstack/base/enum';
 import ScaleIcon from '@cardstack/boxel-icons/scale';
 
 import {
-  statusField,
+  statusAtom,
+  statusEmbedded,
   type StatusOption,
 } from '@cardstack/catalog/fields/status/status';
 
 /**
  * The contract lifecycle, as a status field that knows its own legal moves.
  *
- * This is a CONFIGURATION of the shared `statusField` factory
- * (status-field.gts), not a new status implementation. The factory already
- * supplies the constrained dropdown, the StatePill rendering for atom and
- * embedded, and the transition graph. All this module contributes is one
- * domain's vocabulary.
+ * This is not a new status implementation. `enumField` supplies the
+ * constrained dropdown, and the shared Status block supplies the StatePill
+ * views for atom and embedded and the helpers that read the transition graph.
+ * All this module contributes is one domain's vocabulary.
  *
  * WHY THESE EXACT SPELLINGS. Five values — draft, out for signature, signed,
  * expired, terminated — are stored strings in existing contracts, spaces and
@@ -21,7 +22,7 @@ import {
  * around them. The transitions map is what stops a draft being marked signed
  * without ever having been reviewed.
  *
- * The spaces are safe here because the factory colours through `StatePill`'s
+ * The spaces are safe here because the Status block colours through `StatePill`'s
  * `@hue` argument rather than interpolating the value into a class name — the
  * usual reason enum values avoid spaces does not apply.
  */
@@ -115,14 +116,18 @@ export const CONTRACT_TRANSITIONS: Record<string, string[]> = {
   terminated: [],
 };
 
-export const ContractStatusField = markDefinition(
-  statusField({
-    options: CONTRACT_STATUSES,
-    transitions: CONTRACT_TRANSITIONS,
-    displayName: 'Contract Status',
-    icon: ScaleIcon,
-  }),
-);
+const ContractStatusEnum = enumField(StringField, {
+  displayName: 'Contract Status',
+  icon: ScaleIcon,
+  options: CONTRACT_STATUSES,
+});
+
+export class ContractStatusField extends ContractStatusEnum {
+  static statusOptions = CONTRACT_STATUSES;
+  static statusTransitions = CONTRACT_TRANSITIONS;
+  static embedded = statusEmbedded(CONTRACT_STATUSES);
+  static atom = statusAtom(CONTRACT_STATUSES);
+}
 
 export function contractStatusOption(
   value?: string | null,

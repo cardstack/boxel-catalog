@@ -12,7 +12,7 @@ import {
 import DateField from 'https://cardstack.com/base/date';
 import NumberField from 'https://cardstack.com/base/number';
 import enumField from 'https://cardstack.com/base/enum';
-import { dotEnumField } from './dot-enum-field';
+import { dotEnumView } from './dot-enum-field';
 import BriefcaseIcon from '@cardstack/boxel-icons/briefcase';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { Avatar } from '@cardstack/pretui/components/avatar';
@@ -78,18 +78,20 @@ export const EMPLOYEE_STATUS_COLORS: Record<string, StateColor> =
     ]),
   );
 
-export const EmployeeStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: EMPLOYEE_STATUSES.map((status) => ({
-        value: status,
-        label: statusLabel(status),
-      })),
-      displayName: 'Employee Status',
-    },
-    EMPLOYEE_STATUS_HUES,
-  ),
-);
+const EMPLOYEE_STATUS_OPTIONS = EMPLOYEE_STATUSES.map((status) => ({
+  value: status,
+  label: statusLabel(status),
+}));
+
+const EmployeeStatusEnum = enumField(StringField, {
+  displayName: 'Employee Status',
+  options: EMPLOYEE_STATUS_OPTIONS,
+});
+
+export class EmployeeStatusField extends EmployeeStatusEnum {
+  static atom = dotEnumView(EMPLOYEE_STATUS_OPTIONS, EMPLOYEE_STATUS_HUES);
+  static embedded = this.atom;
+}
 
 export const EmployeeEmploymentTypeField = markDefinition(
   enumField(StringField, {

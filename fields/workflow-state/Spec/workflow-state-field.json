@@ -10,7 +10,7 @@
       "isCard": false,
       "isField": true,
       "isComponent": false,
-      "readMe": "## Workflow State\n\nkey/label/kind (initial / working / waiting / terminal) + `pausesSlaClock`. Kinds are the enum, states are DATA rows in a consumer's workflow card that an ops lead edits. Keys are never renamed once in use. For a FIXED lifecycle use the `statusField` factory from `@cardstack/catalog/fields/status/status` instead \u2014 this block is for process-as-data.\n\n```ts\nimport { WorkflowStateField } from '@cardstack/catalog/fields/workflow-state/workflow-state-field';\n\n@field states = containsMany(WorkflowStateField);\n```\n\n### Non-goals\n\nNo transition logic here \u2014 the workflow card holding these rows owns its transitions, and whatever runs it enforces them.",
+      "readMe": "## Workflow State\n\nkey/label/kind (initial / working / waiting / terminal) + `pausesSlaClock`. Kinds are the enum, states are DATA rows in a consumer's workflow card that an ops lead edits. Keys are never renamed once in use. For a FIXED lifecycle write a status field, as the Status block's Spec shows, instead \u2014 this block is for process-as-data.\n\n```ts\nimport { WorkflowStateField } from '@cardstack/catalog/fields/workflow-state/workflow-state-field';\n\n@field states = containsMany(WorkflowStateField);\n```\n\n### Non-goals\n\nNo transition logic here \u2014 the workflow card holding these rows owns its transitions, and whatever runs it enforces them.",
       "cardInfo": {
         "name": "Workflow State",
         "summary": "One state in a data-driven workflow; waiting states pause SLA clocks."

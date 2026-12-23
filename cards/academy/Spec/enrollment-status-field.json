@@ -8,7 +8,7 @@
         "module": "../enrollment-status-field",
         "name": "EnrollmentStatusField"
       },
-      "readMe": "# Enrollment Status\n\n## Summary\ninvited → active → withdrawn/completed, as a `statusField` configuration with a transition graph. withdrawn may return to active.\n\n## Usage\n`@field enrollmentStatus = contains(EnrollmentStatusField);` Enum-based: the linked Enrollment is the example.\n\n## Non-goals\nPayment state is not here (paymentRef on Enrollment).",
+      "readMe": "# Enrollment Status\n\n## Summary\ninvited → active → withdrawn/completed, as a status field with a transition graph. withdrawn may return to active.\n\n## Usage\n`@field enrollmentStatus = contains(EnrollmentStatusField);` Enum-based: the linked Enrollment is the example.\n\n## Non-goals\nPayment state is not here (paymentRef on Enrollment).",
       "cardInfo": {
         "name": "Enrollment Status",
         "summary": null,

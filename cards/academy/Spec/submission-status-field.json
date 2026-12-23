@@ -8,7 +8,7 @@
         "module": "../submission-status-field",
         "name": "SubmissionStatusField"
       },
-      "readMe": "# Submission Status\n\n## Summary\nnot_submitted → submitted → returned/graded as a `statusField` configuration. A resubmission is a new Submission card, not a reset.\n\n## Usage\n`@field submissionStatus = contains(SubmissionStatusField);`\n\n## Non-goals\nNo plagiarism or review states.\n\n## Example\nThe linked submission is graded.",
+      "readMe": "# Submission Status\n\n## Summary\nnot_submitted → submitted → returned/graded as a status field. A resubmission is a new Submission card, not a reset.\n\n## Usage\n`@field submissionStatus = contains(SubmissionStatusField);`\n\n## Non-goals\nNo plagiarism or review states.\n\n## Example\nThe linked submission is graded.",
       "cardInfo": {
         "name": "Submission Status",
         "summary": null,

@@ -1,4 +1,5 @@
 import { markDefinition } from '@cardstack/base/mark-definition';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   Component,
@@ -22,9 +23,10 @@ import { Alert } from '@cardstack/pretui/components/alert';
 import PublishCourseCommand from './commands/publish-course-command';
 
 import {
-  statusField,
   statusHue,
   type StatusOption,
+  statusAtom,
+  statusEmbedded,
 } from '@cardstack/catalog/fields/status/status';
 import { CreditHoursField, formatCreditHours } from './credit-hours-field';
 import { CompletionRuleField } from './completion-rule-field';
@@ -72,17 +74,22 @@ export function courseStatusLabel(v?: string | null): string {
   return COURSE_STATUSES.find((s) => s.value === v)?.label ?? 'Draft';
 }
 
-export const CourseStatusField = markDefinition(
-  statusField({
-    displayName: 'Course Status',
-    options: COURSE_STATUSES,
-    transitions: {
-      draft: ['published'],
-      published: ['archived', 'draft'],
-      archived: ['published'],
-    },
-  }),
-);
+const CourseStatusEnum = enumField(StringField, {
+  displayName: 'Course Status',
+  icon: CircleDotIcon,
+  options: COURSE_STATUSES,
+});
+
+export class CourseStatusField extends CourseStatusEnum {
+  static statusOptions = COURSE_STATUSES;
+  static statusTransitions: Record<string, string[]> = {
+    draft: ['published'],
+    published: ['archived', 'draft'],
+    archived: ['published'],
+  };
+  static embedded = statusEmbedded(COURSE_STATUSES);
+  static atom = statusAtom(COURSE_STATUSES);
+}
 
 export const COURSE_LEVELS = [
   { value: 'intro', label: 'Introductory' },

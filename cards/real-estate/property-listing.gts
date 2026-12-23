@@ -25,7 +25,7 @@ import { Stat } from '@cardstack/pretui/components/stat';
 import type { Hue } from '@cardstack/catalog/components/state-pill';
 
 import { Employee } from '../hr/employee';
-import { DotLabel, dotEnumField } from '../hr/dot-enum-field';
+import { DotLabel, dotEnumView } from '../hr/dot-enum-field';
 import { daysBetween } from '../hr/utils';
 import HomeIcon from '@cardstack/boxel-icons/home';
 import {
@@ -88,18 +88,25 @@ export const PROPERTY_LISTING_STATUS_HUES: Record<string, Hue> = {
   expired: 'red',
 };
 
-export const PropertyListingStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: PROPERTY_LISTING_STATUSES.map((value) => ({
-        value,
-        label: PROPERTY_LISTING_STATUS_LABELS[value],
-      })),
-      displayName: 'Property Listing Status',
-    },
-    PROPERTY_LISTING_STATUS_HUES,
-  ),
+const PROPERTY_LISTING_STATUS_OPTIONS = PROPERTY_LISTING_STATUSES.map(
+  (value) => ({
+    value,
+    label: PROPERTY_LISTING_STATUS_LABELS[value],
+  }),
 );
+
+const PropertyListingStatusEnum = enumField(StringField, {
+  displayName: 'Property Listing Status',
+  options: PROPERTY_LISTING_STATUS_OPTIONS,
+});
+
+export class PropertyListingStatusField extends PropertyListingStatusEnum {
+  static atom = dotEnumView(
+    PROPERTY_LISTING_STATUS_OPTIONS,
+    PROPERTY_LISTING_STATUS_HUES,
+  );
+  static embedded = this.atom;
+}
 
 // Whole-dollar money: listings are priced in round amounts.
 export function money(amount?: number | null, code = 'USD'): string {

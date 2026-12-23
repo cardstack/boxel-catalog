@@ -1,4 +1,3 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
 import { Component, StringField } from 'https://cardstack.com/base/card-api';
 import enumField from 'https://cardstack.com/base/enum';
 import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
@@ -59,11 +58,70 @@ function optionOf(
 }
 
 /**
- * Build a status field bound to one lifecycle.
+ * The embedded view of a status field with these options: the option's label in
+ * a pill of its hue, with a dot.
+ */
+export function statusEmbedded(options: StatusOption[]) {
+  return class StatusEmbedded extends Component<typeof StringField> {
+    get option() {
+      return optionOf(options, this.args.model);
+    }
+    <template>
+      <StatePill
+        @label={{if this.option.label this.option.label @model}}
+        @hue={{this.option.hue}}
+        @dot={{true}}
+      />
+    </template>
+  };
+}
+
+/** The atom view of a status field with these options: the same pill, no dot. */
+export function statusAtom(options: StatusOption[]) {
+  return class StatusAtom extends Component<typeof StringField> {
+    get option() {
+      return optionOf(options, this.args.model);
+    }
+    <template>
+      <StatePill
+        @label={{if this.option.label this.option.label @model}}
+        @hue={{this.option.hue}}
+      />
+    </template>
+  };
+}
+
+/**
+ * Builds a status field bound to one lifecycle, for realms whose cards already
+ * call it. Don't call it in a new definition: a class that a function returns
+ * can't be read from its source, so every card that holds one can only be
+ * indexed in a browser. Call `enumField` directly and extend the result:
  *
- * Returns a real FieldDef subclass, so the edit template is the constrained
- * dropdown that comes with `enumField`: no hand-rolled select, and no way to
- * store a value that is not in the list.
+ * ```ts
+ * const TICKET_STATUSES: StatusOption[] = [
+ *   { value: 'Open', hue: 'teal' },
+ *   { value: 'Resolved', hue: 'green', terminal: true },
+ * ];
+ *
+ * const TicketStatusEnum = enumField(StringField, {
+ *   displayName: 'Ticket Status',
+ *   icon: CircleDotIcon,
+ *   options: TICKET_STATUSES,
+ * });
+ *
+ * export class TicketStatusField extends TicketStatusEnum {
+ *   static statusOptions = TICKET_STATUSES;
+ *   static statusTransitions: Record<string, string[]> = {
+ *     Open: ['Resolved'],
+ *     Resolved: ['Open'],
+ *   };
+ *   static embedded = statusEmbedded(TICKET_STATUSES);
+ *   static atom = statusAtom(TICKET_STATUSES);
+ * }
+ * ```
+ *
+ * `displayName` is a string literal and `icon` an imported name. The edit view
+ * is `enumField`'s dropdown, which can't store a value outside the list.
  */
 export function statusField(config: StatusFieldConfig) {
   let { options, transitions } = config;
@@ -81,31 +139,8 @@ export function statusField(config: StatusFieldConfig) {
     static displayName = config.displayName ?? 'Status';
     static statusOptions = options;
     static statusTransitions = transitions;
-
-    static embedded = class Embedded extends Component<typeof this> {
-      get option() {
-        return optionOf(options, this.args.model as unknown as string);
-      }
-      <template>
-        <StatePill
-          @label={{if this.option.label this.option.label @model}}
-          @hue={{this.option.hue}}
-          @dot={{true}}
-        />
-      </template>
-    };
-
-    static atom = class Atom extends Component<typeof this> {
-      get option() {
-        return optionOf(options, this.args.model as unknown as string);
-      }
-      <template>
-        <StatePill
-          @label={{if this.option.label this.option.label @model}}
-          @hue={{this.option.hue}}
-        />
-      </template>
-    };
+    static embedded = statusEmbedded(options);
+    static atom = statusAtom(options);
   }
 
   return Status;
@@ -165,27 +200,34 @@ export function statusRank(
   return idx < 0 ? undefined : idx;
 }
 
+const STATUS_OPTIONS: StatusOption[] = [
+  { value: 'Draft', hue: 'slate' },
+  { value: 'Active', hue: 'teal' },
+  { value: 'Done', hue: 'green', terminal: true, holds: true },
+  { value: 'Cancelled', hue: 'slate', terminal: true, holds: true },
+];
+
+const StatusEnum = enumField(StringField, {
+  displayName: 'Status',
+  icon: CircleDotIcon,
+  options: STATUS_OPTIONS,
+});
+
 /**
  * A neutral four-state lifecycle for consumers that just want a status and do
- * not have opinions yet. Anything with a real process should call
- * `statusField` with its own options instead of adopting this.
+ * not have opinions yet. Anything with a real process should write a status
+ * field with its own options instead of adopting this.
  */
-export const StatusField = markDefinition(
-  statusField({
-    displayName: 'Status',
-    options: [
-      { value: 'Draft', hue: 'slate' },
-      { value: 'Active', hue: 'teal' },
-      { value: 'Done', hue: 'green', terminal: true, holds: true },
-      { value: 'Cancelled', hue: 'slate', terminal: true, holds: true },
-    ],
-    transitions: {
-      Draft: ['Active', 'Cancelled'],
-      Active: ['Done', 'Cancelled'],
-      Done: ['Active'],
-      Cancelled: ['Active'],
-    },
-  }),
-);
+export class StatusField extends StatusEnum {
+  static statusOptions = STATUS_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    Draft: ['Active', 'Cancelled'],
+    Active: ['Done', 'Cancelled'],
+    Done: ['Active'],
+    Cancelled: ['Active'],
+  };
+  static embedded = statusEmbedded(STATUS_OPTIONS);
+  static atom = statusAtom(STATUS_OPTIONS);
+}
 
 export default StatusField;

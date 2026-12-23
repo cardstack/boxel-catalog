@@ -1,4 +1,4 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
 import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
 import {
   CardDef,
@@ -10,7 +10,7 @@ import {
   StringField,
 } from '@cardstack/base/card-api';
 import DateField from '@cardstack/base/date';
-import { dotEnumField } from '../hr/dot-enum-field';
+import { dotEnumView } from '../hr/dot-enum-field';
 import FolderKanbanIcon from '@cardstack/boxel-icons/folder-kanban';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { Avatar } from '@cardstack/pretui/components/avatar';
@@ -183,18 +183,20 @@ function orDash(value?: string) {
   return value || '—';
 }
 
-export const ProjectStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: PROJECT_STATUSES.map((status) => ({
-        value: status,
-        label: status,
-      })),
-      displayName: 'Project Status',
-    },
-    PROJECT_STATUS_HUES,
-  ),
-);
+const PROJECT_STATUS_OPTIONS = PROJECT_STATUSES.map((status) => ({
+  value: status,
+  label: status,
+}));
+
+const ProjectStatusEnum = enumField(StringField, {
+  displayName: 'Project Status',
+  options: PROJECT_STATUS_OPTIONS,
+});
+
+export class ProjectStatusField extends ProjectStatusEnum {
+  static atom = dotEnumView(PROJECT_STATUS_OPTIONS, PROJECT_STATUS_HUES);
+  static embedded = this.atom;
+}
 
 export class Project extends CardDef {
   static displayName = 'Project';

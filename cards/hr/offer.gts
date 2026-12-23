@@ -1,4 +1,4 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
 import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
 import SaveCardCommand from '@cardstack/boxel-host/commands/save-card';
 import {
@@ -12,7 +12,7 @@ import {
 import DateField from 'https://cardstack.com/base/date';
 import MarkdownField from 'https://cardstack.com/base/markdown';
 import NumberField from 'https://cardstack.com/base/number';
-import { dotEnumField } from './dot-enum-field';
+import { dotEnumView } from './dot-enum-field';
 import { FileDef } from 'https://cardstack.com/base/file-api';
 import HandshakeIcon from '@cardstack/boxel-icons/handshake';
 import { on } from '@ember/modifier';
@@ -128,18 +128,20 @@ export function offerStatusLabel(status?: string | null): string | undefined {
   return OFFER_STATUS_LABELS[status] ?? status;
 }
 
-export const OfferStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: OFFER_STATUSES.map((status) => ({
-        value: status,
-        label: status,
-      })),
-      displayName: 'Offer Status',
-    },
-    OFFER_STATUS_HUES,
-  ),
-);
+const OFFER_STATUS_OPTIONS = OFFER_STATUSES.map((status) => ({
+  value: status,
+  label: status,
+}));
+
+const OfferStatusEnum = enumField(StringField, {
+  displayName: 'Offer Status',
+  options: OFFER_STATUS_OPTIONS,
+});
+
+export class OfferStatusField extends OfferStatusEnum {
+  static atom = dotEnumView(OFFER_STATUS_OPTIONS, OFFER_STATUS_HUES);
+  static embedded = this.atom;
+}
 
 // The status chip's tone: a draft is neutral, an offer out for reply is
 // info, an accepted one success and a declined or rescinded one danger.

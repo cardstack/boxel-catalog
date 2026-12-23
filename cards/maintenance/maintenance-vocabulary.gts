@@ -1,7 +1,12 @@
 import { markDefinition } from '@cardstack/base/mark-definition';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import { StringField } from '@cardstack/base/card-api';
 import enumField from '@cardstack/base/enum';
-import { statusField } from '@cardstack/catalog/fields/status/status';
+import {
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
+} from '@cardstack/catalog/fields/status/status';
 import { priorityField } from '@cardstack/catalog/fields/priority/priority';
 
 /**
@@ -9,7 +14,7 @@ import { priorityField } from '@cardstack/catalog/fields/priority/priority';
  * fields, components and commands share, defined ONCE so they can never
  * disagree. Leaf module: imports only base + catalog, never a card.
  *
- * Statuses are catalog `statusField()`s (transition graph, terminal flags,
+ * Statuses are status fields (transition graph, terminal flags,
  * hues) and the priority is a catalog `priorityField()` — consume, don't
  * rebuild.
  */
@@ -39,65 +44,72 @@ export const ASSET_STATUS_HUE: Record<string, Hue> = {
   disposed: 'slate',
 };
 
-export const AssetStatusField = markDefinition(
-  statusField({
-    displayName: 'Asset Status',
-    options: [
-      {
-        value: 'in-service',
-        label: 'In service',
-        hue: 'green',
-        meaning: 'Available and doing its job',
-      },
-      {
-        value: 'out-of-service',
-        label: 'Out of service',
-        hue: 'orange',
-        meaning: 'Down — failed or awaiting repair',
-      },
-      {
-        value: 'under-maintenance',
-        label: 'Under maintenance',
-        hue: 'amber',
-        holds: true,
-        meaning: 'A technician has it right now',
-      },
-      {
-        value: 'in-storage',
-        label: 'In storage',
-        hue: 'slate',
-        meaning: 'Kept, not deployed',
-      },
-      {
-        value: 'on-loan',
-        label: 'On loan',
-        hue: 'teal',
-        meaning: 'Checked out to a person with a due-back date',
-      },
-      {
-        value: 'disposed',
-        label: 'Disposed',
-        hue: 'slate',
-        terminal: true,
-        meaning: 'Sold, scrapped or returned — kept for the record',
-      },
+const ASSET_STATUS_OPTIONS: StatusOption[] = [
+  {
+    value: 'in-service',
+    label: 'In service',
+    hue: 'green',
+    meaning: 'Available and doing its job',
+  },
+  {
+    value: 'out-of-service',
+    label: 'Out of service',
+    hue: 'orange',
+    meaning: 'Down — failed or awaiting repair',
+  },
+  {
+    value: 'under-maintenance',
+    label: 'Under maintenance',
+    hue: 'amber',
+    holds: true,
+    meaning: 'A technician has it right now',
+  },
+  {
+    value: 'in-storage',
+    label: 'In storage',
+    hue: 'slate',
+    meaning: 'Kept, not deployed',
+  },
+  {
+    value: 'on-loan',
+    label: 'On loan',
+    hue: 'teal',
+    meaning: 'Checked out to a person with a due-back date',
+  },
+  {
+    value: 'disposed',
+    label: 'Disposed',
+    hue: 'slate',
+    terminal: true,
+    meaning: 'Sold, scrapped or returned — kept for the record',
+  },
+];
+
+const AssetStatusEnum = enumField(StringField, {
+  displayName: 'Asset Status',
+  icon: CircleDotIcon,
+  options: ASSET_STATUS_OPTIONS,
+});
+
+export class AssetStatusField extends AssetStatusEnum {
+  static statusOptions = ASSET_STATUS_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    'in-service': [
+      'out-of-service',
+      'under-maintenance',
+      'in-storage',
+      'on-loan',
+      'disposed',
     ],
-    transitions: {
-      'in-service': [
-        'out-of-service',
-        'under-maintenance',
-        'in-storage',
-        'on-loan',
-        'disposed',
-      ],
-      'out-of-service': ['under-maintenance', 'in-service', 'disposed'],
-      'under-maintenance': ['in-service', 'out-of-service', 'in-storage'],
-      'in-storage': ['in-service', 'on-loan', 'disposed'],
-      'on-loan': ['in-service', 'in-storage'],
-      disposed: [],
-    },
-  }),
-);
+    'out-of-service': ['under-maintenance', 'in-service', 'disposed'],
+    'under-maintenance': ['in-service', 'out-of-service', 'in-storage'],
+    'in-storage': ['in-service', 'on-loan', 'disposed'],
+    'on-loan': ['in-service', 'in-storage'],
+    disposed: [],
+  };
+  static embedded = statusEmbedded(ASSET_STATUS_OPTIONS);
+  static atom = statusAtom(ASSET_STATUS_OPTIONS);
+}
 
 // ----------------------------------------------------------- Work Order Status
 export const WO_STATUS_HUE: Record<string, Hue> = {
@@ -113,74 +125,81 @@ export const WO_STATUS_HUE: Record<string, Hue> = {
 
 export const WO_TERMINAL = new Set(['closed', 'cancelled']);
 
-export const WorkOrderStatusField = markDefinition(
-  statusField({
-    displayName: 'Work Order Status',
-    options: [
-      {
-        value: 'requested',
-        label: 'Requested',
-        hue: 'slate',
-        meaning: 'Raised, not yet approved',
-      },
-      {
-        value: 'approved',
-        label: 'Approved',
-        hue: 'teal',
-        meaning: 'Cleared to schedule',
-      },
-      {
-        value: 'scheduled',
-        label: 'Scheduled',
-        hue: 'blue',
-        meaning: 'On the calendar with a technician',
-      },
-      {
-        value: 'in-progress',
-        label: 'In progress',
-        hue: 'amber',
-        meaning: 'A technician has started the work',
-      },
-      {
-        value: 'on-hold',
-        label: 'On hold',
-        hue: 'orange',
-        holds: true,
-        meaning: 'Waiting on parts, access or approval',
-      },
-      {
-        value: 'completed',
-        label: 'Completed',
-        hue: 'green',
-        meaning: 'Work done — awaiting review',
-      },
-      {
-        value: 'closed',
-        label: 'Closed',
-        hue: 'green',
-        terminal: true,
-        meaning: 'Reviewed and closed',
-      },
-      {
-        value: 'cancelled',
-        label: 'Canceled',
-        hue: 'slate',
-        terminal: true,
-        meaning: 'Withdrawn with a reason',
-      },
-    ],
-    transitions: {
-      requested: ['approved', 'scheduled', 'cancelled'],
-      approved: ['scheduled', 'in-progress', 'cancelled'],
-      scheduled: ['in-progress', 'on-hold', 'cancelled'],
-      'in-progress': ['on-hold', 'completed', 'cancelled'],
-      'on-hold': ['in-progress', 'scheduled', 'cancelled'],
-      completed: ['closed', 'in-progress'],
-      closed: [],
-      cancelled: [],
-    },
-  }),
-);
+const WORK_ORDER_STATUS_OPTIONS: StatusOption[] = [
+  {
+    value: 'requested',
+    label: 'Requested',
+    hue: 'slate',
+    meaning: 'Raised, not yet approved',
+  },
+  {
+    value: 'approved',
+    label: 'Approved',
+    hue: 'teal',
+    meaning: 'Cleared to schedule',
+  },
+  {
+    value: 'scheduled',
+    label: 'Scheduled',
+    hue: 'blue',
+    meaning: 'On the calendar with a technician',
+  },
+  {
+    value: 'in-progress',
+    label: 'In progress',
+    hue: 'amber',
+    meaning: 'A technician has started the work',
+  },
+  {
+    value: 'on-hold',
+    label: 'On hold',
+    hue: 'orange',
+    holds: true,
+    meaning: 'Waiting on parts, access or approval',
+  },
+  {
+    value: 'completed',
+    label: 'Completed',
+    hue: 'green',
+    meaning: 'Work done — awaiting review',
+  },
+  {
+    value: 'closed',
+    label: 'Closed',
+    hue: 'green',
+    terminal: true,
+    meaning: 'Reviewed and closed',
+  },
+  {
+    value: 'cancelled',
+    label: 'Canceled',
+    hue: 'slate',
+    terminal: true,
+    meaning: 'Withdrawn with a reason',
+  },
+];
+
+const WorkOrderStatusEnum = enumField(StringField, {
+  displayName: 'Work Order Status',
+  icon: CircleDotIcon,
+  options: WORK_ORDER_STATUS_OPTIONS,
+});
+
+export class WorkOrderStatusField extends WorkOrderStatusEnum {
+  static statusOptions = WORK_ORDER_STATUS_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    requested: ['approved', 'scheduled', 'cancelled'],
+    approved: ['scheduled', 'in-progress', 'cancelled'],
+    scheduled: ['in-progress', 'on-hold', 'cancelled'],
+    'in-progress': ['on-hold', 'completed', 'cancelled'],
+    'on-hold': ['in-progress', 'scheduled', 'cancelled'],
+    completed: ['closed', 'in-progress'],
+    closed: [],
+    cancelled: [],
+  };
+  static embedded = statusEmbedded(WORK_ORDER_STATUS_OPTIONS);
+  static atom = statusAtom(WORK_ORDER_STATUS_OPTIONS);
+}
 
 // -------------------------------------------------------------------- Priority
 export const WorkOrderPriorityField = markDefinition(

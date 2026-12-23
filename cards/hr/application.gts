@@ -1,4 +1,4 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
 import { RichFittedCard, Detail } from '../shared/rich-fitted-card';
 import { tracked } from '@glimmer/tracking';
 import SaveCardCommand from '@cardstack/boxel-host/commands/save-card';
@@ -14,7 +14,7 @@ import {
 import DateField from '@cardstack/base/date';
 import PhoneNumberField from '@cardstack/base/phone-number';
 import TextAreaField from '@cardstack/base/text-area';
-import { dotEnumField } from './dot-enum-field';
+import { dotEnumView } from './dot-enum-field';
 import { FileDef } from '@cardstack/base/file-api';
 import InboxIcon from '@cardstack/boxel-icons/inbox';
 import { eq } from '@cardstack/boxel-ui/helpers';
@@ -76,18 +76,23 @@ export const APPLICATION_STATUS_COLORS: Record<string, StateColor> =
     ]),
   );
 
-export const ApplicationStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: APPLICATION_STATUSES.map((status) => ({
-        value: status,
-        label: status,
-      })),
-      displayName: 'Application Status',
-    },
+const APPLICATION_STATUS_OPTIONS = APPLICATION_STATUSES.map((status) => ({
+  value: status,
+  label: status,
+}));
+
+const ApplicationStatusEnum = enumField(StringField, {
+  displayName: 'Application Status',
+  options: APPLICATION_STATUS_OPTIONS,
+});
+
+export class ApplicationStatusField extends ApplicationStatusEnum {
+  static atom = dotEnumView(
+    APPLICATION_STATUS_OPTIONS,
     APPLICATION_STATUS_HUES,
-  ),
-);
+  );
+  static embedded = this.atom;
+}
 
 // The status chip's tone, shared with the Applications tab: a new
 // application is neutral, one in review warning, a converted one success,

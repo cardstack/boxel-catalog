@@ -1,4 +1,6 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import { StringField } from '@cardstack/base/card-api';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   Spec,
   SpecHeader,
@@ -11,44 +13,64 @@ import {
   contains,
   Component,
 } from 'https://cardstack.com/base/card-api';
-import StatusField, { statusField } from '../status';
+import StatusField, {
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
+} from '../status';
 import CodeSnippet from '../../../components/code-snippet';
 import FieldShowcase from '../../../components/field-showcase';
 import FieldShowcaseCard from '../../../components/field-showcase-card';
 
 const standardCode = `@field status = contains(StatusField);`;
 
-const lifecycleCode = `const TicketStatusField = statusField({
+const lifecycleCode = `const TICKET_STATUSES: StatusOption[] = [
+  { value: 'Open', hue: 'teal' },
+  { value: 'Pending', hue: 'amber', holds: true },
+  { value: 'Resolved', hue: 'green', terminal: true },
+];
+
+const TicketStatusEnum = enumField(StringField, {
   displayName: 'Ticket Status',
-  options: [
-    { value: 'Open', hue: 'teal' },
-    { value: 'Pending', hue: 'amber', holds: true },
-    { value: 'Resolved', hue: 'green', terminal: true },
-  ],
-  transitions: {
+  icon: CircleDotIcon,
+  options: TICKET_STATUSES,
+});
+
+export class TicketStatusField extends TicketStatusEnum {
+  static statusOptions = TICKET_STATUSES;
+  static statusTransitions: Record<string, string[]> = {
     Open: ['Pending', 'Resolved'],
     Pending: ['Open', 'Resolved'],
     Resolved: ['Open'],
-  },
-});
+  };
+  static embedded = statusEmbedded(TICKET_STATUSES);
+  static atom = statusAtom(TICKET_STATUSES);
+}
 
 @field status = contains(TicketStatusField);`;
 
-export const TicketStatusField = markDefinition(
-  statusField({
-    displayName: 'Ticket Status',
-    options: [
-      { value: 'Open', hue: 'teal' },
-      { value: 'Pending', hue: 'amber', holds: true },
-      { value: 'Resolved', hue: 'green', terminal: true },
-    ],
-    transitions: {
-      Open: ['Pending', 'Resolved'],
-      Pending: ['Open', 'Resolved'],
-      Resolved: ['Open'],
-    },
-  }),
-);
+const TICKET_STATUSES: StatusOption[] = [
+  { value: 'Open', hue: 'teal' },
+  { value: 'Pending', hue: 'amber', holds: true },
+  { value: 'Resolved', hue: 'green', terminal: true },
+];
+
+const TicketStatusEnum = enumField(StringField, {
+  displayName: 'Ticket Status',
+  icon: CircleDotIcon,
+  options: TICKET_STATUSES,
+});
+
+export class TicketStatusField extends TicketStatusEnum {
+  static statusOptions = TICKET_STATUSES;
+  static statusTransitions: Record<string, string[]> = {
+    Open: ['Pending', 'Resolved'],
+    Pending: ['Open', 'Resolved'],
+    Resolved: ['Open'],
+  };
+  static embedded = statusEmbedded(TICKET_STATUSES);
+  static atom = statusAtom(TICKET_STATUSES);
+}
 
 class StatusFieldSpecIsolated extends Component<typeof StatusFieldSpec> {
   <template>

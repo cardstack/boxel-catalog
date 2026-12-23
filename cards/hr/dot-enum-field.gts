@@ -14,23 +14,21 @@ interface DotAtomSignature {
 }
 
 /**
- * An enum status field whose atom and embedded formats are a 7px dot in the
- * value's hue plus its label (no pill), so a table cell can render the field's
- * own format. Options, configuration and the edit format are the enum's.
+ * The atom and embedded view of an enum field with these options: a 7px dot in
+ * the value's hue plus its label (no pill), so a table cell can render the
+ * field's own format.
  */
-export function dotEnumField(
-  config: { options: DotOption[]; displayName?: string },
+export function dotEnumView(
+  options: DotOption[],
   hues: Record<string, Hue>,
-): typeof StringField {
-  let Base = enumField(StringField, config);
-
+): typeof StringField.atom {
   class DotAtom extends GlimmerComponent<DotAtomSignature> {
     get label(): string {
       let v = this.args.model;
       if (v == null || v === '') {
         return '—';
       }
-      return config.options.find((o) => o.value === v)?.label ?? String(v);
+      return options.find((o) => o.value === v)?.label ?? String(v);
     }
     get dotStyle() {
       let hue = this.args.model ? hues[this.args.model] : undefined;
@@ -66,11 +64,41 @@ export function dotEnumField(
     </template>
   }
 
-  return class DotEnumField extends (Base as typeof StringField) {
-    // DotAtom reads only @model; the field's format slots expect the full field args
-    static atom = DotAtom as unknown as typeof StringField.atom;
-    static embedded = DotAtom as unknown as typeof StringField.embedded;
-  } as unknown as typeof StringField;
+  // DotAtom reads only @model; the field's format slots expect the full field args
+  return DotAtom as unknown as typeof StringField.atom;
+}
+
+/**
+ * Builds an enum field whose atom and embedded views are `dotEnumView`, for
+ * realms whose cards already call it. Don't call it in a new definition: a
+ * class that a function returns can't be read from its source, so every card
+ * that holds one can only be indexed in a browser. Call `enumField` directly
+ * and extend the result:
+ *
+ * ```ts
+ * const TeamStatusEnum = enumField(StringField, {
+ *   displayName: 'Team Status',
+ *   options: TEAM_STATUS_OPTIONS,
+ * });
+ *
+ * export class TeamStatusField extends TeamStatusEnum {
+ *   static atom = dotEnumView(TEAM_STATUS_OPTIONS, TEAM_STATUS_HUES);
+ *   static embedded = this.atom;
+ * }
+ * ```
+ *
+ * `displayName` is a string literal. The edit view is `enumField`'s dropdown.
+ */
+export function dotEnumField(
+  config: { options: DotOption[]; displayName?: string },
+  hues: Record<string, Hue>,
+): typeof StringField {
+  let Base = enumField(StringField, config);
+
+  return class DotEnumField extends Base {
+    static atom = dotEnumView(config.options, hues);
+    static embedded = this.atom;
+  };
 }
 
 export { DotLabel } from '../shared/compact-sheet';
