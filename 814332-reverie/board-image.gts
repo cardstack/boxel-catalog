@@ -24,6 +24,7 @@ import { FittedCard } from '@cardstack/boxel-ui/components';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/pretui/components/button';
 import { Textarea } from '@cardstack/pretui/components/textarea';
+// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { motion, to, tween } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
 import { colourName, formatDay, hexToHsl } from './lib/reverie';

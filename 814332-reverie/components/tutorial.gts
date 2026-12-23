@@ -8,8 +8,9 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { modifier } from 'ember-modifier';
+// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { Choreo } from '@cardstack/choreo';
-import type { ChoreoRun } from '@cardstack/choreo';
+// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { afterSettle, motion } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
 import { eq } from '@cardstack/boxel-ui/helpers';
@@ -28,6 +29,16 @@ import {
   type Script,
   type TutorialData,
 } from '../lib/tutorial';
+
+// The run members the clock uses. Declared here because the catalog type
+// check cannot resolve @cardstack/choreo's own types.
+interface ChoreoRun {
+  readonly duration: number;
+  readonly parked: boolean;
+  time: number;
+  advance(): void;
+  pause(): void;
+}
 
 // the next animation step, about 30 times a second (a timer, so it stops
 // with the page and never drives state from the browser's paint loop)

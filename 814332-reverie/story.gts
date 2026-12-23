@@ -20,6 +20,7 @@ import { cached, tracked } from '@glimmer/tracking';
 import { FittedCard } from '@cardstack/boxel-ui/components';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/pretui/components/button';
+// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { motion, to, tween } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
 import UseAiAssistantCommand from '@cardstack/boxel-host/tools/ai-assistant';

@@ -9,6 +9,7 @@ import {
 import StringField from '@cardstack/base/string';
 import HomeIcon from '@cardstack/boxel-icons/home';
 import { FittedCard } from '@cardstack/boxel-ui/components';
+// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { motion, to, tween } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
 import { MoodBoard } from './mood-board';

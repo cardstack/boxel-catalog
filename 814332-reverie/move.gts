@@ -17,6 +17,7 @@ import SparklesIcon from '@cardstack/boxel-icons/sparkles';
 import { FittedCard } from '@cardstack/boxel-ui/components';
 import GlimmerComponent from '@glimmer/component';
 import { cached } from '@glimmer/tracking';
+// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { motion, to, tween } from 'glimmer-motion';
 import { get } from '@ember/helper';
 import { eq } from '@cardstack/boxel-ui/helpers';
