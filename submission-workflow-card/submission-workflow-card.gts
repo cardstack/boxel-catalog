@@ -15,8 +15,9 @@ import { on } from '@ember/modifier';
 import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { BoxelButton } from '@cardstack/boxel-ui/components';
 import { eq } from '@cardstack/boxel-ui/helpers';
+import { Alert } from '@cardstack/pretui/components/alert';
+import { Button } from '@cardstack/pretui/components/button';
 import SourceCode from '@cardstack/boxel-icons/source-code';
 import RetrySubmissionWorkflowCommand from '@cardstack/boxel-host/commands/retry-submission-workflow';
 import ShowCardCommand from '@cardstack/boxel-host/commands/show-card';
@@ -26,6 +27,7 @@ import { PrCard } from '../pr-card/pr-card';
 import { PrCiStatusField } from '../pr-card/fields/ci-status-field';
 import { PrReviewStatusField } from '../pr-card/fields/review-status-field';
 import type { GithubEventCard } from '../github-event/github-event';
+import { LintWarningField, LintWarnings } from './lint-warnings';
 
 import {
   renderPrActionLabel,
@@ -518,6 +520,19 @@ class Isolated extends Component<typeof SubmissionWorkflowCard> {
     );
   }
 
+  // ── Lint warnings ──
+  get lintWarnings(): LintWarningField[] {
+    return this.args.model.lintWarnings ?? [];
+  }
+
+  get showLintWarnings(): boolean {
+    let { lintStatus } = this.args.model;
+    return (
+      this.lintWarnings.length > 0 &&
+      (lintStatus === 'passed' || lintStatus === 'failed')
+    );
+  }
+
   // ── Retry support ──
   @tracked isRetrying = false;
 
@@ -657,32 +672,37 @@ class Isolated extends Component<typeof SubmissionWorkflowCard> {
 
                 {{#if (eq step.key 'create-pr')}}
                   {{#if (eq @model.lintStatus 'failed')}}
-                    <div class='sw-step-detail sw-lint-errors'>
-                      <div class='sw-lint-header'>Unfixable Lint Errors</div>
+                    <Alert
+                      class='sw-step-detail'
+                      @tone='danger'
+                      @title='Unfixable lint errors'
+                      data-test-lint-errors
+                    >
                       {{#each @model.lintErrors as |err|}}
                         <div class='sw-lint-error-line'>{{err}}</div>
                       {{/each}}
-                    </div>
+                    </Alert>
                   {{/if}}
                   {{#if @model.prCreationError}}
-                    <div class='sw-step-detail sw-lint-errors'>
-                      <div class='sw-lint-header'>PR Creation Failed</div>
+                    <Alert
+                      class='sw-step-detail'
+                      @tone='danger'
+                      @title='PR creation failed'
+                    >
                       <div class='sw-lint-error-line'>
                         {{@model.prCreationError}}
                       </div>
-                    </div>
+                    </Alert>
                   {{/if}}
                   {{#if this.canRetry}}
                     <div class='sw-step-detail sw-retry'>
-                      <BoxelButton
-                        @kind='primary'
-                        @size='small'
-                        @loading={{this.isRetrying}}
-                        @disabled={{this.isRetrying}}
+                      <Button
+                        @tone='primary'
+                        @appearance='accent'
+                        @busy={{this.isRetrying}}
+                        @busyLabel='Retrying…'
                         {{on 'click' this.retrySubmission}}
-                      >
-                        {{if this.isRetrying 'Retrying…' 'Retry'}}
-                      </BoxelButton>
+                      >Retry</Button>
                     </div>
                   {{/if}}
                   {{#if (eq @model.lintStatus 'passed')}}
@@ -693,6 +713,14 @@ class Isolated extends Component<typeof SubmissionWorkflowCard> {
                         file{{#if (eq @model.lintFixedCount 1)}}{{else}}s{{/if}}
                       </div>
                     {{/if}}
+                  {{/if}}
+                  {{#if this.showLintWarnings}}
+                    <LintWarnings
+                      class='sw-step-detail'
+                      @warnings={{this.lintWarnings}}
+                      @total={{@model.lintWarningCount}}
+                      @lintFailed={{eq @model.lintStatus 'failed'}}
+                    />
                   {{/if}}
                   {{#if @model.prCard}}
                     <div class='sw-step-detail sw-embedded-card-container'>
@@ -720,13 +748,11 @@ class Isolated extends Component<typeof SubmissionWorkflowCard> {
                 {{#if (eq step.key 'merge-catalog')}}
                   {{#if this.catalogListingUrl}}
                     <div class='sw-step-detail sw-catalog-link'>
-                      <BoxelButton
-                        @kind='primary'
-                        @size='small'
+                      <Button
+                        @tone='primary'
+                        @appearance='accent'
                         {{on 'click' this.viewCatalogListing}}
-                      >
-                        View listing in catalog
-                      </BoxelButton>
+                      >View listing in catalog</Button>
                     </div>
                   {{/if}}
                 {{/if}}
@@ -1149,32 +1175,10 @@ class Isolated extends Component<typeof SubmissionWorkflowCard> {
           color-mix(in oklch, var(--shadow-color) 6%, transparent);
       }
 
-      .sw-lint-errors {
-        background-color: color-mix(
-          in oklch,
-          var(--destructive) 6%,
-          transparent
-        );
-        border: 1px solid
-          color-mix(in oklch, var(--destructive) 20%, transparent);
-        border-radius: 0.5rem;
-        padding: 0.625rem 0.75rem;
-      }
-      .sw-lint-header {
-        font-size: 0.6875rem;
-        font-weight: 700;
-        color: var(--destructive-ink);
-        margin-bottom: 0.375rem;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
       .sw-lint-error-line {
-        font-size: 0.75rem;
-        font-family: ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
-        color: var(--foreground);
-        line-height: 1.5;
-        padding: 2px 0;
-        word-break: break-word;
+        font-family: var(--font-mono);
+        padding: var(--boxel-sp-6xs) 0;
+        overflow-wrap: break-word;
       }
       .sw-lint-info {
         font-size: 0.75rem;
@@ -1442,6 +1446,10 @@ export class SubmissionWorkflowCard extends CardDef {
   @field lintStatus = contains(StringField); // 'pending' | 'in-progress' | 'passed' | 'failed'
   @field lintErrors = containsMany(StringField);
   @field lintFixedCount = contains(NumberField);
+  // Definition warnings, which never stop a submission. The list may hold only
+  // the first of them; lintWarningCount is how many there were.
+  @field lintWarnings = containsMany(LintWarningField);
+  @field lintWarningCount = contains(NumberField);
 
   @field prCreationError = contains(StringField);
   // 'collect-files' | 'lint' | 'create-pr-card' | 'github-pr'

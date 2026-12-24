@@ -1,6 +1,14 @@
+import { click } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 
+import { setupBaseRealm } from '@cardstack/host/tests/helpers/base-realm';
+import { renderCard } from '@cardstack/host/tests/helpers/render-component';
+import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
+
+import { getLoader } from '../tests/helpers/field-test-helpers';
+import { LintWarningField } from './lint-warnings';
 import {
+  SubmissionWorkflowCard,
   hasPullRequest,
   resolveSubmissionWorkflowState,
   type WorkflowState,
@@ -67,7 +75,126 @@ function step(state: WorkflowState, key: string) {
   return found;
 }
 
+const REFERENCE_URL =
+  'https://github.com/cardstack/boxel/blob/main/docs/card-definition-syntax.md#js-compute';
+
+function warnings(count: number): LintWarningField[] {
+  return Array.from(
+    { length: count },
+    (_, i) =>
+      new LintWarningField({
+        file: 'invoice/invoice.gts',
+        line: i + 1,
+        message: `Problem ${i + 1}`,
+        referenceUrl: REFERENCE_URL,
+      }),
+  );
+}
+
+async function renderSubmission(
+  attrs: ConstructorParameters<typeof SubmissionWorkflowCard>[0],
+) {
+  await renderCard(
+    getLoader(),
+    new SubmissionWorkflowCard({ title: 'Submit Invoice', ...attrs }),
+    'isolated',
+  );
+}
+
+const WARNINGS = '[data-test-lint-warnings]';
+const WARNING_ROW = `${WARNINGS} [data-test-pretui-list-row]`;
+
 export function runTests() {
+  module('Rendering | submission workflow lint warnings', function (hooks) {
+    setupRenderingTest(hooks);
+    setupBaseRealm(hooks);
+
+    test('a pass with no warnings shows no warnings', async function (assert) {
+      await renderSubmission({ lintStatus: 'passed', lintWarnings: [] });
+      assert.dom(WARNINGS).doesNotExist();
+    });
+
+    test('a card saved without the warnings fields shows no warnings', async function (assert) {
+      await renderSubmission({ lintStatus: 'passed', lintFixedCount: 2 });
+      assert.dom().includesText('Auto-fixed 2 files');
+      assert.dom(WARNINGS).doesNotExist();
+    });
+
+    test('a pass with one warning says where it is and that it stopped nothing', async function (assert) {
+      await renderSubmission({
+        lintStatus: 'passed',
+        lintWarnings: warnings(1),
+      });
+      assert.dom(WARNINGS).includesText('1 definition warning');
+      assert.dom(WARNINGS).doesNotIncludeText('1 definition warnings');
+      assert.dom(WARNINGS).includesText("Warnings don't stop a submission.");
+      assert.dom(WARNING_ROW).exists({ count: 1 });
+      assert.dom(WARNING_ROW).includesText('invoice/invoice.gts, line 1');
+      assert.dom(WARNING_ROW).includesText('Problem 1');
+      assert.dom(`${WARNING_ROW} a`).hasAttribute('href', REFERENCE_URL);
+      assert.dom('[data-test-lint-warnings-toggle]').doesNotExist();
+      assert.dom('[data-test-lint-warnings-partial]').doesNotExist();
+    });
+
+    test('a long list opens and closes', async function (assert) {
+      await renderSubmission({
+        lintStatus: 'passed',
+        lintWarnings: warnings(6),
+      });
+      assert.dom(WARNINGS).includesText('6 definition warnings');
+      assert.dom(WARNING_ROW).exists({ count: 5 });
+      assert
+        .dom('[data-test-lint-warnings-toggle]')
+        .hasText('Show all 6')
+        .hasAttribute('aria-expanded', 'false');
+
+      await click('[data-test-lint-warnings-toggle]');
+      assert.dom(WARNING_ROW).exists({ count: 6 });
+      assert
+        .dom('[data-test-lint-warnings-toggle]')
+        .hasText('Show fewer')
+        .hasAttribute('aria-expanded', 'true');
+
+      await click('[data-test-lint-warnings-toggle]');
+      assert.dom(WARNING_ROW).exists({ count: 5 });
+    });
+
+    test('a list that was cut short says how many warnings there were', async function (assert) {
+      await renderSubmission({
+        lintStatus: 'passed',
+        lintWarnings: warnings(3),
+        lintWarningCount: 40,
+      });
+      assert.dom(WARNINGS).includesText('40 definition warnings');
+      assert
+        .dom('[data-test-lint-warnings-partial]')
+        .hasText('This card lists the first 3 of 40 warnings.');
+    });
+
+    test('a failure shows its errors apart from its warnings', async function (assert) {
+      await renderSubmission({
+        lintStatus: 'failed',
+        lintErrors: ['invoice/invoice.gts:9:3 [no-undef] boom'],
+        lintWarnings: warnings(2),
+      });
+      assert.dom('[data-test-lint-errors]').includesText('boom');
+      assert.dom('[data-test-lint-errors]').doesNotIncludeText('Problem 1');
+      assert.dom(WARNING_ROW).exists({ count: 2 });
+      assert
+        .dom(WARNINGS)
+        .includesText('Only the lint errors stopped this submission.');
+      assert.dom().includesText('1 unfixable lint error');
+    });
+
+    test('warnings from an earlier run are hidden while lint runs again', async function (assert) {
+      await renderSubmission({
+        lintStatus: 'in-progress',
+        lintWarnings: warnings(2),
+      });
+      assert.dom(WARNINGS).doesNotExist();
+    });
+  });
+
   module('Unit | submission workflow state resolver', function () {
     module('baseline flow', function () {
       test('empty state starts at choose-listing', function (assert) {
