@@ -24,7 +24,16 @@ import FieldShowcaseCard from '../../../components/field-showcase-card';
 
 const standardCode = `@field status = contains(StatusField);`;
 
-const lifecycleCode = `const TICKET_STATUSES: StatusOption[] = [
+const lifecycleCode = `import { StringField } from '@cardstack/base/card-api';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
+import {
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
+} from '@cardstack/catalog/fields/status/status';
+
+const TICKET_STATUSES: StatusOption[] = [
   { value: 'Open', hue: 'teal' },
   { value: 'Pending', hue: 'amber', holds: true },
   { value: 'Resolved', hue: 'green', terminal: true },
