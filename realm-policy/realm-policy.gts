@@ -2792,6 +2792,8 @@ export class RealmPolicy extends CardDef {
 
     hasPaths = (policyRule: PolicyRule): boolean => hasPaths(policyRule);
 
+    sourceNote = (policyRule: PolicyRule) => sourceNote(policyRule.source);
+
     // A rule's paths, rendered by `PathSpecifierField`'s own view as a grant's
     // are, so an invalid prefix is marked the same way. A card or field's
     // component also hands out its fields' components by name.
@@ -2868,6 +2870,13 @@ export class RealmPolicy extends CardDef {
                       >inactive</Pill>
                     {{/if}}
                   </header>
+                  {{#let (this.sourceNote policyRule) as |note|}}
+                    {{#if note}}
+                      <p class='source-note' data-test-policy-rule-source-note>
+                        {{note}}
+                      </p>
+                    {{/if}}
+                  {{/let}}
                   {{#if policyRule.grants.length}}
                     <ul class='grants'>
                       {{#each policyRule.grants as |grant grantIndex|}}
@@ -3064,8 +3073,12 @@ export class RealmPolicy extends CardDef {
         .keyword {
           color: var(--muted-foreground, var(--boxel-450));
         }
-        .keyword {
+        .keyword,
+        .source-note {
           font-size: var(--boxel-font-size-sm);
+        }
+        .source-note {
+          color: var(--muted-foreground);
         }
         .grant-warnings[open] {
           flex-basis: 100%;
