@@ -127,7 +127,7 @@ export function runTests() {
       });
       assert.dom(WARNINGS).includesText('1 definition warning');
       assert.dom(WARNINGS).doesNotIncludeText('1 definition warnings');
-      assert.dom(WARNINGS).includesText("Warnings don't stop a submission.");
+      assert.dom(WARNINGS).includesText('Warnings don’t stop a submission.');
       assert.dom(WARNING_ROW).exists({ count: 1 });
       assert.dom(WARNING_ROW).includesText('invoice/invoice.gts, line 1');
       assert.dom(WARNING_ROW).includesText('Problem 1');

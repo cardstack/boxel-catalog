@@ -1178,7 +1178,7 @@ class Isolated extends Component<typeof SubmissionWorkflowCard> {
       .sw-lint-error-line {
         font-family: var(--font-mono);
         padding: var(--boxel-sp-6xs) 0;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
       }
       .sw-lint-info {
         font-size: 0.75rem;

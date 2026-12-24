@@ -78,10 +78,10 @@ export class LintWarnings extends GlimmerComponent<LintWarningsSignature> {
         {{#if @lintFailed}}
           Only the lint errors stopped this submission.
         {{else}}
-          Warnings don't stop a submission.
+          Warnings don’t stop a submission.
         {{/if}}
-        Cards that use a definition listed here still work, but take longer to
-        index.
+        Most cards that use a definition listed here still work, but take longer
+        to index. “How to fix” says when one doesn’t.
         {{#if this.isPartial}}
           <span data-test-lint-warnings-partial>This card lists the first
             {{@warnings.length}}
@@ -99,7 +99,9 @@ export class LintWarnings extends GlimmerComponent<LintWarningsSignature> {
         <:item as |warning|>
           <Item @wrap={{true}} @alignStart={{true}}>
             <:title><strong>{{locationOf warning}}</strong></:title>
-            <:default>{{warning.message}}</:default>
+            <:default>
+              <p class='lint-warnings-message'>{{warning.message}}</p>
+            </:default>
             <:actions>
               {{#if warning.referenceUrl}}
                 <Button
@@ -140,6 +142,9 @@ export class LintWarnings extends GlimmerComponent<LintWarningsSignature> {
         display: grid;
         gap: var(--boxel-sp-xs);
         min-width: 0;
+      }
+      .lint-warnings-message {
+        overflow-wrap: break-word;
       }
       .lint-warnings-toggle {
         justify-self: start;
