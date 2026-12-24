@@ -1,4 +1,5 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   Component,
@@ -19,9 +20,10 @@ import { tracked } from '@glimmer/tracking';
 import RevokeCertificateCommand from './commands/revoke-certificate-command';
 
 import {
-  statusField,
   statusHue,
   type StatusOption,
+  statusAtom,
+  statusEmbedded,
 } from '@cardstack/catalog/fields/status/status';
 import { CertificateNumberField } from './certificate-number-field';
 import { CertificationAuthority } from '../audit/certification-authority';
@@ -57,13 +59,21 @@ export const CERTIFICATE_STATUSES: StatusOption[] = [
   },
 ];
 
-export const CertificateStatusField = markDefinition(
-  statusField({
-    displayName: 'Certificate Status',
-    options: CERTIFICATE_STATUSES,
-    transitions: { issued: ['revoked'], revoked: [] },
-  }),
-);
+const CertificateStatusEnum = enumField(StringField, {
+  displayName: 'Certificate Status',
+  icon: CircleDotIcon,
+  options: CERTIFICATE_STATUSES,
+});
+
+export class CertificateStatusField extends CertificateStatusEnum {
+  static statusOptions = CERTIFICATE_STATUSES;
+  static statusTransitions: Record<string, string[]> = {
+    issued: ['revoked'],
+    revoked: [],
+  };
+  static embedded = statusEmbedded(CERTIFICATE_STATUSES);
+  static atom = statusAtom(CERTIFICATE_STATUSES);
+}
 
 class CertificateIsolated extends Component<typeof Certificate> {
   @tracked reason = '';

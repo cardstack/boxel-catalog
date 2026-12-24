@@ -1,16 +1,17 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import { StringField } from '@cardstack/base/card-api';
+import enumField from '@cardstack/base/enum';
 import UserCheckIcon from '@cardstack/boxel-icons/user-check';
 
 import {
-  statusField,
+  statusAtom,
+  statusEmbedded,
   type StatusOption,
 } from '@cardstack/catalog/fields/status/status';
 
 /**
- * A learner's standing on one cohort — a CONFIGURATION of the shared
- * `statusField` factory, which supplies the constrained dropdown, the pill
- * rendering and the transition guard. This module contributes only the
- * vocabulary and the legal moves.
+ * A learner's standing on one cohort. `enumField` supplies the constrained
+ * dropdown, and the shared Status block the pill rendering and the transition
+ * guard. This module contributes only the vocabulary and the legal moves.
  *
  * `completed` is written by Issue Certificate (or by an instructor closing a
  * cohort) and is terminal; a withdrawn learner may be re-activated because
@@ -45,18 +46,22 @@ export const ENROLLMENT_STATUSES: StatusOption[] = [
   },
 ];
 
-export const EnrollmentStatusField = markDefinition(
-  statusField({
-    displayName: 'Enrollment Status',
-    icon: UserCheckIcon,
-    options: ENROLLMENT_STATUSES,
-    transitions: {
-      invited: ['active', 'withdrawn'],
-      active: ['withdrawn', 'completed'],
-      withdrawn: ['active'],
-      completed: [],
-    },
-  }),
-);
+const EnrollmentStatusEnum = enumField(StringField, {
+  displayName: 'Enrollment Status',
+  icon: UserCheckIcon,
+  options: ENROLLMENT_STATUSES,
+});
+
+export class EnrollmentStatusField extends EnrollmentStatusEnum {
+  static statusOptions = ENROLLMENT_STATUSES;
+  static statusTransitions: Record<string, string[]> = {
+    invited: ['active', 'withdrawn'],
+    active: ['withdrawn', 'completed'],
+    withdrawn: ['active'],
+    completed: [],
+  };
+  static embedded = statusEmbedded(ENROLLMENT_STATUSES);
+  static atom = statusAtom(ENROLLMENT_STATUSES);
+}
 
 export default EnrollmentStatusField;

@@ -7,9 +7,11 @@ import InboxIcon from '@cardstack/boxel-icons/inbox';
 import TicketIcon from '@cardstack/boxel-icons/ticket';
 
 import {
-  statusField,
-  statusOption,
   canTransition,
+  statusAtom,
+  statusEmbedded,
+  statusOption,
+  type StatusOption,
 } from '@cardstack/catalog/fields/status/status';
 import {
   priorityField,
@@ -29,6 +31,72 @@ import {
 // Status
 // --------------------------------------------------------------------------
 
+// Every option carries its `meaning`. The workspace renders these as menu
+// subtitles where the move is chosen, which is the one moment the
+// distinction matters — Pending and On Hold both read as "waiting", and the
+// difference (who you are waiting on) decides which one is honest.
+//
+// Full sentences: they are rendered in a hover popover the workspace owns,
+// so nothing title-cases them. (They were briefly written as phrases to
+// survive boxel-ui's menu item, which capitalises every word through CSS a
+// card's `<style scoped>` cannot reach — the menu renders through the
+// dropdown's portal, outside the template's scope. Hand-rolling the menu
+// rows removed that constraint.)
+const TICKET_STATUS_OPTIONS: StatusOption[] = [
+  {
+    value: 'New',
+    hue: 'blue',
+    meaning: 'Raised but not yet picked up. The clock is already running.',
+  },
+  {
+    value: 'Open',
+    hue: 'teal',
+    meaning: 'Somebody is working it right now. The clock is running.',
+  },
+  {
+    value: 'Pending',
+    label: 'Pending customer',
+    hue: 'amber',
+    holds: true,
+    meaning:
+      'Waiting on the customer to reply. The clock is paused — time they take is not time we made them wait.',
+  },
+  {
+    value: 'On Hold',
+    hue: 'slate',
+    holds: true,
+    meaning:
+      'Waiting on someone outside support — a vendor, another team. The clock is paused.',
+  },
+  {
+    value: 'Resolved',
+    hue: 'green',
+    holds: true,
+    meaning: 'Answered. It stays visible for the day in case they come back.',
+  },
+  {
+    value: 'Closed',
+    hue: 'slate',
+    terminal: true,
+    holds: true,
+    meaning: 'Finished and filed. Re-opening it is a deliberate act.',
+  },
+  {
+    value: 'Cancelled',
+    hue: 'slate',
+    terminal: true,
+    holds: true,
+    meaning:
+      'Not real work — a duplicate, a test, a mistake. It is not counted in any report.',
+  },
+];
+
+const TicketStatusEnum = enumField(StringField, {
+  displayName: 'Ticket Status',
+  icon: TicketIcon,
+  options: TICKET_STATUS_OPTIONS,
+});
+
 /**
  * `holds: true` marks the statuses where the SLA clock stops.
  *
@@ -36,83 +104,22 @@ import {
  * time spent waiting for the customer is not time we made them wait. Resolved
  * and Closed stop it because there is nothing left to measure.
  */
-export const TicketStatusField = markDefinition(
-  statusField({
-    displayName: 'Ticket Status',
-    icon: TicketIcon,
-    // Every option carries its `meaning`. The workspace renders these as menu
-    // subtitles where the move is chosen, which is the one moment the
-    // distinction matters — Pending and On Hold both read as "waiting", and the
-    // difference (who you are waiting on) decides which one is honest.
-    //
-    // Full sentences: they are rendered in a hover popover the workspace owns,
-    // so nothing title-cases them. (They were briefly written as phrases to
-    // survive boxel-ui's menu item, which capitalises every word through CSS a
-    // card's `<style scoped>` cannot reach — the menu renders through the
-    // dropdown's portal, outside the template's scope. Hand-rolling the menu
-    // rows removed that constraint.)
-    options: [
-      {
-        value: 'New',
-        hue: 'blue',
-        meaning: 'Raised but not yet picked up. The clock is already running.',
-      },
-      {
-        value: 'Open',
-        hue: 'teal',
-        meaning: 'Somebody is working it right now. The clock is running.',
-      },
-      {
-        value: 'Pending',
-        label: 'Pending customer',
-        hue: 'amber',
-        holds: true,
-        meaning:
-          'Waiting on the customer to reply. The clock is paused — time they take is not time we made them wait.',
-      },
-      {
-        value: 'On Hold',
-        hue: 'slate',
-        holds: true,
-        meaning:
-          'Waiting on someone outside support — a vendor, another team. The clock is paused.',
-      },
-      {
-        value: 'Resolved',
-        hue: 'green',
-        holds: true,
-        meaning:
-          'Answered. It stays visible for the day in case they come back.',
-      },
-      {
-        value: 'Closed',
-        hue: 'slate',
-        terminal: true,
-        holds: true,
-        meaning: 'Finished and filed. Re-opening it is a deliberate act.',
-      },
-      {
-        value: 'Cancelled',
-        hue: 'slate',
-        terminal: true,
-        holds: true,
-        meaning:
-          'Not real work — a duplicate, a test, a mistake. It is not counted in any report.',
-      },
-    ],
-    // No edge from New to Closed. A ticket that was never worked but counts as
-    // handled quietly inflates every report built on top of it.
-    transitions: {
-      New: ['Open', 'Pending', 'On Hold', 'Resolved', 'Cancelled'],
-      Open: ['Pending', 'On Hold', 'Resolved', 'Cancelled'],
-      Pending: ['Open', 'On Hold', 'Resolved', 'Cancelled'],
-      'On Hold': ['Open', 'Pending', 'Resolved', 'Cancelled'],
-      Resolved: ['Closed', 'Open'],
-      Closed: ['Open'],
-      Cancelled: ['Open'],
-    },
-  }),
-);
+export class TicketStatusField extends TicketStatusEnum {
+  static statusOptions = TICKET_STATUS_OPTIONS;
+  // No edge from New to Closed. A ticket that was never worked but counts as
+  // handled quietly inflates every report built on top of it.
+  static statusTransitions: Record<string, string[]> = {
+    New: ['Open', 'Pending', 'On Hold', 'Resolved', 'Cancelled'],
+    Open: ['Pending', 'On Hold', 'Resolved', 'Cancelled'],
+    Pending: ['Open', 'On Hold', 'Resolved', 'Cancelled'],
+    'On Hold': ['Open', 'Pending', 'Resolved', 'Cancelled'],
+    Resolved: ['Closed', 'Open'],
+    Closed: ['Open'],
+    Cancelled: ['Open'],
+  };
+  static embedded = statusEmbedded(TICKET_STATUS_OPTIONS);
+  static atom = statusAtom(TICKET_STATUS_OPTIONS);
+}
 
 export const TICKET_STATUSES = TicketStatusField.statusOptions.map(
   (o) => o.value,

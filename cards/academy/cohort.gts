@@ -1,4 +1,5 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   Component,
@@ -18,9 +19,10 @@ import { on } from '@ember/modifier';
 import { Button } from '@cardstack/pretui/components/button';
 
 import {
-  statusField,
   statusHue,
   type StatusOption,
+  statusAtom,
+  statusEmbedded,
 } from '@cardstack/catalog/fields/status/status';
 import {
   InstructorAssignmentField,
@@ -304,17 +306,22 @@ export const COHORT_STATUSES: StatusOption[] = [
   },
 ];
 
-export const CohortStatusField = markDefinition(
-  statusField({
-    displayName: 'Cohort Status',
-    options: COHORT_STATUSES,
-    transitions: {
-      planned: ['running'],
-      running: ['closed'],
-      closed: ['running'],
-    },
-  }),
-);
+const CohortStatusEnum = enumField(StringField, {
+  displayName: 'Cohort Status',
+  icon: CircleDotIcon,
+  options: COHORT_STATUSES,
+});
+
+export class CohortStatusField extends CohortStatusEnum {
+  static statusOptions = COHORT_STATUSES;
+  static statusTransitions: Record<string, string[]> = {
+    planned: ['running'],
+    running: ['closed'],
+    closed: ['running'],
+  };
+  static embedded = statusEmbedded(COHORT_STATUSES);
+  static atom = statusAtom(COHORT_STATUSES);
+}
 
 /** The event: a module was released to this cohort, by whom, when. */
 export class ModuleReleaseField extends FieldDef {

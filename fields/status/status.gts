@@ -1,9 +1,12 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
 import { Component, StringField } from 'https://cardstack.com/base/card-api';
 import enumField from 'https://cardstack.com/base/enum';
 import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 
 import { StatePill, type Hue } from '../../components/state-pill';
+
+// `statusField` has its own module because a function here that calls
+// `enumField` would stop `StatusField` from being read from its source.
+export { statusField } from './status-factory';
 
 /**
  * A lifecycle status: the option set, the colour of each option, and the legal
@@ -59,56 +62,37 @@ function optionOf(
 }
 
 /**
- * Build a status field bound to one lifecycle.
- *
- * Returns a real FieldDef subclass, so the edit template is the constrained
- * dropdown that comes with `enumField`: no hand-rolled select, and no way to
- * store a value that is not in the list.
+ * The embedded view of a status field with these options: the option's label in
+ * a pill of its hue, with a dot.
  */
-export function statusField(config: StatusFieldConfig) {
-  let { options, transitions } = config;
+export function statusEmbedded(options: StatusOption[]) {
+  return class StatusEmbedded extends Component<typeof StringField> {
+    get option() {
+      return optionOf(options, this.args.model);
+    }
+    <template>
+      <StatePill
+        @label={{if this.option.label this.option.label @model}}
+        @hue={{this.option.hue}}
+        @dot={{true}}
+      />
+    </template>
+  };
+}
 
-  let Base = enumField(StringField, {
-    displayName: config.displayName ?? 'Status',
-    icon: config.icon ?? CircleDotIcon,
-    options: options.map((o) => ({
-      value: o.value,
-      label: o.label ?? o.value,
-    })),
-  });
-
-  class Status extends Base {
-    static displayName = config.displayName ?? 'Status';
-    static statusOptions = options;
-    static statusTransitions = transitions;
-
-    static embedded = class Embedded extends Component<typeof this> {
-      get option() {
-        return optionOf(options, this.args.model as unknown as string);
-      }
-      <template>
-        <StatePill
-          @label={{if this.option.label this.option.label @model}}
-          @hue={{this.option.hue}}
-          @dot={{true}}
-        />
-      </template>
-    };
-
-    static atom = class Atom extends Component<typeof this> {
-      get option() {
-        return optionOf(options, this.args.model as unknown as string);
-      }
-      <template>
-        <StatePill
-          @label={{if this.option.label this.option.label @model}}
-          @hue={{this.option.hue}}
-        />
-      </template>
-    };
-  }
-
-  return Status;
+/** The atom view of a status field with these options: the same pill, no dot. */
+export function statusAtom(options: StatusOption[]) {
+  return class StatusAtom extends Component<typeof StringField> {
+    get option() {
+      return optionOf(options, this.args.model);
+    }
+    <template>
+      <StatePill
+        @label={{if this.option.label this.option.label @model}}
+        @hue={{this.option.hue}}
+      />
+    </template>
+  };
 }
 
 /** Whether `to` may follow `from` under this field's graph. */
@@ -165,27 +149,34 @@ export function statusRank(
   return idx < 0 ? undefined : idx;
 }
 
+const STATUS_OPTIONS: StatusOption[] = [
+  { value: 'Draft', hue: 'slate' },
+  { value: 'Active', hue: 'teal' },
+  { value: 'Done', hue: 'green', terminal: true, holds: true },
+  { value: 'Cancelled', hue: 'slate', terminal: true, holds: true },
+];
+
+const StatusEnum = enumField(StringField, {
+  displayName: 'Status',
+  icon: CircleDotIcon,
+  options: STATUS_OPTIONS,
+});
+
 /**
  * A neutral four-state lifecycle for consumers that just want a status and do
- * not have opinions yet. Anything with a real process should call
- * `statusField` with its own options instead of adopting this.
+ * not have opinions yet. Anything with a real process should write a status
+ * field with its own options instead of adopting this.
  */
-export const StatusField = markDefinition(
-  statusField({
-    displayName: 'Status',
-    options: [
-      { value: 'Draft', hue: 'slate' },
-      { value: 'Active', hue: 'teal' },
-      { value: 'Done', hue: 'green', terminal: true, holds: true },
-      { value: 'Cancelled', hue: 'slate', terminal: true, holds: true },
-    ],
-    transitions: {
-      Draft: ['Active', 'Cancelled'],
-      Active: ['Done', 'Cancelled'],
-      Done: ['Active'],
-      Cancelled: ['Active'],
-    },
-  }),
-);
+export class StatusField extends StatusEnum {
+  static statusOptions = STATUS_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    Draft: ['Active', 'Cancelled'],
+    Active: ['Done', 'Cancelled'],
+    Done: ['Active'],
+    Cancelled: ['Active'],
+  };
+  static embedded = statusEmbedded(STATUS_OPTIONS);
+  static atom = statusAtom(STATUS_OPTIONS);
+}
 
 export default StatusField;

@@ -1,4 +1,4 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
 import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
 import { realmURL } from 'https://cardstack.com/base/card-api';
 import { codeRef } from '@cardstack/runtime-common';
@@ -20,7 +20,7 @@ import DateField from 'https://cardstack.com/base/date';
 import NumberField from 'https://cardstack.com/base/number';
 import TextAreaField from 'https://cardstack.com/base/text-area';
 import UrlField from 'https://cardstack.com/base/url';
-import { dotEnumField } from './dot-enum-field';
+import { dotEnumView } from './dot-enum-field';
 import { FileDef } from 'https://cardstack.com/base/file-api';
 import UserSearchIcon from '@cardstack/boxel-icons/user-search';
 import { guidFor } from '@ember/object/internals';
@@ -109,18 +109,20 @@ export const CANDIDATE_STAGE_COLORS: Record<string, StateColor> =
     ]),
   );
 
-export const CandidateStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: CANDIDATE_STAGES.map((stage) => ({
-        value: stage,
-        label: stage,
-      })),
-      displayName: 'Candidate Stage',
-    },
-    CANDIDATE_STAGE_HUES,
-  ),
-);
+const CANDIDATE_STATUS_OPTIONS = CANDIDATE_STAGES.map((stage) => ({
+  value: stage,
+  label: stage,
+}));
+
+const CandidateStatusEnum = enumField(StringField, {
+  displayName: 'Candidate Stage',
+  options: CANDIDATE_STATUS_OPTIONS,
+});
+
+export class CandidateStatusField extends CandidateStatusEnum {
+  static atom = dotEnumView(CANDIDATE_STATUS_OPTIONS, CANDIDATE_STAGE_HUES);
+  static embedded = this.atom;
+}
 
 // The stage chip's tone, on the theme's tone axis: a candidate still in
 // the funnel is info, an offer out is warning, a hire is success and a

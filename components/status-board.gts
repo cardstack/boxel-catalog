@@ -13,7 +13,7 @@ interface Signature {
   Args: {
     /** Records to lay out, holes tolerated. */
     items?: (CardDef | undefined)[];
-    /** The configured statusField class — its options ARE the columns, in order. */
+    /** The status field class — its options ARE the columns, in order. */
     statusField: StatusFieldClass;
     /** Reads a record's current status value. */
     statusOf: (item: CardDef) => string | undefined;
@@ -38,7 +38,7 @@ interface Signature {
 
 /**
  * A board whose columns are a lifecycle. The catalog Board owns the kanban
- * mechanics and the statusField factory owns the option set, colours and
+ * mechanics and the status field owns the option set, colours and
  * transition graph; this block is the join — columns derive
  * from `statusOptions` (never re-declared by the consumer), and a drag that
  * the transition graph forbids is refused here instead of trusting every
