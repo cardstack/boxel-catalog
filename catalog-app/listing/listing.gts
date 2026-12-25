@@ -288,8 +288,10 @@ class EmbeddedTemplate extends Component<typeof Listing> {
               <ChooseRealmAction
                 @name='Remix'
                 @writableRealms={{this.writableRealms}}
+                @isLoadingRealms={{this.allRealmsInfoResource.isLoading}}
                 @onAction={{this.remix}}
                 @hide={{not this.isRemixableRealm}}
+                @context={{@context}}
               />
             {{/if}}
           </div>
@@ -472,8 +474,10 @@ class EmbeddedTemplate extends Component<typeof Listing> {
               <ChooseRealmAction
                 @name='Remix into my realm'
                 @writableRealms={{this.writableRealms}}
+                @isLoadingRealms={{this.allRealmsInfoResource.isLoading}}
                 @onAction={{this.remix}}
                 @hide={{not this.isRemixableRealm}}
+                @context={{@context}}
               />
             {{/if}}
             {{#if this.actions.preview}}
