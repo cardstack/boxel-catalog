@@ -533,6 +533,9 @@ export function runTests() {
           .dom('[data-test-listing-publisher]')
           .containsText('@Boxel Publishing');
         assert.dom('[data-test-listing-tags]').containsText('Calculator');
+        assert
+          .dom('[data-test-listing-tab][tabindex="-1"]')
+          .doesNotExist('every tab is in the keyboard Tab order');
 
         await click('[data-test-listing-tab="Includes"]');
         assert
