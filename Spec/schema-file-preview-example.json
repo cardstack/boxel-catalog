@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/example/schema-file-preview-example",
+        "name": "SchemaFilePreviewExample"
+      },
+      "specType": "card",
+      "readMe": "# Schema File Preview Example\n\n## Summary\nA sampled order export summarised field by field: a required key, an optional one, an enum and a field no sampled record carried.\n\n## Usage\nOpen `components/example/SchemaFilePreviewExample/orders-export` to see Schema File Preview with real data. The card is the worked example the Schema File Preview listing installs; copy its template to see how the component is wired.",
+      "cardTitle": "Schema File Preview Example",
+      "cardDescription": "A sampled order export summarised field by field: a required key, an optional one, an enum and a field no sampled record carried.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Schema File Preview Example",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/SchemaFilePreviewExample/orders-export"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

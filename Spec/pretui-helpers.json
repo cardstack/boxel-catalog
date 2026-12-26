@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/pretui-helpers",
+        "name": "tokenStyle"
+      },
+      "specType": null,
+      "readMe": "# Pret UI Helpers\n\n## Summary\nSmall shared pieces for components built on Pret UI: `tokenStyle` and the `ALERT_STYLE`, `ID_TOKEN_STYLE` and `COMPACT_EMPTY_STYLE` inline styles, and the `nameProgress` and `labelledBy` modifiers that give a Pret UI element an accessible name.\n\n## Usage\n```ts\nimport { tokenStyle } from '@cardstack/catalog/components/pretui-helpers';\n```",
+      "cardTitle": "Pret UI Helpers",
+      "cardDescription": "Inline styles and modifiers the catalog's components share when they compose Pret UI parts.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Pret UI Helpers",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Schema File Preview",
+      "summary": "Schema File Preview is a searchable table of the keys in a data file. Each row leads with the key's path, its type and whether it is required, so a reader can judge a file before importing it. It is composed from Pret UI's Table, Token and SearchInput, and reads the Schema Field Summary field this listing includes. The example card summarises a sampled order export.",
+      "cardInfo": {
+        "name": "Schema File Preview",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "images": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/SchemaFilePreviewExample/orders-export"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/schema-file-preview"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/pretui-helpers"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../fields/schema-field-summary/Spec/schema-field-summary-field"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/schema-file-preview-example"
+        }
+      }
+    }
+  }
+}
