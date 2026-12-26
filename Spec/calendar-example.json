@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/example/calendar-example",
+        "name": "CalendarExample"
+      },
+      "specType": "card",
+      "readMe": "# Calendar Example\n\n## Summary\nA month of meetings, reviews and deadlines, with an overflowing day, projected events and weekends that refuse drops.\n\n## Usage\nOpen `components/example/CalendarExample/campaign-month` to see Event Calendar with real data. The card is the worked example the Event Calendar listing installs; copy its template to see how the component is wired.",
+      "cardTitle": "Calendar Example",
+      "cardDescription": "A month of meetings, reviews and deadlines, with an overflowing day, projected events and weekends that refuse drops.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Calendar Example",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/CalendarExample/campaign-month"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
