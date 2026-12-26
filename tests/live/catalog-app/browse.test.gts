@@ -7,6 +7,7 @@ import {
   triggerEvent,
 } from '@ember/test-helpers';
 
+import { getService } from '@universal-ember/test-support';
 import { module, test } from 'qunit';
 
 import {
@@ -488,6 +489,100 @@ export function runTests() {
           .containsText(
             'Remix done! Please suggest two example prompts on how to edit this card.',
           );
+      });
+
+      test('a failed remix shows an error under the remix button', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [
+              {
+                id: catalogRealmAuthorListingId,
+                format: 'isolated',
+              },
+            ],
+          ],
+        });
+        // The destination realm refuses the install's write.
+        let { virtualNetwork } = getService('network');
+        let refuseWrite = async (request: Request) =>
+          request.url === `${testDestinationRealmURL}_atomic`
+            ? new Response(
+                JSON.stringify({ errors: [{ detail: 'write refused' }] }),
+                { status: 500 },
+              )
+            : null;
+        virtualNetwork.mount(refuseWrite, { prepend: true });
+        try {
+          let remixButton = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="Remix into my realm"]`;
+          let remixError = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action-error="Remix into my realm"]`;
+          await waitFor(remixButton);
+          assert.dom(remixError).doesNotExist();
+          await click(remixButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(remixError, { timeout: 30_000 });
+          assert
+            .dom(remixError)
+            .containsText("Couldn't remix into Test Workspace B");
+        } finally {
+          virtualNetwork.unmount(refuseWrite);
+        }
+      });
+
+      test('a remix through either button clears the error a failed remix left on the other', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [
+              {
+                id: catalogRealmAuthorListingId,
+                format: 'isolated',
+              },
+            ],
+          ],
+        });
+        // The destination realm refuses the install's write.
+        let { virtualNetwork } = getService('network');
+        let refuseWrite = async (request: Request) =>
+          request.url === `${testDestinationRealmURL}_atomic`
+            ? new Response(
+                JSON.stringify({ errors: [{ detail: 'write refused' }] }),
+                { status: 500 },
+              )
+            : null;
+        virtualNetwork.mount(refuseWrite, { prepend: true });
+        let listing = `[data-test-card="${catalogRealmAuthorListingId}"]`;
+        let titleRowButton = `${listing} [data-test-catalog-listing-action="Remix"]`;
+        let titleRowError = `${listing} [data-test-catalog-listing-action-error="Remix"]`;
+        let panelButton = `${listing} [data-test-catalog-listing-action="Remix into my realm"]`;
+        let panelError = `${listing} [data-test-catalog-listing-action-error="Remix into my realm"]`;
+        try {
+          await waitFor(panelButton);
+          await click(panelButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(panelError, { timeout: 30_000 });
+
+          // A second failure, through the other button, while the listing is
+          // still on screen: the error moves to the button that was used.
+          await click(titleRowButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(titleRowError, { timeout: 30_000 });
+          assert
+            .dom(panelError)
+            .doesNotExist('an attempt through the title row clears the panel');
+        } finally {
+          virtualNetwork.unmount(refuseWrite);
+        }
+
+        // Failed through the title row; now succeed through the panel.
+        let roomsBefore = getRoomIds().length;
+        await click(panelButton);
+        await clickDropdownItem('Test Workspace B');
+        await waitUntil(() => getRoomIds().length > roomsBefore, {
+          timeout: 30_000,
+        });
+        await settled();
+        assert
+          .dom('[data-test-catalog-listing-action-error]')
+          .doesNotExist('a remix that succeeded leaves no error on any button');
       });
 
       test('after clicking "Use Skills" button, the skills is attached to the skill menu', async function (assert) {
