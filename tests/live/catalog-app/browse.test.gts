@@ -646,6 +646,39 @@ export function runTests() {
         assert.dom('[data-test-listing-license]').containsText('MIT License');
       });
 
+      test('screenshot thumbnails are named by position and expose which one is showing', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: personListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-thumb="2"]');
+        assert
+          .dom('[data-test-listing-thumb="0"] img')
+          .hasAttribute('alt', 'Screenshot 1 of 3');
+        assert
+          .dom('[data-test-listing-thumb="1"] img')
+          .hasAttribute('alt', 'Screenshot 2 of 3');
+        assert
+          .dom('[data-test-listing-thumb="2"] img')
+          .hasAttribute('alt', 'Screenshot 3 of 3');
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'true');
+        assert
+          .dom('[data-test-listing-thumb="1"]')
+          .hasAttribute('aria-pressed', 'false');
+        assert
+          .dom('[data-test-listing-thumb="2"]')
+          .hasAttribute('aria-pressed', 'false');
+
+        await click('[data-test-listing-thumb="1"]');
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'false');
+        assert
+          .dom('[data-test-listing-thumb="1"]')
+          .hasAttribute('aria-pressed', 'true');
+      });
+
       test('listing with spec that has a missing specType groups it under unknown', async function (assert) {
         const unknownListingId = `${nonCatalogRealmURL}Listing/unknown-only`;
         await visitOperatorMode({
