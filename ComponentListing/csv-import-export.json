@@ -1,0 +1,88 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "CSV Import / Export",
+      "summary": "CSV Import / Export is a pair of buttons for moving records in and out of a workspace. Export turns a list of records into a CSV file the browser downloads. Import reads a CSV file into one new card per row and reports each row's outcome, so a bad row never fails silently. The parser handles quoted cells and keeps spreadsheet row numbers. The example card is a roster that does both.",
+      "cardInfo": {
+        "name": "CSV Import / Export",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "images": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/CsvExample/northbridge-roster"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/import"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/export"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/csv"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/csv-example"
+        }
+      }
+    }
+  }
+}

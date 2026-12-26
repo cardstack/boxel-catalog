@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../utils/csv",
+        "name": "parseCsv"
+      },
+      "specType": null,
+      "readMe": "# CSV Parser\n\n## Summary\n`parseCsv(text)` returns the rows of a CSV file. `parseCsvRecords(text)` returns one record per row with its 1-based row number as a spreadsheet shows it. `headerIndex` and `parseCsvDate` are the helpers the Import button uses on top.\n\n## Usage\n```ts\nimport { parseCsvRecords } from '@cardstack/catalog/utils/csv';\n\nlet records = parseCsvRecords(text);\n```",
+      "cardTitle": "CSV Parser",
+      "cardDescription": "Parses CSV text into rows or header-keyed records, with quoted cells and 1-based row numbers.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "CSV Parser",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
