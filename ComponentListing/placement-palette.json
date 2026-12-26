@@ -1,0 +1,88 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Placement Palette",
+      "summary": "Placement Palette is the rail of items not yet placed on a board. Items are grouped, searchable and draggable, and an item leaves the rail once it is placed, so the rail always shows what is left to do. It pairs with the Placement field, which this listing includes. The example card schedules a crew for a week.",
+      "cardInfo": {
+        "name": "Placement Palette",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "images": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/PlacementPaletteExample/crew-week"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/placement-palette"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/state-pill"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../fields/placement/Spec/placement-field"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/placement-palette-example"
+        }
+      }
+    }
+  }
+}

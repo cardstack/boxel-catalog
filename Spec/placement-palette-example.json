@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/example/placement-palette-example",
+        "name": "PlacementPaletteExample"
+      },
+      "specType": "card",
+      "readMe": "# Placement Palette Example\n\n## Summary\nCrew to place, grouped by role, with two already placed so the rail reads as what is left to do.\n\n## Usage\nOpen `components/example/PlacementPaletteExample/crew-week` to see Placement Palette with real data. The card is the worked example the Placement Palette listing installs; copy its template to see how the component is wired.",
+      "cardTitle": "Placement Palette Example",
+      "cardDescription": "Crew to place, grouped by role, with two already placed so the rail reads as what is left to do.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Placement Palette Example",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/PlacementPaletteExample/crew-week"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
