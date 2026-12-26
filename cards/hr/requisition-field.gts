@@ -1,5 +1,6 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
-import { dotEnumField } from './dot-enum-field';
+import { StringField } from '@cardstack/base/card-api';
+import enumField from '@cardstack/base/enum';
+import { dotEnumView } from './dot-enum-field';
 
 import type { Hue, StateColor } from '@cardstack/catalog/components/state-pill';
 import { stateColorsOf } from './hr-ui';
@@ -44,12 +45,15 @@ export const REQUISITION_STATUS_HUES: Record<string, Hue> = {
 export const REQUISITION_STATUS_COLORS: Record<string, StateColor> =
   stateColorsOf(REQUISITION_STATUS_HUES);
 
-export const RequisitionStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: REQUISITION_STATUS_OPTIONS,
-      displayName: 'Requisition Status',
-    },
+const RequisitionStatusEnum = enumField(StringField, {
+  displayName: 'Requisition Status',
+  options: REQUISITION_STATUS_OPTIONS,
+});
+
+export class RequisitionStatusField extends RequisitionStatusEnum {
+  static atom = dotEnumView(
+    REQUISITION_STATUS_OPTIONS,
     REQUISITION_STATUS_HUES,
-  ),
-);
+  );
+  static embedded = this.atom;
+}

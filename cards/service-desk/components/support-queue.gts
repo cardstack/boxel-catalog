@@ -121,12 +121,15 @@ export class SupportQueue extends GlimmerComponent<Signature> {
       {{#each this.rows as |row idx|}}
         <div class='qrow-wrap' style={{this.rowStyle idx}}>
           {{#if @onBatch}}
-            <Checkbox
-              class='qrow-cb'
-              @checked={{this.isSelected row}}
-              @onCheckedChange={{fn this.toggle row}}
-            ><span class='sr-only'>Select
-                {{if row.label row.label row.card.cardTitle}}</span></Checkbox>
+            <span class='qrow-cb'><Checkbox
+                @checked={{this.isSelected row}}
+                @onCheckedChange={{fn this.toggle row}}
+              ><span class='sr-only'>Select
+                  {{if
+                    row.label
+                    row.label
+                    row.card.cardTitle
+                  }}</span></Checkbox></span>
           {{/if}}
           <button type='button' class='qrow' {{on 'click' (fn this.open row)}}>
             {{#if row.timerFacts}}

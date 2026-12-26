@@ -1,14 +1,16 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import { StringField } from '@cardstack/base/card-api';
+import enumField from '@cardstack/base/enum';
 import FileCheckIcon from '@cardstack/boxel-icons/file-check';
 
 import {
-  statusField,
+  statusAtom,
+  statusEmbedded,
   type StatusOption,
 } from '@cardstack/catalog/fields/status/status';
 
 /**
- * Where one submission sits in the hand-in → feedback loop. Configured over
- * the shared `statusField` factory; the loop is deliberately small because
+ * Where one submission sits in the hand-in → feedback loop. Built on
+ * the shared Status block; the loop is deliberately small because
  * every extra state is another thing a learner has to decode on a Friday
  * night. `returned` means "the grader wants another version", and a
  * resubmission is a NEW Submission card (version n+1), not a status reset.
@@ -41,18 +43,22 @@ export const SUBMISSION_STATUSES: StatusOption[] = [
   },
 ];
 
-export const SubmissionStatusField = markDefinition(
-  statusField({
-    displayName: 'Submission Status',
-    icon: FileCheckIcon,
-    options: SUBMISSION_STATUSES,
-    transitions: {
-      not_submitted: ['submitted'],
-      submitted: ['returned', 'graded'],
-      returned: ['submitted'],
-      graded: ['returned'],
-    },
-  }),
-);
+const SubmissionStatusEnum = enumField(StringField, {
+  displayName: 'Submission Status',
+  icon: FileCheckIcon,
+  options: SUBMISSION_STATUSES,
+});
+
+export class SubmissionStatusField extends SubmissionStatusEnum {
+  static statusOptions = SUBMISSION_STATUSES;
+  static statusTransitions: Record<string, string[]> = {
+    not_submitted: ['submitted'],
+    submitted: ['returned', 'graded'],
+    returned: ['submitted'],
+    graded: ['returned'],
+  };
+  static embedded = statusEmbedded(SUBMISSION_STATUSES);
+  static atom = statusAtom(SUBMISSION_STATUSES);
+}
 
 export default SubmissionStatusField;

@@ -35,10 +35,9 @@ import {
  * disk, not just on screen, and serialization is the expensive thing to get
  * wrong.
  *
- * UPSTREAM ASK (block-factory): `ScorecardField.recommendation` should take its
- * option set from configuration the way `statusField({options, transitions})`
- * already does. The moment it does, this field collapses into a config object
- * and these five bands move into the call site.
+ * UPSTREAM ASK (block-factory): `ScorecardField.recommendation` should let the
+ * consumer supply its option set, as a status field does. The moment it does,
+ * this field can reuse it, with these bands as its options.
  */
 
 export type RiskGrade = 'low' | 'medium' | 'high' | 'critical';
