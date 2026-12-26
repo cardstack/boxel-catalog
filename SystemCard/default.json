@@ -26,92 +26,92 @@
       },
       "modelConfigurations.0": {
         "links": {
-          "self": "../ModelConfiguration/anthropic-claude-opus-55"
+          "self": "../ModelConfiguration/anthropic-claude-opus-56"
         }
       },
       "modelConfigurations.1": {
         "links": {
-          "self": "../ModelConfiguration/anthropic-claude-sonnet-55"
+          "self": "../ModelConfiguration/anthropic-claude-sonnet-56"
         }
       },
       "modelConfigurations.2": {
         "links": {
-          "self": "../ModelConfiguration/anthropic-claude-haiku-55"
+          "self": "../ModelConfiguration/anthropic-claude-fable-52"
         }
       },
       "modelConfigurations.3": {
         "links": {
-          "self": "../ModelConfiguration/anthropic-claude-fable-5"
+          "self": "../ModelConfiguration/anthropic-claude-haiku-55"
         }
       },
       "modelConfigurations.4": {
         "links": {
-          "self": "../ModelConfiguration/anthropic-claude-opus-48"
+          "self": "../ModelConfiguration/openai-gpt-63-astra"
         }
       },
       "modelConfigurations.5": {
         "links": {
-          "self": "../ModelConfiguration/anthropic-claude-opus-47"
+          "self": "../ModelConfiguration/openai-gpt-62-sol"
         }
       },
       "modelConfigurations.6": {
         "links": {
-          "self": "../ModelConfiguration/anthropic-claude-sonnet-46"
+          "self": "../ModelConfiguration/openai-gpt-6-luna"
         }
       },
       "modelConfigurations.7": {
         "links": {
-          "self": "../ModelConfiguration/openai-gpt-6-luna"
+          "self": "../ModelConfiguration/google-gemini-helium"
         }
       },
       "modelConfigurations.8": {
         "links": {
-          "self": "../ModelConfiguration/openai-gpt-56-sol"
+          "self": "../ModelConfiguration/google-gemini-4-carbon"
         }
       },
       "modelConfigurations.9": {
         "links": {
-          "self": "../ModelConfiguration/openai-gpt-56-terra"
+          "self": "../ModelConfiguration/google-gemini-38-flash"
         }
       },
       "modelConfigurations.10": {
         "links": {
-          "self": "../ModelConfiguration/openai-gpt-56-luna"
+          "self": "../ModelConfiguration/x-ai-grok-47"
         }
       },
       "modelConfigurations.11": {
         "links": {
-          "self": "../ModelConfiguration/openai-gpt-55"
+          "self": "../ModelConfiguration/x-ai-grok-46"
         }
       },
       "modelConfigurations.12": {
         "links": {
-          "self": "../ModelConfiguration/google-gemini-31-pro"
+          "self": "../ModelConfiguration/deepseek-deepseek-v41-flash"
         }
       },
       "modelConfigurations.13": {
         "links": {
-          "self": "../ModelConfiguration/google-gemini-35-flash"
+          "self": "../ModelConfiguration/moonshotai-kimi-k31-pro"
         }
       },
       "modelConfigurations.14": {
         "links": {
-          "self": "../ModelConfiguration/x-ai-grok-47"
+          "self": "../ModelConfiguration/qwen-qwen4-max"
         }
       },
       "modelConfigurations.15": {
         "links": {
-          "self": "../ModelConfiguration/x-ai-grok-46"
+          "self": "../ModelConfiguration/qwen-qwen4-35b-a3b"
         }
       },
       "modelConfigurations.16": {
         "links": {
-          "self": "../ModelConfiguration/deepseek-deepseek-v4-pro"
+          "self": "../ModelConfiguration/mistralai-mistral-large-4-0"
         }
       },
       "modelConfigurations.17": {
         "links": {
-          "self": "../ModelConfiguration/moonshotai-kimi-k2-7-code"
+          "self": "../ModelConfiguration/mistralai-mistral-5-flash"
         }
       }
     },

@@ -2,7 +2,6 @@ import {
   Command,
   isResolvedCodeRef,
   type ResolvedCodeRef,
-  DEFAULT_CODING_LLM,
 } from '@cardstack/runtime-common';
 
 import type * as BaseCommandModule from 'https://cardstack.com/base/command';
@@ -149,7 +148,6 @@ export default class RemixCommand extends Command<
       roomName: `Remixing ${listing.name ?? 'Listing'}  `,
       attachedCards: [listing],
       skillCardIds,
-      llmModel: DEFAULT_CODING_LLM,
     });
   }
 }
