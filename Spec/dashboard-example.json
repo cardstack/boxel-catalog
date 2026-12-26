@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/example/dashboard-example",
+        "name": "DashboardExample"
+      },
+      "specType": "card",
+      "readMe": "# Dashboard Example\n\n## Summary\nA support desk's day as metric tiles, each with its own intent colour.\n\n## Usage\nOpen `components/example/DashboardExample/support-today` to see Dashboard with real data. The card is the worked example the Dashboard listing installs; copy its template to see how the component is wired.",
+      "cardTitle": "Dashboard Example",
+      "cardDescription": "A support desk's day as metric tiles, each with its own intent colour.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Dashboard Example",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/DashboardExample/support-today"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

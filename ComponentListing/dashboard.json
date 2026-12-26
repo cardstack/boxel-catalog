@@ -1,0 +1,83 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Dashboard",
+      "summary": "Dashboard is an auto-fit grid of metric tiles. Each tile carries a number, a label and a semantic intent colour, and a tile with an onOpen action becomes a button into the set it counts. Each number is a Pret UI Stat. It is a fixed read-out, not a user-arrangeable layout; for that use Pret UI's DashboardGrid. The example card shows a support desk's day.",
+      "cardInfo": {
+        "name": "Dashboard",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "images": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/DashboardExample/support-today"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/dashboard-component"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/state-pill"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/dashboard-example"
+        }
+      }
+    }
+  }
+}
