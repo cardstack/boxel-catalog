@@ -11,6 +11,11 @@ import { getService } from '@universal-ember/test-support';
 import { module, test } from 'qunit';
 
 import {
+  getRelationshipMembershipState,
+  type CardContext,
+} from '@cardstack/base/card-api';
+
+import {
   setupLocalIndexing,
   setupOnSave,
   setupRealmCacheTeardown,
@@ -29,6 +34,13 @@ import {
   makeMockCatalogContents,
   makeDestinationRealmContents,
 } from '../../helpers/test-fixtures';
+
+import {
+  resolveListingActions,
+  type SkillActions,
+} from '../../../catalog-app/resources/helpers/listing-action-resolver';
+
+import type { Listing } from '../../../catalog-app/listing/listing';
 
 // The test file is served from the catalog realm, so its own URL tells us
 // where the realm is without needing an env var. This file lives in the
@@ -173,6 +185,120 @@ export function runTests() {
       await triggerEvent(cardSelector, 'mouseenter');
       await waitFor(`${cardSelector}[data-test-hydrated-card]`);
     }
+
+    module('listing actions', function (hooks) {
+      hooks.beforeEach(async function () {
+        await visitOperatorMode({ stacks: [[]] });
+      });
+
+      // A card GET side-loads the cards it links to, so they arrive loaded.
+      // Dropping the side-load leaves the listing as a prerender holds it:
+      // with its links, and none of the cards they point at. The override
+      // lasts as long as the test's app, so a reload cannot side-load them.
+      async function getListingWithUnloadedLinks(id: string) {
+        let cardService = getService('card-service');
+        let fetchJSON = cardService.fetchJSON.bind(cardService);
+        cardService.fetchJSON = (async (
+          url: string | URL,
+          args?: Parameters<typeof fetchJSON>[1],
+        ) => {
+          let doc = await fetchJSON(url, args);
+          if (String(url).replace(/\.json$/, '') === id) {
+            delete (doc as any)?.included;
+          }
+          return doc;
+        }) as typeof cardService.fetchJSON;
+        return (await getService('store').get(id)) as Listing;
+      }
+
+      function linkKinds(
+        listing: Listing,
+        fieldName: 'examples' | 'specs' | 'skills',
+      ) {
+        return getRelationshipMembershipState(
+          listing,
+          fieldName,
+        ).membership!.map((link) => link.kind);
+      }
+
+      function resolveActions(listing: Listing) {
+        return resolveListingActions(listing, {
+          commandContext: getService('tool-service').commandContext,
+        } as CardContext);
+      }
+
+      test('resolving the actions of a listing loads none of its links, and preview loads its examples', async function (assert) {
+        let listing = await getListingWithUnloadedLinks(authorListingId);
+        assert.deepEqual(
+          [linkKinds(listing, 'examples'), linkKinds(listing, 'specs')],
+          [['not-loaded'], ['not-loaded']],
+          'the listing starts with its examples and specs unloaded',
+        );
+
+        let actions = resolveActions(listing);
+        await getService('store').loaded();
+        assert.ok(actions.preview, 'unloaded examples offer preview');
+        assert.ok(actions.remix, 'unloaded specs offer remix');
+        assert.deepEqual(
+          [linkKinds(listing, 'examples'), linkKinds(listing, 'specs')],
+          [['not-loaded'], ['not-loaded']],
+          'resolving the actions loaded neither examples nor specs',
+        );
+
+        await actions.preview!();
+        assert.deepEqual(
+          linkKinds(listing, 'examples'),
+          ['present'],
+          'preview loaded the examples',
+        );
+        await waitForCardOnStack(`${nonCatalogRealmURL}author/Author/example`);
+        assert
+          .dom(
+            `[data-test-stack-card="${nonCatalogRealmURL}author/Author/example"] [data-test-boxel-card-header-title]`,
+          )
+          .hasText('Author - Mike Dane');
+      });
+
+      test('resolving the actions of a skill listing loads none of its skills, and using the skills loads them', async function (assert) {
+        let listing = await getListingWithUnloadedLinks(pirateSkillListingId);
+        assert.deepEqual(
+          linkKinds(listing, 'skills'),
+          ['not-loaded'],
+          'the listing starts with its skills unloaded',
+        );
+
+        let actions = resolveActions(listing) as SkillActions;
+        await getService('store').loaded();
+        assert.ok(actions.addSkillsToRoom, 'unloaded skills offer use-skills');
+        assert.deepEqual(
+          linkKinds(listing, 'skills'),
+          ['not-loaded'],
+          'resolving the actions loaded no skills',
+        );
+
+        await actions.addSkillsToRoom!();
+        assert.deepEqual(
+          linkKinds(listing, 'skills'),
+          ['present'],
+          'using the skills loaded them',
+        );
+        await waitFor('[data-room-settled]');
+        await click('[data-test-skill-menu][data-test-pill-menu-button]');
+        assert
+          .dom('[data-test-pill-menu-item]')
+          .containsText('Talk Like a Pirate');
+      });
+
+      test('a listing with no links offers neither preview nor remix', async function (assert) {
+        let listing = (await getService('store').get(
+          emptyListingId,
+        )) as Listing;
+        assert.deepEqual(linkKinds(listing, 'examples'), []);
+        let actions = resolveActions(listing);
+        assert.strictEqual(actions.preview, undefined);
+        assert.strictEqual(actions.remix, undefined);
+      });
+    });
 
     module('catalog index', function (hooks) {
       hooks.beforeEach(async function () {
