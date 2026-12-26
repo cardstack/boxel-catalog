@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ghostwriter\n\nPoint it at a card, and it types out the code that card is made from. Or give it code, and optionally the code it started from. Either way it types the code out at a human pace (line breaks and braces take a beat, indentation flies by), with syntax colours, line numbers and a blinking caret that stays in view.\n\n- **Rewrites:** with *Starting code*, it shows that first, deletes the part that changes, then types the new part. The lines both share stay put.\n- **Controls:** play or pause, replay, scrub, and 0.5× to 4× speed. Every moment comes from a timeline, so a paused frame always looks the same.\n- **Replay any card:** link a card as *Preview* and leave *Code* blank. Ghostwriter reads which code the card is made from and types that file, as written. (Cards made from Boxel's own built-in types have no workspace code to show.)\n- **The finished card:** the linked *Preview* is one click away (or shown at the end, with *Show card at end*).\n- **Views:** full view with controls; the embedded and fitted views loop on their own.\n\nFields: title, request (what was asked for), fileName, language (gts, ts, js, json, css, html, python…), startingCode, code (blank: use the linked card's code), typingSeconds (blank picks a pace from the code's length), preview, showCardAtEnd.\n\nExamples: *Replay a card* (nothing pasted; it reads the tic-tac-toe card's own code), plus two rewrites of real cards an AI host wrote live at a booth: a mortgage calculator and a tic-tac-toe game.",
+      "ref": {
+        "module": "../ghostwriter",
+        "name": "Ghostwriter"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Ghostwriter",
+      "cardDescription": "Watch code being written by an unseen hand: point it at a card (or paste code) and it types it out at a human pace, then flips to the finished card.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

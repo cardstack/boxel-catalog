@@ -1,0 +1,133 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Ghostwriter",
+      "summary": "Watch code being written by an unseen hand. Point it at any card in your workspace and it types out the code that card is made from, at a human pace with syntax colours, line numbers and a caret, then flips to the finished card. Or paste in any code, and the code it started from to show a rewrite. Pause, scrub, replay or change the speed at any time. Great for showing how a card was built, teaching, and demos. Comes with three examples, including two cards an AI host wrote live.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/ghostwriter"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/code-pane"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/mortgage-calculator"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/tic-tac-toe-showdown"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../Ghostwriter/replay-a-card"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../Ghostwriter/mortgage-calculator"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../Ghostwriter/tic-tac-toe-showdown"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../MortgageCalculator/example"
+        }
+      },
+      "examples.4": {
+        "links": {
+          "self": "../TicTacToeShowdown/example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/replay-typing.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/mortgage-typing.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../Screenshots/mortgage-card.png"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../Screenshots/tic-tac-toe-typing.png"
+        }
+      },
+      "images.4": {
+        "links": {
+          "self": "../Screenshots/tic-tac-toe-card.png"
+        }
+      },
+      "images.5": {
+        "links": {
+          "self": "../Screenshots/library-tiles.png"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/developer-tools-code"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/content-creation"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/ghostwriter.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

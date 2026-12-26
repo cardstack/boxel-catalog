@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "headline": "Home Mortgage Breakdown",
+      "defaultPrice": 650000,
+      "defaultDownPaymentPercent": 20,
+      "defaultRate": 6.75,
+      "defaultTenureYears": 30,
+      "cardInfo": {
+        "name": "Mortgage Calculator"
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../examples/mortgage-calculator",
+        "name": "MortgageCalculator"
+      }
+    }
+  }
+}
