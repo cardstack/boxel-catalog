@@ -41,6 +41,7 @@ import { typeMetaForDisplayName, typeMetaForKey } from './listing-type-meta';
 import SpecFieldsGrid from './spec-fields-grid';
 import { listingActions, isReady } from '../resources/listing-actions';
 import { consumeRemixFocus } from '../resources/remix-intent';
+import { viewListing } from '../resources/helpers/listing-action-resolver';
 
 import GetAllRealmMetasCommand from '@cardstack/boxel-host/commands/get-all-realm-metas';
 import ListingGenerateExampleCommand from '@cardstack/catalog/commands/listing-generate-example';
@@ -141,6 +142,17 @@ class EmbeddedTemplate extends Component<typeof Listing> {
   });
 
   getComponent = (card: CardDef) => card.constructor.getComponent(card);
+
+  // Shows the catalog (the index card of the listing's realm) the way the
+  // grid shows a listing. Assumes the listing's realm has an `index` card.
+  viewCatalog = () => {
+    let realm = this.args.model[realmURL]?.href;
+    if (realm) {
+      viewListing(this.args.context, `${realm}index`).catch((e) =>
+        console.error('Could not open the catalog', e),
+      );
+    }
+  };
 
   get typeMeta() {
     return typeMetaForDisplayName(
@@ -269,11 +281,27 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     <div class='listing-detail' data-test-catalog-listing-embedded>
       <section class='title-block'>
         <nav class='breadcrumb' aria-label='Breadcrumb'>
-          <span>Catalog</span>
-          <span class='sep'>/</span>
-          <span class='crumb-type'>{{this.typeMeta.plural}}</span>
-          <span class='sep'>/</span>
-          <span class='crumb-current'>{{@model.name}}</span>
+          <ol class='crumbs'>
+            <li>
+              <button
+                type='button'
+                class='crumb-link'
+                data-test-listing-breadcrumb-catalog
+                {{on 'click' this.viewCatalog}}
+              >Catalog</button>
+            </li>
+            <li>
+              <span class='sep' aria-hidden='true'>/</span>
+              <span class='crumb-type'>{{this.typeMeta.plural}}</span>
+            </li>
+            <li>
+              <span class='sep' aria-hidden='true'>/</span>
+              <span
+                class='crumb-current'
+                aria-current='page'
+              >{{@model.name}}</span>
+            </li>
+          </ol>
           <span class='type-chip'>
             <span class='type-dot' style={{this.chipDotStyle}}></span>
             {{this.typeMeta.label}}
@@ -558,6 +586,31 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         font: 500 0.75rem/1 var(--font-mono, 'IBM Plex Mono', monospace);
         color: var(--muted-foreground, #8a8578);
         margin-bottom: 1rem;
+      }
+      .crumbs,
+      .crumbs li {
+        display: flex;
+        align-items: center;
+        gap: inherit;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .crumb-link {
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      .crumb-link:hover {
+        color: var(--foreground, #16161c);
+        text-decoration: underline;
+      }
+      .crumb-link:focus-visible {
+        outline: 2px solid var(--ring, #6c4bf5);
+        outline-offset: 2px;
       }
       .crumb-type {
         color: var(--brand, #6c4bf5);

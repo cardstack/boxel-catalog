@@ -446,6 +446,42 @@ export function runTests() {
           .exists('Generate Example with AI action is present');
       });
 
+      test('the "Catalog" breadcrumb opens the catalog', async function (assert) {
+        await click(
+          `[data-test-stack-card="${authorListingId}"] [data-test-listing-breadcrumb-catalog]`,
+        );
+        await waitFor(`[data-test-stack-card="${nonCatalogRealmURL}index"]`);
+        assert
+          .dom(`[data-test-stack-card="${nonCatalogRealmURL}index"]`)
+          .exists('the catalog index opens');
+      });
+
+      test('the "Catalog" breadcrumb shows an already open catalog instead of opening a second one', async function (assert) {
+        let indexId = `${nonCatalogRealmURL}index`;
+        await visitOperatorMode({
+          stacks: [
+            [
+              { id: indexId, format: 'isolated' },
+              { id: authorListingId, format: 'isolated' },
+            ],
+          ],
+        });
+        await click(
+          `[data-test-stack-card="${authorListingId}"] [data-test-listing-breadcrumb-catalog]`,
+        );
+        // The catalog is under the listing, so showing it closes the listing.
+        await waitUntil(
+          () =>
+            !document.querySelector(
+              `[data-test-stack-card="${authorListingId}"]`,
+            ),
+          { timeout: 10_000 },
+        );
+        assert
+          .dom(`[data-test-stack-card="${indexId}"]`)
+          .exists({ count: 1 }, 'the catalog is open once');
+      });
+
       test('remix button is hidden in isolated view when listing is not under catalog realm', async function (assert) {
         assert
           .dom(
