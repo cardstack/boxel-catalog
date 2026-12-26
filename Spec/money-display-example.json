@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/example/money-display-example",
+        "name": "MoneyDisplayExample"
+      },
+      "specType": "card",
+      "readMe": "# Money Display Example\n\n## Summary\nOne Money Display per precision and sign case, so the component's rules are visible side by side.\n\n## Usage\nOpen `components/example/MoneyDisplayExample/currency-cases` to see Money Display with real data. The card is the worked example the Money Display listing installs; copy its template to see how the component is wired.",
+      "cardTitle": "Money Display Example",
+      "cardDescription": "One Money Display per precision and sign case, so the component's rules are visible side by side.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Money Display Example",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/MoneyDisplayExample/currency-cases"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
