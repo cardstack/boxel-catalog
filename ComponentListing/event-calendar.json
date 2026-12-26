@@ -1,0 +1,88 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Event Calendar",
+      "summary": "Event Calendar is a domain-agnostic month view of events. Event chips are coloured by the kinds you define and drag to reschedule or reorder. Days can be projected, disabled or tinted by how busy they are, a crowded day folds behind an overflow toggle, and each day has its own add action. It shows events on a month; to pick a date or a range, use Pret UI's Calendar. The example card is a campaign month.",
+      "cardInfo": {
+        "name": "Event Calendar",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "images": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/CalendarExample/campaign-month"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/calendar"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/state-pill"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/month-grid"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/calendar-example"
+        }
+      }
+    }
+  }
+}
