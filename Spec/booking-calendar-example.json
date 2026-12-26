@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/example/booking-calendar-example",
+        "name": "BookingCalendarExample"
+      },
+      "specType": "card",
+      "readMe": "# Booking Calendar Example\n\n## Summary\nA month of bookable sessions: some with places left, one nearly full and one sold out, so every availability state shows.\n\n## Usage\nOpen `components/example/BookingCalendarExample/clay-works-november` to see Booking Calendar with real data. The card is the worked example the Booking Calendar listing installs; copy its template to see how the component is wired.",
+      "cardTitle": "Booking Calendar Example",
+      "cardDescription": "A month of bookable sessions: some with places left, one nearly full and one sold out, so every availability state shows.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Booking Calendar Example",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/BookingCalendarExample/clay-works-november"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

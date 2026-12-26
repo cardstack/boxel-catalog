@@ -1,0 +1,113 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Booking Calendar",
+      "summary": "Booking Calendar is a month calendar for sessions people book. Every session shows at a glance how many places are left, that it is nearly full, or that it is sold out. It is built on the catalog's event calendar and brings the Due Date and Effective Period fields its example uses. The example card is a pottery studio's month.",
+      "cardInfo": {
+        "name": "Booking Calendar",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "images": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/BookingCalendarExample/clay-works-november"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/booking-calendar"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/calendar"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/state-pill"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/month-grid"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/unset-marker"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/valid-date"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../fields/due-date/Spec/due-date-field-spec"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../fields/effective-period/Spec/effective-period-field"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/booking-calendar-example"
+        }
+      }
+    }
+  }
+}
