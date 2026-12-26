@@ -40,6 +40,7 @@ import {
   RadioInput,
 } from '@cardstack/boxel-ui/components';
 import ShieldCheckIcon from '@cardstack/boxel-icons/shield-check';
+import { Alert } from '@cardstack/pretui/components/alert';
 
 // A realm's operation policy: which callers may invoke which operations on
 // which card types, beyond what the realm's own read/write permissions allow.
@@ -370,6 +371,19 @@ export class OperationGrant extends FieldDef {
   };
 }
 
+// What a rule that a tool wrote says about it, so a person who reads or edits
+// the rule knows that the tool may replace it. A rule a person wrote has no
+// source, and says nothing.
+function sourceNote(source: string | null | undefined): string | undefined {
+  if (!source) {
+    return undefined;
+  }
+  if (source === 'host-urls-dialog') {
+    return 'Written by the Host URLs dialog. Saving the dialog again may replace this rule.';
+  }
+  return `Written by a tool (${source}). The tool may replace this rule.`;
+}
+
 export class PolicyRule extends FieldDef {
   static displayName = 'Policy Rule';
 
@@ -413,8 +427,17 @@ export class PolicyRule extends FieldDef {
     private removeGrantLabel = (index: number) =>
       `Remove grant ${this.grantName(index)}`;
 
+    get sourceNote() {
+      return sourceNote(this.args.model.source);
+    }
+
     <template>
       <div class='policy-rule-edit' data-test-policy-rule-edit>
+        {{#if this.sourceNote}}
+          <Alert @tone='info' data-test-policy-rule-source-note>
+            {{this.sourceNote}}
+          </Alert>
+        {{/if}}
         <FieldContainer
           @label='Target Type'
           @vertical={{true}}
@@ -538,6 +561,10 @@ export class PolicyRule extends FieldDef {
       return hasPaths(this.args.model as PolicyRule);
     }
 
+    get sourceNote() {
+      return sourceNote(this.args.model.source);
+    }
+
     <template>
       <section class='policy-rule' data-test-policy-rule>
         <header class='target'>
@@ -556,6 +583,11 @@ export class PolicyRule extends FieldDef {
             <span data-test-policy-rule-paths><@fields.paths /></span>
           {{/if}}
         </header>
+        {{#if this.sourceNote}}
+          <p class='source-note' data-test-policy-rule-source-note>
+            {{this.sourceNote}}
+          </p>
+        {{/if}}
         {{#if @model.grants.length}}
           <ul class='grants'>
             {{#each @fields.grants as |Grant|}}
@@ -591,8 +623,12 @@ export class PolicyRule extends FieldDef {
           font-size: var(--boxel-font-size-xs);
           overflow-wrap: anywhere;
         }
-        .keyword {
+        .keyword,
+        .source-note {
           font-size: var(--boxel-font-size-sm);
+        }
+        .source-note {
+          color: var(--muted-foreground);
         }
         .grants {
           list-style: none;
@@ -601,7 +637,8 @@ export class PolicyRule extends FieldDef {
           display: grid;
           gap: var(--boxel-sp-xxs);
         }
-        .empty {
+        .empty,
+        .source-note {
           margin: 0;
         }
       </style>
@@ -2755,6 +2792,8 @@ export class RealmPolicy extends CardDef {
 
     hasPaths = (policyRule: PolicyRule): boolean => hasPaths(policyRule);
 
+    sourceNote = (policyRule: PolicyRule) => sourceNote(policyRule.source);
+
     // A rule's paths, rendered by `PathSpecifierField`'s own view as a grant's
     // are, so an invalid prefix is marked the same way. A card or field's
     // component also hands out its fields' components by name.
@@ -2831,6 +2870,13 @@ export class RealmPolicy extends CardDef {
                       >inactive</Pill>
                     {{/if}}
                   </header>
+                  {{#let (this.sourceNote policyRule) as |note|}}
+                    {{#if note}}
+                      <p class='source-note' data-test-policy-rule-source-note>
+                        {{note}}
+                      </p>
+                    {{/if}}
+                  {{/let}}
                   {{#if policyRule.grants.length}}
                     <ul class='grants'>
                       {{#each policyRule.grants as |grant grantIndex|}}
@@ -3027,8 +3073,12 @@ export class RealmPolicy extends CardDef {
         .keyword {
           color: var(--muted-foreground, var(--boxel-450));
         }
-        .keyword {
+        .keyword,
+        .source-note {
           font-size: var(--boxel-font-size-sm);
+        }
+        .source-note {
+          color: var(--muted-foreground);
         }
         .grant-warnings[open] {
           flex-basis: 100%;
