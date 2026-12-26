@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/example/csv-example",
+        "name": "CsvExample"
+      },
+      "specType": "card",
+      "readMe": "# CSV Example\n\n## Summary\nA roster that exports its rows to a CSV file and imports a CSV file into one new card per row.\n\n## Usage\nOpen `components/example/CsvExample/northbridge-roster` to see CSV Import / Export with real data. The card is the worked example the CSV Import / Export listing installs; copy its template to see how the component is wired.",
+      "cardTitle": "CSV Example",
+      "cardDescription": "A roster that exports its rows to a CSV file and imports a CSV file into one new card per row.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "CSV Example",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/CsvExample/northbridge-roster"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
