@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "Sort by colour",
+      "cardDescription": "Reverie's shipped sorting skill: every new image goes into a colour-family group.",
+      "instructions": "# Sort by colour\n\nSort each new image by its main colour.\n\n- Name groups by colour family, in plain words: Reds, Ambers, Golds, Yellows, Greens, Teals, Blues, Violets, Pinks, Browns, Greys, Whites, Blacks.\n- Put the image in the group of its strongest colour that is not just background: a white wall behind a green arch is Greens.\n- Use an existing colour group when one fits; make a new one only when none does.\n- Groups the user made themselves (Venue, Evidence) are filled by the learned preferences, not by colour.\n- Change these lines to change how every board sorts, or ask Boxel's agent to rewrite them.\n",
+      "commands": [],
+      "cardInfo": {
+        "name": "Sort by colour",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/skill",
+        "name": "Skill"
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "White zellige tiles",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "The wall the shelves go on. Drill between tiles, not through them.",
+      "takenOn": null,
+      "place": "Kitchen",
+      "people": [],
+      "tags": [
+        "wall"
+      ],
+      "mainColours": [
+        "#b1b0aa",
+        "#d4d1cf",
+        "#8f8879"
+      ],
+      "group": "Whites",
+      "position": 0,
+      "placedBy": "ai",
+      "aiGroup": "Whites",
+      "reason": "glossy white tile",
+      "lessonFor": null,
+      "addedAt": "2026-09-20T09:45:00.000Z",
+      "lastMovedAt": "2026-09-20T09:45:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/white-tiles.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/kitchen-shelf"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

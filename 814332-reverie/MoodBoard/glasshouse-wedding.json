@@ -1,0 +1,63 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Glasshouse Wedding",
+      "purpose": "Mei and Daniel's wedding at the glasshouse, 14 June 2027: flowers, the dress, the tables, the light.",
+      "createdAt": "2026-03-08T10:00:00.000Z",
+      "lastSortedAt": null,
+      "groups": [
+        {
+          "name": "Greens",
+          "description": "Leaves, ferns, garden greens",
+          "colour": "#6E8B5E",
+          "madeBy": "ai",
+          "order": 0
+        },
+        {
+          "name": "Golds",
+          "description": "Brass, candlelight, warm metal",
+          "colour": "#C9A04A",
+          "madeBy": "ai",
+          "order": 2
+        },
+        {
+          "name": "Venue",
+          "description": "The glasshouse itself and the room as it will be",
+          "colour": "#8C7B5A",
+          "madeBy": "me",
+          "order": 3
+        }
+      ],
+      "cardInfo": {
+        "name": "Glasshouse Wedding",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "sortingSkill": {
+        "links": {
+          "self": "../Skill/sort-by-colour"
+        }
+      },
+      "preferencesSkill": {
+        "links": {
+          "self": "../Skill/preferences-glasshouse-wedding"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../mood-board",
+        "name": "MoodBoard"
+      }
+    }
+  }
+}

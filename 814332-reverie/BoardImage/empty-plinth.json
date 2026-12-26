@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "The empty plinth",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Found at 07:30 by the morning guard. Dust outline 24 × 30 cm.",
+      "takenOn": "2026-03-02",
+      "place": "Harcourt Gallery, Room 4",
+      "people": [],
+      "tags": [
+        "room 4"
+      ],
+      "mainColours": [
+        "#2c3434",
+        "#716c67",
+        "#939594"
+      ],
+      "group": "Greys",
+      "position": 0,
+      "placedBy": "ai",
+      "aiGroup": "Greys",
+      "reason": "grey walls, white plinth",
+      "lessonFor": null,
+      "addedAt": "2026-03-03T08:15:00.000Z",
+      "lastMovedAt": "2026-03-03T08:15:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/empty-plinth.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/harcourt-gallery-theft"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

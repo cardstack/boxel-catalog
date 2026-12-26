@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "My preferences · The Harcourt Gallery Theft",
+      "cardDescription": "Rules Reverie learned from how you arrange this board. They win over the sorting skill.",
+      "instructions": "# My preferences · The Harcourt Gallery Theft\n\nRules Reverie learned from how you arrange this board. They win over the sorting skill when the two disagree. Edit or delete any line; Reverie reads this card every time it places an image.\n\n## Learned rules\n- 2026-03-03 · Vehicles seen near the gallery go in Timeline. _(taught by moving “Blue van on Arden Lane” from Blues to Timeline)_\n- 2026-03-03 · Anything found at the scene goes in Evidence. _(taught by moving “Boot print on marble” from Ambers to Evidence)_\n- 2026-03-03 · CCTV stills go in Timeline, ordered by the time in their notes. _(taught by moving “Side door, CCTV still” from Greys to Timeline)_\n",
+      "commands": [],
+      "cardInfo": {
+        "name": "My preferences · The Harcourt Gallery Theft",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/skill",
+        "name": "Skill"
+      }
+    }
+  }
+}

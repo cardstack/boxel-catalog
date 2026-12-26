@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Shelf sketch, 2.4 m",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Two shelves, 30 cm apart, the bottom one 45 cm above the counter.",
+      "takenOn": null,
+      "place": null,
+      "people": [],
+      "tags": [
+        "plan"
+      ],
+      "mainColours": [
+        "#b0b5b2",
+        "#33280f",
+        "#695009"
+      ],
+      "group": "Plans & tools",
+      "position": 1,
+      "placedBy": "ai",
+      "aiGroup": "Plans & tools",
+      "reason": "a drawing, as your rule says",
+      "lessonFor": null,
+      "addedAt": "2026-09-21T08:00:00.000Z",
+      "lastMovedAt": "2026-09-21T08:00:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/shelf-sketch.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/kitchen-shelf"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

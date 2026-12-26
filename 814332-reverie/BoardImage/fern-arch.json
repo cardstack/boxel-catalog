@@ -1,0 +1,62 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Fern ceremony arch",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Florist's mock-up. Roses white only, no blush.",
+      "takenOn": null,
+      "place": null,
+      "people": [],
+      "tags": [
+        "flowers",
+        "ceremony"
+      ],
+      "mainColours": [
+        "#2c3015",
+        "#6d6c52",
+        "#d3d2cd"
+      ],
+      "group": "Greens",
+      "position": 1,
+      "placedBy": "ai",
+      "aiGroup": "Greens",
+      "reason": "lush fern greens",
+      "lessonFor": null,
+      "addedAt": "2026-05-02T10:05:00.000Z",
+      "lastMovedAt": "2026-05-02T10:05:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/fern-arch.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/glasshouse-wedding"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Gallery at closing, 18:00",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Last photo of the room with the study still on the wall. Taken by the curator at 18:00.",
+      "takenOn": "2026-03-02",
+      "place": "Harcourt Gallery, Room 4",
+      "people": [],
+      "tags": [
+        "room 4"
+      ],
+      "mainColours": [
+        "#4c342a",
+        "#8d5137",
+        "#c9e4ef"
+      ],
+      "group": "Ambers",
+      "position": 0,
+      "placedBy": "ai",
+      "aiGroup": "Ambers",
+      "reason": "warm amber lamplight",
+      "lessonFor": null,
+      "addedAt": "2026-03-03T08:10:00.000Z",
+      "lastMovedAt": "2026-03-03T08:10:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/gallery-closing.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/harcourt-gallery-theft"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

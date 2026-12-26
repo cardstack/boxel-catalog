@@ -1,0 +1,62 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Brushed gold cutlery",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Hired set, 140 places. Matches the candle holders.",
+      "takenOn": null,
+      "place": null,
+      "people": [],
+      "tags": [
+        "tables",
+        "hire"
+      ],
+      "mainColours": [
+        "#4b4636",
+        "#8f958e",
+        "#e8e3dc"
+      ],
+      "group": "Golds",
+      "position": 0,
+      "placedBy": "ai",
+      "aiGroup": "Golds",
+      "reason": "warm brushed gold",
+      "lessonFor": null,
+      "addedAt": "2026-04-20T11:00:00.000Z",
+      "lastMovedAt": "2026-04-20T11:00:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/gold-cutlery.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/glasshouse-wedding"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

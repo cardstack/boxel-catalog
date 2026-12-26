@@ -1,0 +1,77 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "The Harcourt Gallery Theft",
+      "purpose": "Who took the Vermeer study on the night of 2 March? Every photo the investigators have.",
+      "createdAt": "2026-03-03T08:00:00.000Z",
+      "lastSortedAt": null,
+      "groups": [
+        {
+          "name": "Ambers",
+          "description": "Warm lamp-lit rooms",
+          "colour": "#B8742F",
+          "madeBy": "ai",
+          "order": 0
+        },
+        {
+          "name": "Greys",
+          "description": "Concrete, steel, monochrome",
+          "colour": "#8A8A86",
+          "madeBy": "ai",
+          "order": 1
+        },
+        {
+          "name": "Blues",
+          "description": "Night and cold light",
+          "colour": "#2F4A6E",
+          "madeBy": "ai",
+          "order": 2
+        },
+        {
+          "name": "Timeline",
+          "description": "What happened, in order",
+          "colour": "#C9B07A",
+          "madeBy": "me",
+          "order": 3
+        },
+        {
+          "name": "Evidence",
+          "description": "What was found at the scene",
+          "colour": "#9C4A3A",
+          "madeBy": "me",
+          "order": 4
+        }
+      ],
+      "cardInfo": {
+        "name": "The Harcourt Gallery Theft",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "sortingSkill": {
+        "links": {
+          "self": "../Skill/sort-by-colour"
+        }
+      },
+      "preferencesSkill": {
+        "links": {
+          "self": "../Skill/preferences-harcourt-gallery-theft"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../mood-board",
+        "name": "MoodBoard"
+      }
+    }
+  }
+}

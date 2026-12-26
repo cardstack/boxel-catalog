@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Side door, CCTV still",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "02:14 on 2 March. Door open 40 seconds. Camera 3.",
+      "takenOn": "2026-03-02",
+      "place": "Service corridor",
+      "people": [],
+      "tags": [
+        "cctv"
+      ],
+      "mainColours": [
+        "#332f2b",
+        "#747169",
+        "#b5b2aa"
+      ],
+      "group": "Timeline",
+      "position": 0,
+      "placedBy": "me",
+      "aiGroup": "Greys",
+      "reason": "grey, monochrome still",
+      "lessonFor": "Timeline",
+      "addedAt": "2026-03-03T08:12:00.000Z",
+      "lastMovedAt": "2026-03-03T08:12:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/side-door-cctv.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/harcourt-gallery-theft"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

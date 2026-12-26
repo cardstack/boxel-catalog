@@ -1,0 +1,258 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Reverie",
+      "summary": "A mood board that learns where things belong. Attach an image to a board (a wedding, a crime investigation, a DIY project, a study) and the AI places it in a group, following the board's sorting skill. Move it somewhere else, or edit its notes, and Reverie writes a plain-language rule into a \"My preferences\" skill you can read, edit or delete, so the next image lands where you would have put it. Ask for a story and the agent turns the board's images into a short film you can play, pause and scrub; any move the film doesn't know yet (\"make the flowers bloom outward\") is written once as a reusable Move. Comes with three sample boards, two films, five moves and a six-chapter tutorial on the Home page.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/reverie-home"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/mood-board"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/board-image"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/story"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/move"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../ReverieHome/home"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../MoodBoard/glasshouse-wedding"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../MoodBoard/harcourt-gallery-theft"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../MoodBoard/kitchen-shelf"
+        }
+      },
+      "examples.4": {
+        "links": {
+          "self": "../Story/our-day"
+        }
+      },
+      "examples.5": {
+        "links": {
+          "self": "../Story/night-of-2-march"
+        }
+      },
+      "examples.6": {
+        "links": {
+          "self": "../Move/fade"
+        }
+      },
+      "examples.7": {
+        "links": {
+          "self": "../Move/fly-in"
+        }
+      },
+      "examples.8": {
+        "links": {
+          "self": "../Move/zoom"
+        }
+      },
+      "examples.9": {
+        "links": {
+          "self": "../Move/scatter"
+        }
+      },
+      "examples.10": {
+        "links": {
+          "self": "../Move/bloom"
+        }
+      },
+      "examples.11": {
+        "links": {
+          "self": "../BoardImage/blue-van"
+        }
+      },
+      "examples.12": {
+        "links": {
+          "self": "../BoardImage/boot-print"
+        }
+      },
+      "examples.13": {
+        "links": {
+          "self": "../BoardImage/candle-tables"
+        }
+      },
+      "examples.14": {
+        "links": {
+          "self": "../BoardImage/empty-plinth"
+        }
+      },
+      "examples.15": {
+        "links": {
+          "self": "../BoardImage/eucalyptus-runner"
+        }
+      },
+      "examples.16": {
+        "links": {
+          "self": "../BoardImage/fern-arch"
+        }
+      },
+      "examples.17": {
+        "links": {
+          "self": "../BoardImage/floating-bracket"
+        }
+      },
+      "examples.18": {
+        "links": {
+          "self": "../BoardImage/gallery-closing"
+        }
+      },
+      "examples.19": {
+        "links": {
+          "self": "../BoardImage/glasshouse-dusk"
+        }
+      },
+      "examples.20": {
+        "links": {
+          "self": "../BoardImage/gold-cutlery"
+        }
+      },
+      "examples.21": {
+        "links": {
+          "self": "../BoardImage/guard-log"
+        }
+      },
+      "examples.22": {
+        "links": {
+          "self": "../BoardImage/ivory-dress"
+        }
+      },
+      "examples.23": {
+        "links": {
+          "self": "../BoardImage/oak-offcuts"
+        }
+      },
+      "examples.24": {
+        "links": {
+          "self": "../BoardImage/shelf-sketch"
+        }
+      },
+      "examples.25": {
+        "links": {
+          "self": "../BoardImage/side-door-cctv"
+        }
+      },
+      "examples.26": {
+        "links": {
+          "self": "../BoardImage/white-tiles"
+        }
+      },
+      "skills.0": {
+        "links": {
+          "self": "../Skill/reverie-storyteller"
+        }
+      },
+      "skills.1": {
+        "links": {
+          "self": "../Skill/sort-by-colour"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/story-our-day.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/wedding.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../Screenshots/home.png"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../Screenshots/theft.png"
+        }
+      },
+      "images.4": {
+        "links": {
+          "self": "../Screenshots/story-theft.png"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/design-creative"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/creative-projects"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/ai"
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/reverie.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Long tables by candlelight",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "Reception layout: three long tables, 46 seats each.",
+      "takenOn": null,
+      "place": "The glasshouse",
+      "people": [],
+      "tags": [
+        "tables",
+        "reception"
+      ],
+      "mainColours": [
+        "#172627",
+        "#af8b70",
+        "#534736"
+      ],
+      "group": "Venue",
+      "position": 1,
+      "placedBy": "me",
+      "aiGroup": "Golds",
+      "reason": "amber candlelight",
+      "lessonFor": "Venue",
+      "addedAt": "2026-05-02T10:20:00.000Z",
+      "lastMovedAt": "2026-05-02T10:20:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/candle-tables.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/glasshouse-wedding"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

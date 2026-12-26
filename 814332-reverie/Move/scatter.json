@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Scatter",
+      "description": "Images burst out from the middle of the frame to their places, then gather back.",
+      "kind": "settings",
+      "madeBy": "built-in",
+      "requestedAs": null,
+      "tested": true,
+      "createdAt": "2026-10-16T09:03:00.000Z",
+      "settings": {
+        "origin": "centre",
+        "travel": 1,
+        "startScale": 0.3,
+        "endScale": 1,
+        "spin": 18,
+        "stagger": 0.08,
+        "enter": 0.9,
+        "ease": "snappy",
+        "drift": 1,
+        "leave": "reverse"
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../move",
+        "name": "Move"
+      }
+    }
+  }
+}

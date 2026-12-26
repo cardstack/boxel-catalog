@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Mood Board\n\nA board for any kind of idea: a wedding, an investigation, a DIY project, a study.\n\n- **Attach:** paste a link or upload a file. The AI reads the image and its notes and places it in a group, following the board's *sorting skill* (out of the box: sort by colour).\n- **Learns from you:** move an image to another group, or edit its notes, and the AI writes a plain-language rule into the board's *My preferences* skill. You can read, edit or delete every rule, and the next image lands where you would have put it.\n- **Ask for a film:** describe the story you want, and the agent drafts a Story from the board's images.\n\nFields: title, description, groups, sortingSkill, preferencesSkill.",
+      "ref": {
+        "module": "../mood-board",
+        "name": "MoodBoard"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Mood Board",
+      "cardDescription": "A board for any idea. Attach an image and the AI places it in a group, following the board's sorting skill and your own preferences.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

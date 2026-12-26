@@ -1,0 +1,62 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Glasshouse at dusk",
+      "image": {
+        "url": null,
+        "sourceMode": "file"
+      },
+      "notes": "The venue, from the site visit in March. This is the light we want for the first dance.",
+      "takenOn": "2026-03-08",
+      "place": "The glasshouse",
+      "people": [],
+      "tags": [
+        "venue",
+        "light"
+      ],
+      "mainColours": [
+        "#06528a",
+        "#6f4b32",
+        "#332917"
+      ],
+      "group": "Venue",
+      "position": 0,
+      "placedBy": "me",
+      "aiGroup": "Golds",
+      "reason": "warm gold light through the glass",
+      "lessonFor": "Venue",
+      "addedAt": "2026-03-08T18:40:00.000Z",
+      "lastMovedAt": "2026-03-08T18:40:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "image.file": {
+        "links": {
+          "self": "../SamplePhotos/glasshouse-dusk.png"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/glasshouse-wedding"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../board-image",
+        "name": "BoardImage"
+      }
+    }
+  }
+}

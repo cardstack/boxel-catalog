@@ -1,0 +1,123 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Our day",
+      "instruction": "Make it feel like a walk through the day, morning to night, and make the flowers bloom outward.",
+      "status": "draft",
+      "summary": "Five scenes from morning to night. The flowers use a new move, Bloom, made for this film.",
+      "createdAt": "2026-10-16T09:20:00.000Z",
+      "scenes": [
+        {
+          "order": 1,
+          "caption": "Morning. The dress waits by the window.",
+          "duration": 4.5,
+          "note": null
+        },
+        {
+          "order": 2,
+          "caption": "Then the flowers open, one after another.",
+          "duration": 5.5,
+          "note": null
+        },
+        {
+          "order": 3,
+          "caption": "A hundred and forty places, set by hand.",
+          "duration": 4.5,
+          "note": null
+        },
+        {
+          "order": 4,
+          "caption": "Night. Three long tables, every candle lit.",
+          "duration": 5,
+          "note": null
+        },
+        {
+          "order": 5,
+          "caption": "And the glasshouse holds the last of the light.",
+          "duration": 5.5,
+          "note": null
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/glasshouse-wedding"
+        }
+      },
+      "scenes.0.move": {
+        "links": {
+          "self": "../Move/fade"
+        }
+      },
+      "scenes.0.images.0": {
+        "links": {
+          "self": "../BoardImage/ivory-dress"
+        }
+      },
+      "scenes.1.move": {
+        "links": {
+          "self": "../Move/bloom"
+        }
+      },
+      "scenes.1.images.0": {
+        "links": {
+          "self": "../BoardImage/fern-arch"
+        }
+      },
+      "scenes.1.images.1": {
+        "links": {
+          "self": "../BoardImage/eucalyptus-runner"
+        }
+      },
+      "scenes.2.move": {
+        "links": {
+          "self": "../Move/zoom"
+        }
+      },
+      "scenes.2.images.0": {
+        "links": {
+          "self": "../BoardImage/gold-cutlery"
+        }
+      },
+      "scenes.3.move": {
+        "links": {
+          "self": "../Move/fly-in"
+        }
+      },
+      "scenes.3.images.0": {
+        "links": {
+          "self": "../BoardImage/candle-tables"
+        }
+      },
+      "scenes.4.move": {
+        "links": {
+          "self": "../Move/fade"
+        }
+      },
+      "scenes.4.images.0": {
+        "links": {
+          "self": "../BoardImage/glasshouse-dusk"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../story",
+        "name": "Story"
+      }
+    }
+  }
+}
