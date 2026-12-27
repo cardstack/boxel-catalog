@@ -9,6 +9,7 @@
 import GlimmerComponent from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
+import { frame } from 'glimmer-motion';
 import { LinePainter, type Line } from './code-highlight';
 import type { Timeline } from './code-timeline';
 import type { Frame } from './code-timeline';
@@ -146,15 +147,14 @@ export class CodePane extends GlimmerComponent<CodePaneSignature> {
   </template>
 }
 
-// about 30 frames a second: plenty for typing
-const FRAME_MS = 33;
-
 // plays a Timeline; `t` is tracked, so a view reading `frame` redraws as it plays
 export class ReplayClock {
   @tracked t = 0;
   @tracked playing = false;
   @tracked speed = 1;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  // ticks on Motion's shared frame loop (one loop for every clock on the
+  // page, no timers); each run of ticks has a number, so a stale one stops
+  private run = 0;
   private last = 0;
   private alive = true;
   // false while the view is scrolled out of sight: the clock holds still
@@ -186,13 +186,11 @@ export class ReplayClock {
     if (!this.alive || !this.canAnimate) return;
     if (this.done) this.t = 0;
     this.playing = true;
-    this.last = performance.now();
-    clearTimeout(this.timer);
-    this.timer = setTimeout(this.step, FRAME_MS);
+    this.tick();
   };
   pause = () => {
     this.playing = false;
-    clearTimeout(this.timer);
+    this.run++;
   };
   toggle = () => (this.playing ? this.pause() : this.play());
   restart = () => {
@@ -213,16 +211,24 @@ export class ReplayClock {
   setVisible = (v: boolean) => {
     if (v === this.visible) return;
     this.visible = v;
-    clearTimeout(this.timer);
-    if (v && this.playing && this.alive) {
-      this.last = performance.now();
-      this.timer = setTimeout(this.step, FRAME_MS);
-    }
+    this.run++;
+    if (v && this.playing && this.alive) this.tick();
   };
-  private step = () => {
-    if (!this.playing || !this.alive || !this.visible) return;
+  private tick() {
+    const run = ++this.run;
+    this.last = performance.now();
+    const next = () => {
+      if (run === this.run && this.step()) frame.update(next);
+    };
+    frame.update(next);
+  }
+  // one frame forward; says whether to keep going
+  private step(): boolean {
+    if (!this.playing || !this.alive || !this.visible) return false;
     const now = performance.now();
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    // a slow frame moves on by its real time (up to a quarter second), so
+    // the replay keeps to its stated length
+    const dt = Math.min(0.25, (now - this.last) / 1000);
     this.last = now;
     const end = this.timeline.duration;
     const t = this.t + dt * this.speed;
@@ -234,11 +240,11 @@ export class ReplayClock {
         this.t = end;
         this.playing = false;
         this.opts.onEnd?.();
-        return;
+        return false;
       }
     } else this.t = t;
-    this.timer = setTimeout(this.step, FRAME_MS);
-  };
+    return true;
+  }
   destroy() {
     this.alive = false;
     this.pause();

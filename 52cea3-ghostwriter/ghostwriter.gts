@@ -20,6 +20,7 @@ import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { on } from '@ember/modifier';
 import { isLiveRender } from '@cardstack/base/render-context';
+import { inView } from 'glimmer-motion';
 import CodeIcon from '@cardstack/boxel-icons/code';
 import PlayIcon from '@cardstack/boxel-icons/play';
 import PauseIcon from '@cardstack/boxel-icons/pause';
@@ -28,6 +29,7 @@ import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { SegmentedControl } from '@cardstack/pretui/components/segmented-control';
 import { Slider } from '@cardstack/pretui/components/slider';
 import { Chip } from '@cardstack/pretui/components/chip';
+import { CodeBlock } from '@cardstack/pretui/components/code-block';
 import { Timeline } from './code-timeline';
 import { CodePane, ReplayClock } from './code-pane';
 import {
@@ -160,7 +162,7 @@ class Replay extends Component<typeof Ghostwriter> {
   // motion get the finished code, still. Otherwise it plays, and pauses while
   // the view is scrolled out of sight, so a grid of tiles costs nothing.
   runClock = modifier((el: HTMLElement, [clock]: [ReplayClock]) => {
-    let observer: IntersectionObserver | undefined;
+    let stopWatching: (() => void) | undefined;
     queueMicrotask(() => {
       if (!isLiveRender(el) || reducedMotion()) {
         clock.finish();
@@ -169,14 +171,14 @@ class Replay extends Component<typeof Ghostwriter> {
       // looping views open on the finished code, sit on it, then type again
       if (this.loops) clock.seek(clock.timeline.duration * 0.999);
       if (this.autoplay) clock.play();
-      if ('IntersectionObserver' in window) {
-        observer = new IntersectionObserver((entries) =>
-          clock.setVisible(entries.some((e) => e.isIntersecting)),
-        );
-        observer.observe(el);
-      }
+      // hold still while scrolled out of sight (Motion's inView)
+      clock.setVisible(false);
+      stopWatching = inView(el, () => {
+        clock.setVisible(true);
+        return () => clock.setVisible(false);
+      });
     });
-    return () => observer?.disconnect();
+    return () => stopWatching?.();
   });
   get frame() {
     return this.clock.frame;
@@ -205,6 +207,10 @@ class Replay extends Component<typeof Ghostwriter> {
       (this.source?.status === 'ready' ? this.source.fileName : '') ||
       `untitled.${this.lang}`
     );
+  }
+  // replay over (or a still render): the finished code, to read and copy
+  get showStill() {
+    return this.clock.done && !this.clock.playing && !!this.code;
   }
   get hasCard() {
     return !!this.args.model?.preview;
@@ -308,6 +314,12 @@ const OtsFrame: TOC<{ Blocks: { default: [] } }> = <template>
       --ots-radius: 10px;
       --ots-radius-sm: 6px;
       --ots-button: 36px;
+      --ots-code-keyword: #c792ea;
+      --ots-code-string: #c3e88d;
+      --ots-code-comment: #5f7187;
+      --ots-code-number: #f78c6c;
+      --ots-code-name: #82aaff;
+      --ots-code-digits: #3d4b5e;
     }
   </style>
 </template>;
@@ -363,6 +375,17 @@ class Isolated extends Replay {
               /></div>
           {{else if this.waitingNote}}
             <p class='waiting' data-ots-waiting>{{this.waitingNote}}</p>
+          {{else if this.showStill}}
+            <div class='still' data-ots-still>
+              <CodeBlock
+                @code={{this.code}}
+                @language={{this.lang}}
+                @label={{this.fileLabel}}
+                @lineNumbers={{true}}
+                @wrap={{true}}
+                @maxLines={{this.lineCount}}
+              />
+            </div>
           {{else}}
             <CodePane
               @text={{this.frame.text}}
@@ -539,6 +562,27 @@ class Isolated extends Replay {
       .scrub {
         flex: 1;
         min-width: 120px;
+      }
+      /* the finished code in Pret UI's CodeBlock, in the editor's colours */
+      .still {
+        height: 100%;
+        overflow: auto;
+        --card: var(--ots-well);
+        --foreground: var(--ots-ink-soft);
+        --card-foreground: var(--ots-ink-soft);
+        color: var(--ots-ink-soft);
+        --muted-foreground: var(--ots-muted);
+        --border: var(--ots-line);
+        --ring: var(--ots-accent);
+        --primary: var(--ots-accent);
+        --font-mono: var(--ots-font-mono);
+        --pretui-code-size: var(--ots-code-size);
+        --pretui-code-keyword: var(--ots-code-keyword);
+        --pretui-code-string: var(--ots-code-string);
+        --pretui-code-comment: var(--ots-code-comment);
+        --pretui-code-number: var(--ots-code-number);
+        --pretui-code-name: var(--ots-code-name);
+        --pretui-code-digits: var(--ots-code-digits);
       }
       .time {
         font-family: var(--ots-font-mono);
