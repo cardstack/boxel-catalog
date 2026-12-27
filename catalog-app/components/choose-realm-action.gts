@@ -9,7 +9,15 @@ import {
 } from '@cardstack/boxel-ui/components';
 import { MenuItem } from '@cardstack/boxel-ui/helpers';
 import { CardContext } from '@cardstack/base/card-api';
+import { Alert } from '@cardstack/pretui/components/alert';
 import { task } from 'ember-concurrency';
+
+// A failed attempt: the `@name` of the button it ran through, and the
+// workspace it failed for.
+export interface ChooseRealmActionFailure {
+  action: string;
+  realmName: string;
+}
 
 interface ChooseRealmActionSignature {
   Element: HTMLElement;
@@ -17,6 +25,10 @@ interface ChooseRealmActionSignature {
     name: string;
     writableRealms: { name: string; url: string; iconURL?: string }[];
     onAction: (realmUrl: string) => Promise<void>;
+    // The owner holds the last failure, so that buttons sharing one action
+    // share it: an attempt through any of them clears the alert on all.
+    failure?: ChooseRealmActionFailure;
+    onFailureChange?: (failure: ChooseRealmActionFailure | undefined) => void;
     context?: CardContext;
     size?: 'extra-small';
     hide?: boolean;
@@ -45,8 +57,25 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     e.stopPropagation();
   }
 
+  // Name of the workspace the last attempt through this button failed for.
+  get failedRealmName() {
+    let failure = this.args.failure;
+    return failure?.action === this.args.name ? failure.realmName : undefined;
+  }
+
   runAction = task(async (realm: string) => {
-    await this.args.onAction(realm);
+    this.args.onFailureChange?.(undefined);
+    try {
+      await this.args.onAction(realm);
+    } catch (error) {
+      console.error(`"${this.args.name}" failed for ${realm}`, error);
+      this.args.onFailureChange?.({
+        action: this.args.name,
+        realmName:
+          this.args.writableRealms.find((r) => r.url === realm)?.name ??
+          'that workspace',
+      });
+    }
   });
 
   <template>
@@ -73,6 +102,17 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
           />
         </:content>
       </BoxelDropdown>
+      {{#if this.failedRealmName}}
+        <Alert
+          class='action-error'
+          @tone='danger'
+          data-test-catalog-listing-action-error={{@name}}
+        >
+          Couldn't remix into
+          {{this.failedRealmName}}. Check you can write to that workspace and
+          try again.
+        </Alert>
+      {{/if}}
     {{/unless}}
 
     <style scoped>
@@ -93,6 +133,13 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
         flex: 0 0 auto;
         line-height: 1;
         --boxel-button-padding: var(--boxel-sp-xs) var(--boxel-sp);
+      }
+      /* Takes its own line below the button, in a block or a wrapping row.
+         The cap keeps it from widening a parent that shrinks to its content. */
+      .action-error {
+        flex-basis: 100%;
+        max-width: 20rem;
+        margin-top: var(--boxel-sp-xs);
       }
     </style>
   </template>

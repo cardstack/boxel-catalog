@@ -1,4 +1,5 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   field,
@@ -9,7 +10,11 @@ import {
 } from '@cardstack/base/card-api';
 import DateField from '@cardstack/base/date';
 import TextAreaField from '@cardstack/base/text-area';
-import { statusField } from '@cardstack/catalog/fields/status/status';
+import {
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
+} from '@cardstack/catalog/fields/status/status';
 import MultiImageSourceField from '@cardstack/catalog/fields/multi-image-source/multi-image-source';
 import ShieldCheckIcon from '@cardstack/boxel-icons/shield-check';
 import type { TemplateOnlyComponent } from '@ember/component/template-only';
@@ -50,45 +55,51 @@ import { IsoFrame } from '../shared/compact-sheet';
 
 export type AuthOutcome = 'pending' | 'passed' | 'failed';
 
+const AUTH_OUTCOME_OPTIONS: StatusOption[] = [
+  {
+    value: 'pending',
+    label: 'Pending',
+    hue: 'amber',
+    meaning: 'Submitted and awaiting a verdict.',
+  },
+  {
+    value: 'passed',
+    label: 'Passed',
+    hue: 'green',
+    terminal: true,
+    holds: true,
+    meaning: 'Verified genuine. This is the badge a listing shows.',
+  },
+  {
+    value: 'failed',
+    label: 'Failed',
+    hue: 'red',
+    terminal: true,
+    holds: true,
+    meaning: 'Judged not genuine. In an escrow flow this refunds the buyer.',
+  },
+];
+
+const AuthOutcomeEnum = enumField(StringField, {
+  displayName: 'Authentication Outcome',
+  icon: CircleDotIcon,
+  options: AUTH_OUTCOME_OPTIONS,
+});
+
 // An authentication outcome is a genuine lifecycle, so the transition graph is
 // the point: a verdict must not be edited from `passed` to `failed` in a
 // dropdown, because a reversal is a new inspection with its own certificate,
 // not a correction to this record. Both verdicts are therefore terminal.
-export const AuthOutcomeField = markDefinition(
-  statusField({
-    displayName: 'Authentication Outcome',
-    options: [
-      {
-        value: 'pending',
-        label: 'Pending',
-        hue: 'amber',
-        meaning: 'Submitted and awaiting a verdict.',
-      },
-      {
-        value: 'passed',
-        label: 'Passed',
-        hue: 'green',
-        terminal: true,
-        holds: true,
-        meaning: 'Verified genuine. This is the badge a listing shows.',
-      },
-      {
-        value: 'failed',
-        label: 'Failed',
-        hue: 'red',
-        terminal: true,
-        holds: true,
-        meaning:
-          'Judged not genuine. In an escrow flow this refunds the buyer.',
-      },
-    ],
-    transitions: {
-      pending: ['passed', 'failed'],
-      passed: [],
-      failed: [],
-    },
-  }),
-);
+export class AuthOutcomeField extends AuthOutcomeEnum {
+  static statusOptions = AUTH_OUTCOME_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    pending: ['passed', 'failed'],
+    passed: [],
+    failed: [],
+  };
+  static embedded = statusEmbedded(AUTH_OUTCOME_OPTIONS);
+  static atom = statusAtom(AUTH_OUTCOME_OPTIONS);
+}
 
 export class AuthenticationRecord extends CardDef {
   static displayName = 'Authentication Record';

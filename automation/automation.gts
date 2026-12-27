@@ -1589,6 +1589,8 @@ const RUN_LIMITS = [
     label: 'Saves',
     hint: 'Files and cards a run may create or change',
     noneHint: 'A run may not create or change any file or card',
+    editHint: 'Files and cards a run may create or change, up to 10,000',
+    max: 10_000,
   },
   {
     key: 'resolveCalls',
@@ -1620,7 +1622,8 @@ const RUN_LIMITS = [
   },
 ] as const;
 
-// What the automation may spend, counting every charge: runs, AI and storage.
+// What the automation may spend, counting every charge: runs, AI, storage and
+// file traffic.
 const CREDIT_LIMITS = [
   {
     key: 'dailyCredits',
@@ -1646,6 +1649,7 @@ export class AutomationCaps extends FieldDef {
   // Credits a run's AI requests may cost in all. Boxel refuses an AI request
   // whose most possible cost would take the run past it.
   @field aiCredits = contains(NumberField);
+  // At most 10,000.
   @field writes = contains(NumberField);
   // At most 1200 (20 minutes).
   @field seconds = contains(NumberField);
@@ -1752,17 +1756,18 @@ export class AutomationCaps extends FieldDef {
             <strong>{{this.dayCredits}}</strong>
             credits a day and
             <strong>{{this.monthCredits}}</strong>
-            credits a calendar month, counting every charge: runs, AI and
-            storage.
+            credits a calendar month, counting every charge: runs, AI, storage
+            and file traffic.
           {{else if this.hasDay}}
             This automation may spend at most
             <strong>{{this.dayCredits}}</strong>
-            credits a day, counting every charge: runs, AI and storage.
+            credits a day, counting every charge: runs, AI, storage and file
+            traffic.
           {{else if this.hasMonth}}
             This automation may spend at most
             <strong>{{this.monthCredits}}</strong>
-            credits a calendar month, counting every charge: runs, AI and
-            storage.
+            credits a calendar month, counting every charge: runs, AI, storage
+            and file traffic.
           {{else}}
             No credit limit is set. Boxel won’t run this automation until a
             daily or a monthly limit is.
@@ -2070,6 +2075,7 @@ type PauseReason =
   | 'read-realm-archived'
   | 'read-realm-deleted'
   | 'repeated-failures'
+  | 'too-many-files'
   | 'invalid-declaration';
 // One thing the server found wrong when the server read the card as an
 // automation: a `path` into the card (`triggers.0.expression`, `caps.writes`)
@@ -2918,7 +2924,7 @@ const CREDIT_LIMIT_REACHED: Record<string, string> = {
 // words: each says why, and who does what so the next run starts.
 const NOT_STARTED: Record<string, string> = {
   'insufficient-credits':
-    'Boxel didn’t start the run because the payer’s available credits were below the run’s minimum balance. Available credits are the payer’s balance less what the payer’s automation runs in flight and unsettled batched AI hold. Boxel checks the payer’s available credits again each minute, and the automation runs again once they cover a run.',
+    'Boxel didn’t start the run because the payer’s available credits were below the run’s minimum balance. Available credits are the payer’s balance less what the payer’s automation runs in flight, unsettled batched AI and uncharged file traffic hold. Boxel checks the payer’s available credits again each minute, and the automation runs again once they cover a run.',
   'daily-credit-cap-reached':
     'Boxel didn’t start the run because the automation reached the daily credit limit. Boxel starts runs again the next day, or once a realm administrator raises the limit and resumes the automation.',
   'monthly-credit-cap-reached':
@@ -2992,6 +2998,8 @@ const PAUSE_CANCELED: Record<string, string> = {
     'Boxel canceled the run because someone archived this workspace.',
   'repeated-failures':
     'Boxel canceled the run because the automation’s runs kept failing.',
+  'too-many-files':
+    'Boxel canceled the run because the automation’s runs created too many files.',
   'invalid-declaration':
     'Boxel canceled the run because the automation’s settings have problems.',
   'waiting-for-key-approval':
@@ -3099,7 +3107,7 @@ function runReason(run: ListedRun): RunReason | undefined {
   // retry.
   if (reason === 'insufficient-credits' && run.startedBy !== 'trigger') {
     return {
-      text: 'Boxel didn’t start the run because the available credits of the person who started it were below the run’s minimum balance. Available credits are a person’s balance less what their automation runs in flight and unsettled batched AI hold.',
+      text: 'Boxel didn’t start the run because the available credits of the person who started it were below the run’s minimum balance. Available credits are a person’s balance less what their automation runs in flight, unsettled batched AI and uncharged file traffic hold.',
       detail: message,
     };
   }
@@ -3297,7 +3305,7 @@ function stateSentence(status: ServerStatus): string {
     case 'active':
       return 'Boxel runs this automation each time a trigger fires and charges the payer for every run.';
     case 'waiting-for-credits':
-      return 'A run didn’t start because the payer’s available credits were below one run’s minimum balance. Available credits are the payer’s balance less what the payer’s automation runs in flight and unsettled batched AI hold. Boxel checks them again each minute, and the automation runs again once they cover a run.';
+      return 'A run didn’t start because the payer’s available credits were below one run’s minimum balance. Available credits are the payer’s balance less what the payer’s automation runs in flight, unsettled batched AI and uncharged file traffic hold. Boxel checks them again each minute, and the automation runs again once they cover a run.';
     case 'waiting-for-key-approval':
       return 'Boxel has paused every run until someone approves the automation’s use of each key.';
     case 'done':
@@ -3332,6 +3340,8 @@ function stateSentence(status: ServerStatus): string {
         }
         case 'repeated-failures':
           return repeatedFailuresSentence(status);
+        case 'too-many-files':
+          return 'Boxel paused the automation because the automation’s runs created too many files. An automation can keep up to 10,000 files in one folder, and 25,000 files in all. A realm administrator can resume the automation after deleting enough of the files the automation created to bring the automation under both limits. Changing the automation so that the automation creates fewer files keeps the automation from pausing again.';
         case 'invalid-declaration':
           return 'Boxel paused the automation because the automation’s settings have problems. Boxel will resume the automation once a realm administrator fixes each problem below.';
         default:
@@ -5022,6 +5032,14 @@ interface AutomationStorage {
   fileBytes: number;
   indexBytes: number;
   dailyCredits: number | null;
+  // The data the automation's own runs (not Previews or Run nows) read from
+  // and wrote to files this UTC month, and what it costs, charged so far or
+  // not. Absent from a server that doesn't charge for it.
+  trafficThisMonth?: {
+    readBytes: number;
+    writtenBytes: number;
+    credits: number;
+  };
   charges?: StorageCharge[];
   // Whether the automation has charges older than the ones listed.
   moreCharges?: boolean;
@@ -5030,8 +5048,8 @@ interface AutomationStorage {
 // first, both YYYY-MM-DD in UTC; `days` is how many days in between Boxel
 // billed (a day the daily job never measured isn't billed); and
 // `fileBytes` and `indexBytes` are the bytes measured on those days,
-// averaged. A server that lists only `day` and `credits` reads as a charge
-// for that day alone.
+// averaged. A server that lists only `day` and `credits` reads as a charge for
+// that day alone.
 interface StorageCharge {
   day: string;
   firstDay?: string;
@@ -7380,9 +7398,20 @@ class RunDetail extends GlimmerComponent<{
                     <li>Boxel charges whole credits: the daily amounts add up,
                       and Boxel charges the days together once the days cost at
                       least 1 credit.</li>
-                    <li>A Preview saves no files, so a Preview adds no storage.</li>
+                    <li>A Preview saves no files, so a Preview adds nothing to
+                      the storage charge.</li>
                   </ul>
                 </Callout>
+
+                <h4 class='run-detail__heading'>File traffic, charged daily</h4>
+                <p data-test-automation-run-file-traffic>
+                  File traffic is the data a run reads from and writes to files.
+                  File traffic isn’t part of the run’s total. Boxel adds up the
+                  daily file traffic of the automation’s runs and charges the
+                  days together once the days cost at least 1 credit. The payer
+                  pays for the automation’s own runs, and the person who starts
+                  a Preview or a Run now pays for that run.
+                </p>
 
               {{else if this.reportFailure}}
                 {{! The callout above says Boxel couldn't read the run. }}
@@ -9126,6 +9155,8 @@ export class SwitchOnDialog extends GlimmerComponent<{
                 <ul class='switch-on__list'>
                   <li>The indexing that each run’s saves cause.</li>
                   <li>The daily storage of the files the runs create.</li>
+                  <li>File traffic: the data the runs read from and write to
+                    files.</li>
                   <li>
                     Runs that a webhook delivery starts, since no schedule
                     predicts webhook deliveries.
@@ -9205,12 +9236,13 @@ export class SwitchOnDialog extends GlimmerComponent<{
               >
                 Boxel charges every scheduled run to your credits, and the
                 storage of the files the runs create for every day the
-                automation exists, whatever the automation’s status. Pausing the
-                automation doesn’t stop the storage charge; turning off the
-                automation or deleting the files does. The monthly limit stops
-                Boxel from starting runs. Any realm administrator can pause the
-                automation, or resume the automation and become the payer
-                instead.
+                automation exists, whatever the automation’s status. Boxel also
+                charges you for the scheduled runs’ file traffic, the data the
+                runs read from and write to files. Pausing the automation
+                doesn’t stop the storage charge; turning off the automation or
+                deleting the files does. The monthly limit stops Boxel from
+                starting runs. Any realm administrator can pause the automation,
+                or resume the automation and become the payer instead.
               </Callout>
             {{else if this.estimateFailure}}
               <div data-test-automation-switch-on-estimate-failure>
@@ -9700,15 +9732,16 @@ function bytesADay(charges: StorageCharge[]): ChargeBytesCell {
 // by kind, with the number of the automation's own runs; the daily and
 // monthly limits the payer agreed to; and the changes a chart marks. A span's
 // `credits`, `total` and `runs` are the charges the limits count. Boxel
-// charges Previews and Run nows to the person who clicks, so the limits don't
-// count Previews and Run nows; `byHand` gives what the automation's Previews
-// and Run nows were charged over the span, apart. A server that doesn't give
-// `byHand` reads as no Previews or Run nows.
+// charges Previews and Run nows to the person who starts them, so the limits
+// don't count Previews and Run nows; `byHand` gives what the automation's
+// Previews and Run nows were charged over the span, apart. A server that
+// doesn't give `byHand` reads as no Previews or Run nows.
 type CostKind =
   | 'ai'
   | 'runTime'
   | 'outsideCalls'
   | 'storage'
+  | 'fileTraffic'
   | 'indexing'
   | 'other';
 interface CostCharges {
@@ -9735,7 +9768,7 @@ function byHandOf(span: CostSpan): CostCharges {
 const BY_HAND_LABEL = 'Run now and Preview';
 
 // Who pays for Previews and Run nows, in words that follow a count of them.
-const BY_HAND_PAYER = 'which Boxel charges to the person who clicks';
+const BY_HAND_PAYER = 'which Boxel charges to the person who starts the run';
 
 // A count of Previews and Run nows in words: "1 Run now or Preview", "3 Run
 // nows and Previews".
@@ -9781,7 +9814,7 @@ interface AutomationCost {
 // The charge kinds, in the order a bar stacks them from the baseline up and
 // the legend lists them, each with its color. The chart opts out of the
 // theme's `--chart-1` to `--chart-5` on purpose: a theme's chart colors are
-// not checked for adjacent-pair color-vision separation, and these five are,
+// not checked for adjacent-pair color-vision separation, and these six are,
 // in this stacking order, in light and dark (the dark steps follow Boxel's
 // dark scheme). A charge of a kind the server adds later stacks on top in a
 // neutral gray.
@@ -9790,6 +9823,7 @@ const COST_KINDS: { kind: CostKind; label: string }[] = [
   { kind: 'runTime', label: 'Run time' },
   { kind: 'outsideCalls', label: 'Outside calls' },
   { kind: 'storage', label: 'Storage' },
+  { kind: 'fileTraffic', label: 'File traffic' },
   { kind: 'indexing', label: 'Indexing' },
   { kind: 'other', label: 'Other charges' },
 ];
@@ -10510,6 +10544,7 @@ class CostChart extends GlimmerComponent<{
         --cost-run-time: #f47230;
         --cost-outside-calls: #00b894;
         --cost-storage: #f2a600;
+        --cost-file-traffic: #5b3cc4;
         --cost-indexing: #ee7fac;
         --cost-other: #9c9c9c;
         /* What fades a Preview's or Run now's kind color toward the card. */
@@ -10531,6 +10566,7 @@ class CostChart extends GlimmerComponent<{
           --cost-run-time: #e76624;
           --cost-outside-calls: #00a888;
           --cost-storage: #d28e05;
+          --cost-file-traffic: #7a5ce0;
           --cost-indexing: #e24d8b;
           --cost-other: #6b6b6b;
         }
@@ -10794,6 +10830,9 @@ class CostChart extends GlimmerComponent<{
       [data-kind='storage'] {
         background-color: var(--cost-storage);
       }
+      [data-kind='fileTraffic'] {
+        background-color: var(--cost-file-traffic);
+      }
       [data-kind='indexing'] {
         background-color: var(--cost-indexing);
       }
@@ -10972,10 +11011,13 @@ class CostSection extends GlimmerComponent<{
       What Boxel charged for the automation, by UTC day and month: the same days
       and months the daily and monthly limits count. Boxel charges the
       automation’s payer for the automation’s own runs and storage, and the
-      limits count those charges. Boxel charges a Preview or a Run now to the
-      person who clicks, so the limits don’t count Previews and Run nows. Each
-      bar stacks the charges the limits count by kind, then the Previews and Run
-      nows by kind in faded, hatched versions of the same colors.
+      limits count those charges. File traffic, the data the runs read from and
+      write to files, shows on the day the traffic happened, and Boxel charges
+      the days together once the days cost at least 1 credit. Boxel charges a
+      Preview or a Run now to the person who starts the run, so the limits don’t
+      count Previews and Run nows. Each bar stacks the charges the limits count
+      by kind, then the Previews and Run nows by kind in faded, hatched versions
+      of the same colors.
     </p>
     <p class='cost__summary' data-test-automation-cost-summary>
       {{this.summary}}
@@ -11067,10 +11109,21 @@ class StorageSection extends GlimmerComponent<{
   get files() {
     return this.args.storage.files;
   }
-  // Whether there is anything to total: a file, or a charge for files since
-  // deleted. With neither, the empty state says storage costs nothing yet.
+  // Whether the runs have created a file, still there or not. Without one,
+  // the empty state says storage costs nothing yet.
   get hasStorage() {
     return this.files.length > 0 || this.charges.length > 0;
+  }
+  // The data the automation's own runs read and wrote this UTC month, or
+  // undefined for a server that doesn't charge for it.
+  get trafficBytes() {
+    let traffic = this.args.storage.trafficThisMonth;
+    return traffic && traffic.readBytes + traffic.writtenBytes;
+  }
+  // Whether there is anything to total. Runs that only read files cost file
+  // traffic with nothing stored.
+  get hasTotals() {
+    return this.hasStorage || Boolean(this.trafficBytes);
   }
   get charges(): StorageCharge[] {
     return this.args.storage.charges ?? [];
@@ -11122,7 +11175,12 @@ class StorageSection extends GlimmerComponent<{
   }
   // The totals, each a text or a byte count FormatBytes sets, as the file
   // and charge rows set theirs.
-  get facts(): { label: string; value?: string; bytes?: number }[] {
+  get facts(): {
+    label: string;
+    value?: string;
+    bytes?: number;
+    credits?: string;
+  }[] {
     let { storage } = this.args;
     let month = this.chargedThisMonth;
     return [
@@ -11131,9 +11189,18 @@ class StorageSection extends GlimmerComponent<{
       { label: 'In the index', bytes: storage.indexBytes },
       { label: 'Daily charge', value: this.dailyCharge },
       {
-        label: 'Boxel charged this month',
+        label: 'Storage charged this month',
         value: creditsPhrase(month),
       },
+      ...(this.trafficBytes == null
+        ? []
+        : [
+            {
+              label: 'File traffic this month',
+              bytes: this.trafficBytes,
+              credits: creditsPhrase(storage.trafficThisMonth?.credits ?? 0),
+            },
+          ]),
     ];
   }
   get chargeColumns(): StatementColumn[] {
@@ -11211,6 +11278,7 @@ class StorageSection extends GlimmerComponent<{
   };
   isBytes = (index: number) => this.facts[index]?.bytes != null;
   bytesOf = (index: number) => this.facts[index]?.bytes ?? 0;
+  creditsOf = (index: number) => this.facts[index]?.credits;
   periodCell = (value: unknown) => value as ChargePeriodCell;
   bytesCell = (value: unknown) => value as ChargeBytesCell;
   isMonth = (cell: ChargePeriodCell) => cell.kind === 'month';
@@ -11246,7 +11314,17 @@ class StorageSection extends GlimmerComponent<{
       credits, so one charge covers the days since the charge before, once those
       days cost at least 1 credit.
     </p>
-    {{#if this.hasStorage}}
+    {{#if @storage.trafficThisMonth}}
+      <p class='storage__lead' data-test-automation-storage-traffic-lead>
+        Boxel charges for file traffic apart from storage. File traffic is the
+        data the automation’s runs read from and write to files. Each file a run
+        looks up counts as at least 4 KB, so a run that goes through a large
+        folder costs more. The payer pays for the automation’s own runs, which
+        the total here counts, and the person who starts a Preview or a Run now
+        pays for that run.
+      </p>
+    {{/if}}
+    {{#if this.hasTotals}}
       <Descriptions
         @items={{this.facts}}
         @columns={{3}}
@@ -11257,6 +11335,10 @@ class StorageSection extends GlimmerComponent<{
         <:value as |fact index|>
           {{#if (this.isBytes index)}}
             <FormatBytes @value={{this.bytesOf index}} @base='decimal' />
+            {{#if (this.creditsOf index)}}
+              ·
+              {{this.creditsOf index}}
+            {{/if}}
           {{else}}
             {{fact.value}}
           {{/if}}
@@ -11323,9 +11405,9 @@ class StorageSection extends GlimmerComponent<{
       <EmptyState
         @size='s'
         @texture={{false}}
-        @title={{if this.charges.length 'No files' 'Storage costs nothing yet'}}
+        @title={{if this.hasStorage 'No files' 'Storage costs nothing yet'}}
         @message={{if
-          this.charges.length
+          this.hasStorage
           'No file the automation’s runs created still exists, so a day of storage costs nothing.'
           'The automation’s runs haven’t created any files, so storage costs nothing yet. Boxel charges for storage once a run creates a file.'
         }}

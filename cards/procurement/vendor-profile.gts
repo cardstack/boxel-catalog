@@ -1,4 +1,5 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   FieldDef,
@@ -28,8 +29,10 @@ import { StatusChip } from '@cardstack/pretui/components/status-chip';
 import { Vendor } from './vendor';
 import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
 import {
-  statusField,
   statusHue,
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
 } from '@cardstack/catalog/fields/status/status';
 import { PaymentTermsField } from '../commerce/payment-terms-field';
 import { LifecycleDatesField } from '@cardstack/catalog/fields/lifecycle-dates/lifecycle-dates-field';
@@ -207,58 +210,65 @@ export const VENDOR_PROFILE_STATUS_COLORS: Record<string, StateColor> = {
   rejected: stateColor('red'),
 };
 
-// A statusField (not a plain enum) so the vetting pipeline has a real
+const VENDOR_PROFILE_STATUS_OPTIONS: StatusOption[] = [
+  {
+    value: 'intake',
+    label: 'Intake',
+    hue: 'slate',
+    meaning: 'Paperwork received, nobody has looked yet',
+  },
+  {
+    value: 'under-review',
+    label: 'Under Review',
+    hue: 'amber',
+    meaning: 'Compliance documents being checked',
+  },
+  {
+    value: 'approved',
+    label: 'Approved',
+    hue: 'blue',
+    meaning: 'Cleared to onboard — run Onboard Vendor to activate',
+  },
+  {
+    value: 'onboarded',
+    label: 'Onboarded',
+    hue: 'green',
+    terminal: true,
+    meaning: 'Active vendor record exists; invitable to RFQs',
+  },
+  {
+    value: 'rejected',
+    label: 'Rejected',
+    hue: 'red',
+    terminal: true,
+    meaning: 'Vetting failed — reasons in notes',
+  },
+];
+
+const VendorProfileStatusEnum = enumField(StringField, {
+  displayName: 'Vendor Profile Status',
+  icon: CircleDotIcon,
+  options: VENDOR_PROFILE_STATUS_OPTIONS,
+});
+
+// A status field (not a plain enum) so the vetting pipeline has a real
 // transition graph: the Vendor Onboarding board derives its columns from
 // these options and refuses illegal drags. `approved → onboarded` is
 // deliberately ABSENT — onboarding creates the active Vendor record, so it
 // only happens through OnboardVendorCommand (whose direct patch is not
 // graph-gated), never by dragging a card.
-export const VendorProfileStatusField = markDefinition(
-  statusField({
-    options: [
-      {
-        value: 'intake',
-        label: 'Intake',
-        hue: 'slate',
-        meaning: 'Paperwork received, nobody has looked yet',
-      },
-      {
-        value: 'under-review',
-        label: 'Under Review',
-        hue: 'amber',
-        meaning: 'Compliance documents being checked',
-      },
-      {
-        value: 'approved',
-        label: 'Approved',
-        hue: 'blue',
-        meaning: 'Cleared to onboard — run Onboard Vendor to activate',
-      },
-      {
-        value: 'onboarded',
-        label: 'Onboarded',
-        hue: 'green',
-        terminal: true,
-        meaning: 'Active vendor record exists; invitable to RFQs',
-      },
-      {
-        value: 'rejected',
-        label: 'Rejected',
-        hue: 'red',
-        terminal: true,
-        meaning: 'Vetting failed — reasons in notes',
-      },
-    ],
-    transitions: {
-      intake: ['under-review', 'rejected'],
-      'under-review': ['approved', 'rejected', 'intake'],
-      approved: ['under-review', 'rejected'],
-      onboarded: [],
-      rejected: ['intake'],
-    },
-    displayName: 'Vendor Profile Status',
-  }),
-);
+export class VendorProfileStatusField extends VendorProfileStatusEnum {
+  static statusOptions = VENDOR_PROFILE_STATUS_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    intake: ['under-review', 'rejected'],
+    'under-review': ['approved', 'rejected', 'intake'],
+    approved: ['under-review', 'rejected'],
+    onboarded: [],
+    rejected: ['intake'],
+  };
+  static embedded = statusEmbedded(VENDOR_PROFILE_STATUS_OPTIONS);
+  static atom = statusAtom(VENDOR_PROFILE_STATUS_OPTIONS);
+}
 
 // ── Shared derivations for every format ────────────────────────────────
 function fmtDate(d?: Date | null, short = false): string {

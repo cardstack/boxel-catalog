@@ -1,4 +1,3 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
 import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
 import {
   CardDef,
@@ -14,7 +13,7 @@ import {
 import DateField from '@cardstack/base/date';
 import TextAreaField from '@cardstack/base/text-area';
 import enumField from '@cardstack/base/enum';
-import { DotLabel, dotEnumField } from './dot-enum-field';
+import { DotLabel, dotEnumView } from './dot-enum-field';
 import ChecklistIcon from '@cardstack/boxel-icons/checklist';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { Avatar } from '@cardstack/pretui/components/avatar';
@@ -116,18 +115,25 @@ function longDate(date: DateLike): string {
     : '';
 }
 
-export const OnboardingChecklistStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: ONBOARDING_CHECKLIST_STATUSES.map((status) => ({
-        value: status,
-        label: ONBOARDING_CHECKLIST_STATUS_LABELS[status],
-      })),
-      displayName: 'Onboarding Checklist Status',
-    },
-    ONBOARDING_CHECKLIST_STATUS_HUES,
-  ),
+const ONBOARDING_CHECKLIST_STATUS_OPTIONS = ONBOARDING_CHECKLIST_STATUSES.map(
+  (status) => ({
+    value: status,
+    label: ONBOARDING_CHECKLIST_STATUS_LABELS[status],
+  }),
 );
+
+const OnboardingChecklistStatusEnum = enumField(StringField, {
+  displayName: 'Onboarding Checklist Status',
+  options: ONBOARDING_CHECKLIST_STATUS_OPTIONS,
+});
+
+export class OnboardingChecklistStatusField extends OnboardingChecklistStatusEnum {
+  static atom = dotEnumView(
+    ONBOARDING_CHECKLIST_STATUS_OPTIONS,
+    ONBOARDING_CHECKLIST_STATUS_HUES,
+  );
+  static embedded = this.atom;
+}
 
 // One task in an OnboardingChecklist — tracking completion state for a
 // templated task instance. The dueDate is computed ONCE, at checklist
