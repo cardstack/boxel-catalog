@@ -9,7 +9,7 @@
     "type": "card",
     "attributes": {
       "name": "Event Calendar",
-      "summary": "Event Calendar is a domain-agnostic month view of events. Event chips are coloured by the kinds you define and drag to reschedule or reorder. Days can be projected, disabled or tinted by how busy they are, a crowded day folds behind an overflow toggle, and each day has its own add action. It shows events on a month; to pick a date or a range, use Pret UI's Calendar. The example card is a campaign month.",
+      "summary": "Plan a month of events and drag one to a new day when plans change. Give each event a title, a date and a kind, and pick a colour for each kind. Busy days are tinted and fold behind a “more” toggle, expected events show dashed, and days you close refuse drops. Shown here with a marketing campaign's October and a school musical's March.",
       "cardInfo": {
         "name": "Event Calendar",
         "notes": null,
@@ -33,11 +33,6 @@
           "self": null
         }
       },
-      "images": {
-        "links": {
-          "self": null
-        }
-      },
       "cardInfo.theme": {
         "links": {
           "self": null
@@ -45,7 +40,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": null
+          "self": "./ListingThumbnails/event-calendar.webp"
         }
       },
       "tags.0": {
@@ -61,6 +56,11 @@
       "examples.0": {
         "links": {
           "self": "../components/example/CalendarExample/campaign-month"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/CalendarExample/school-musical-month"
         }
       },
       "specs.0": {
@@ -81,6 +81,11 @@
       "specs.3": {
         "links": {
           "self": "../Spec/calendar-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/event-calendar.png"
         }
       }
     }

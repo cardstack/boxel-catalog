@@ -1,0 +1,90 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "events": [
+        {
+          "title": "Read-through",
+          "date": "2027-03-01",
+          "kind": "meeting"
+        },
+        {
+          "title": "Programme copy due",
+          "date": "2027-03-05",
+          "kind": "deadline"
+        },
+        {
+          "title": "Costume check",
+          "date": "2027-03-09",
+          "kind": "review"
+        },
+        {
+          "title": "Set painting",
+          "date": "2027-03-11",
+          "kind": "meeting"
+        },
+        {
+          "title": "Lighting check",
+          "date": "2027-03-16",
+          "kind": "review"
+        },
+        {
+          "title": "Sound check",
+          "date": "2027-03-16",
+          "kind": "review"
+        },
+        {
+          "title": "Tickets on sale",
+          "date": "2027-03-17",
+          "kind": "deadline"
+        },
+        {
+          "title": "Dress rehearsal",
+          "date": "2027-03-24",
+          "kind": "meeting"
+        },
+        {
+          "title": "Opening night",
+          "date": "2027-03-25",
+          "kind": "deadline"
+        }
+      ],
+      "projected": [
+        {
+          "title": "Rehearsal",
+          "date": "2027-03-08",
+          "kind": "meeting"
+        },
+        {
+          "title": "Rehearsal",
+          "date": "2027-03-15",
+          "kind": "meeting"
+        },
+        {
+          "title": "Rehearsal",
+          "date": "2027-03-22",
+          "kind": "meeting"
+        }
+      ],
+      "cardInfo": {
+        "name": "School musical, March",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../calendar-example",
+        "name": "CalendarExample"
+      }
+    }
+  }
+}
