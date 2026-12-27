@@ -1,0 +1,79 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "items": [
+        {
+          "itemId": "noor",
+          "title": "Noor Haddad",
+          "group": "Stage",
+          "detail": "Rigging ticket"
+        },
+        {
+          "itemId": "tom",
+          "title": "Tom Reyes",
+          "group": "Stage",
+          "detail": "Sound desk"
+        },
+        {
+          "itemId": "ines",
+          "title": "Ines Duarte",
+          "group": "Gate",
+          "detail": "Speaks Portuguese"
+        },
+        {
+          "itemId": "omar",
+          "title": "Omar Aziz",
+          "group": "Gate",
+          "detail": null
+        },
+        {
+          "itemId": "lucy",
+          "title": "Lucy Hart",
+          "group": "First aid",
+          "detail": "Paramedic"
+        },
+        {
+          "itemId": "sam",
+          "title": "Sam Whitlock",
+          "group": "First aid",
+          "detail": "First aider"
+        },
+        {
+          "itemId": "priya",
+          "title": "Priya Raman",
+          "group": "Parking",
+          "detail": null
+        }
+      ],
+      "placements": [
+        {
+          "itemId": "omar",
+          "zoneKey": "north-gate",
+          "seq": 1,
+          "placedAt": "2027-06-11T07:30:00.000Z",
+          "note": null
+        }
+      ],
+      "cardInfo": {
+        "name": "Festival crew, opening day",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../placement-palette-example",
+        "name": "PlacementPaletteExample"
+      }
+    }
+  }
+}
