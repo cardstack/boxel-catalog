@@ -9,7 +9,7 @@
     "type": "card",
     "attributes": {
       "name": "Booking Calendar",
-      "summary": "Booking Calendar is a month calendar for sessions people book. Every session shows at a glance how many places are left, that it is nearly full, or that it is sold out. It is built on the catalog's event calendar and brings the Due Date and Effective Period fields its example uses. The example card is a pottery studio's month.",
+      "summary": "Show people which sessions still have room. Give each session a date, its capacity and how many places are booked, and it shows how much is left, when it is nearly full and when it is sold out. Your app counts the bookings; this shows the result. Shown here with a pottery studio's November and a yoga studio's January.",
       "cardInfo": {
         "name": "Booking Calendar",
         "notes": null,
@@ -33,11 +33,6 @@
           "self": null
         }
       },
-      "images": {
-        "links": {
-          "self": null
-        }
-      },
       "cardInfo.theme": {
         "links": {
           "self": null
@@ -45,7 +40,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": null
+          "self": "./ListingThumbnails/booking-calendar.webp"
         }
       },
       "tags.0": {
@@ -61,6 +56,11 @@
       "examples.0": {
         "links": {
           "self": "../components/example/BookingCalendarExample/clay-works-november"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/BookingCalendarExample/riverside-yoga-january"
         }
       },
       "specs.0": {
@@ -106,6 +106,11 @@
       "specs.8": {
         "links": {
           "self": "../Spec/booking-calendar-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/booking-calendar.png"
         }
       }
     }
