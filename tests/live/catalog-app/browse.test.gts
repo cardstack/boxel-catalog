@@ -546,6 +546,42 @@ export function runTests() {
           .exists('Generate Example with AI action is present');
       });
 
+      test('the "Catalog" breadcrumb opens the catalog', async function (assert) {
+        await click(
+          `[data-test-stack-card="${authorListingId}"] [data-test-listing-breadcrumb-catalog]`,
+        );
+        await waitFor(`[data-test-stack-card="${nonCatalogRealmURL}index"]`);
+        assert
+          .dom(`[data-test-stack-card="${nonCatalogRealmURL}index"]`)
+          .exists('the catalog index opens');
+      });
+
+      test('the "Catalog" breadcrumb shows an already open catalog instead of opening a second one', async function (assert) {
+        let indexId = `${nonCatalogRealmURL}index`;
+        await visitOperatorMode({
+          stacks: [
+            [
+              { id: indexId, format: 'isolated' },
+              { id: authorListingId, format: 'isolated' },
+            ],
+          ],
+        });
+        await click(
+          `[data-test-stack-card="${authorListingId}"] [data-test-listing-breadcrumb-catalog]`,
+        );
+        // The catalog is under the listing, so showing it closes the listing.
+        await waitUntil(
+          () =>
+            !document.querySelector(
+              `[data-test-stack-card="${authorListingId}"]`,
+            ),
+          { timeout: 10_000 },
+        );
+        assert
+          .dom(`[data-test-stack-card="${indexId}"]`)
+          .exists({ count: 1 }, 'the catalog is open once');
+      });
+
       test('remix button is hidden in isolated view when listing is not under catalog realm', async function (assert) {
         assert
           .dom(
@@ -749,6 +785,39 @@ export function runTests() {
 
         await click('[data-test-listing-tab="License"]');
         assert.dom('[data-test-listing-license]').containsText('MIT License');
+      });
+
+      test('screenshot thumbnails are named by position and expose which one is showing', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: personListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-thumb="2"]');
+        assert
+          .dom('[data-test-listing-thumb="0"] img')
+          .hasAttribute('alt', 'Screenshot 1 of 3');
+        assert
+          .dom('[data-test-listing-thumb="1"] img')
+          .hasAttribute('alt', 'Screenshot 2 of 3');
+        assert
+          .dom('[data-test-listing-thumb="2"] img')
+          .hasAttribute('alt', 'Screenshot 3 of 3');
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'true');
+        assert
+          .dom('[data-test-listing-thumb="1"]')
+          .hasAttribute('aria-pressed', 'false');
+        assert
+          .dom('[data-test-listing-thumb="2"]')
+          .hasAttribute('aria-pressed', 'false');
+
+        await click('[data-test-listing-thumb="1"]');
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'false');
+        assert
+          .dom('[data-test-listing-thumb="1"]')
+          .hasAttribute('aria-pressed', 'true');
       });
 
       test("Summary shows only the first two of a listing's examples", async function (assert) {
