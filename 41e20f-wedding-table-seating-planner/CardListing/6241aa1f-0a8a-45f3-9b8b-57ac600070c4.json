@@ -183,6 +183,26 @@
           "self": "../Spec/bb942638-67dd-4390-9b2c-f93e07b744fd"
         }
       },
+      "specs.30": {
+        "links": {
+          "self": "../Spec/floor-plan-image-helpers"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../Spec/encoding-helpers"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../Spec/table-geometry-helpers"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../Spec/seating-style-helpers"
+        }
+      },
       "images.0": {
         "links": {
           "self": "../Screenshots/85c8a56e-d0ee-414d-8d7f-ec94c7aff8c8-81ceb0df.png"
