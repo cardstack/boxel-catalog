@@ -9,10 +9,14 @@
 import GlimmerComponent from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
-import { frame } from 'glimmer-motion';
+// @ts-expect-error the catalog's type check can't resolve glimmer-motion; the host provides it
+import { frame as motionFrame } from 'glimmer-motion';
 import { LinePainter, type Line } from './code-highlight';
 import type { Timeline } from './code-timeline';
 import type { Frame } from './code-timeline';
+
+// Motion's shared frame loop: runs a callback on the next frame
+const frame = motionFrame as { update(cb: () => void): void };
 
 interface CodePaneSignature {
   Args: {

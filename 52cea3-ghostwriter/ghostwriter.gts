@@ -20,7 +20,8 @@ import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { on } from '@ember/modifier';
 import { isLiveRender } from '@cardstack/base/render-context';
-import { inView } from 'glimmer-motion';
+// @ts-expect-error the catalog's type check can't resolve glimmer-motion; the host provides it
+import { inView as motionInView } from 'glimmer-motion';
 import CodeIcon from '@cardstack/boxel-icons/code';
 import PlayIcon from '@cardstack/boxel-icons/play';
 import PauseIcon from '@cardstack/boxel-icons/pause';
@@ -37,6 +38,13 @@ import {
   type CardSource,
   type SourceLookup,
 } from './card-source';
+
+// Motion's inView: calls back when the element enters the viewport; that
+// callback's return value runs when it leaves. Returns a stop function.
+const inView = motionInView as (
+  el: Element,
+  onEnter: () => () => void,
+) => () => void;
 
 const SPEEDS = [0.5, 1, 2, 4];
 const SPEED_OPTIONS = SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }));
