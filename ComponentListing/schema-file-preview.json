@@ -9,7 +9,7 @@
     "type": "card",
     "attributes": {
       "name": "Schema File Preview",
-      "summary": "Schema File Preview is a searchable table of the keys in a data file. Each row leads with the key's path, its type and whether it is required, so a reader can judge a file before importing it. It is composed from Pret UI's Table, Token and SearchInput, and reads the Schema Field Summary field this listing includes. The example card summarises a sampled order export.",
+      "summary": "Check what is in a data file before you import it. List the file's keys and see each one's type, whether it is required and how often it is really filled in, with search to find the one you need. You supply the keys; it does not open the file itself. Shown here with an order export and a customer import.",
       "cardInfo": {
         "name": "Schema File Preview",
         "notes": null,
@@ -33,11 +33,6 @@
           "self": null
         }
       },
-      "images": {
-        "links": {
-          "self": null
-        }
-      },
       "cardInfo.theme": {
         "links": {
           "self": null
@@ -45,7 +40,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": null
+          "self": "./ListingThumbnails/schema-file-preview.webp"
         }
       },
       "tags.0": {
@@ -61,6 +56,11 @@
       "examples.0": {
         "links": {
           "self": "../components/example/SchemaFilePreviewExample/orders-export"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/SchemaFilePreviewExample/customers-import"
         }
       },
       "specs.0": {
@@ -81,6 +81,11 @@
       "specs.3": {
         "links": {
           "self": "../Spec/schema-file-preview-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/schema-file-preview.png"
         }
       }
     }
