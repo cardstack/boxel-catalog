@@ -9,7 +9,7 @@
     "type": "card",
     "attributes": {
       "name": "Money Display",
-      "summary": "Money Display renders an amount with currency-correct precision: two decimals for dollars, none for yen, three for dinar. Negatives show in parentheses, an optional subline shows the base-currency equivalent, and a total mode gives the figure emphasis. It is built on Pret UI's FormatNumber and only displays; for entry use Pret UI's MoneyInput. The example card shows every precision and sign case side by side.",
+      "summary": "Show an amount of money the way its currency is written. Give it a number and a currency code, and dollars get two decimals, yen none and dinar three, with negatives in parentheses. Add an equivalent in another currency underneath, or mark a figure as the total so it stands out. Shown here with one amount for every case, and with a website invoice.",
       "cardInfo": {
         "name": "Money Display",
         "notes": null,
@@ -33,11 +33,6 @@
           "self": null
         }
       },
-      "images": {
-        "links": {
-          "self": null
-        }
-      },
       "cardInfo.theme": {
         "links": {
           "self": null
@@ -45,7 +40,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": null
+          "self": "./ListingThumbnails/money-display.webp"
         }
       },
       "tags.0": {
@@ -63,6 +58,11 @@
           "self": "../components/example/MoneyDisplayExample/currency-cases"
         }
       },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/MoneyDisplayExample/website-invoice"
+        }
+      },
       "specs.0": {
         "links": {
           "self": "../Spec/money-display"
@@ -71,6 +71,11 @@
       "specs.1": {
         "links": {
           "self": "../Spec/money-display-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/money-display.png"
         }
       }
     }
