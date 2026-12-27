@@ -52,3 +52,7 @@ Staging syncs `main` on every merge. Production gets the catalog only from the *
 ## UI changes
 
 A change to a card or field template, a component, or their scoped styles is reviewed with the UI lens of boxel's `pr-review` skill (`.claude/skills/pr-review/references/ui-lens.md` in cardstack/boxel). Run the review from the boxel monorepo, where this repo is checked out at `packages/catalog/contents`, so the skill and the token sources it reads are available. When writing a UI change, or reviewing one outside the monorepo, follow the `boxel-ui-guidelines` skill from the `boxel-skills` plugin.
+
+## Reviewing a listing
+
+To judge whether a listing is complete (it shows well in the catalog, installs whole, and can be found and used), follow the `review-listing` skill (`.claude/skills/review-listing/SKILL.md`). Its `check.py` predicts from the files what install will and will not copy; it reads files only and proves nothing about how a listing renders or installs.
