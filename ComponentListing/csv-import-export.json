@@ -9,7 +9,7 @@
     "type": "card",
     "attributes": {
       "name": "CSV Import / Export",
-      "summary": "CSV Import / Export is a pair of buttons for moving records in and out of a workspace. Export turns a list of records into a CSV file the browser downloads. Import reads a CSV file into one new card per row and reports each row's outcome, so a bad row never fails silently. The parser handles quoted cells and keeps spreadsheet row numbers. The example card is a roster that does both.",
+      "summary": "Move a list between your app and a spreadsheet. Download the rows as a CSV file, or pick a CSV file and get one new record per row. Every row reports whether it worked, so a bad one never disappears quietly, and names with commas or quotes come through intact. Shown here with a seat roster and a workshop sign-up list.",
       "cardInfo": {
         "name": "CSV Import / Export",
         "notes": null,
@@ -33,11 +33,6 @@
           "self": null
         }
       },
-      "images": {
-        "links": {
-          "self": null
-        }
-      },
       "cardInfo.theme": {
         "links": {
           "self": null
@@ -45,7 +40,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": null
+          "self": "./ListingThumbnails/csv-import-export.webp"
         }
       },
       "tags.0": {
@@ -61,6 +56,11 @@
       "examples.0": {
         "links": {
           "self": "../components/example/CsvExample/northbridge-roster"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/CsvExample/workshop-signups"
         }
       },
       "specs.0": {
@@ -81,6 +81,11 @@
       "specs.3": {
         "links": {
           "self": "../Spec/csv-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/csv-import-export.png"
         }
       }
     }
