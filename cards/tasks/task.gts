@@ -1,4 +1,5 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   Component,
@@ -12,13 +13,49 @@ import MarkdownField from '@cardstack/base/markdown';
 import Tag from '@cardstack/base/tag';
 import SquareCheckIcon from '@cardstack/boxel-icons/square-check';
 
-import { statusField } from '@cardstack/catalog/fields/status/status';
+import {
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
+} from '@cardstack/catalog/fields/status/status';
 import PriorityField from '@cardstack/catalog/fields/priority/priority';
 import DueDateField from '@cardstack/catalog/fields/due-date/due-date';
 import CreatedAtField from '@cardstack/catalog/fields/created-at/created-at';
 import { User } from '../crm/user';
 import { IsoFrame } from '../shared/compact-sheet';
 import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
+
+const TASK_STATUS_OPTIONS: StatusOption[] = [
+  {
+    value: 'Not Started',
+    hue: 'slate',
+    meaning: 'Captured but nobody has begun.',
+  },
+  {
+    value: 'In Progress',
+    hue: 'blue',
+    meaning: 'Someone is actively on it.',
+  },
+  {
+    value: 'Blocked',
+    hue: 'red',
+    holds: true,
+    meaning: 'Cannot proceed until something outside this task clears.',
+  },
+  {
+    value: 'Done',
+    hue: 'green',
+    terminal: true,
+    holds: true,
+    meaning: 'The person doing it says it is complete.',
+  },
+];
+
+const TaskStatusEnum = enumField(StringField, {
+  displayName: 'Task Status',
+  icon: CircleDotIcon,
+  options: TASK_STATUS_OPTIONS,
+});
 
 /**
  * The generic actionable item, not any app's version of one. Composed from
@@ -34,42 +71,17 @@ import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
  * (a project link, completion criteria, a sprint) and never overrides the
  * lifecycle — a task that needs a different lifecycle is a different card.
  */
-export const TaskStatusField = markDefinition(
-  statusField({
-    displayName: 'Task Status',
-    options: [
-      {
-        value: 'Not Started',
-        hue: 'slate',
-        meaning: 'Captured but nobody has begun.',
-      },
-      {
-        value: 'In Progress',
-        hue: 'blue',
-        meaning: 'Someone is actively on it.',
-      },
-      {
-        value: 'Blocked',
-        hue: 'red',
-        holds: true,
-        meaning: 'Cannot proceed until something outside this task clears.',
-      },
-      {
-        value: 'Done',
-        hue: 'green',
-        terminal: true,
-        holds: true,
-        meaning: 'The person doing it says it is complete.',
-      },
-    ],
-    transitions: {
-      'Not Started': ['In Progress', 'Done'],
-      'In Progress': ['Blocked', 'Done', 'Not Started'],
-      Blocked: ['In Progress'],
-      Done: ['In Progress'],
-    },
-  }),
-);
+export class TaskStatusField extends TaskStatusEnum {
+  static statusOptions = TASK_STATUS_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    'Not Started': ['In Progress', 'Done'],
+    'In Progress': ['Blocked', 'Done', 'Not Started'],
+    Blocked: ['In Progress'],
+    Done: ['In Progress'],
+  };
+  static embedded = statusEmbedded(TASK_STATUS_OPTIONS);
+  static atom = statusAtom(TASK_STATUS_OPTIONS);
+}
 
 function subtaskList(model: Partial<Task> | undefined): Task[] {
   return ((model?.subtasks ?? []) as Task[]).filter(Boolean);

@@ -9,6 +9,7 @@ import {
   Component,
   instanceOf,
   realmURL,
+  getRelationshipMembershipState,
   type GetMenuItemParams,
 } from '@cardstack/base/card-api';
 import { commandData } from '@cardstack/base/resources/command-data';
@@ -33,7 +34,9 @@ import Refresh from '@cardstack/boxel-icons/refresh';
 import Wand from '@cardstack/boxel-icons/wand';
 import Package from '@cardstack/boxel-icons/package';
 
-import ChooseRealmAction from '../components/choose-realm-action';
+import ChooseRealmAction, {
+  type ChooseRealmActionFailure,
+} from '../components/choose-realm-action';
 import { ListingFittedTemplate } from '../components/listing-fitted';
 import { typeMetaForDisplayName, typeMetaForKey } from './listing-type-meta';
 import SpecFieldsGrid from './spec-fields-grid';
@@ -63,6 +66,11 @@ const REMIXABLE_REVIEW_REALMS = [
 class EmbeddedTemplate extends Component<typeof Listing> {
   @tracked selectedTab = 'Summary';
   @tracked selectedShot = 0;
+  // Shared by both Remix buttons, so a new attempt through either clears it.
+  @tracked remixFailure: ChooseRealmActionFailure | undefined;
+  setRemixFailure = (failure: ChooseRealmActionFailure | undefined) => {
+    this.remixFailure = failure;
+  };
 
   actionsResource = listingActions(this, () => ({
     listing: this.args.model as Listing,
@@ -180,9 +188,24 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     return this.images.length > 1;
   }
 
-  get hasExamples() {
-    return Boolean(this.args.model.examples?.length);
+  // The examples link list, read without reading the field: the field's
+  // getter loads every card it links to, and the Summary tab is the default
+  // one, so reading `model.examples` there loaded all of them on every view.
+  get exampleIds(): string[] {
+    return (
+      getRelationshipMembershipState(this.args.model as Listing, 'examples')
+        .membership ?? []
+    ).flatMap((slot) => (slot.reference ? [slot.reference] : []));
   }
+
+  get hasExamples() {
+    return this.exampleIds.length > 0;
+  }
+
+  // The Summary tab shows the first two examples, so it loads only those two.
+  summaryExamples = this.args.context?.getCardCollection(this, () =>
+    this.exampleIds.slice(0, 2),
+  );
 
   get hasTags() {
     return Boolean(this.args.model.tags?.length);
@@ -263,7 +286,13 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     let main = el.closest('.main') as HTMLElement | null;
     let isOneColumn = (main?.getBoundingClientRect().width ?? 0) <= 56 * 16;
     if (isOneColumn) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      let reduceMotion = window.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches;
+      el.scrollIntoView({
+        behavior: reduceMotion ? 'instant' : 'smooth',
+        block: 'start',
+      });
     }
     el.classList.add('is-focused');
     let timer = setTimeout(() => el.classList.remove('is-focused'), 1800);
@@ -317,6 +346,8 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @name='Remix'
                 @writableRealms={{this.writableRealms}}
                 @onAction={{this.remix}}
+                @failure={{this.remixFailure}}
+                @onFailureChange={{this.setRemixFailure}}
                 @hide={{not this.isRemixableRealm}}
               />
             {{/if}}
@@ -383,7 +414,6 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @size='auto'
                 role='tab'
                 aria-selected='{{if (eq this.selectedTab tab) "true" "false"}}'
-                tabindex='{{if (eq this.selectedTab tab) "0" "-1"}}'
                 class='tab {{if (eq this.selectedTab tab) "is-active"}}'
                 data-test-listing-tab={{tab}}
                 {{on 'click' (fn this.setTab tab)}}
@@ -399,8 +429,32 @@ class EmbeddedTemplate extends Component<typeof Listing> {
               {{else}}
                 <p class='muted'>No summary provided.</p>
               {{/if}}
+              {{#if this.hasExamples}}
+                <h3 class='panel-title panel-title--spaced'>Live examples</h3>
+                <div class='examples-grid'>
+                  {{#each this.summaryExamples.cards as |example|}}
+                    {{#let (this.getComponent example) as |Example|}}
+                      {{! The modifier keeps the card opening on click, which
+                          a card rendered outside its field does not get. It
+                          sits on a wrapper because the card's own element
+                          already carries one. }}
+                      <div
+                        {{@context.cardComponentModifier
+                          cardId=example.id
+                          format='data'
+                          fieldType=undefined
+                          fieldName=undefined
+                        }}
+                        data-test-listing-summary-example
+                      >
+                        <Example class='example-card' @format='fitted' />
+                      </div>
+                    {{/let}}
+                  {{/each}}
+                </div>
+              {{/if}}
               {{#if this.primarySpec}}
-                <h3 class='panel-title fields-title'>Fields</h3>
+                <h3 class='panel-title panel-title--spaced'>Fields</h3>
                 <SpecFieldsGrid @spec={{this.primarySpec}} />
               {{/if}}
             </div>
@@ -464,7 +518,11 @@ class EmbeddedTemplate extends Component<typeof Listing> {
               {{#if this.hasExamples}}
                 <div class='examples-grid'>
                   {{#each @fields.examples as |Example|}}
-                    <Example class='example-card' @format='fitted' />
+                    <Example
+                      class='example-card'
+                      @format='fitted'
+                      data-test-listing-example
+                    />
                   {{/each}}
                 </div>
               {{else}}
@@ -501,6 +559,8 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @name='Remix into my realm'
                 @writableRealms={{this.writableRealms}}
                 @onAction={{this.remix}}
+                @failure={{this.remixFailure}}
+                @onFailureChange={{this.setRemixFailure}}
                 @hide={{not this.isRemixableRealm}}
               />
             {{/if}}
@@ -805,7 +865,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         margin: 0 0 0.75rem;
         font: 600 1.1875rem/1.2 var(--font-sans, 'IBM Plex Sans', sans-serif);
       }
-      .fields-title {
+      .panel-title--spaced {
         margin-top: 1.875rem;
       }
       .panel-sub {
@@ -913,6 +973,11 @@ class EmbeddedTemplate extends Component<typeof Listing> {
       }
       .remix-panel.is-focused {
         animation: remixPulse 900ms ease-in-out 2;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .remix-panel.is-focused {
+          animation: none;
+        }
       }
       .remix-eyebrow {
         font: 600 0.6875rem/1 var(--font-mono, 'IBM Plex Mono', monospace);

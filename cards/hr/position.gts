@@ -15,7 +15,7 @@ import NumberField from 'https://cardstack.com/base/number';
 import TextAreaField from 'https://cardstack.com/base/text-area';
 import BooleanField from 'https://cardstack.com/base/boolean';
 import enumField from 'https://cardstack.com/base/enum';
-import { dotEnumField } from './dot-enum-field';
+import { dotEnumView } from './dot-enum-field';
 import BriefcaseBusinessIcon from '@cardstack/boxel-icons/briefcase-business';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { Alert } from '@cardstack/pretui/components/alert';
@@ -102,18 +102,20 @@ function salaryRangeLabel(
   return fmt(min ?? max!);
 }
 
-export const PositionStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: POSITION_STATUSES.map((status) => ({
-        value: status,
-        label: status,
-      })),
-      displayName: 'Position Status',
-    },
-    POSITION_STATUS_HUES,
-  ),
-);
+const POSITION_STATUS_OPTIONS = POSITION_STATUSES.map((status) => ({
+  value: status,
+  label: status,
+}));
+
+const PositionStatusEnum = enumField(StringField, {
+  displayName: 'Position Status',
+  options: POSITION_STATUS_OPTIONS,
+});
+
+export class PositionStatusField extends PositionStatusEnum {
+  static atom = dotEnumView(POSITION_STATUS_OPTIONS, POSITION_STATUS_HUES);
+  static embedded = this.atom;
+}
 
 export const EmploymentTypeField = markDefinition(
   enumField(StringField, {
