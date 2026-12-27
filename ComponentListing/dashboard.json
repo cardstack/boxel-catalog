@@ -9,7 +9,7 @@
     "type": "card",
     "attributes": {
       "name": "Dashboard",
-      "summary": "Dashboard is an auto-fit grid of metric tiles. Each tile carries a number, a label and a semantic intent colour, and a tile with an onOpen action becomes a button into the set it counts. Each number is a Pret UI Stat. It is a fixed read-out, not a user-arrangeable layout; for that use Pret UI's DashboardGrid. The example card shows a support desk's day.",
+      "summary": "See the numbers that need you today, coloured by how urgent each one is. Give each a label, a figure and a line of detail. A number you want to look into can open the list behind it. Shown here with a support desk's day and a bakery's morning.",
       "cardInfo": {
         "name": "Dashboard",
         "notes": null,
@@ -33,11 +33,6 @@
           "self": null
         }
       },
-      "images": {
-        "links": {
-          "self": null
-        }
-      },
       "cardInfo.theme": {
         "links": {
           "self": null
@@ -45,7 +40,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": null
+          "self": "./ListingThumbnails/dashboard.webp"
         }
       },
       "tags.0": {
@@ -63,6 +58,11 @@
           "self": "../components/example/DashboardExample/support-today"
         }
       },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/DashboardExample/bakery-morning"
+        }
+      },
       "specs.0": {
         "links": {
           "self": "../Spec/dashboard-component"
@@ -76,6 +76,11 @@
       "specs.2": {
         "links": {
           "self": "../Spec/dashboard-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/dashboard.png"
         }
       }
     }
