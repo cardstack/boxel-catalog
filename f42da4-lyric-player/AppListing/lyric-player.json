@@ -59,7 +59,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": "../media/hd/images/cover.jpg"
+          "self": "../ListingThumbnails/lyric-player.webp"
         }
       }
     },

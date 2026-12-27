@@ -14,7 +14,7 @@
     "relationships": {
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": "../ListingThumbnails/echo-pad-1c0f5c.png"
+          "self": "../ListingThumbnails/echo-pad.webp"
         }
       },
       "cardInfo.theme": {
