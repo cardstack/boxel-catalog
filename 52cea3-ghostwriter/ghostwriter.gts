@@ -19,8 +19,6 @@ import type { TemplateOnlyComponent as TOC } from '@ember/component/template-onl
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { on } from '@ember/modifier';
-import { fn } from '@ember/helper';
-import { eq } from '@cardstack/boxel-ui/helpers';
 import { isLiveRender } from '@cardstack/base/render-context';
 import CodeIcon from '@cardstack/boxel-icons/code';
 import PlayIcon from '@cardstack/boxel-icons/play';
@@ -214,9 +212,6 @@ class Replay extends Component<typeof Ghostwriter> {
   get showingCard() {
     return this.view === 'card' && this.hasCard;
   }
-  get speeds() {
-    return SPEEDS;
-  }
   get speedOptions() {
     return SPEED_OPTIONS;
   }
@@ -260,7 +255,6 @@ class Replay extends Component<typeof Ghostwriter> {
     this.view = 'code';
     this.clock.restart();
   };
-  setSpeed = (s: number) => this.clock.setSpeed(s);
   showCode = () => (this.view = 'code');
   showCard = () => {
     this.clock.finish();
