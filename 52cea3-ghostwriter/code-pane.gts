@@ -9,7 +9,7 @@
 import GlimmerComponent from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
-import { toLines, type Line } from './code-highlight';
+import { LinePainter, type Line } from './code-highlight';
 import type { Timeline } from './code-timeline';
 import type { Frame } from './code-timeline';
 
@@ -24,28 +24,12 @@ interface CodePaneSignature {
   Element: HTMLPreElement;
 }
 
-// the last lines drawn, so an unchanged line is handed back as the same object
-type LineCache = { key: string; lines: Line[] };
-function cachedLines(
-  cache: LineCache,
-  text: string,
-  lang: string,
-  cursor: number,
-): Line[] {
-  const key = `${lang}\u0001${cursor}\u0001${text}`;
-  if (key !== cache.key) {
-    cache.lines = toLines(text, lang, cursor, cache.lines);
-    cache.key = key;
-  }
-  return cache.lines;
-}
-
 export class CodePane extends GlimmerComponent<CodePaneSignature> {
-  private cache: LineCache = { key: '', lines: [] };
+  // colours and lines only what changed since the last frame
+  private painter = new LinePainter();
 
   get lines(): Line[] {
-    return cachedLines(
-      this.cache,
+    return this.painter.paint(
       this.args.text ?? '',
       this.args.language ?? 'gts',
       this.args.cursor ?? -1,

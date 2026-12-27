@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Ghostwriter",
-      "summary": "Watch code being written by an unseen hand. Point it at any card in your workspace and it types out the code that card is made from, at a human pace with syntax colours, line numbers and a caret, then flips to the finished card. Or paste in any code, and the code it started from to show a rewrite. Pause, scrub, replay or change the speed at any time. Great for showing how a card was built, teaching, and demos. Comes with three examples, including two cards an AI host wrote live.",
+      "summary": "Watch code being written by an unseen hand. Point it at any card in your workspace and it types out the code that card is made from, at a human pace with syntax colours, line numbers and a caret, then flips to the finished card. Or paste in any code, and the code it started from to show a rewrite. Pause, scrub, replay or change the speed at any time. Great for showing how a card was built, teaching, and demos. Comes with three examples: a replay of a linked card, and two rewrites from a starter to a finished card.",
       "cardInfo": {
         "name": null,
         "notes": null,
@@ -20,16 +20,6 @@
       "specs.1": {
         "links": {
           "self": "../Spec/code-pane"
-        }
-      },
-      "specs.2": {
-        "links": {
-          "self": "../Spec/mortgage-calculator"
-        }
-      },
-      "specs.3": {
-        "links": {
-          "self": "../Spec/tic-tac-toe-showdown"
         }
       },
       "examples.0": {

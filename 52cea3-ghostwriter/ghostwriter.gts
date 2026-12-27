@@ -23,10 +23,27 @@ import { fn } from '@ember/helper';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { isLiveRender } from '@cardstack/base/render-context';
 import CodeIcon from '@cardstack/boxel-icons/code';
+import PlayIcon from '@cardstack/boxel-icons/play';
+import PauseIcon from '@cardstack/boxel-icons/pause';
+import RotateCcwIcon from '@cardstack/boxel-icons/rotate-ccw';
+import { IconButton } from '@cardstack/pretui/components/icon-button';
+import { SegmentedControl } from '@cardstack/pretui/components/segmented-control';
+import { Slider } from '@cardstack/pretui/components/slider';
+import { Chip } from '@cardstack/pretui/components/chip';
 import { Timeline } from './code-timeline';
 import { CodePane, ReplayClock } from './code-pane';
+import {
+  lookupSource,
+  type CardSource,
+  type SourceLookup,
+} from './card-source';
 
 const SPEEDS = [0.5, 1, 2, 4];
+const SPEED_OPTIONS = SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }));
+const VIEW_OPTIONS = [
+  { value: 'code', label: 'Code' },
+  { value: 'card', label: 'Card' },
+];
 const STAGE: Record<string, string> = {
   hold: 'Reading the code',
   deleting: 'Rewriting',
@@ -45,105 +62,42 @@ function reducedMotion() {
   );
 }
 
-type CardSource =
-  | { status: 'loading' }
-  | { status: 'failed'; message: string }
-  | { status: 'ready'; code: string; fileName: string; language: string };
-
-const SOURCE = { headers: { Accept: 'application/vnd.card+source' } };
-const EXTS = ['.gts', '.ts', '.gjs', '.js'];
-
-// a reference (module path) resolved against the file it appears in; card
-// ids aren't always web addresses (catalog cards are "@cardstack/catalog/…"),
-// and fetch understands those prefixes, so keep them in the same form
-function resolveRef(ref: string, base: string) {
-  if (/^https?:/.test(ref) || (!ref.startsWith('.') && !ref.startsWith('/')))
-    return ref;
-  if (/^https?:/.test(base)) return new URL(ref, base).href;
-  return new URL(ref, `https://prefix.invalid/${base}`).pathname.slice(1);
-}
-const BUILT_IN = /^(@cardstack\/base\/|https:\/\/cardstack\.com\/base\/)/;
-
-// the code a card is made from: read the card's file to see which module it
-// adopts from, then read that module as written (never the compiled one)
-export async function sourceOfCard(cardId: string): Promise<CardSource> {
-  const res = await fetch(`${cardId}.json`, SOURCE);
-  if (!res.ok)
-    return {
-      status: 'failed',
-      message: `Couldn’t read that card (${res.status}).`,
-    };
-  const doc: any = await res.json().catch(() => null);
-  const mod = doc?.data?.meta?.adoptsFrom?.module;
-  if (typeof mod !== 'string')
-    return {
-      status: 'failed',
-      message: 'That card doesn’t say what code it’s made from.',
-    };
-  const base = resolveRef(mod, cardId);
-  if (BUILT_IN.test(base))
-    return {
-      status: 'failed',
-      message:
-        'That card is one of Boxel’s own types, so its code isn’t in a workspace to replay.',
-    };
-  const tries = /\.[a-z]+$/i.test(base) ? [base] : EXTS.map((e) => base + e);
-  for (const url of tries) {
-    const r = await fetch(url, SOURCE).catch(() => null);
-    if (!r?.ok) continue;
-    const code = await r.text();
-    const fileName = url.split('/').pop() ?? '';
-    return {
-      status: 'ready',
-      code,
-      fileName,
-      language: fileName.split('.').pop() || 'gts',
-    };
-  }
-  return {
-    status: 'failed',
-    message: 'Couldn’t find the code that card is made from.',
-  };
-}
-
 // shared by every format: one clock per view, rebuilt if the code changes
 class Replay extends Component<typeof Ghostwriter> {
   @tracked view: 'code' | 'card' = 'code';
-  private clockKey = '';
+  // what the clock was built from, compared value by value (no big strings)
+  private clockFrom: { before: string; after: string; secs: number } | null =
+    null;
   private clockMemo: ReplayClock | null = null;
   // set by each format
   loops = false;
   autoplay = true;
 
-  // the linked card's own code, fetched when no code was pasted in
-  @tracked fetched: CardSource | null = null;
-  private fetchedFor = '';
+  // the linked card's own code, read when no code was pasted in. Every view
+  // of the same linked card shares one lookup (see card-source), started by
+  // the watchSource modifier once the view is on the page, never in a getter
+  @tracked lookup: SourceLookup | null = null;
+  private lookupFor = '';
 
   get pasted() {
     return (this.args.model?.code ?? '').trim() ? this.args.model!.code! : '';
   }
+  get previewId() {
+    return String((this.args.model?.preview as any)?.id ?? '');
+  }
+  watchSource = modifier((_el: HTMLElement, [id, pasted]: [string, string]) => {
+    if (pasted || !id || id === this.lookupFor) return;
+    this.lookupFor = id;
+    queueMicrotask(() => {
+      if (this.lookupFor === id) this.lookup = lookupSource(id);
+    });
+  });
   get source(): CardSource | null {
     if (this.pasted) return null;
-    const id = String((this.args.model?.preview as any)?.id ?? '');
+    const id = this.previewId;
     if (!id) return null;
-    if (id !== this.fetchedFor) {
-      // (state only changes once the fetch answers: never during render)
-      this.fetchedFor = id;
-      sourceOfCard(id).then(
-        (r) => {
-          if (this.fetchedFor === id) this.fetched = r;
-        },
-        (e) => {
-          if (this.fetchedFor === id)
-            this.fetched = {
-              status: 'failed',
-              message: String(e?.message ?? e),
-            };
-        },
-      );
-    }
-    return this.fetched && this.fetchedFor === id
-      ? this.fetched
+    return this.lookup && this.lookupFor === id
+      ? this.lookup.result
       : { status: 'loading' };
   }
   get code() {
@@ -180,8 +134,15 @@ class Replay extends Component<typeof Ghostwriter> {
     const before = m?.startingCode ?? '';
     const after = this.code;
     const secs = Number(m?.typingSeconds) || 0;
-    const key = `${secs}\u0001${before}\u0001${after}`;
-    if (this.clockMemo && key === this.clockKey) return this.clockMemo;
+    const was = this.clockFrom;
+    if (
+      this.clockMemo &&
+      was &&
+      was.secs === secs &&
+      was.before === before &&
+      was.after === after
+    )
+      return this.clockMemo;
     this.clockMemo?.destroy();
     const auto = secs || Math.min(40, Math.max(4, after.length / 180));
     const clock = new ReplayClock(new Timeline(before, after, auto), {
@@ -192,7 +153,7 @@ class Replay extends Component<typeof Ghostwriter> {
           this.view = 'card';
       },
     });
-    this.clockKey = key;
+    this.clockFrom = { before, after, secs };
     this.clockMemo = clock;
     return clock;
   }
@@ -256,6 +217,37 @@ class Replay extends Component<typeof Ghostwriter> {
   get speeds() {
     return SPEEDS;
   }
+  get speedOptions() {
+    return SPEED_OPTIONS;
+  }
+  get viewOptions() {
+    return VIEW_OPTIONS;
+  }
+  get speedValue() {
+    return String(this.clock.speed);
+  }
+  get viewValue() {
+    return this.showingCard ? 'card' : 'code';
+  }
+  get stageTone() {
+    const c = this.clock;
+    return c.done ? 'success' : c.playing ? 'info' : 'neutral';
+  }
+  formatPosition = (v: number) =>
+    `${seconds(v)} of ${seconds(this.clock.timeline.duration)}`;
+  get maxPosition() {
+    return Number(this.duration);
+  }
+  get positionValue() {
+    return Number(this.position);
+  }
+  pickSpeed = (v: string) => this.clock.setSpeed(Number(v));
+  pickView = (v: string) => (v === 'card' ? this.showCard() : this.showCode());
+  seekTo = (v: number) => {
+    this.view = 'code';
+    this.clock.pause();
+    this.clock.seek(v);
+  };
   get lineCount() {
     const code = this.code;
     return code ? code.split('\n').length : 0;
@@ -267,11 +259,6 @@ class Replay extends Component<typeof Ghostwriter> {
   restart = () => {
     this.view = 'code';
     this.clock.restart();
-  };
-  scrub = (ev: Event) => {
-    this.view = 'code';
-    this.clock.pause();
-    this.clock.seek(Number((ev.target as HTMLInputElement).value));
   };
   setSpeed = (s: number) => this.clock.setSpeed(s);
   showCode = () => (this.view = 'code');
@@ -357,14 +344,21 @@ const Dots = <template>
 class Isolated extends Replay {
   <template>
     <OtsFrame>
-      <article class='ots' {{this.runClock this.clock}}>
+      <article
+        class='ots'
+        {{this.runClock this.clock}}
+        {{this.watchSource this.previewId this.pasted}}
+      >
         <header class='bar'>
           <Dots />
           <span class='file'>{{this.fileLabel}}</span>
-          <span
-            class='chip {{this.frame.phase}} {{if this.clock.playing "on"}}'
+          <Chip
+            class='chip'
+            @label={{this.stageLabel}}
+            @tone={{this.stageTone}}
+            @appearance='soft'
             data-ots-stage={{this.frame.phase}}
-          >{{this.stageLabel}}</span>
+          />
         </header>
         {{#if @model.request}}<p class='asked'><span>Asked for</span>
             “{{@model.request}}”</p>{{/if}}
@@ -385,57 +379,50 @@ class Isolated extends Replay {
           {{/if}}
         </div>
         <footer class='controls'>
-          <button
-            type='button'
-            class='btn main'
+          <IconButton
+            class='play'
+            @label={{if this.clock.playing 'Pause' 'Play'}}
+            @icon={{if this.clock.playing PauseIcon PlayIcon}}
+            @tone='primary'
+            @appearance='accent'
+            @shape='pill'
             data-ots-play
-            aria-label={{if this.clock.playing 'Pause' 'Play'}}
             {{on 'click' this.toggle}}
-          >{{if this.clock.playing '❚❚' '▶'}}</button>
-          <button
-            type='button'
-            class='btn'
+          />
+          <IconButton
+            @label='Replay from the start'
+            @icon={{RotateCcwIcon}}
+            @tone='neutral'
+            @appearance='outlined'
+            @shape='pill'
             data-ots-replay
-            aria-label='Replay from the start'
             {{on 'click' this.restart}}
-          >↺</button>
-          <input
+          />
+          <Slider
             class='scrub'
-            type='range'
-            min='0'
-            max={{this.duration}}
-            step='0.01'
-            value={{this.position}}
-            aria-label='Position'
-            {{on 'input' this.scrub}}
+            @label='Position'
+            @min={{0}}
+            @max={{this.maxPosition}}
+            @step={{0.01}}
+            @value={{this.positionValue}}
+            @formatValue={{this.formatPosition}}
+            @onValueChange={{this.seekTo}}
           />
           <span class='time'>{{this.timeLabel}}</span>
-          <span class='speeds' role='group' aria-label='Speed'>
-            {{#each this.speeds as |s|}}
-              <button
-                type='button'
-                class='spd {{if (eq s this.clock.speed) "on"}}'
-                aria-pressed={{if (eq s this.clock.speed) 'true' 'false'}}
-                {{on 'click' (fn this.setSpeed s)}}
-              >{{s}}×</button>
-            {{/each}}
-          </span>
+          <SegmentedControl
+            @label='Speed'
+            @options={{this.speedOptions}}
+            @value={{this.speedValue}}
+            @onValueChange={{this.pickSpeed}}
+          />
           {{#if this.hasCard}}
-            <span class='flip' role='group' aria-label='Show'>
-              <button
-                type='button'
-                class='spd {{unless this.showingCard "on"}}'
-                aria-pressed={{if this.showingCard 'false' 'true'}}
-                {{on 'click' this.showCode}}
-              >Code</button>
-              <button
-                type='button'
-                class='spd {{if this.showingCard "on"}}'
-                aria-pressed={{if this.showingCard 'true' 'false'}}
-                data-ots-show-card
-                {{on 'click' this.showCard}}
-              >Card</button>
-            </span>
+            <SegmentedControl
+              @label='Show'
+              @options={{this.viewOptions}}
+              @value={{this.viewValue}}
+              @onValueChange={{this.pickView}}
+              data-ots-show
+            />
           {{/if}}
         </footer>
       </article>
@@ -478,20 +465,7 @@ class Isolated extends Replay {
       .chip {
         margin-left: auto;
         flex: none;
-        font-size: var(--ots-text-xs);
-        padding: calc(var(--ots-gap-sm) * 0.5) var(--ots-gap);
-        border-radius: 999px;
-        background: var(--ots-chip);
-        color: var(--ots-muted);
         font-variant-numeric: tabular-nums;
-      }
-      .chip.on {
-        background: var(--ots-live-bg);
-        color: var(--ots-live-ink);
-      }
-      .chip.done {
-        background: var(--ots-done-bg);
-        color: var(--ots-done-ink);
       }
       .asked {
         margin: 0;
@@ -543,25 +517,34 @@ class Isolated extends Replay {
         gap: var(--ots-gap);
         flex-wrap: wrap;
       }
-      .btn {
-        width: var(--ots-button);
-        height: var(--ots-button);
-        border-radius: 50%;
-        border: 1px solid var(--ots-line-strong);
-        background: var(--ots-raised);
-        color: var(--ots-ink);
-        font-size: var(--ots-text);
-        cursor: pointer;
-      }
-      .btn.main {
-        background: var(--ots-accent);
-        border-color: var(--ots-accent);
-        color: var(--ots-accent-ink);
+      /* Pret UI controls inside the fixed dark editor: point the theme
+         values they read at the editor's own */
+      .controls,
+      .chip {
+        --background: var(--ots-raised);
+        --foreground: var(--ots-ink);
+        --card: var(--ots-raised);
+        --card-foreground: var(--ots-ink);
+        --muted: var(--ots-chip);
+        --muted-foreground: var(--ots-muted);
+        --border: var(--ots-line-strong);
+        --line-strong: var(--ots-line-strong);
+        --inset: var(--ots-well);
+        --primary: var(--ots-accent);
+        --primary-foreground: var(--ots-accent-ink);
+        --primary-ink: var(--ots-accent);
+        --ring: var(--ots-accent);
+        --accent: var(--ots-accent);
+        --accent-foreground: var(--ots-accent-ink);
+        --info: var(--ots-accent);
+        --info-ink: var(--ots-live-ink);
+        --success: var(--ots-done-ink);
+        --success-ink: var(--ots-done-ink);
+        --pretui-seg-active-ink: var(--ots-bright);
       }
       .scrub {
         flex: 1;
         min-width: 120px;
-        accent-color: var(--ots-accent);
       }
       .time {
         font-family: var(--ots-font-mono);
@@ -569,33 +552,6 @@ class Isolated extends Replay {
         line-height: 1;
         color: var(--ots-dim);
         font-variant-numeric: tabular-nums;
-      }
-      .speeds,
-      .flip {
-        display: inline-flex;
-        border: 1px solid var(--ots-line-strong);
-        border-radius: var(--ots-radius-sm);
-        overflow: hidden;
-      }
-      .spd {
-        border: 0;
-        background: none;
-        color: var(--ots-muted);
-        font-family: var(--ots-font-ui);
-        font-size: var(--ots-text-xs);
-        font-weight: 600;
-        line-height: 1;
-        padding: var(--ots-gap-sm) var(--ots-gap);
-        cursor: pointer;
-      }
-      .spd.on {
-        background: var(--ots-selected);
-        color: var(--ots-bright);
-      }
-      button:focus-visible,
-      .scrub:focus-visible {
-        outline: 2px solid var(--ots-accent);
-        outline-offset: 2px;
       }
     </style>
   </template>
@@ -606,7 +562,11 @@ class Embedded extends Replay {
   loops = true;
   <template>
     <OtsFrame>
-      <article class='ots-e' {{this.runClock this.clock}}>
+      <article
+        class='ots-e'
+        {{this.runClock this.clock}}
+        {{this.watchSource this.previewId this.pasted}}
+      >
         <header class='bar'>
           <Dots />
           <span class='file'>{{this.fileLabel}}</span>
@@ -691,7 +651,11 @@ class Fitted extends Replay {
   loops = true;
   <template>
     <OtsFrame>
-      <article class='fit' {{this.runClock this.clock}}>
+      <article
+        class='fit'
+        {{this.runClock this.clock}}
+        {{this.watchSource this.previewId this.pasted}}
+      >
         <div class='win' aria-hidden='true'>
           <span class='win-dots'><Dots /></span>
           <CodePane
