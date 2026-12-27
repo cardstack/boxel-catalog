@@ -10,7 +10,7 @@ import {
 import DateField from '@cardstack/base/date';
 import NumberField from '@cardstack/base/number';
 import enumField from '@cardstack/base/enum';
-import { dotEnumField } from './dot-enum-field';
+import { dotEnumView } from './dot-enum-field';
 import ShieldIcon from '@cardstack/boxel-icons/shield';
 
 import { PersonBase } from '../people/person-base';
@@ -152,18 +152,20 @@ function orDash(value?: string) {
   return value || '—';
 }
 
-export const ContractorStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: CONTRACTOR_STATUSES.map((status) => ({
-        value: status,
-        label: status,
-      })),
-      displayName: 'Contract Status',
-    },
-    CONTRACTOR_STATUS_HUES,
-  ),
-);
+const CONTRACTOR_STATUS_OPTIONS = CONTRACTOR_STATUSES.map((status) => ({
+  value: status,
+  label: status,
+}));
+
+const ContractorStatusEnum = enumField(StringField, {
+  displayName: 'Contract Status',
+  options: CONTRACTOR_STATUS_OPTIONS,
+});
+
+export class ContractorStatusField extends ContractorStatusEnum {
+  static atom = dotEnumView(CONTRACTOR_STATUS_OPTIONS, CONTRACTOR_STATUS_HUES);
+  static embedded = this.atom;
+}
 
 export const InvoiceFrequencyOptions = ['monthly', 'quarterly', 'annually'];
 

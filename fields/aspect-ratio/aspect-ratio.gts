@@ -27,6 +27,7 @@ export const ASPECT_RATIO_OPTIONS: AspectOption[] = [
   { value: '9:16', label: '9:16', orientation: 'Portrait', w: 9, h: 16 },
   { value: '4:3', label: '4:3', orientation: 'Landscape', w: 4, h: 3 },
   { value: '3:4', label: '3:4', orientation: 'Portrait', w: 3, h: 4 },
+  { value: '4:5', label: '4:5', orientation: 'Portrait', w: 4, h: 5 },
   { value: '3:2', label: '3:2', orientation: 'Landscape', w: 3, h: 2 },
   { value: '2:3', label: '2:3', orientation: 'Portrait', w: 2, h: 3 },
   { value: '21:9', label: '21:9', orientation: 'Ultrawide', w: 21, h: 9 },
