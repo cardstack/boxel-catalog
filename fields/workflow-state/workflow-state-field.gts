@@ -44,7 +44,7 @@ export function workflowKindColor(kind?: string | null): StateColor {
 
 /**
  * One state in a data-driven workflow. Unlike a fixed status enum (the
- * catalog's `statusField` factory, which owns the STATIC case), these are rows in a
+ * catalog's Status block, which owns the STATIC case), these are rows in a
  * Workflow card that an ops lead edits without an engineer.
  *
  * `kind` is the load-bearing part: `waiting` states pause SLA clocks (the

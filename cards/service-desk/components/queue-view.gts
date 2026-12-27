@@ -845,11 +845,11 @@ export class QueueView extends GlimmerComponent<Signature> {
         >
           {{#each this.rows key='id' as |ticket|}}
             <li class='row-wrap {{if (this.isSelected ticket) "row-on"}}'>
-              <Checkbox
-                class='pick'
-                @checked={{this.isPicked ticket}}
-                @onCheckedChange={{fn this.togglePick ticket}}
-              ><span class='sr-only'>Select {{ticket.subject}}</span></Checkbox>
+              <span class='pick'><Checkbox
+                  @checked={{this.isPicked ticket}}
+                  @onCheckedChange={{fn this.togglePick ticket}}
+                ><span class='sr-only'>Select
+                    {{ticket.subject}}</span></Checkbox></span>
               <button
                 type='button'
                 class='row'
@@ -1004,9 +1004,15 @@ export class QueueView extends GlimmerComponent<Signature> {
       .row-on {
         background: var(--muted);
       }
+      /* the checkbox's label spans the column, so the cell's full width
+         ticks the box */
       .pick {
         display: grid;
-        place-items: center;
+      }
+      /* :deep: no argument, custom property or class reaches the label that
+         lays out the box */
+      .pick :deep(.pretui-choice) {
+        justify-content: center;
       }
       .row {
         all: unset;

@@ -1,4 +1,5 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   field,
@@ -12,9 +13,11 @@ import BooleanField from '@cardstack/base/boolean';
 import MarkdownField from '@cardstack/base/markdown';
 import AmountWithCurrency from '@cardstack/base/amount-with-currency';
 import {
-  statusField,
   statusHue,
   statusOption,
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
 } from '@cardstack/catalog/fields/status/status';
 import MultiImageSourceField from '@cardstack/catalog/fields/multi-image-source/multi-image-source';
 import TagIcon from '@cardstack/boxel-icons/tag';
@@ -48,54 +51,61 @@ import { IsoFrame } from '../shared/compact-sheet';
 
 export type ListingStatus = 'active' | 'sold' | 'cancelled' | 'expired';
 
+const LISTING_STATUS_OPTIONS: StatusOption[] = [
+  {
+    value: 'active',
+    label: 'Active',
+    hue: 'green',
+    meaning: 'Visible to buyers and accepting offers.',
+  },
+  {
+    value: 'sold',
+    label: 'Sold',
+    hue: 'teal',
+    terminal: true,
+    holds: true,
+    meaning: 'A buyer committed. The item is spoken for.',
+  },
+  {
+    value: 'cancelled',
+    label: 'Cancelled',
+    hue: 'slate',
+    terminal: true,
+    holds: true,
+    meaning: 'The seller pulled it. Nothing is owed either way.',
+  },
+  {
+    value: 'expired',
+    label: 'Expired',
+    hue: 'amber',
+    terminal: true,
+    holds: true,
+    meaning: 'Ran past its own expiry date without selling.',
+  },
+];
+
+const ListingStatusEnum = enumField(StringField, {
+  displayName: 'Listing Status',
+  icon: CircleDotIcon,
+  options: LISTING_STATUS_OPTIONS,
+});
+
 // A status field, not a plain enum: it carries the transition graph, so a
 // sold listing cannot be edited back to active.
-export const ListingStatusField = markDefinition(
-  statusField({
-    displayName: 'Listing Status',
-    options: [
-      {
-        value: 'active',
-        label: 'Active',
-        hue: 'green',
-        meaning: 'Visible to buyers and accepting offers.',
-      },
-      {
-        value: 'sold',
-        label: 'Sold',
-        hue: 'teal',
-        terminal: true,
-        holds: true,
-        meaning: 'A buyer committed. The item is spoken for.',
-      },
-      {
-        value: 'cancelled',
-        label: 'Cancelled',
-        hue: 'slate',
-        terminal: true,
-        holds: true,
-        meaning: 'The seller pulled it. Nothing is owed either way.',
-      },
-      {
-        value: 'expired',
-        label: 'Expired',
-        hue: 'amber',
-        terminal: true,
-        holds: true,
-        meaning: 'Ran past its own expiry date without selling.',
-      },
-    ],
-    // A sale is not reversible by editing a dropdown — unwinding one is a refund,
-    // which is a command with money in it, not a status change. So `sold` leads
-    // nowhere here. `cancelled` and `expired` may be relisted.
-    transitions: {
-      active: ['sold', 'cancelled', 'expired'],
-      cancelled: ['active'],
-      expired: ['active'],
-      sold: [],
-    },
-  }),
-);
+export class ListingStatusField extends ListingStatusEnum {
+  static statusOptions = LISTING_STATUS_OPTIONS;
+  // A sale is not reversible by editing a dropdown — unwinding one is a refund,
+  // which is a command with money in it, not a status change. So `sold` leads
+  // nowhere here. `cancelled` and `expired` may be relisted.
+  static statusTransitions: Record<string, string[]> = {
+    active: ['sold', 'cancelled', 'expired'],
+    cancelled: ['active'],
+    expired: ['active'],
+    sold: [],
+  };
+  static embedded = statusEmbedded(LISTING_STATUS_OPTIONS);
+  static atom = statusAtom(LISTING_STATUS_OPTIONS);
+}
 
 export class Listing extends CardDef {
   static displayName = 'Listing';

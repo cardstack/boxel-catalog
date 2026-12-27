@@ -1,4 +1,5 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   Component,
@@ -22,8 +23,36 @@ import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
 import { Contact } from '../crm/contact';
 import { Event } from './event';
 import RsvpStatusField from './rsvp-status-field';
-import { statusField } from '@cardstack/catalog/fields/status/status';
+import {
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
+} from '@cardstack/catalog/fields/status/status';
 import { IsoFrame } from '../shared/compact-sheet';
+
+const BOOKING_PAYMENT_STATUS_OPTIONS: StatusOption[] = [
+  { value: 'Unpaid', hue: 'amber', meaning: 'Owed — not yet settled' },
+  { value: 'Paid', hue: 'green', meaning: 'Settled in full', holds: true },
+  {
+    value: 'Waived',
+    hue: 'slate',
+    meaning: 'Nothing owed — comp or zero price',
+    holds: true,
+  },
+  {
+    value: 'Refunded',
+    hue: 'red',
+    meaning: 'Returned to the payer',
+    terminal: true,
+    holds: true,
+  },
+];
+
+const BookingPaymentStatusEnum = enumField(StringField, {
+  displayName: 'Payment Status',
+  icon: CircleDotIcon,
+  options: BOOKING_PAYMENT_STATUS_OPTIONS,
+});
 
 /**
  * Money state, separate from attendance intent: a booking can be Going and
@@ -31,34 +60,17 @@ import { IsoFrame } from '../shared/compact-sheet';
  * comps and zero-price bookings so "everything not Paid owes money" stays a
  * safe query.
  */
-export const BookingPaymentStatusField = markDefinition(
-  statusField({
-    displayName: 'Payment Status',
-    options: [
-      { value: 'Unpaid', hue: 'amber', meaning: 'Owed — not yet settled' },
-      { value: 'Paid', hue: 'green', meaning: 'Settled in full', holds: true },
-      {
-        value: 'Waived',
-        hue: 'slate',
-        meaning: 'Nothing owed — comp or zero price',
-        holds: true,
-      },
-      {
-        value: 'Refunded',
-        hue: 'red',
-        meaning: 'Returned to the payer',
-        terminal: true,
-        holds: true,
-      },
-    ],
-    transitions: {
-      Unpaid: ['Paid', 'Waived'],
-      Paid: ['Refunded'],
-      Waived: ['Unpaid'],
-      Refunded: [],
-    },
-  }),
-);
+export class BookingPaymentStatusField extends BookingPaymentStatusEnum {
+  static statusOptions = BOOKING_PAYMENT_STATUS_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    Unpaid: ['Paid', 'Waived'],
+    Paid: ['Refunded'],
+    Waived: ['Unpaid'],
+    Refunded: [],
+  };
+  static embedded = statusEmbedded(BOOKING_PAYMENT_STATUS_OPTIONS);
+  static atom = statusAtom(BOOKING_PAYMENT_STATUS_OPTIONS);
+}
 
 function ticketsOf(quantity?: number | null): string {
   let q = quantity ?? 1;

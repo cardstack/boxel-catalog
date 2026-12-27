@@ -47,6 +47,12 @@ const personListingId = `${nonCatalogRealmURL}Listing/person`;
 const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
+const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
+const threeExampleIds = [
+  `${nonCatalogRealmURL}author/Author/example`,
+  `${nonCatalogRealmURL}blog-post/BlogPost/example`,
+  `${nonCatalogRealmURL}photo-post/PhotoPost/example`,
+];
 
 export function runTests() {
   module('Acceptance | Catalog | catalog app - browse tests', function (hooks) {
@@ -91,6 +97,26 @@ export function runTests() {
           contents: {
             ...SYSTEM_CARD_FIXTURE_CONTENTS,
             ...makeDestinationRealmContents(),
+            // Lives outside the mock catalog realm so the gallery counts there
+            // stay as they are.
+            'Listing/three-examples.json': {
+              data: {
+                type: 'card',
+                attributes: { name: 'Three Examples' },
+                relationships: Object.fromEntries(
+                  threeExampleIds.map((id, i) => [
+                    `examples.${i}`,
+                    { links: { self: id } },
+                  ]),
+                ),
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/listing/listing`,
+                    name: 'CardListing',
+                  },
+                },
+              },
+            },
           },
         });
         // Catalog realm whose URL ends with /catalog/ so isRemixableRealm returns true
@@ -215,6 +241,79 @@ export function runTests() {
             .exists(
               'the detail view opens with its remix panel focused by the remix intent',
             );
+        });
+
+        // Opens the author listing through its tile's Remix, with the
+        // reduced-motion query answering `reduceMotion`, and returns the
+        // argument of each scrollIntoView call made on the remix panel.
+        async function remixPanelScrollCalls(reduceMotion: boolean) {
+          let calls: unknown[] = [];
+          let originalMatchMedia = window.matchMedia;
+          let originalScrollIntoView = Element.prototype.scrollIntoView;
+          // The panel only scrolls in the one-column layout, which the
+          // listing picks when its content is at most 56rem wide. Capping the
+          // listing's stack card keeps it under that at any window size.
+          let narrowStackCard = document.createElement('style');
+          narrowStackCard.textContent = `[data-test-stack-card="${authorListingId}"] { max-width: 40rem !important; }`;
+          document.head.append(narrowStackCard);
+          window.matchMedia = (query: string) =>
+            query === '(prefers-reduced-motion: reduce)'
+              ? ({
+                  matches: reduceMotion,
+                  media: query,
+                  onchange: null,
+                  addEventListener() {},
+                  removeEventListener() {},
+                  addListener() {},
+                  removeListener() {},
+                  dispatchEvent: () => false,
+                } as MediaQueryList)
+              : originalMatchMedia.call(window, query);
+          Element.prototype.scrollIntoView = function (
+            this: Element,
+            arg?: boolean | ScrollIntoViewOptions,
+          ) {
+            if (this.matches('[data-remix-panel]')) {
+              calls.push(arg);
+              return;
+            }
+            originalScrollIntoView.call(this, arg);
+          };
+          try {
+            await selectTab('card');
+            await waitForGrid();
+            await waitForCardOnGrid(authorListingId, 'Author');
+            await hoverToHydrateCard(
+              `[data-test-cards-grid-item="${authorListingId}"]`,
+            );
+            await waitFor(
+              `[data-test-cards-grid-item="${authorListingId}"] [data-test-listing-fitted-preview]`,
+            );
+            await click(
+              `[data-test-cards-grid-item="${authorListingId}"] [data-test-listing-fitted-remix]`,
+            );
+            await waitForCardOnStack(authorListingId);
+            await waitFor(
+              `[data-test-stack-card="${authorListingId}"] [data-remix-panel]`,
+            );
+          } finally {
+            window.matchMedia = originalMatchMedia;
+            Element.prototype.scrollIntoView = originalScrollIntoView;
+            narrowStackCard.remove();
+          }
+          return calls;
+        }
+
+        test('the remix panel scrolls into view smoothly in the one-column layout', async function (assert) {
+          assert.deepEqual(await remixPanelScrollCalls(false), [
+            { behavior: 'smooth', block: 'start' },
+          ]);
+        });
+
+        test('the remix panel scrolls into view instantly when reduced motion is preferred', async function (assert) {
+          assert.deepEqual(await remixPanelScrollCalls(true), [
+            { behavior: 'instant', block: 'start' },
+          ]);
         });
 
         test('after clicking "Preview" button, the first example card opens up onto the stack', async function (assert) {
@@ -492,6 +591,100 @@ export function runTests() {
           );
       });
 
+      test('a failed remix shows an error under the remix button', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [
+              {
+                id: catalogRealmAuthorListingId,
+                format: 'isolated',
+              },
+            ],
+          ],
+        });
+        // The destination realm refuses the install's write.
+        let { virtualNetwork } = getService('network');
+        let refuseWrite = async (request: Request) =>
+          request.url === `${testDestinationRealmURL}_atomic`
+            ? new Response(
+                JSON.stringify({ errors: [{ detail: 'write refused' }] }),
+                { status: 500 },
+              )
+            : null;
+        virtualNetwork.mount(refuseWrite, { prepend: true });
+        try {
+          let remixButton = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="Remix into my realm"]`;
+          let remixError = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action-error="Remix into my realm"]`;
+          await waitFor(remixButton);
+          assert.dom(remixError).doesNotExist();
+          await click(remixButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(remixError, { timeout: 30_000 });
+          assert
+            .dom(remixError)
+            .containsText("Couldn't remix into Test Workspace B");
+        } finally {
+          virtualNetwork.unmount(refuseWrite);
+        }
+      });
+
+      test('a remix through either button clears the error a failed remix left on the other', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [
+              {
+                id: catalogRealmAuthorListingId,
+                format: 'isolated',
+              },
+            ],
+          ],
+        });
+        // The destination realm refuses the install's write.
+        let { virtualNetwork } = getService('network');
+        let refuseWrite = async (request: Request) =>
+          request.url === `${testDestinationRealmURL}_atomic`
+            ? new Response(
+                JSON.stringify({ errors: [{ detail: 'write refused' }] }),
+                { status: 500 },
+              )
+            : null;
+        virtualNetwork.mount(refuseWrite, { prepend: true });
+        let listing = `[data-test-card="${catalogRealmAuthorListingId}"]`;
+        let titleRowButton = `${listing} [data-test-catalog-listing-action="Remix"]`;
+        let titleRowError = `${listing} [data-test-catalog-listing-action-error="Remix"]`;
+        let panelButton = `${listing} [data-test-catalog-listing-action="Remix into my realm"]`;
+        let panelError = `${listing} [data-test-catalog-listing-action-error="Remix into my realm"]`;
+        try {
+          await waitFor(panelButton);
+          await click(panelButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(panelError, { timeout: 30_000 });
+
+          // A second failure, through the other button, while the listing is
+          // still on screen: the error moves to the button that was used.
+          await click(titleRowButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(titleRowError, { timeout: 30_000 });
+          assert
+            .dom(panelError)
+            .doesNotExist('an attempt through the title row clears the panel');
+        } finally {
+          virtualNetwork.unmount(refuseWrite);
+        }
+
+        // Failed through the title row; now succeed through the panel.
+        let roomsBefore = getRoomIds().length;
+        await click(panelButton);
+        await clickDropdownItem('Test Workspace B');
+        await waitUntil(() => getRoomIds().length > roomsBefore, {
+          timeout: 30_000,
+        });
+        await settled();
+        assert
+          .dom('[data-test-catalog-listing-action-error]')
+          .doesNotExist('a remix that succeeded leaves no error on any button');
+      });
+
       test('after clicking "Use Skills" button, the skills is attached to the skill menu', async function (assert) {
         await visitOperatorMode({
           stacks: [
@@ -535,6 +728,14 @@ export function runTests() {
           .dom('[data-test-listing-publisher]')
           .containsText('@Boxel Publishing');
         assert.dom('[data-test-listing-tags]').containsText('Calculator');
+        assert
+          .dom(
+            '[data-test-listing-summary] [data-test-listing-summary-example]',
+          )
+          .exists({ count: 1 }, 'examples show on the default Summary tab');
+        assert
+          .dom('[data-test-listing-tab][tabindex="-1"]')
+          .doesNotExist('every tab is in the keyboard Tab order');
 
         await click('[data-test-listing-tab="Includes"]');
         assert
@@ -548,6 +749,31 @@ export function runTests() {
 
         await click('[data-test-listing-tab="License"]');
         assert.dom('[data-test-listing-license]').containsText('MIT License');
+      });
+
+      test("Summary shows only the first two of a listing's examples", async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: threeExamplesListingId, format: 'isolated' }]],
+        });
+
+        await waitFor('[data-test-listing-summary-example]');
+        assert
+          .dom(
+            '[data-test-listing-summary] [data-test-listing-summary-example]',
+          )
+          .exists({ count: 2 }, 'Summary stops at two examples');
+
+        await click('[data-test-listing-tab="Examples"]');
+        await waitUntil(
+          () =>
+            document.querySelectorAll(
+              '[data-test-listing-examples] [data-test-listing-example]',
+            ).length === 3,
+          { timeout: 10_000 },
+        );
+        assert
+          .dom('[data-test-listing-examples] [data-test-listing-example]')
+          .exists({ count: 3 }, 'the Examples tab shows every example');
       });
 
       test('listing with spec that has a missing specType groups it under unknown', async function (assert) {
@@ -591,6 +817,9 @@ export function runTests() {
         assert
           .dom('[data-test-listing-summary]')
           .containsText('No summary provided.');
+        assert
+          .dom('[data-test-listing-summary-example]')
+          .doesNotExist('no examples section on Summary without examples');
         assert
           .dom('[data-test-listing-tags]')
           .doesNotExist('tags card is omitted when there are no tags');
