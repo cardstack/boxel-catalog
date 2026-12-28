@@ -11,7 +11,7 @@ import PatchCardInstanceCommand from '@cardstack/boxel-host/commands/patch-card-
 import { Shipment } from './shipment';
 import { FulfilmentOrder } from './fulfilment-order';
 import type { Carrier } from './carrier';
-import { quoteService } from './carrier';
+import { billableWeightFor, quoteService } from './carrier';
 
 export class DispatchShipmentInput extends CardDef {
   @field shipmentId = contains(StringField);
@@ -113,13 +113,7 @@ export default class DispatchShipmentCommand extends Command<
     // the divisor stamped on it before the billable weight is read back.
     let parcel = shipment.parcel;
     let divisor = carrier.dimDivisor ?? parcel?.dimDivisor ?? null;
-    let volume =
-      parcel?.length && parcel?.width && parcel?.height
-        ? parcel.length * parcel.width * parcel.height
-        : undefined;
-    let volumetric =
-      volume && divisor ? Math.round((volume / divisor) * 100) / 100 : 0;
-    let billableWeight = Math.max(parcel?.weight ?? 0, volumetric);
+    let billableWeight = billableWeightFor(parcel, carrier.dimDivisor);
 
     let quotedCost = quoteService(service, billableWeight) ?? 0;
     let daysMin = service.deliveryDaysMin ?? 1;
