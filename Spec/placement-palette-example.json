@@ -7,7 +7,7 @@
         "name": "PlacementPaletteExample"
       },
       "specType": "card",
-      "readMe": "# Placement Palette Example\n\n## Summary\nCrew to place, grouped by role, with two already placed so the rail reads as what is left to do.\n\n## Usage\nOpen `components/example/PlacementPaletteExample/crew-week` to see Placement Palette with real data. The card is the worked example the Placement Palette listing installs; copy its template to see how the component is wired.",
+      "readMe": "# Placement Palette Example\n\n## Summary\nCrew to place, grouped by role, with two already placed so the rail reads as what is left to do.\n\n## Usage\nOpen `components/example/PlacementPaletteExample/crew-week` or `components/example/PlacementPaletteExample/festival-opening-day` to see Placement Palette with real data. Both are worked examples the Placement Palette listing installs; copy the card's template to see how the component is wired.",
       "cardTitle": "Placement Palette Example",
       "cardDescription": "Crew to place, grouped by role, with two already placed so the rail reads as what is left to do.",
       "containedExamples": [],
@@ -32,6 +32,11 @@
       "linkedExamples.0": {
         "links": {
           "self": "../components/example/PlacementPaletteExample/crew-week"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../components/example/PlacementPaletteExample/festival-opening-day"
         }
       }
     },
