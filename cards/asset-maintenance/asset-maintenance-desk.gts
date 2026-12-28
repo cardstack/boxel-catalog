@@ -535,12 +535,20 @@ export class AssetMaintenanceDesk extends Component<
 
   // An asset's next due line comes from its soonest active plan, so it is
   // never older than the plan. An asset no plan names keeps its saved label.
+  // A plan already over its meter comes first; one that only counts a meter
+  // has no date, so until then it comes after the dated ones.
   get nextDueByAsset() {
+    let today = startOfDay(new Date());
+    let rank = (p: MaintenancePlan) => {
+      let day = p.nextDueAt ? startOfDay(p.nextDueAt) : Infinity;
+      return p.isOverdue && day > today ? -Infinity : day;
+    };
     let soonest = new Map<string, MaintenancePlan>();
     for (let p of this.plans) {
-      if (!p.active || !p.assetId || !p.nextDueAt) continue;
+      if (!p.active || !p.assetId) continue;
+      if (!p.nextDueAt && p.nextDueMeter == null) continue;
       let held = soonest.get(p.assetId);
-      if (!held || startOfDay(p.nextDueAt) < startOfDay(held.nextDueAt!)) {
+      if (!held || rank(p) < rank(held)) {
         soonest.set(p.assetId, p);
       }
     }
@@ -614,6 +622,11 @@ export class AssetMaintenanceDesk extends Component<
     dot(on ? 'var(--success)' : undefined);
   stockDot = (low: boolean | null | undefined) =>
     dot(low ? 'var(--warning)' : 'var(--success)');
+
+  get boardWorkOrders() {
+    if (this.workKind === 'all') return this.workOrders;
+    return this.workOrders.filter((wo) => wo.kind === this.workKind);
+  }
 
   get monthLine() {
     return MONTH_LINE.format(new Date());
@@ -914,7 +927,10 @@ export class AssetMaintenanceDesk extends Component<
             </section>
 
             {{#if this.deskError}}
-              <Alert @tone='danger'>{{this.deskError}}</Alert>
+              <Alert
+                @tone='danger'
+                data-test-desk-error
+              >{{this.deskError}}</Alert>
             {{/if}}
 
             {{#if (eq this.tab 'home')}}
@@ -1148,7 +1164,9 @@ export class AssetMaintenanceDesk extends Component<
                                 class='dot'
                                 style={{assetDot a.status}}
                               ></span>{{assetLabel a.status}}</span></td>
-                          <td>{{this.assetNextDue a}}</td>
+                          <td
+                            data-test-next-due='{{a.name}}'
+                          >{{this.assetNextDue a}}</td>
                         </tr>
                       {{else}}
                         <tr>
@@ -1215,7 +1233,7 @@ export class AssetMaintenanceDesk extends Component<
                 <div class='block-body'>
                   {{#if (eq this.workView 'board')}}
                     <WorkOrderBoard
-                      @workOrders={{this.workOrders}}
+                      @workOrders={{this.boardWorkOrders}}
                       @onOpen={{this.openCard}}
                       @onChange={{this.saveWorkOrder}}
                       @onComplete={{this.completeWorkOrder}}
