@@ -113,7 +113,16 @@ export class SymbolTile extends GlimmerComponent<SymbolTileSignature> {
     >
       {{#if (eq @state 'correct')}}
         <span class='badge' aria-hidden='true'>
-          <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12l5 5L20 7' /></svg>
+          <svg
+            width='20'
+            height='20'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            stroke-width='4'
+            stroke-linecap='round'
+            stroke-linejoin='round'
+          ><path d='M5 12l5 5L20 7' /></svg>
         </span>
       {{/if}}
       <span class='picture'>
@@ -317,7 +326,11 @@ class SymbolIsolated extends Component<typeof AacSymbol> {
         gap: 2rem;
         padding: 2rem;
         min-height: 100%;
-        background: color-mix(in srgb, var(--tile-color) 18%, var(--background, #fffaf0));
+        background: color-mix(
+          in srgb,
+          var(--tile-color) 18%,
+          var(--background, #fffaf0)
+        );
         color: var(--foreground, #1d1d1b);
       }
       .details {

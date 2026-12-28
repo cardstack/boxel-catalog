@@ -70,7 +70,12 @@ export function playDing(): Promise<void> {
   ]) {
     tone(c, out, { freq, at: t + delay, length: 0.7, volume: 0.32 });
     tone(c, out, { freq: freq * 2, at: t + delay, length: 0.35, volume: 0.08 });
-    tone(c, out, { freq: freq * 3.01, at: t + delay, length: 0.18, volume: 0.03 });
+    tone(c, out, {
+      freq: freq * 3.01,
+      at: t + delay,
+      length: 0.18,
+      volume: 0.03,
+    });
   }
   return finished(450);
 }
@@ -88,7 +93,13 @@ export function playWrong(): Promise<void> {
   soften.connect(c.destination);
   out.connect(soften);
   const t = c.currentTime + 0.02;
-  tone(c, out, { freq: 392, at: t, length: 0.2, volume: 0.22, type: 'triangle' });
+  tone(c, out, {
+    freq: 392,
+    at: t,
+    length: 0.2,
+    volume: 0.22,
+    type: 'triangle',
+  });
   tone(c, out, {
     freq: 311,
     at: t + 0.2,
@@ -99,4 +110,3 @@ export function playWrong(): Promise<void> {
   });
   return finished(560);
 }
-

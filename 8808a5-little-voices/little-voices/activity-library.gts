@@ -171,11 +171,7 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
                   (eq this.groupBy "month")
                   (if (eq option.value this.thisMonth) "now")
                 }}'
-              aria-pressed={{if
-                (eq this.selected option.value)
-                'true'
-                'false'
-              }}
+              aria-pressed={{if (eq this.selected option.value) 'true' 'false'}}
               {{on 'click' (fn this.select option.value)}}
             >{{option.label}}</button>
           {{/each}}
@@ -214,7 +210,11 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
                 Loading activities…
               {{else}}
                 <p>No activities here yet.</p>
-                <button type='button' class='chip' {{on 'click' this.clearFilters}}>
+                <button
+                  type='button'
+                  class='chip'
+                  {{on 'click' this.clearFilters}}
+                >
                   Show all activities
                 </button>
               {{/if}}
@@ -562,4 +562,3 @@ export class ActivityLibrary extends CardDef {
     </template>
   };
 }
-

@@ -75,7 +75,11 @@ function loadJsPdf(): Promise<any> {
     script.onload = () => resolve((window as any).jspdf.jsPDF);
     script.onerror = () => {
       loading = undefined;
-      reject(new Error('Could not load the PDF maker. Check the internet connection.'));
+      reject(
+        new Error(
+          'Could not load the PDF maker. Check the internet connection.',
+        ),
+      );
     };
     document.head.appendChild(script);
   });
@@ -112,7 +116,6 @@ async function imageData(url: string): Promise<string | undefined> {
   }
 }
 
-
 // Same puzzle every time for the same song and level, so a reprint matches
 // the copy already handed out.
 function seededRandom(text: string) {
@@ -135,12 +138,34 @@ const WORD_SEARCH: Record<
   WorksheetPuzzles['difficulty'],
   { size: number; max: number; dirs: Dir[] }
 > = {
-  easy: { size: 9, max: 6, dirs: [[0, 1], [1, 0]] },
-  medium: { size: 10, max: 8, dirs: [[0, 1], [1, 0], [1, 1]] },
+  easy: {
+    size: 9,
+    max: 6,
+    dirs: [
+      [0, 1],
+      [1, 0],
+    ],
+  },
+  medium: {
+    size: 10,
+    max: 8,
+    dirs: [
+      [0, 1],
+      [1, 0],
+      [1, 1],
+    ],
+  },
   hard: {
     size: 12,
     max: 10,
-    dirs: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0]],
+    dirs: [
+      [0, 1],
+      [1, 0],
+      [1, 1],
+      [-1, 1],
+      [0, -1],
+      [-1, 0],
+    ],
   },
 };
 
@@ -209,7 +234,11 @@ export interface CrosswordEntry {
 
 // Greedy crossword: longest word across, then each word joins where it
 // crosses the most letters without touching its neighbours side by side.
-export function makeCrossword(words: PuzzleWord[], rand: () => number, max = 10) {
+export function makeCrossword(
+  words: PuzzleWord[],
+  rand: () => number,
+  max = 10,
+) {
   type Cell = { ch: string; across?: boolean; down?: boolean };
   const cells = new Map<string, Cell>();
   const key = (r: number, c: number) => `${r},${c}`;
@@ -223,20 +252,30 @@ export function makeCrossword(words: PuzzleWord[], rand: () => number, max = 10)
     }
     placed.push({ word, r, c, across });
   };
-  const crossings = (letters: string, r: number, c: number, across: boolean) => {
+  const crossings = (
+    letters: string,
+    r: number,
+    c: number,
+    across: boolean,
+  ) => {
     const dr = across ? 0 : 1;
     const dc = across ? 1 : 0;
     if (cells.has(key(r - dr, c - dc))) return -1;
-    if (cells.has(key(r + dr * letters.length, c + dc * letters.length))) return -1;
+    if (cells.has(key(r + dr * letters.length, c + dc * letters.length)))
+      return -1;
     let count = 0;
     for (let i = 0; i < letters.length; i++) {
       const rr = r + dr * i;
       const cc = c + dc * i;
       const cell = cells.get(key(rr, cc));
       if (cell) {
-        if (cell.ch !== letters[i] || cell[across ? 'across' : 'down']) return -1;
+        if (cell.ch !== letters[i] || cell[across ? 'across' : 'down'])
+          return -1;
         count++;
-      } else if (cells.has(key(rr + dc, cc + dr)) || cells.has(key(rr - dc, cc - dr))) {
+      } else if (
+        cells.has(key(rr + dc, cc + dr)) ||
+        cells.has(key(rr - dc, cc - dr))
+      ) {
         return -1;
       }
     }
@@ -244,7 +283,8 @@ export function makeCrossword(words: PuzzleWord[], rand: () => number, max = 10)
   };
 
   const pool = [...words].sort((a, b) => b.word.length - a.word.length);
-  if (!pool.length) return { entries: [] as CrosswordEntry[], rows: 0, cols: 0 };
+  if (!pool.length)
+    return { entries: [] as CrosswordEntry[], rows: 0, cols: 0 };
   put(pool[0], 0, 0, true);
   let rest = pool.slice(1);
   let progress = true;
@@ -252,7 +292,9 @@ export function makeCrossword(words: PuzzleWord[], rand: () => number, max = 10)
     progress = false;
     for (const word of [...rest]) {
       if (placed.length >= max) break;
-      let best: { r: number; c: number; across: boolean; n: number } | undefined;
+      let best:
+        | { r: number; c: number; across: boolean; n: number }
+        | undefined;
       for (const [k, cell] of cells) {
         const [r0, c0] = k.split(',').map(Number);
         for (let i = 0; i < word.word.length; i++) {
@@ -261,7 +303,10 @@ export function makeCrossword(words: PuzzleWord[], rand: () => number, max = 10)
             const r = across ? r0 : r0 - i;
             const c = across ? c0 - i : c0;
             const n = crossings(word.word, r, c, across);
-            if (n > 0 && (!best || n > best.n || (n === best.n && rand() < 0.35))) {
+            if (
+              n > 0 &&
+              (!best || n > best.n || (n === best.n && rand() < 0.35))
+            ) {
               best = { r, c, across, n };
             }
           }
@@ -278,10 +323,16 @@ export function makeCrossword(words: PuzzleWord[], rand: () => number, max = 10)
   const minR = Math.min(...placed.map((p) => p.r));
   const minC = Math.min(...placed.map((p) => p.c));
   const shifted = placed.map((p) => ({ ...p, r: p.r - minR, c: p.c - minC }));
-  const rows = Math.max(...shifted.map((p) => p.r + (p.across ? 1 : p.word.word.length)));
-  const cols = Math.max(...shifted.map((p) => p.c + (p.across ? p.word.word.length : 1)));
+  const rows = Math.max(
+    ...shifted.map((p) => p.r + (p.across ? 1 : p.word.word.length)),
+  );
+  const cols = Math.max(
+    ...shifted.map((p) => p.c + (p.across ? p.word.word.length : 1)),
+  );
   // Number the starting squares left to right, top to bottom.
-  const starts = [...new Set(shifted.map((p) => p.r * cols + p.c))].sort((a, b) => a - b);
+  const starts = [...new Set(shifted.map((p) => p.r * cols + p.c))].sort(
+    (a, b) => a - b,
+  );
   const entries: CrosswordEntry[] = shifted
     .map((p) => ({ ...p, n: starts.indexOf(p.r * cols + p.c) + 1 }))
     .sort((a, b) => a.n - b.n);
@@ -397,7 +448,8 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
     const wordGap = 8;
     for (const line of sheet.lines) {
       const words = line.words ?? [];
-      const picFor = (w: WorksheetWord) => (w.image ? images.get(w.image) : undefined);
+      const picFor = (w: WorksheetWord) =>
+        w.image ? images.get(w.image) : undefined;
       if (!words.some(picFor)) {
         text(line.text, 12, 'normal', 14);
         continue;
@@ -405,7 +457,12 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(13);
       const rowWidth = width - 28;
-      type Cell = { word: WorksheetWord; data?: string; textW: number; cellW: number };
+      type Cell = {
+        word: WorksheetWord;
+        data?: string;
+        textW: number;
+        cellW: number;
+      };
       const rows: Cell[][] = [[]];
       let used = 0;
       for (const word of words) {
@@ -497,7 +554,6 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
     y += 10;
   });
 
-
   // Word puzzles, each on its own page
   const puzzles = sheet.puzzles;
   const rand = seededRandom(`${sheet.title}|${sheet.levelLabel}`);
@@ -571,7 +627,8 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
       if (col === 0 && i > 0) y += rowH;
       ensure(rowH);
       const x = margin + col * colW;
-      const data = picturesInPuzzles && w.image ? images.get(w.image) : undefined;
+      const data =
+        picturesInPuzzles && w.image ? images.get(w.image) : undefined;
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(15);
       const wordW = doc.getTextWidth(w.word);
@@ -579,7 +636,14 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
       const textY = data ? y + picSize + 20 : y + rowH / 2 + 5;
       const startX = data ? x + Math.max(0, (colW - lineW) / 2) : x;
       if (data) {
-        doc.addImage(data, 'JPEG', x + (colW - picSize) / 2, y + 2, picSize, picSize);
+        doc.addImage(
+          data,
+          'JPEG',
+          x + (colW - picSize) / 2,
+          y + 2,
+          picSize,
+          picSize,
+        );
       }
       doc.setDrawColor(150, 140, 120);
       doc.setLineWidth(1.2);
@@ -595,7 +659,10 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
     ink();
     text('Song crossword', 24, 'bold');
     y += 2;
-    text('Fill in the missing word from the song. Write one letter in each box.', 13);
+    text(
+      'Fill in the missing word from the song. Write one letter in each box.',
+      13,
+    );
     y += 10;
     const { entries, rows, cols } = crossword;
     const cell = Math.min(30, width / cols, 330 / rows);
@@ -619,7 +686,11 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
     for (const e of entries) {
       if (numbered.has(e.n)) continue;
       numbered.add(e.n);
-      doc.text(String(e.n), x0 + e.c * cell + 2, top + e.r * cell + cell * 0.32);
+      doc.text(
+        String(e.n),
+        x0 + e.c * cell + 2,
+        top + e.r * cell + cell * 0.32,
+      );
     }
     y = top + rows * cell + 22;
     for (const across of [true, false]) {
@@ -629,7 +700,10 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
       text(across ? 'Across' : 'Down', 14, 'bold');
       y += 2;
       for (const e of list) {
-        const data = picturesInPuzzles && e.word.image ? images.get(e.word.image) : undefined;
+        const data =
+          picturesInPuzzles && e.word.image
+            ? images.get(e.word.image)
+            : undefined;
         const clue = `${e.n}.  ${e.word.clue ?? ''}  (${e.word.word.length} letters)`;
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(13);
@@ -733,10 +807,11 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
       doc.setFontSize(8);
       muted();
       doc.text(sheet.credit, margin, pageH - 24);
-      doc.text(`${p} / ${pages}`, margin + width, pageH - 24, { align: 'right' });
+      doc.text(`${p} / ${pages}`, margin + width, pageH - 24, {
+        align: 'right',
+      });
     }
   }
 
   doc.save(fileName(sheet.title, sheet.levelLabel));
 }
-

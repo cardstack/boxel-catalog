@@ -10,24 +10,19 @@ import {
 import StringField from '@cardstack/base/string';
 import BooleanField from '@cardstack/base/boolean';
 import enumField from '@cardstack/base/enum';
+import { markDefinition } from '@cardstack/base/mark-definition';
 import GlimmerComponent from '@glimmer/component';
 import type Owner from '@ember/owner';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
-import { eq } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/pretui/components/button';
 import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { Textarea } from '@cardstack/pretui/components/textarea';
 import ListChecksIcon from '@cardstack/boxel-icons/list-checks';
 import Volume2Icon from '@cardstack/boxel-icons/volume-2';
 import CheckIcon from '@cardstack/boxel-icons/check';
-import {
-  AacSymbol,
-  SymbolTile,
-  symbolImage,
-  symbolSpeech,
-} from './aac-symbol';
+import { AacSymbol, SymbolTile, symbolImage, symbolSpeech } from './aac-symbol';
 import { speak, stopSpeaking } from './speech';
 import { playDing, playWrong } from './sounds';
 
@@ -43,7 +38,9 @@ export const LEVELS = [
   { value: 'advanced', label: 'Advanced' },
 ];
 
-export const LevelField = enumField(StringField, { options: LEVELS });
+export const LevelField = markDefinition(
+  enumField(StringField, { options: LEVELS }),
+);
 
 export function levelLabel(value?: string) {
   return LEVELS.find((l) => l.value === value)?.label ?? 'All levels';
@@ -118,7 +115,10 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
     const frame = this.board?.sentenceFrame ?? '';
     const at = frame.indexOf(BLANK);
     if (at < 0) return { before: frame ? `${frame} ` : '', after: '' };
-    return { before: frame.slice(0, at), after: frame.slice(at + BLANK.length) };
+    return {
+      before: frame.slice(0, at),
+      after: frame.slice(at + BLANK.length),
+    };
   }
 
   get answerWord() {
@@ -145,9 +145,7 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
   sayResult = (answer: string) => {
     const line = this.board?.sentenceFrame ? this.finishedSentence : answer;
     stopSpeaking();
-    playDing().then(() =>
-      speak(this.answeredRight ? `Yes! ${line}` : line),
-    );
+    playDing().then(() => speak(this.answeredRight ? `Yes! ${line}` : line));
   };
 
   // Wrong answer: a gentle uh-oh, then "Try again!".
@@ -163,7 +161,8 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
   pick = (symbol: AacSymbol) => {
     if (this.answeredRight) return;
     if (this.correctSymbol && symbol.id !== this.correctSymbol.id) {
-      if (!this.tried.includes(symbol.id)) this.tried = [...this.tried, symbol.id];
+      if (!this.tried.includes(symbol.id))
+        this.tried = [...this.tried, symbol.id];
       this.sayTryAgain();
       return;
     }
@@ -307,7 +306,6 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
             @tone='primary'
             @appearance='outlined'
             @size='l'
-
             {{on 'click' this.readWriting}}
           >
             <Volume2Icon width='18' height='18' aria-hidden='true' />
@@ -514,9 +512,7 @@ export class AacChoiceBoard extends CardDef {
     get board() {
       return this.args.model as AacChoiceBoard;
     }
-    <template>
-      <ChoiceBoardPlayer @board={{this.board}} />
-    </template>
+    <template><ChoiceBoardPlayer @board={{this.board}} /></template>
   };
 
   static fitted = class Fitted extends Component<typeof AacChoiceBoard> {

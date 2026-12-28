@@ -66,8 +66,18 @@ const TuneField = enumField(StringField, { options: TUNE_OPTIONS });
 
 // Month values sort in calendar order; labels are what people see.
 export const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July',
-  'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ].map((label, i) => ({ value: String(i + 1).padStart(2, '0'), label }));
 
 // Add a new category here and it shows up in the editor and the library.
@@ -116,7 +126,6 @@ interface Line {
 const AUTO_KEY_WORDS = 2;
 // Which kinds of words make the best picture when choosing automatically.
 const KEY_PRIORITY = ['thing', 'describe', 'action', 'person', 'social'];
-
 
 // Turns the activity's lines into words, pairing each word with the
 // vocabulary symbol whose label, spoken text, or alternate spelling matches.
@@ -375,45 +384,47 @@ const swipePages = modifier(
 // Stops the song and the voice whenever the activity can't be seen: the
 // tab or app is hidden, the iPad locks, the page is left, or the card is
 // covered / scrolled fully out of view.
-const stopWhenHidden = modifier((element: HTMLElement, [stop]: [() => void]) => {
-  const onVisibility = () => {
-    if (document.hidden) stop();
-  };
-  document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('pagehide', stop);
-  window.addEventListener('blur', onVisibility);
-  let observer: IntersectionObserver | undefined;
-  if (typeof IntersectionObserver !== 'undefined') {
-    observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) if (!entry.isIntersecting) stop();
-    });
-    observer.observe(element);
-  }
-  // Backup check once a second that doesn't depend on the browser drawing
-  // (hidden views can pause the observer): off-screen, detached or
-  // zero-size means not visible.
-  const poll = setInterval(() => {
-    if (document.hidden) return stop();
-    if (!element.isConnected) return stop();
-    const r = element.getBoundingClientRect();
-    const offscreen =
-      r.width === 0 ||
-      r.height === 0 ||
-      r.bottom <= 0 ||
-      r.right <= 0 ||
-      r.top >= window.innerHeight ||
-      r.left >= window.innerWidth;
-    if (offscreen) stop();
-  }, 1000);
-  return () => {
-    clearInterval(poll);
-    document.removeEventListener('visibilitychange', onVisibility);
-    window.removeEventListener('pagehide', stop);
-    window.removeEventListener('blur', onVisibility);
-    observer?.disconnect();
-    stop();
-  };
-});
+const stopWhenHidden = modifier(
+  (element: HTMLElement, [stop]: [() => void]) => {
+    const onVisibility = () => {
+      if (document.hidden) stop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('blur', onVisibility);
+    let observer: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) if (!entry.isIntersecting) stop();
+      });
+      observer.observe(element);
+    }
+    // Backup check once a second that doesn't depend on the browser drawing
+    // (hidden views can pause the observer): off-screen, detached or
+    // zero-size means not visible.
+    const poll = setInterval(() => {
+      if (document.hidden) return stop();
+      if (!element.isConnected) return stop();
+      const r = element.getBoundingClientRect();
+      const offscreen =
+        r.width === 0 ||
+        r.height === 0 ||
+        r.bottom <= 0 ||
+        r.right <= 0 ||
+        r.top >= window.innerHeight ||
+        r.left >= window.innerWidth;
+      if (offscreen) stop();
+    }, 1000);
+    return () => {
+      clearInterval(poll);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', stop);
+      window.removeEventListener('blur', onVisibility);
+      observer?.disconnect();
+      stop();
+    };
+  },
+);
 
 // Press and hold (about 0.7s) to open — so a child can't open the grown-up
 // panel by tapping. Keyboard users can open it with Enter or Space.
@@ -520,8 +531,7 @@ function boardSort(symbols: AacSymbol[]) {
     return r < 0 ? BOARD_ORDER.length : r;
   };
   return [...symbols].sort(
-    (a, b) =>
-      rank(a) - rank(b) || (a.label ?? '').localeCompare(b.label ?? ''),
+    (a, b) => rank(a) - rank(b) || (a.label ?? '').localeCompare(b.label ?? ''),
   );
 }
 
@@ -659,9 +669,8 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     const line = this.lines[this.buildPage];
     const unique = new Set<AacSymbol>();
     for (const w of line?.keyWords ?? []) unique.add(w.symbol!);
-    return mixedUp([...unique]).filter(
-      (s) =>
-        line?.keyWords.some((w) => w.symbol === s && !this.placed[w.index]),
+    return mixedUp([...unique]).filter((s) =>
+      line?.keyWords.some((w) => w.symbol === s && !this.placed[w.index]),
     );
   }
 
@@ -705,7 +714,8 @@ class ActivityIsolated extends Component<typeof AacActivity> {
 
   get allPlaced() {
     return (
-      this.keyWords.length > 0 && this.keyWords.every((w) => this.placed[w.index])
+      this.keyWords.length > 0 &&
+      this.keyWords.every((w) => this.placed[w.index])
     );
   }
 
@@ -1184,7 +1194,9 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         if (word.length < 3 || word.length > 12) continue;
         const blanked = line.words
           .map((x) =>
-            x.symbol === w.symbol ? x.text.replace(/[A-Za-z']+/, '______') : x.text,
+            x.symbol === w.symbol
+              ? x.text.replace(/[A-Za-z']+/, '______')
+              : x.text,
           )
           .join(' ');
         // A line that is only this word ("Thanksgiving, Thanksgiving")
@@ -1219,9 +1231,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
   get talkSymbols() {
     const inSong = this.songSymbols;
     const wantSong = this.talkTab === 'song';
-    return boardSort(
-      this.vocabulary.filter((s) => inSong.has(s) === wantSong),
-    );
+    return boardSort(this.vocabulary.filter((s) => inSong.has(s) === wantSong));
   }
 
   get talkColumns() {
@@ -1316,8 +1326,13 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               {{#each LEVELS as |levelOption|}}
                 <button
                   type='button'
-                  class='level-pill {{if (eq levelOption.value this.level) "is-current"}}'
-                  aria-pressed={{if (eq levelOption.value this.level) 'true' 'false'}}
+                  class='level-pill
+                    {{if (eq levelOption.value this.level) "is-current"}}'
+                  aria-pressed={{if
+                    (eq levelOption.value this.level)
+                    'true'
+                    'false'
+                  }}
                   {{on 'click' (fn this.pickLevel levelOption.value)}}
                 >{{levelOption.label}}</button>
               {{/each}}
@@ -1332,11 +1347,18 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               {{on 'click' this.startDownload}}
             >
               <DownloadIcon width='18' height='18' aria-hidden='true' />
-              <span class='bar-pdf-label'>{{if this.downloadPdf.isRunning 'Making…' 'PDF'}}</span>
+              <span class='bar-pdf-label'>{{if
+                  this.downloadPdf.isRunning
+                  'Making…'
+                  'PDF'
+                }}</span>
             </button>
             {{#if this.pdfMessage}}
               {{#unless this.panelOpen}}
-                <span class='bar-pdf-status' role='status'>{{this.pdfMessage}}</span>
+                <span
+                  class='bar-pdf-status'
+                  role='status'
+                >{{this.pdfMessage}}</span>
               {{/unless}}
             {{/if}}
           </div>
@@ -1355,12 +1377,24 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         </div>
         {{#if this.pendingLevel}}
           {{#unless this.panelOpen}}
-            <div class='confirm bar-confirm' role='alertdialog' aria-label='Change level'>
+            <div
+              class='confirm bar-confirm'
+              role='alertdialog'
+              aria-label='Change level'
+            >
               <strong>Switch to {{this.pendingLevelName}}?</strong>
               <span>{{this.doneLabel}}. Switching starts Play over.</span>
               <div class='confirm-actions'>
-                <button type='button' class='mid-btn' {{on 'click' this.cancelLevel}}>Keep {{this.levelName}}</button>
-                <button type='button' class='mid-btn danger' {{on 'click' this.confirmLevel}}>Switch level</button>
+                <button
+                  type='button'
+                  class='mid-btn'
+                  {{on 'click' this.cancelLevel}}
+                >Keep {{this.levelName}}</button>
+                <button
+                  type='button'
+                  class='mid-btn danger'
+                  {{on 'click' this.confirmLevel}}
+                >Switch level</button>
               </div>
             </div>
           {{/unless}}
@@ -1466,7 +1500,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                     aria-label='Previous page'
                     {{on 'click' this.prevPage}}
                   >
-                    <ChevronLeftIcon width='34' height='34' aria-hidden='true' />
+                    <ChevronLeftIcon
+                      width='34'
+                      height='34'
+                      aria-hidden='true'
+                    />
                   </button>
                 {{/unless}}
                 {{#unless this.isLastPage}}
@@ -1476,13 +1514,17 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                     aria-label='Next page'
                     {{on 'click' this.nextPage}}
                   >
-                    <ChevronRightIcon width='34' height='34' aria-hidden='true' />
+                    <ChevronRightIcon
+                      width='34'
+                      height='34'
+                      aria-hidden='true'
+                    />
                   </button>
                 {{/unless}}
               </div>
 
               <nav class='dots' aria-label='Pages'>
-                {{#each this.lines as |line i|}}
+                {{#each this.lines as |_line i|}}
                   <button
                     type='button'
                     class={{this.dotState i this.page false}}
@@ -1500,7 +1542,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               <div class='banner' role='status'>
                 <SparklesIcon width='28' height='28' aria-hidden='true' />
                 <p>{{this.turnCopy}}</p>
-                <button type='button' class='mid-btn go' {{on 'click' this.goBuild}}>
+                <button
+                  type='button'
+                  class='mid-btn go'
+                  {{on 'click' this.goBuild}}
+                >
                   Let's go
                   <ArrowRightIcon width='20' height='20' aria-hidden='true' />
                 </button>
@@ -1536,7 +1582,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       /></span>
                   {{/each}}
                 </div>
-                <button type='button' class='big-btn primary' {{on 'click' this.goAsk}}>
+                <button
+                  type='button'
+                  class='big-btn primary'
+                  {{on 'click' this.goAsk}}
+                >
                   <CircleHelpIcon width='28' height='28' aria-hidden='true' />
                   Go to questions
                 </button>
@@ -1554,7 +1604,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       'Download worksheet (PDF)'
                     }}
                   </button>
-                  <button type='button' class='mid-btn' {{on 'click' this.singAgain}}>
+                  <button
+                    type='button'
+                    class='mid-btn'
+                    {{on 'click' this.singAgain}}
+                  >
                     <MusicIcon width='20' height='20' aria-hidden='true' />
                     Sing it again
                   </button>
@@ -1569,7 +1623,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               <div class='status-row'>
                 <span class='page-count'>{{this.buildPageLabel}}</span>
                 <span class='mini-dots' aria-label={{this.doneLabel}}>
-                  {{#each this.lines as |line i|}}
+                  {{#each this.lines as |_line i|}}
                     <button
                       type='button'
                       class={{this.dotState i this.buildPage true}}
@@ -1584,7 +1638,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                 </span>
                 {{#if this.nextIsReady}}
                   <span class='great' role='status'>Great job! Turn the page
-                    <ArrowRightIcon width='18' height='18' aria-hidden='true' /></span>
+                    <ArrowRightIcon
+                      width='18'
+                      height='18'
+                      aria-hidden='true'
+                    /></span>
                 {{else}}
                   <span class='done-count'>{{this.doneLabel}}</span>
                 {{/if}}
@@ -1634,7 +1692,10 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                                   type='button'
                                   class='slot
                                     {{if this.selected "ready"}}
-                                    {{if (eq this.shakeIndex word.index) "shake"}}'
+                                    {{if
+                                      (eq this.shakeIndex word.index)
+                                      "shake"
+                                    }}'
                                   data-slot-index={{word.index}}
                                   data-slot-symbol={{word.symbol.id}}
                                   aria-label='Empty picture spot for {{word.text}}'
@@ -1654,13 +1715,18 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                           </span>
                           {{#if (and word.key this.wordMode)}}
                             {{#if (this.isPlaced word.index)}}
-                              <span class='word-text placed-word just-placed'>{{word.text}}</span>
+                              <span
+                                class='word-text placed-word just-placed'
+                              >{{word.text}}</span>
                             {{else}}
                               <button
                                 type='button'
                                 class='word-text word-slot
                                   {{if this.selected "ready"}}
-                                  {{if (eq this.shakeIndex word.index) "shake"}}'
+                                  {{if
+                                    (eq this.shakeIndex word.index)
+                                    "shake"
+                                  }}'
                                 style={{cssVar slot-ch=(this.slotWidth word)}}
                                 data-slot-index={{word.index}}
                                 data-slot-symbol={{word.symbol.id}}
@@ -1688,7 +1754,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                     aria-label='Previous page'
                     {{on 'click' this.prevBuildPage}}
                   >
-                    <ChevronLeftIcon width='32' height='32' aria-hidden='true' />
+                    <ChevronLeftIcon
+                      width='32'
+                      height='32'
+                      aria-hidden='true'
+                    />
                   </button>
                 {{/unless}}
                 {{#if this.nextIsReady}}
@@ -1698,7 +1768,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                     aria-label='Next page'
                     {{on 'click' this.continueBuild}}
                   >
-                    <ChevronRightIcon width='34' height='34' aria-hidden='true' />
+                    <ChevronRightIcon
+                      width='34'
+                      height='34'
+                      aria-hidden='true'
+                    />
                   </button>
                 {{else}}
                   {{#unless this.isLastBuildPage}}
@@ -1708,7 +1782,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       aria-label='Skip to next page'
                       {{on 'click' this.nextBuildPage}}
                     >
-                      <ChevronRightIcon width='30' height='30' aria-hidden='true' />
+                      <ChevronRightIcon
+                        width='30'
+                        height='30'
+                        aria-hidden='true'
+                      />
                     </button>
                   {{/unless}}
                 {{/if}}
@@ -1726,8 +1804,12 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                     {{#each this.wordBank as |item|}}
                       <button
                         type='button'
-                        class='word-card {{if (eq this.selected item.symbol) "selected"}}'
-                        aria-pressed={{if (eq this.selected item.symbol) 'true'}}
+                        class='word-card
+                          {{if (eq this.selected item.symbol) "selected"}}'
+                        aria-pressed={{if
+                          (eq this.selected item.symbol)
+                          'true'
+                        }}
                         {{on 'click' (fn this.selectFromBank item.symbol)}}
                         {{dragToSlot item.symbol this.tryPlace}}
                       >{{item.text}}</button>
@@ -1759,8 +1841,16 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                 <h2>All done!</h2>
                 <p class='finish-sub'>You answered every question.</p>
                 <div class='finish-more'>
-                  <button type='button' class='big-btn primary' {{on 'click' this.goTalk}}>
-                    <MessageCircleIcon width='26' height='26' aria-hidden='true' />
+                  <button
+                    type='button'
+                    class='big-btn primary'
+                    {{on 'click' this.goTalk}}
+                  >
+                    <MessageCircleIcon
+                      width='26'
+                      height='26'
+                      aria-hidden='true'
+                    />
                     Talk about it
                   </button>
                 </div>
@@ -1778,7 +1868,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       'Download worksheet (PDF)'
                     }}
                   </button>
-                  <button type='button' class='mid-btn' {{on 'click' this.askAgain}}>
+                  <button
+                    type='button'
+                    class='mid-btn'
+                    {{on 'click' this.askAgain}}
+                  >
                     <RotateCcwIcon width='20' height='20' aria-hidden='true' />
                     Ask again
                   </button>
@@ -1810,18 +1904,28 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               {{/each}}
               <div class='q-nav'>
                 {{#unless this.isFirstQuestion}}
-                  <button type='button' class='mid-btn' {{on 'click' this.prevQuestion}}>
+                  <button
+                    type='button'
+                    class='mid-btn'
+                    {{on 'click' this.prevQuestion}}
+                  >
                     <ArrowLeftIcon width='20' height='20' aria-hidden='true' />
                     Back
                   </button>
                 {{/unless}}
-                <button type='button' class='big-btn primary next-q' {{on 'click' this.nextQuestion}}>
+                <button
+                  type='button'
+                  class='big-btn primary next-q'
+                  {{on 'click' this.nextQuestion}}
+                >
                   {{if this.isLastQuestion 'Finish' 'Next question'}}
                   <ArrowRightIcon width='24' height='24' aria-hidden='true' />
                 </button>
               </div>
             {{else}}
-              <p class='empty'>No questions for the {{this.levelName}} level yet.</p>
+              <p class='empty'>No questions for the
+                {{this.levelName}}
+                level yet.</p>
             {{/if}}
           </section>
         {{/if}}
@@ -1832,13 +1936,19 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               <button
                 type='button'
                 class='message'
-                aria-label={{if this.strip.length this.stripText 'My message is empty'}}
+                aria-label={{if
+                  this.strip.length
+                  this.stripText
+                  'My message is empty'
+                }}
                 {{on 'click' this.speakStrip}}
               >
                 {{#each this.strip as |symbol|}}
                   <span
                     class='msg-tile'
-                    style={{cssVar tile-color=(wordClassColor symbol.wordClass)}}
+                    style={{cssVar
+                      tile-color=(wordClassColor symbol.wordClass)
+                    }}
                   >
                     <img src={{symbolImage symbol}} alt='' />
                     <span>{{symbol.label}}</span>
@@ -1847,15 +1957,27 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                   <span class='msg-empty'>Tap pictures to make a message</span>
                 {{/each}}
               </button>
-              <button type='button' class='speak-btn' {{on 'click' this.speakStrip}}>
+              <button
+                type='button'
+                class='speak-btn'
+                {{on 'click' this.speakStrip}}
+              >
                 <Volume2Icon width='32' height='32' aria-hidden='true' />
                 Speak
               </button>
-              <button type='button' class='tool-btn' {{on 'click' this.deleteLast}}>
+              <button
+                type='button'
+                class='tool-btn'
+                {{on 'click' this.deleteLast}}
+              >
                 <DeleteIcon width='26' height='26' aria-hidden='true' />
                 Delete
               </button>
-              <button type='button' class='tool-btn' {{on 'click' this.clearStrip}}>
+              <button
+                type='button'
+                class='tool-btn'
+                {{on 'click' this.clearStrip}}
+              >
                 <XIcon width='26' height='26' aria-hidden='true' />
                 Clear
               </button>
@@ -1960,8 +2082,16 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                 <strong>Switch to {{this.pendingLevelName}}?</strong>
                 <span>{{this.doneLabel}}. Switching starts Play over.</span>
                 <div class='confirm-actions'>
-                  <button type='button' class='mid-btn' {{on 'click' this.cancelLevel}}>Keep {{this.levelName}}</button>
-                  <button type='button' class='mid-btn danger' {{on 'click' this.confirmLevel}}>Switch level</button>
+                  <button
+                    type='button'
+                    class='mid-btn'
+                    {{on 'click' this.cancelLevel}}
+                  >Keep {{this.levelName}}</button>
+                  <button
+                    type='button'
+                    class='mid-btn danger'
+                    {{on 'click' this.confirmLevel}}
+                  >Switch level</button>
                 </div>
               </div>
             {{/if}}
@@ -1982,12 +2112,24 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                 <strong>Start the whole book over?</strong>
                 <span>{{this.doneLabel}}. This clears every placed card.</span>
                 <div class='confirm-actions'>
-                  <button type='button' class='mid-btn' {{on 'click' this.cancelReset}}>Keep going</button>
-                  <button type='button' class='mid-btn danger' {{on 'click' this.resetBuild}}>Start over</button>
+                  <button
+                    type='button'
+                    class='mid-btn'
+                    {{on 'click' this.cancelReset}}
+                  >Keep going</button>
+                  <button
+                    type='button'
+                    class='mid-btn danger'
+                    {{on 'click' this.resetBuild}}
+                  >Start over</button>
                 </div>
               </div>
             {{else}}
-              <button type='button' class='mid-btn' {{on 'click' this.askReset}}>
+              <button
+                type='button'
+                class='mid-btn'
+                {{on 'click' this.askReset}}
+              >
                 <RotateCcwIcon width='18' height='18' aria-hidden='true' />
                 Start over…
               </button>
@@ -2071,7 +2213,12 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         flex-direction: column;
         background: #fff6e5;
         color: #1d1d1b;
-        font-family: var(--font-sans, 'Atkinson Hyperlegible', system-ui, sans-serif);
+        font-family: var(
+          --font-sans,
+          'Atkinson Hyperlegible',
+          system-ui,
+          sans-serif
+        );
       }
       button {
         font: inherit;
@@ -2446,8 +2593,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         padding: 26px 96px 22px;
         border-radius: 8px 26px 26px 8px;
         background:
-          linear-gradient(90deg, rgb(0 0 0 / 8%), transparent 2.5rem),
-          #fffdf7;
+          linear-gradient(90deg, rgb(0 0 0 / 8%), transparent 2.5rem), #fffdf7;
         box-shadow:
           inset 6px 0 0 #ead8b8,
           6px 6px 0 -1px #f3e6cf,
@@ -2952,12 +3098,54 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         border-radius: 6px;
         animation: drift 3.2s ease-in-out infinite;
       }
-      .c1 { left: 8%; top: 12%; width: 22px; height: 22px; border-radius: 50%; background: #8fdb8f; }
-      .c2 { left: 14%; top: 72%; width: 16px; height: 34px; background: #8ec5ff; transform: rotate(28deg); }
-      .c3 { right: 10%; top: 16%; width: 18px; height: 36px; background: #ffa8d2; transform: rotate(-24deg); }
-      .c4 { right: 8%; top: 66%; width: 24px; height: 24px; border-radius: 50%; background: #ffe36e; }
-      .c5 { left: 22%; top: 40%; width: 14px; height: 30px; background: #ffb866; transform: rotate(-36deg); }
-      .c6 { right: 22%; top: 44%; width: 16px; height: 16px; border-radius: 50%; background: #c9a8ff; }
+      .c1 {
+        left: 8%;
+        top: 12%;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #8fdb8f;
+      }
+      .c2 {
+        left: 14%;
+        top: 72%;
+        width: 16px;
+        height: 34px;
+        background: #8ec5ff;
+        transform: rotate(28deg);
+      }
+      .c3 {
+        right: 10%;
+        top: 16%;
+        width: 18px;
+        height: 36px;
+        background: #ffa8d2;
+        transform: rotate(-24deg);
+      }
+      .c4 {
+        right: 8%;
+        top: 66%;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #ffe36e;
+      }
+      .c5 {
+        left: 22%;
+        top: 40%;
+        width: 14px;
+        height: 30px;
+        background: #ffb866;
+        transform: rotate(-36deg);
+      }
+      .c6 {
+        right: 22%;
+        top: 44%;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #c9a8ff;
+      }
 
       /* ── Ask (questions) ── */
       .q-progress {
@@ -3308,37 +3496,81 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       }
 
       @keyframes flip-next {
-        from { transform: rotateY(-75deg); opacity: 0.3; }
-        to { transform: rotateY(0); opacity: 1; }
+        from {
+          transform: rotateY(-75deg);
+          opacity: 0.3;
+        }
+        to {
+          transform: rotateY(0);
+          opacity: 1;
+        }
       }
       @keyframes flip-prev {
-        from { transform: rotateY(75deg); opacity: 0.3; }
-        to { transform: rotateY(0); opacity: 1; }
+        from {
+          transform: rotateY(75deg);
+          opacity: 0.3;
+        }
+        to {
+          transform: rotateY(0);
+          opacity: 1;
+        }
       }
       @keyframes bob {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-8px); }
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
       }
       @keyframes nudge {
-        0%, 100% { transform: translateY(-50%) translateX(0); }
-        50% { transform: translateY(-50%) translateX(6px); }
+        0%,
+        100% {
+          transform: translateY(-50%) translateX(0);
+        }
+        50% {
+          transform: translateY(-50%) translateX(6px);
+        }
       }
       @keyframes wiggle {
-        0%, 100% { transform: translateX(0); }
-        25% { transform: translateX(-6px); }
-        75% { transform: translateX(6px); }
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-6px);
+        }
+        75% {
+          transform: translateX(6px);
+        }
       }
       @keyframes pop {
-        from { transform: scale(0.6); }
-        to { transform: scale(1); }
+        from {
+          transform: scale(0.6);
+        }
+        to {
+          transform: scale(1);
+        }
       }
       @keyframes drift {
-        0%, 100% { translate: 0 0; }
-        50% { translate: 0 -12px; }
+        0%,
+        100% {
+          translate: 0 0;
+        }
+        50% {
+          translate: 0 -12px;
+        }
       }
       @keyframes slide-in {
-        from { opacity: 0; transform: translateX(30px); }
-        to { opacity: 1; transform: translateX(0); }
+        from {
+          opacity: 0;
+          transform: translateX(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
       }
       @media (prefers-reduced-motion: reduce) {
         .page.flip-next,
@@ -3404,7 +3636,9 @@ export class AacActivity extends CardDef {
       return `${kind ? kind + '. ' : ''}A sing-along with AAC pictures, a flip book, picture games and questions at three levels.`;
     }
     get image() {
-      return this.args.model?.shareImage?.url ?? this.args.model?.coverImage?.url;
+      return (
+        this.args.model?.shareImage?.url ?? this.args.model?.coverImage?.url
+      );
     }
     get pageURL() {
       return this.args.model?.id ?? '';
