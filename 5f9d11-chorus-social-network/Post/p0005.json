@@ -1,0 +1,60 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0005",
+      "network": "main",
+      "authorHandle": "junoo",
+      "authorName": "Juno Orsini",
+      "authorHue": 131,
+      "body": "Three day croissants, worth every fold #laminated",
+      "createdAt": "2026-10-31T04:23:47Z",
+      "reactions": [
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "kind": "like",
+          "at": "2026-10-31T05:15:01Z"
+        },
+        {
+          "actor": "lion",
+          "actorName": "Lio Novak",
+          "actorHue": 326,
+          "kind": "like",
+          "at": "2026-10-31T07:48:30Z"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "love",
+          "at": "2026-10-31T11:03:22Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "text": "Absolutely yes",
+          "at": "2026-10-31T11:34:05Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "lion",
+      "name": "Lio Novak",
+      "bio": "Weeds are just misunderstood.",
+      "location": "Kyoto",
+      "hue": 326,
+      "community": "gardeners",
+      "joinedAt": "2026-02-24T17:23:47Z",
+      "network": "main",
+      "followingHandles": [
+        "adab",
+        "piau"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

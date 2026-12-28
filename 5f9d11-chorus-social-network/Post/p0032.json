@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0032",
+      "network": "main",
+      "authorHandle": "viky",
+      "authorName": "Vik Yilmaz",
+      "authorHue": 216,
+      "body": "Swapped the clock divider and everything grooves now #modular",
+      "createdAt": "2026-11-01T10:43:50Z",
+      "reactions": [
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "wow",
+          "at": "2026-11-01T12:01:24Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "like",
+          "at": "2026-11-01T15:00:43Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

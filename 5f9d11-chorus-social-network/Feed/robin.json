@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main",
+      "viewerHandle": "robin",
+      "followingHandles": [
+        "arloh",
+        "delphinev",
+        "irisi",
+        "junoo",
+        "taliar",
+        "viky"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Feed"
+      }
+    }
+  }
+}

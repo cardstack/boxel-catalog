@@ -1,0 +1,60 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0012",
+      "network": "main",
+      "authorHandle": "taliar",
+      "authorName": "Talia Rasmussen",
+      "authorHue": 28,
+      "body": "New problems at the gym tonight, the purple one is sneaky #chalkup",
+      "createdAt": "2026-11-01T22:49:17Z",
+      "reactions": [
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "love",
+          "at": "2026-11-01T22:51:19Z"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "love",
+          "at": "2026-11-02T03:59:17Z"
+        },
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "kind": "like",
+          "at": "2026-11-02T06:19:42Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "text": "Teach me your ways",
+          "at": "2026-11-02T01:21:12Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

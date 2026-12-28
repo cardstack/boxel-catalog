@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Chorus",
+        "summary": "Warm evening paper (#F7F2EA) with near-white cards, ink text, Fraunces for names and numbers and Inter for everything else. One loud color, coral (#C23C28), for engagement; teal (#1F6E6A) for tags and likes; butter (#F2C45A) for the flash when a number moves. People carry their own hue on every avatar.",
+        "notes": "The network pulse inverts to ink with butter numbers so the live odometer reads as its own object."
+      },
+      "cssImports": [
+        "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,600&family=Inter:wght@400;500;600&display=swap"
+      ],
+      "cssVariables": ":root {\n  --ch-paper: #F7F2EA;\n  --ch-card: #FFFDF9;\n  --ch-ink: #1E1A16;\n  --ch-soft: #6D655B;\n  --ch-faint: #756B60;\n  --ch-rule: #E8DFD2;\n  --ch-accent: #C23C28;\n  --ch-teal: #1F6E6A;\n  --ch-teal-soft: #E1EFEC;\n  --ch-butter: #F2C45A;\n  --ch-laugh: #8F5F06;\n  --ch-wow: #6F4FC9;\n  --ch-amber: #7D5500;\n  --ch-amber-soft: #FBF0D4;\n  --ch-ink-soft: #B8AD9F;\n  --ch-mint: #8FD6C4;\n  --ch-lilac: #A992EC;\n  --ch-radius: 16px;\n  --ch-serif: 'Fraunces', Georgia, serif;\n  --ch-sans: 'Inter', system-ui, sans-serif;\n  --background: #F7F2EA;\n  --foreground: #1E1A16;\n  --card: #FFFDF9;\n  --card-foreground: #1E1A16;\n  --muted: #EFE8DD;\n  --muted-foreground: #6D655B;\n  --border: #E8DFD2;\n  --primary: #C23C28;\n  --primary-foreground: #FFFFFF;\n  --accent: #1F6E6A;\n  --accent-foreground: #FFFFFF;\n  --font-sans: 'Inter', system-ui, sans-serif;\n  --font-serif: 'Fraunces', Georgia, serif;\n  --radius: 16px;\n}\n"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/theme",
+        "name": "default"
+      }
+    }
+  }
+}

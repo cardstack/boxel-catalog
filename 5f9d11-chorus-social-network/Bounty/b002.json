@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main",
+      "authorHandle": "irisi",
+      "authorName": "Iris Ibarra",
+      "authorHue": 199,
+      "body": "Looking for a cheap MIDI controller with real aftertouch under $150. What actually works? #synth",
+      "reward": 60,
+      "createdAt": "2026-11-06T19:05:00Z",
+      "answers": [
+        {
+          "actor": "viky",
+          "actorName": "Vik Yilmaz",
+          "actorHue": 216,
+          "text": "Arturia KeyStep 37: channel aftertouch, solid sequencer, often on sale.",
+          "at": "2026-11-06T20:15:00Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "text": "Second-hand Novation SL MkIII if you can stretch, otherwise the KeyStep.",
+          "at": "2026-11-06T22:01:00Z"
+        }
+      ],
+      "awards": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Bounty"
+      }
+    }
+  }
+}

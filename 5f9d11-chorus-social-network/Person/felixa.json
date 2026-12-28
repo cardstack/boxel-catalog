@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "felixa",
+      "name": "Felix Abara",
+      "bio": "Four on the floor forever.",
+      "location": "Detroit",
+      "hue": 223,
+      "community": "synth",
+      "joinedAt": "2026-07-01T22:20:37Z",
+      "network": "main",
+      "followingHandles": [
+        "arloh",
+        "irisi",
+        "viky"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0011",
+      "network": "main",
+      "authorHandle": "taliar",
+      "authorName": "Talia Rasmussen",
+      "authorHue": 28,
+      "body": "Rain day, so hangboard and tea #projecting",
+      "createdAt": "2026-10-31T11:23:21Z",
+      "reactions": [
+        {
+          "actor": "viky",
+          "actorName": "Vik Yilmaz",
+          "actorHue": 216,
+          "kind": "love",
+          "at": "2026-10-31T15:32:18Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

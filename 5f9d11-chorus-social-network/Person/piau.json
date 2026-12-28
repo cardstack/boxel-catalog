@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "piau",
+      "name": "Pia Underhill",
+      "bio": "Seed swaps and slow mornings.",
+      "location": "Oaxaca",
+      "hue": 284,
+      "community": "gardeners",
+      "joinedAt": "2025-09-25T12:36:09Z",
+      "network": "main",
+      "followingHandles": [
+        "adab",
+        "lion"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

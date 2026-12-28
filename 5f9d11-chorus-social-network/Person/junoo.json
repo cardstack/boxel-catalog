@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "junoo",
+      "name": "Juno Orsini",
+      "bio": "Butter is a love language.",
+      "location": "Portland",
+      "hue": 131,
+      "community": "bakers",
+      "joinedAt": "2026-05-12T13:04:38Z",
+      "network": "main",
+      "followingHandles": [
+        "arloh",
+        "otism",
+        "robin"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0020",
+      "network": "main",
+      "authorHandle": "irisi",
+      "authorName": "Iris Ibarra",
+      "authorHue": 199,
+      "body": "Late night techno set, recording up soon #techno",
+      "createdAt": "2026-11-01T04:41:15Z",
+      "reactions": [
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "kind": "like",
+          "at": "2026-11-01T05:15:34Z"
+        },
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "like",
+          "at": "2026-11-01T07:15:58Z"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "like",
+          "at": "2026-11-01T08:30:53Z"
+        },
+        {
+          "actor": "adab",
+          "actorName": "Ada Brennan",
+          "actorHue": 302,
+          "kind": "love",
+          "at": "2026-11-01T12:19:03Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

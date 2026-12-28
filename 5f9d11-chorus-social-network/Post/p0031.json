@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0031",
+      "network": "main",
+      "authorHandle": "viky",
+      "authorName": "Vik Yilmaz",
+      "authorHue": 216,
+      "body": "Rack is full, which means I need another rack #eurorack",
+      "createdAt": "2026-10-31T02:43:03Z",
+      "reactions": [
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "wow",
+          "at": "2026-10-31T07:57:43Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "text": "Count me in",
+          "at": "2026-10-31T11:26:48Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0037",
+      "network": "main",
+      "authorHandle": "lion",
+      "authorName": "Lio Novak",
+      "authorHue": 326,
+      "body": "First ripe tomato of the season, eaten on the spot (this one blew up) #tomatoes #growyourown",
+      "createdAt": "2026-11-02T07:00:00Z",
+      "reactions": [
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "kind": "like",
+          "at": "2026-11-02T07:09:56Z"
+        },
+        {
+          "actor": "adab",
+          "actorName": "Ada Brennan",
+          "actorHue": 302,
+          "kind": "like",
+          "at": "2026-11-02T10:16:46Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "like",
+          "at": "2026-11-02T11:13:28Z"
+        },
+        {
+          "actor": "otism",
+          "actorName": "Otis Marsh",
+          "actorHue": 150,
+          "kind": "like",
+          "at": "2026-11-02T11:26:52Z"
+        },
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "wow",
+          "at": "2026-11-02T11:50:09Z"
+        },
+        {
+          "actor": "junoo",
+          "actorName": "Juno Orsini",
+          "actorHue": 131,
+          "kind": "love",
+          "at": "2026-11-02T12:00:00Z"
+        },
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "kind": "love",
+          "at": "2026-11-02T12:00:00Z"
+        },
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "kind": "like",
+          "at": "2026-11-02T12:00:00Z"
+        },
+        {
+          "actor": "viky",
+          "actorName": "Vik Yilmaz",
+          "actorHue": 216,
+          "kind": "love",
+          "at": "2026-11-02T12:00:00Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "text": "Teach me your ways",
+          "at": "2026-11-02T11:21:03Z"
+        },
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "text": "Count me in",
+          "at": "2026-11-02T12:00:00Z"
+        },
+        {
+          "actor": "adab",
+          "actorName": "Ada Brennan",
+          "actorHue": 302,
+          "text": "Count me in",
+          "at": "2026-11-02T12:00:00Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

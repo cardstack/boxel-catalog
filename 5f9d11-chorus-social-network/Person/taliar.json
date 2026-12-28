@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "taliar",
+      "name": "Talia Rasmussen",
+      "bio": "Crimps before coffee.",
+      "location": "Squamish",
+      "hue": 28,
+      "community": "climbers",
+      "joinedAt": "2025-02-23T17:34:34Z",
+      "network": "main",
+      "followingHandles": [
+        "arloh",
+        "irisi",
+        "junoo",
+        "robin"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

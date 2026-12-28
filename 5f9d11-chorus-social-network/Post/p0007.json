@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0007",
+      "network": "main",
+      "authorHandle": "felixa",
+      "authorName": "Felix Abara",
+      "authorHue": 223,
+      "body": "Soldered my first filter kit and it works #synthdiy",
+      "createdAt": "2026-11-01T10:58:28Z",
+      "reactions": [],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

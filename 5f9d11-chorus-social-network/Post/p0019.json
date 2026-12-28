@@ -1,0 +1,74 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0019",
+      "network": "main",
+      "authorHandle": "irisi",
+      "authorName": "Iris Ibarra",
+      "authorHue": 199,
+      "body": "Soldered my first filter kit and it works #synthdiy",
+      "createdAt": "2026-10-31T16:17:24Z",
+      "reactions": [
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "wow",
+          "at": "2026-10-31T16:47:56Z"
+        },
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "kind": "laugh",
+          "at": "2026-10-31T18:03:26Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "laugh",
+          "at": "2026-10-31T18:49:52Z"
+        },
+        {
+          "actor": "viky",
+          "actorName": "Vik Yilmaz",
+          "actorHue": 216,
+          "kind": "like",
+          "at": "2026-10-31T20:59:45Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "text": "The dedication",
+          "at": "2026-10-31T22:21:58Z"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "text": "Absolutely yes",
+          "at": "2026-11-01T00:53:51Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

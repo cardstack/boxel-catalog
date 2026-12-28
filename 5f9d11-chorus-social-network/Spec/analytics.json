@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Network Pulse\n\nLink every Profile under `profiles`; the totals follow.\n\n```ts\nimport { Analytics } from './social';\n```\n\n## Computed\n`people`, `posts`, `reactions`, `comments`, `engagement`, `perPost`, `hours`, `busiestHour`, `trending`, `reactionMix`.\n",
+      "ref": {
+        "module": "../social",
+        "name": "Analytics"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Network Pulse",
+      "cardDescription": "Totals for the whole network from every profile: people, posts, reactions, busiest hour, trending tags and reaction mix.",
+      "cardInfo": {
+        "name": "Network Pulse",
+        "summary": "Totals for the whole network from every profile: people, posts, reactions, busiest hour, trending tags and reaction mix."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Analytics/network"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

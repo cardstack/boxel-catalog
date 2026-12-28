@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main",
+      "authorHandle": "delphinev",
+      "authorName": "Delphine Vale",
+      "authorHue": 115,
+      "body": "My sourdough starter smells like nail polish remover after a week in the fridge. Save it or start over? #bakeday",
+      "reward": 40,
+      "createdAt": "2026-11-07T08:12:00Z",
+      "answers": [
+        {
+          "actor": "junoo",
+          "actorName": "Juno Orsini",
+          "actorHue": 131,
+          "text": "Hungry, not dead. Two feeds a day at room temp for three days and the acetone goes.",
+          "at": "2026-11-07T09:40:00Z"
+        }
+      ],
+      "awards": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Bounty"
+      }
+    }
+  }
+}

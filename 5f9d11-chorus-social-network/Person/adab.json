@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "adab",
+      "name": "Ada Brennan",
+      "bio": "Tomatoes are my personality.",
+      "location": "Bristol",
+      "hue": 302,
+      "community": "gardeners",
+      "joinedAt": "2025-03-14T18:24:55Z",
+      "network": "main",
+      "followingHandles": [
+        "lion",
+        "piau"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}
