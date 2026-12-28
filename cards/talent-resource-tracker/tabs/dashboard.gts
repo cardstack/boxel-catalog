@@ -904,6 +904,7 @@ export class DashboardTab extends GlimmerComponent<Signature> {
                       <StatusDot
                         @tone={{this.turnTone row.turn.tone}}
                         @label={{row.turn.label}}
+                        data-test-next-step={{row.name}}
                       />
                     {{else if (eq col.key 'stage')}}
                       <this.StageAtom @model={{row.candidate.status}} />

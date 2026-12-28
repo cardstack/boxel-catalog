@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Applications\n\nA shared module of the catalog's `cards/talent-resource-tracker` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: ApplicationsTab.",
+      "ref": {
+        "module": "../tabs/applications",
+        "name": "ApplicationsTab"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Applications",
+      "cardDescription": "Applications: a shared module in cards/talent-resource-tracker that exports ApplicationsTab.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
