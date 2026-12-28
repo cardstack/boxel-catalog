@@ -416,6 +416,16 @@
         "links": {
           "self": "../../../Category/e-commerce-online-sales"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/order-fulfilment.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/order-fulfilment.webp"
+        }
       }
     },
     "meta": {
