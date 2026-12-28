@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ticketNumber": "R-112",
+      "buyer": "Priya",
+      "className": "3 Dahlia"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../raffle-ticket",
+        "name": "RaffleTicket"
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Golf day players"
+      }
+    },
+    "relationships": {
+      "draw": {
+        "links": {
+          "self": "../LuckyDraw/golf-day-grand-prize"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/fairway"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../entry-list",
+        "name": "EntryList"
+      }
+    }
+  }
+}
