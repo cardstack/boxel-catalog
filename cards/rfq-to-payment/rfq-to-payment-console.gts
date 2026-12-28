@@ -171,7 +171,7 @@ const NOUN: Record<string, string> = {
 
 const EMPTY_MESSAGES: Record<string, string> = {
   requisitions: 'The P2P chain starts with a requisition.',
-  rfqs: 'Convert a requisition to start comparing vendors.',
+  rfqs: 'Add an RFQ and link its requisition to start comparing vendors.',
   pos: 'No purchase orders in this view.',
   receipts: 'Record what arrives against an approved PO.',
   invoices: 'Record one against a received PO to run the match.',
@@ -598,7 +598,12 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
   isPerson = (col: TableColumn) => PERSON_KEYS.includes(col.key);
   isEnd = (col: TableColumn) => col.align === 'right';
   isNarrowOnly = (col: TableColumn) => Boolean(col.showAbove);
-  toneOf = toneOf;
+  // On a vendor invoice 'received' means the bill has arrived and still
+  // waits for its match, so it must not read as done.
+  toneOf = (value: unknown) =>
+    this.activeTab === 'invoices' && value === 'received'
+      ? 'info'
+      : toneOf(value);
 
   get filterOptions() {
     return this.badges.map((b) => ({
@@ -633,15 +638,18 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
       let total = b.budgetAmount ?? 0;
       let committed = b.committed ?? 0;
       let actual = b.actual ?? 0;
+      // Committed and actual are separate amounts: a receipt moves value
+      // from committed to actual, so the bar stacks them and what remains
+      // is the budget less both, as the budget card itself reports.
       let a = pct(actual, total);
-      let c = Math.max(0, pct(committed, total) - a);
+      let c = Math.min(pct(committed, total), 100 - a);
       return {
         card: b,
         budget: money(total),
         committed: money(committed),
         actual: money(actual),
-        remaining: money(total - committed),
-        label: `${a}% actual, ${c}% more committed`,
+        remaining: money(total - committed - actual),
+        label: `${a}% actual, ${c}% committed`,
         actualStyle: htmlSafe(`inline-size: ${a}%`),
         committedStyle: htmlSafe(`inline-size: ${c}%`),
       };
@@ -653,7 +661,8 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
   }
 
   get recentReceipts() {
-    return this.receipts.slice(0, 4);
+    let time = (g: GoodsReceipt) => g.receivedOn?.getTime() ?? 0;
+    return [...this.receipts].sort((a, b) => time(b) - time(a)).slice(0, 4);
   }
 
   get complianceStats() {
