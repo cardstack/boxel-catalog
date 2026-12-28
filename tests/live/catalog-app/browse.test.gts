@@ -1,6 +1,8 @@
 import {
+  blur,
   click,
   find,
+  focus,
   waitFor,
   waitUntil,
   fillIn,
@@ -514,6 +516,80 @@ export function runTests() {
               `[data-test-stack-card="${authorListingId}"] [data-test-boxel-card-header-title]`,
             )
             .hasText('CardListing - Author');
+        });
+
+        // The host marks a search result it has swapped for the live card.
+        function assertPrerendered(assert: Assert, tile: string) {
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+          assert
+            .dom(tile)
+            .hasAttribute('data-hydration', 'none', 'the tile is prerendered');
+        }
+
+        // A native button turns Enter into a click, so these cover the keyboard
+        // as well as a click made before the tile has hydrated.
+        test('clicking "Remix" on a tile before it is hydrated opens the listing details with the remix panel', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assertPrerendered(assert, tile);
+          await click(`${tile} [data-test-listing-fitted-remix]`);
+          await waitForCardOnStack(authorListingId);
+          assert
+            .dom(
+              `[data-test-stack-card="${authorListingId}"] [data-remix-panel].is-focused`,
+            )
+            .exists('the detail view opens with its remix panel focused');
+        });
+
+        test('clicking "Preview" on a tile before it is hydrated opens the first example', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assertPrerendered(assert, tile);
+          await click(`${tile} [data-test-listing-fitted-preview]`);
+          await waitForCardOnStack(
+            `${nonCatalogRealmURL}author/Author/example`,
+          );
+          assert
+            .dom(`[data-test-stack-card="${authorListingId}"]`)
+            .doesNotExist('the listing details stay closed');
+        });
+
+        test('a tile does not hydrate while one of its buttons has focus', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          await focus(`${tile} [data-test-listing-fitted-details]`);
+          await triggerEvent(tile, 'mouseenter');
+          await getService('store').loaded();
+          await settled();
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+          assert
+            .dom(`${tile} [data-test-listing-fitted-details]`)
+            .isFocused('the button keeps the focus');
+
+          await blur(`${tile} [data-test-listing-fitted-details]`);
+          await waitFor(`${tile}[data-test-hydrated-card]`);
+        });
+
+        test('a tile does not hydrate between the press and the release of a click', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          await triggerEvent(tile, 'pointerdown');
+          await triggerEvent(tile, 'mouseenter');
+          await getService('store').loaded();
+          await settled();
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+
+          await triggerEvent(tile, 'click');
+          await waitForCardOnStack(authorListingId);
+          assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
         });
 
         test('fitted card shows a screenshot when present and a monogram cover when not', async function (assert) {
