@@ -3,8 +3,8 @@
     "type": "card",
     "attributes": {
       "subject": "Checkout intermittently returns 500",
-      "status": "open",
-      "priority": "high",
+      "status": "Open",
+      "priority": "P2",
       "cardInfo": {
         "name": "Checkout intermittently returns 500"
       }
