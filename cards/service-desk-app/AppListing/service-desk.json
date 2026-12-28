@@ -371,6 +371,16 @@
         "links": {
           "self": "../../../Category/customer-support"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/service-desk.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/service-desk.webp"
+        }
       }
     },
     "meta": {
