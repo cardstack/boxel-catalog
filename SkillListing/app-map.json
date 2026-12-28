@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Map My App",
-      "summary": "See how your app fits together in one simple picture. Point it at something you built, and it draws a box for each kind of thing, lists what people can do with it, and connects the boxes that belong together. Use it to explain your app to a teammate, plan the next feature, or find your way around something you remixed. This kind of picture is called an ontology diagram. It is drawn from what your app has today, and nothing in your app is changed.",
+      "summary": "See how your app fits together in one simple picture. Point it at something you built, and it draws a box for each kind of thing, lists what people can do with it, and connects the boxes that belong together. Colours show which boxes are people, records or decisions. Use it to explain your app to a teammate, plan the next feature, or find your way around something you remixed. This kind of picture is called an ontology diagram. It is drawn from what your app has today, and nothing in your app is changed.",
       "cardInfo": {
         "name": null,
         "notes": null,
