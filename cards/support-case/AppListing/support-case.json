@@ -431,6 +431,16 @@
         "links": {
           "self": "../../../Category/customer-support"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/support-case.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/support-case.webp"
+        }
       }
     },
     "meta": {
