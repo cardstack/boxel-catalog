@@ -1,0 +1,37 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "Capture thumbnail",
+      "cardDescription": "Screenshot a card as the app renders it, such as a listing's example card, and make it the listing's thumbnail.",
+      "instructions": "# Capture thumbnail\n\nScreenshot a card **as the app renders it**, for example a catalog listing's example card, and save the image as a thumbnail. Nothing is designed here: to build a thumbnail from photos, text and shapes, use the **Compose thumbnail** skill instead.\n\n## Choose what to show\n1. **The card that proves the listing**, not the listing card itself (unless the user asks for that): a listing's example card, its app card, or the instance that shows the most.\n2. **Its best state.** A populated card, the first slide of a deck, a filled dashboard; never an empty state, a loading state or placeholder data. The server renders the card's **saved** state, so save any change first.\n3. **Only the card.** The `isolated` format renders just the card, with no app header, stack or wallpaper. Check that the image's edges are the card's own edges; if anything from outside the card shows, it is the wrong card or format.\n\n## Settings\n- `format`: `isolated` (default, the full card) or `embedded`.\n- `viewportWidth`/`viewportHeight` by kind of card: **1280×800** for a deck, app or dashboard (desktop); **1440×900** when the card needs more room; **390×844** for a phone-first card.\n- `deviceScaleFactor`: always **2**, so the thumbnail stays sharp when the catalog scales it.\n- `realm`: the workspace to save into. For a listing, use **the listing's own workspace**, so the listing can link the file; the default is the card's own workspace.\n\n## Steps\n1. Choose the card and its state as above.\n2. Run **capture-thumbnail** with `card` = that card and the settings above. It saves `thumbnails/<card>-capture.png` (overwriting the last capture of that card) and returns `url`, `width`, `height`.\n3. **Look at the image** before using it: the right state, only the card, nothing cut off.\n4. To make it a listing's thumbnail, patch the listing so both `images.0` and `cardInfo.cardThumbnail` link the capture (`../thumbnails/<card>-capture.png`). Replace the old image rather than adding to it, unless the user wants a gallery.\n5. Retake after any visible change to the card; a thumbnail of an older design misleads.\n\n## Dress it up (optional)\nTo add a hook to a screenshot, capture first, then use the capture as a Thumbnail Editor's `media` (`fit: fit`, format `4:5` or `tile`) with one text layer in one of the eleven fonts, and run **compose-thumbnail**. Keep the text to four words or fewer; the screenshot is the evidence.\n\n## Things to know\n- The realm server renders the card in its own browser, so the screenshot shows the card's saved state, not unsaved edits on screen.\n- It needs read access to the card's workspace and write access to the one it saves into.\n- `boxel run-command` can't pass a linked card as `card`. From a terminal, `boxel capture <card-url> --format isolated --viewport 1280x800 --dsf 2` takes the same screenshot; save the file under the same `thumbnails/` name.\n- The realm's indexing can flag a listing's `images` link to a PNG in the workspace as broken even though the image shows. Check the listing in the app before treating that as a real failure.\n",
+      "commands": [
+        {
+          "codeRef": {
+            "module": "../commands/capture-thumbnail",
+            "name": "default"
+          },
+          "requiresApproval": false
+        }
+      ],
+      "cardInfo": {
+        "name": "Capture thumbnail",
+        "summary": "Screenshot of a card, saved to thumbnails/."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/skill",
+        "name": "Skill"
+      },
+      "_touched": 1794208846497
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../Skill/thumbnails/capture-thumbnail-mw8yic1i.png"
+        }
+      }
+    }
+  }
+}

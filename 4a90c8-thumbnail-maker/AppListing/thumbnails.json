@@ -1,0 +1,183 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Thumbnail Maker",
+      "summary": "Make a thumbnail for anything you publish, and keep it editable. Add your photos and a headline, or point it at something already in your workspace, and get six different designs side by side at the small size people really see. Keep the one you like, change its words, photos or colours, and save a picture sized for YouTube, X, Instagram or a poster. Shown here with photos of Margaret Hamilton, Katherine Johnson and Moraine Lake; they stay with their owners, so bring your own.\n\n**What you need:** AI credits to generate designs, and an internet connection the first time you cut a person out of a photo.",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/thumbnail-generator"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/thumbnail-editor"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/thumbnail-experiment"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/generate-thumbnail-command"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/generate-thumbnail-for-card-command"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/html-to-thumbnail-command"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/compose-thumbnail-command"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/capture-thumbnail-command"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../ThumbnailGenerator/lake-photo"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../ThumbnailEditor/import-she-shipped-it"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../ThumbnailEditor/lake-photo"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../ThumbnailExperiment/gen-mw820nre-1"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../ThumbnailExperiment/gen-mw820nre-2"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../ThumbnailExperiment/gen-mw820nre-3"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../ThumbnailExperiment/gen-mw820nre-4"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../ThumbnailExperiment/gen-mw820nre-5"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../ThumbnailExperiment/gen-mw820nre-6"
+        }
+      },
+      "skills.0": {
+        "links": {
+          "self": "../Skill/design-thumbnail"
+        }
+      },
+      "skills.1": {
+        "links": {
+          "self": "../Skill/generate-thumbnail-for-card"
+        }
+      },
+      "skills.2": {
+        "links": {
+          "self": "../Skill/generate-thumbnail"
+        }
+      },
+      "skills.3": {
+        "links": {
+          "self": "../Skill/html-to-thumbnail"
+        }
+      },
+      "skills.4": {
+        "links": {
+          "self": "../Skill/compose-thumbnail"
+        }
+      },
+      "skills.5": {
+        "links": {
+          "self": "../Skill/capture-thumbnail"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/ai"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/community"
+        }
+      },
+      "tags.3": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/user-contributed"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/design-creative"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/content-creation"
+        }
+      },
+      "categories.2": {
+        "links": {
+          "self": "@cardstack/catalog/Category/ai-automation"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/she-shipped-it-editor.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../ListingImages/she-shipped-it-generator.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingImages/she-shipped-it-editor.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

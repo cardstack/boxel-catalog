@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Compose thumbnail\n\nDraw a Thumbnail Editor card to a PNG, and optionally set it as another card's thumbnail.\n\n## Input\n- `studio`: the Thumbnail Editor\n- `target`: a card whose thumbnail to set\n\n## Returns\n`url`, `path`, `width`, `height`, `targetUrl`\n\n## Use\n```ts\nimport ComposeThumbnailCommand from '../commands/compose-thumbnail';\n\nlet ctx = this.args.context?.toolContext ?? this.args.context?.commandContext;\nlet result = await new ComposeThumbnailCommand(ctx).execute({ studio });\n```\n",
+      "ref": {
+        "module": "../commands/compose-thumbnail",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "Compose thumbnail",
+      "cardDescription": "Draw a Thumbnail Editor card to a PNG, and optionally set it as another card's thumbnail.",
+      "cardInfo": {
+        "name": "Compose thumbnail",
+        "summary": "Draw a Thumbnail Editor card to a PNG, and optionally set it as another card's thumbnail."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

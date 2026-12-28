@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Capture thumbnail\n\nScreenshot a card as the app shows it and save the PNG in a workspace.\n\n## Input\n- `card`: the card\n- `realm`: workspace to save into; the card's own when empty\n- `format`: `isolated` or `embedded`\n- `viewportWidth`, `viewportHeight`, `deviceScaleFactor`\n\n## Returns\n`url`, `path`, `width`, `height`\n\n## Use\n```ts\nimport CaptureThumbnailCommand from '../commands/capture-thumbnail';\n\nlet ctx = this.args.context?.toolContext ?? this.args.context?.commandContext;\nlet result = await new CaptureThumbnailCommand(ctx).execute({ card, deviceScaleFactor: 2 });\n```\n",
+      "ref": {
+        "module": "../commands/capture-thumbnail",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "Capture thumbnail",
+      "cardDescription": "Screenshot a card as the app shows it and save the PNG in a workspace.",
+      "cardInfo": {
+        "name": "Capture thumbnail",
+        "summary": "Screenshot a card as the app shows it and save the PNG in a workspace."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

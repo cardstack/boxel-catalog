@@ -1,0 +1,178 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "format": "yt-thumb",
+      "customWidth": 1280,
+      "customHeight": 720,
+      "fit": "fill",
+      "zoom": 1,
+      "focusX": 50,
+      "focusY": 50,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 50,
+          "y": 50,
+          "scale": 1,
+          "fill": false
+        },
+        {
+          "kind": "shape",
+          "shape": "square",
+          "fill": true,
+          "x": 50,
+          "y": 50,
+          "scale": 1,
+          "fillType": "solid",
+          "color": "#09080A"
+        },
+        {
+          "kind": "image",
+          "x": 50,
+          "y": 50,
+          "scale": 1,
+          "fill": false
+        },
+        {
+          "kind": "image",
+          "x": 50,
+          "y": 50,
+          "scale": 1,
+          "fill": false
+        },
+        {
+          "kind": "image",
+          "x": 72.656,
+          "y": 50,
+          "scale": 1,
+          "fill": false
+        },
+        {
+          "kind": "image",
+          "x": 45.313,
+          "y": 50,
+          "scale": 1,
+          "fill": false
+        },
+        {
+          "kind": "text",
+          "x": 8.339,
+          "y": 17.431,
+          "scale": 0.056,
+          "opacity": 0.85,
+          "text": "1969",
+          "font": "montserrat",
+          "color": "#F5A623",
+          "letterSpacing": 0.28,
+          "textEffect": "none",
+          "align": "left",
+          "fill": false,
+          "fileOf": "text|#F5A623|montserrat|1969|0.28,1.1,none,|left,none,"
+        },
+        {
+          "kind": "text",
+          "x": 22.341,
+          "y": 53.186,
+          "scale": 1.099,
+          "text": "SHE\nSHIPPED\nIT.",
+          "font": "bebas",
+          "color": "#F5A623",
+          "letterSpacing": 0.01,
+          "lineHeight": 0.88,
+          "textEffect": "neon",
+          "effectColor": "#F5A623",
+          "align": "left",
+          "accentOn": "first-word",
+          "accentColor": "#FFFFFF",
+          "fill": false,
+          "fileOf": "text|#F5A623|bebas|SHE\nSHIPPED\nIT.|0.01,0.88,neon,#F5A623|left,first-word,#FFFFFF"
+        },
+        {
+          "kind": "text",
+          "x": 18.885,
+          "y": 91.181,
+          "scale": 0.038,
+          "text": "THE CODE THAT LANDED APOLLO",
+          "font": "montserrat",
+          "color": "#FFFFFF",
+          "letterSpacing": 0.18,
+          "textEffect": "none",
+          "align": "left",
+          "fill": false,
+          "fileOf": "text|#FFFFFF|montserrat|THE CODE THAT LANDED APOLLO|0.18,1.1,none,|left,none,"
+        },
+        {
+          "kind": "image",
+          "fill": true,
+          "x": 50,
+          "y": 50,
+          "scale": 1,
+          "opacity": 0.035,
+          "blend": "overlay"
+        }
+      ],
+      "cardInfo": {
+        "name": "She shipped it"
+      }
+    },
+    "relationships": {
+      "layers.0.image": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-00-base.png"
+        }
+      },
+      "layers.2.image": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-02-art.png"
+        }
+      },
+      "layers.3.image": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-03-accent.png"
+        }
+      },
+      "layers.4.image": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-04-person.png"
+        }
+      },
+      "layers.5.image": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-05-art.png"
+        }
+      },
+      "layers.9.image": {
+        "links": {
+          "self": "../textures/grain.png"
+        }
+      },
+      "output": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-full.png"
+        }
+      },
+      "layers.6.file": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-06-kicker.png"
+        }
+      },
+      "layers.7.file": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-07-headline.png"
+        }
+      },
+      "layers.8.file": {
+        "links": {
+          "self": "../imports/she-shipped-it/my622rgv-08-tagline.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../thumbnail-editor",
+        "name": "ThumbnailEditor"
+      }
+    }
+  }
+}

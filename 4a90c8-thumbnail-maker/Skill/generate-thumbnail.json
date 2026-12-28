@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "Generate thumbnails",
+      "cardDescription": "Generate N contrasting AI thumbnail variants for a Thumbnail Generator, rendered and placed on its contact sheet.",
+      "instructions": "# Generate thumbnails for a brief\n\nMake N contrasting thumbnail variants for a **Thumbnail Generator** card, without a terminal. Use it when the user has a brief (subject, format, headline, kicker, moves, photos, and the cards to show as screens) and wants options to pick from.\n\n## Run\nPress **Generate 6** on the brief, or run **generate-thumbnail** with:\n- `brief`: the ThumbnailGenerator's id.\n- `count` (optional): how many variants, default 6 (max 12).\n- `llmModel` (optional): OpenRouter model id, default `anthropic/claude-sonnet-4.6`. On the brief, the **Model** select next to Generate 6 picks it (Sonnet 4.6, or Opus 5.5 = `anthropic/claude-opus-5.5`); the run note names the model used.\n\nIt must run in the app (signed in): the AI call goes through the host's one-shot LLM request, which a headless `boxel run-command` can't make (no Matrix client in the prerender).\n\n## What it does\n1. Captures each of the brief's `screens` (cards, up to 3) at its live isolated render, 1280×900, to `renders/gen-<run>-screen-<n>.png`; those PNG URLs are the screens the AI may use. A screen that fails to capture is named in `failed` and the run goes on without it.\n2. Reads the **Design a thumbnail** skill (Skill/design-thumbnail) and uses its instructions as the system prompt, plus: no terminal, use only the brief's image URLs, tag every visible part with `data-layer`.\n3. One AI call plans N concepts that differ in lead move, layout, palette and headline words.\n4. One AI call per concept (in parallel) writes a self-contained HTML document at the format's size: youtube 1280×720, poster 1000×1500, tile 1080×1080.\n5. Each HTML is rendered with html-to-thumbnail's `renderHtml` and saved as `renders/gen-<run>-<n>.png` (a new name per run: readers cache PNGs by URL).\n6. Each becomes `ThumbnailExperiment/gen-<run>-<n>.json` with `brief` linked, so it appears on the brief's contact sheet.\n\nEverything is written to the workspace the brief is saved in, so you need write access there.\n\nReturns `ids` (one per line), `made`, and `failed` (why any variant is missing). A variant whose AI answer has no HTML or fails to render is dropped; the rest are kept.\n\n## After\nOn the brief, **Keep** a variant: the brief runs **html-to-thumbnail** on its HTML, links the new Thumbnail Editor card as the brief's `studio`, and opens it. **Cut** hides a variant. Then **Set as thumbnail** (beside the Editor link) composes the Editor with the brief's source card as `target`: the PNG is written beside the source as `thumbnails/<slug>-<run>.png` and only `cardInfo.cardThumbnail` changes in the source card's file (read fresh, so an edit the app hasn't loaded survives). After that, every Compose in the Editor updates the source's thumbnail with a new file name.\n\nTo brief a card first, see **Generate a thumbnail for any card** (Skill/generate-thumbnail-for-card): the brief's **From card** button. Judge the set with section 5 of the design skill before keeping one.\n",
+      "commands": [
+        {
+          "codeRef": {
+            "module": "../commands/generate-thumbnail",
+            "name": "default"
+          },
+          "requiresApproval": false
+        }
+      ],
+      "cardInfo": {
+        "name": "Generate thumbnails",
+        "summary": "Brief to N contrasting thumbnail variants."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/skill",
+        "name": "Skill"
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../Skill/thumbnails/generate-thumbnail-mw8yjzy8.png"
+        }
+      }
+    }
+  }
+}

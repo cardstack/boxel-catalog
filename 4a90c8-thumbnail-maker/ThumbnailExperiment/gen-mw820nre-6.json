@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Wrote the Manual",
+      "style": "youtube",
+      "subject": "Margaret Hamilton, the code that landed Apollo, set by Moraine Lake",
+      "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>yt-wrote-the-manual</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@900&family=Montserrat:wght@400&display=swap\" rel=\"stylesheet\">\n<style>\n  * { margin: 0; padding: 0; box-sizing: border-box; }\n  body {\n    width: 1280px;\n    height: 720px;\n    overflow: hidden;\n    position: relative;\n    background: #000;\n  }\n</style>\n</head>\n<body>\n\n<!-- BG: Moraine Lake full-bleed -->\n<div data-layer=\"bg\" style=\"\n  position: absolute;\n  inset: 0;\n  background-image: url('../media/moraine-lake.jpg');\n  background-size: cover;\n  background-position: center 60%;\n\">\n</div>\n\n<!-- ART: sky-to-black gradient overlay — kills the bright sky, deepens top -->\n<div data-layer=\"art\" style=\"\n  position: absolute;\n  inset: 0;\n  background: linear-gradient(\n    to bottom,\n    #000c10 0%,\n    #001a22 18%,\n    #002a36 32%,\n    rgba(0,30,42,0.55) 48%,\n    rgba(0,20,30,0.15) 62%,\n    transparent 75%\n  );\n\"></div>\n\n<!-- ART: radial glow behind the lake reflection — the one lit focal point -->\n<div data-layer=\"art\" style=\"\n  position: absolute;\n  inset: 0;\n  background: radial-gradient(\n    ellipse 70% 38% at 50% 72%,\n    rgba(80,210,220,0.38) 0%,\n    rgba(0,160,180,0.18) 40%,\n    transparent 75%\n  );\n\"></div>\n\n<!-- ART: bottom darkening scrim to separate figure area and timestamp corner -->\n<div data-layer=\"art\" style=\"\n  position: absolute;\n  left: 0; right: 0;\n  bottom: 0;\n  height: 180px;\n  background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 100%);\n\"></div>\n\n<!-- PERSON: Margaret Hamilton composited as a tiny figure at the lakefront -->\n<!-- \n  The photo is 1280×1592. We want just her — crop to the upper 60% of the image\n  (head + torso + the tall stack of printout she's standing next to).\n  We render her small, centered horizontally, sitting just above the waterline \n  (~y=430 on a 720 canvas).\n  object-position shifts so her face is roughly top of the cropped box.\n-->\n<div data-layer=\"person\" style=\"\n  position: absolute;\n  left: 50%;\n  transform: translateX(-50%);\n  bottom: 158px;\n  width: 72px;\n  height: 110px;\n  overflow: hidden;\n  border-radius: 2px;\n  /* rim: teal glow to suggest she's lit by the lake reflection */\n  filter: drop-shadow(0 0 6px rgba(0,210,220,0.65)) drop-shadow(0 0 2px rgba(0,180,200,0.9)) brightness(0.88) contrast(1.1);\n\">\n  <img\n    src=\"../people/margaret-hamilton.jpg\"\n    alt=\"Margaret Hamilton\"\n    style=\"\n      width: 100%;\n      height: 100%;\n      object-fit: cover;\n      object-position: 48% 8%;\n    \"\n  >\n</div>\n\n<!-- ACCENT: subtle teal rim line beneath her feet, like a reflection seam -->\n<div data-layer=\"accent\" style=\"\n  position: absolute;\n  left: calc(50% - 36px);\n  bottom: 156px;\n  width: 72px;\n  height: 2px;\n  background: linear-gradient(to right, transparent, rgba(0,220,230,0.7) 30%, rgba(0,220,230,0.7) 70%, transparent);\n  border-radius: 1px;\n\"></div>\n\n<!-- KICKER: 1969 · HAMILTON -->\n<div data-layer=\"kicker\" style=\"\n  position: absolute;\n  top: 52px;\n  left: 0;\n  right: 0;\n  text-align: center;\n  font-family: 'Montserrat', sans-serif;\n  font-weight: 400;\n  font-size: 17px;\n  letter-spacing: 0.38em;\n  color: #FFD700;\n  text-transform: uppercase;\n  text-shadow: 0 2px 8px rgba(0,0,0,0.9), 0 0 20px rgba(0,0,0,0.8);\n  opacity: 0.92;\n\">1969 · HAMILTON</div>\n\n<!-- HEADLINE: WROTE THE MANUAL -->\n<div data-layer=\"headline\" style=\"\n  position: absolute;\n  top: 76px;\n  left: 0;\n  right: 0;\n  text-align: center;\n  font-family: 'Bebas Neue', 'Montserrat', sans-serif;\n  font-weight: 400;\n  font-size: 142px;\n  line-height: 0.88;\n  letter-spacing: 0.01em;\n  color: #ffffff;\n  text-shadow:\n    0 8px 0 #000,\n    0 4px 0 #000,\n    0 12px 24px rgba(0,0,0,0.9),\n    0 2px 0 #000;\n  text-transform: uppercase;\n  white-space: nowrap;\n\">WROTE THE<br><span style=\"color: #5de8ef; text-shadow: 0 8px 0 #000, 0 4px 0 #000, 0 0 40px rgba(0,210,230,0.5), 0 12px 24px rgba(0,0,0,0.9);\">MANUAL</span></div>\n\n<!-- GRAIN: film grain for craft at full size -->\n<div data-layer=\"grain\" style=\"\n  position: absolute;\n  inset: 0;\n  opacity: 0.045;\n  pointer-events: none;\n  background-image: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.75%22 numOctaves=%224%22 stitchTiles=%22stitch%22/><feColorMatrix type=%22saturate%22 values=%220%22/></filter><rect width=%22200%22 height=%22200%22 filter=%22url(%23n)%22/></svg>');\n  background-size: 200px 200px;\n  mix-blend-mode: overlay;\n\"></div>\n\n</body>\n</html>",
+      "inspiration": "Scale-contrast approach using Moraine Lake's grandeur to dwarf Hamilton's figure, the landscape's vastness standing in for the scale of her achievement — tiny person, enormous legacy.",
+      "patternNotes": "- Scale contrast: a tiny figure in a vast lit field\n- One lit focal point\n- Huge 2–3 word headline\n- Dark field, one-hue radial depth\n- Layout: Full-bleed Moraine Lake as background, sky replaced with a deep gradient from teal to black. Moraine Lake photograph used at real scale; Margaret photo composited as a tiny figure standing at the lakefront, dwarfed by the mountains. The reflection on the water is the lit focal point. Headline 'WROTE THE\nMANUAL' — wait, three words max, so 'WROTE THE MANUAL' is three words — centred at top in white, kicker '1969 · HAMILTON' tracked tiny below. Timestamp corner clear.\n- Palette: Deep teal + glacial white + gold (#FFD700) kicker",
+      "cardInfo": {
+        "name": "Wrote the Manual"
+      }
+    },
+    "relationships": {
+      "png": {
+        "links": {
+          "self": "../renders/gen-mw820nre-6.png"
+        }
+      },
+      "brief": {
+        "links": {
+          "self": "../ThumbnailGenerator/lake-photo"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../thumbnail-experiment",
+        "name": "ThumbnailExperiment"
+      }
+    }
+  }
+}

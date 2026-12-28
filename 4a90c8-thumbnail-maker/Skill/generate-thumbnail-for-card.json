@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "Generate a thumbnail for any card",
+      "cardDescription": "Brief any card (a catalog listing is one case) from its own title and summary, with the card itself (a listing: the cards it sells) as screens captured fresh per run, then generate N thumbnail variants for it.",
+      "instructions": "# Generate a thumbnail for any card\n\nTurn any saved card into a filled **Thumbnail Generator** and 6 contrasting variants on its contact sheet. A catalog listing (AppListing, CardListing, FieldListing, SkillListing, ThemeListing) is one case.\n\n## Run\nOn a brief, link the card as **source** (edit mode), then press **From card** (pick the model first). Or run **generate-thumbnail-for-card** with:\n- `card` (or `cardUrl`): the card. `cardUrl` loads it through the app's card store, so it works in the app only.\n- `brief` (optional): a ThumbnailGenerator to fill in place (its kept, cut, studio and variants stay). Without it a new brief is written to `ThumbnailGenerator/<type>-<name>.json` with `source` linked.\n- `realm` (optional): the workspace a new brief is written to, and its variants with it. Empty: the card's own workspace. Pass it when you can't write there (a catalog listing) or want thumbnail work kept apart.\n- `format` (optional): youtube | poster | tile. Empty: tile, or youtube when the card's type is a video, post, talk or episode.\n- `llmModel` (optional): passed to generate-thumbnail (default `anthropic/claude-sonnet-4.6`).\n- `count` (optional): variants, default 6. `0` only writes the brief (no AI call).\n\nThe AI part runs only in the signed-in app (a headless `boxel run-command` has no Matrix client and no card store).\n\n## What it does\nSection 5c of **Design a thumbnail** (Skill/design-thumbnail) is the rule; in short:\n1. headline = the card's `cardInfo.name` or title; kicker = the first sentence of its summary or description (90 characters at most); subject = `<type> · <title>`.\n2. screens = card links: a listing's `examples` (the cards it sells), else the listing itself; any other card: the card itself. generate-thumbnail captures them fresh on every run.\n3. photos are not touched: they are for real photos added by hand. The card's own images and `cardInfo.cardThumbnail` (often our previous output) are not copied.\n4. moves = the per-kind moves of section 5c.\n5. Runs **generate-thumbnail** on the brief.\n\n## After\nJudge the sheet, **Keep** one (it opens in Thumbnail Editor), adjust there, then **Set as thumbnail** on the brief: only the source card's `cardInfo.cardThumbnail` changes. Never set a thumbnail on a live card in someone else's realm to test this; copy it into a workspace of your own first.\n",
+      "commands": [
+        {
+          "codeRef": {
+            "module": "../commands/generate-thumbnail-for-card",
+            "name": "default"
+          },
+          "requiresApproval": false
+        }
+      ],
+      "cardInfo": {
+        "name": "Generate a thumbnail for any card",
+        "summary": "Any card to a filled ThumbnailGenerator and 6 variants."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/skill",
+        "name": "Skill"
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../Skill/thumbnails/generate-thumbnail-for-card-mw8ykjzq.png"
+        }
+      }
+    }
+  }
+}
