@@ -529,15 +529,6 @@ export class TrackerPage extends GlimmerComponent<TrackerPageSignature> {
         border-radius: var(--boxel-border-radius-xs);
         background: var(--primary);
       }
-      h1 {
-        /* only the page title takes the theme's heading face */
-        font-family: var(--boxel-heading-font-family);
-        font-weight: var(--boxel-heading-font-weight);
-        letter-spacing: var(--boxel-heading-letter-spacing);
-        text-transform: uppercase;
-        font-size: calc(var(--boxel-font-size-xl) * 1.25);
-        line-height: 1;
-      }
       /* the bar takes the free width so it can choose its richest form */
       .tp-actions {
         flex: 1 1 0;
