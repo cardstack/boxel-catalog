@@ -30,7 +30,12 @@ import { Account } from '../crm/account';
 import { Opportunity } from '../crm/opportunity';
 import { formatMoney } from '../commerce/line-item-totals';
 import { Employee } from '../hr/employee';
-import { ApprovalChainField } from '../hr/approval-chain-field';
+import { operation } from '@cardstack/base/operations';
+import {
+  ApprovalChainField,
+  decideStepOperation,
+  openNextStepOperation,
+} from '../hr/approval-chain-field';
 import { ContractStatusField, contractStatusLabel } from './contract-status';
 import { RiskRatingField, riskGradeLabel } from './contract-risk';
 import { LegalPartyRoleField } from './legal-party-role-field';
@@ -887,6 +892,10 @@ export class Contract extends CardDef {
 
   @field risk = contains(RiskRatingField);
   @field approvalChain = contains(ApprovalChainField);
+  // Decides the chain's current step; see decideStepOperation.
+  @operation static decideStep = decideStepOperation;
+  // Opens the next step once this one is approved; see openNextStepOperation.
+  @operation static openNextStep = openNextStepOperation;
 
   // NO `clauses` / `obligations` link arrays here, deliberately.
   //
