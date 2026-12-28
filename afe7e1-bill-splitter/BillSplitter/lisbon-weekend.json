@@ -1,0 +1,59 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Lisbon weekend",
+      "currency": "EUR",
+      "people": [
+        "Ana",
+        "Ben",
+        "Caro",
+        "Dev"
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "expenses.0": {
+        "links": {
+          "self": "../Expense/lisbon-apartment"
+        }
+      },
+      "expenses.1": {
+        "links": {
+          "self": "../Expense/lisbon-groceries"
+        }
+      },
+      "expenses.2": {
+        "links": {
+          "self": "../Expense/lisbon-dinner"
+        }
+      },
+      "expenses.3": {
+        "links": {
+          "self": "../Expense/lisbon-tram-passes"
+        }
+      },
+      "expenses.4": {
+        "links": {
+          "self": "../Expense/lisbon-surf-lesson"
+        }
+      },
+      "expenses.5": {
+        "links": {
+          "self": "../Expense/lisbon-airport-taxi"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bill-splitter",
+        "name": "BillSplitter"
+      }
+    }
+  }
+}
