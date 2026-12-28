@@ -52,6 +52,7 @@ import {
 } from '@cardstack/catalog/6a076d-ai-image-generator/helpers/image';
 // @ts-expect-error the host loads this from esm.sh; the catalog type check can't resolve URL imports
 import * as THREE from 'https://esm.sh/three@0.160.0';
+import { GLTFExporter } from 'https://esm.sh/three@0.160.0/examples/jsm/exporters/GLTFExporter.js';
 
 // ---- the parts list ---------------------------------------------------------
 
@@ -488,6 +489,40 @@ export async function modelFor(text: string | null | undefined) {
   return buildModel(parseSculpt(text));
 }
 
+// the model as a .glb file (binary glTF), for Blender, Unity, Godot, three.js,
+// Babylon and 3D viewers: meshes and materials, no lights or floor
+export async function glbOf(
+  text: string | null | undefined,
+): Promise<ArrayBuffer> {
+  const model = await modelFor(text);
+  const out = await new GLTFExporter().parseAsync(model, { binary: true });
+  dispose(model);
+  return out as ArrayBuffer;
+}
+// a file name from the model's first comment line ("// wooden toy robot")
+export function glbName(text: string | null | undefined) {
+  const line = (text ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l.startsWith('//') && !/^\/\/\s*(three|babylon)\.js/i.test(l));
+  // a parts list names itself in its "subject"; code in its first comment
+  let subject = '';
+  if (!line) {
+    try {
+      subject = String(JSON.parse(text ?? '').subject ?? '');
+    } catch {
+      subject = '';
+    }
+  }
+  const slug = (line ?? subject)
+    .replace(/^\/\/\s*/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 48);
+  return `${slug || 'model'}.glb`;
+}
+
 function stageFor(model: THREE.Object3D) {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6257, 1.6));
@@ -640,6 +675,27 @@ export class ModelViewer extends GlimmerComponent<ViewerSig> {
       ? 1
       : parseSculpt(this.args.parts).parts.length;
   }
+  @tracked exporting = false;
+  exportGlb = async (ev: Event) => {
+    ev.stopPropagation();
+    this.exporting = true;
+    this.failed = '';
+    try {
+      const buf = await glbOf(this.args.parts);
+      const url = URL.createObjectURL(
+        new Blob([buf], { type: 'model/gltf-binary' }),
+      );
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = glbName(this.args.parts);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e: any) {
+      this.failed = `Couldn’t export: ${String(e?.message ?? e).slice(0, 120)}`;
+    } finally {
+      this.exporting = false;
+    }
+  };
   <template>
     <div class='viewer'>
       {{#if this.count}}
@@ -647,6 +703,16 @@ export class ModelViewer extends GlimmerComponent<ViewerSig> {
         {{#if this.noGl}}<p class='viewer-empty'>This browser can’t show 3D
             here.</p>{{/if}}
         {{#if this.failed}}<p class='viewer-empty'>{{this.failed}}</p>{{/if}}
+        {{#unless @still}}
+          <button
+            type='button'
+            class='viewer-export'
+            title='Download the model as a .glb file (opens in Blender, Unity, Godot, three.js, Babylon)'
+            disabled={{this.exporting}}
+            data-model-export
+            {{on 'click' this.exportGlb}}
+          >{{if this.exporting 'Exporting…' '⤓ .glb'}}</button>
+        {{/unless}}
       {{else}}
         <p class='viewer-empty'>No model yet</p>
       {{/if}}
@@ -664,6 +730,28 @@ export class ModelViewer extends GlimmerComponent<ViewerSig> {
         width: 100%;
         height: 100%;
         display: block;
+      }
+      .viewer-export {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        padding: 3px 9px;
+        border: 1px solid rgba(43, 38, 34, 0.25);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.85);
+        color: #2b2622;
+        font:
+          600 11px Inter,
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .viewer-export:hover {
+        background: #fff;
+      }
+      .viewer-export:disabled {
+        opacity: 0.6;
+        cursor: progress;
       }
       .viewer-empty {
         position: absolute;
@@ -1283,6 +1371,7 @@ export class Forge extends CardDef {
     subject: 'what to build',
     reference: 'a picture to copy (optional)',
     feedback: 'what to fix',
+    startFrom: 'a model to keep working on (optional)',
     shape: 'the 3D shape',
   };
   static prefersWideFormat = true;
@@ -1293,6 +1382,9 @@ export class Forge extends CardDef {
   @field reference = linksTo(ImageDef);
   // last round's critique (a loop brings it back)
   @field feedback = contains(TextAreaField);
+  // a model made before (a Forged Model's shape, wired in): round 1 keeps
+  // working on it instead of starting over, so a good run can be continued
+  @field startFrom = contains(TextAreaField);
   // how to build it: parts | three | babylon
   @field method = contains(StringField);
   // which AI writes it (an OpenRouter model id)
@@ -1358,10 +1450,14 @@ export class Forge extends CardDef {
   }
   // the shape on the card was made by the method that's picked now
   get shapeMatches() {
-    const lib = codeLib(this.shape);
+    return this.fits(this.shape);
+  }
+  // a shape this method can keep working on (same library, or a parts list)
+  fits(text: string | null | undefined) {
+    const lib = codeLib(text);
     return this.isCodeMethod
       ? lib === this.methodId
-      : !lib && this.partCount > 0;
+      : !lib && parseSculpt(text).parts.length > 0;
   }
   get shapeLabel() {
     if (!this.shape) return '';
@@ -1406,8 +1502,28 @@ export class Forge extends CardDef {
     const fromWords = photo
       ? ''
       : ' There is no photo: build it from the description, and pick a flattering three-quarter view for "view".';
+    // round 1 starts over, unless a model was wired in to keep working on
+    let continuing = false;
+    if (round === 1 && this.startFrom?.trim()) {
+      if (this.fits(this.startFrom)) {
+        this.shape = this.startFrom;
+        continuing = true;
+        env.say?.(
+          'Keeping on with the model wired in, instead of starting over.',
+        );
+      } else
+        env.say?.(
+          `The model wired in isn’t ${this.methodInfo.label}, so this run starts over.`,
+        );
+    }
     // a new method starts over; otherwise round 2 on refines what's there
-    const fresh = round === 1 || !this.shapeMatches;
+    const fresh = (round === 1 && !continuing) || !this.shapeMatches;
+    // a continued run's first round may have no critique yet
+    const critique =
+      this.feedback?.trim() ||
+      (continuing
+        ? 'No critique yet: compare the model with the photo and fix the one biggest difference.'
+        : '(none)');
     const meta: { model?: string } = {};
     const content: any[] = [];
     const lib = this.isCodeMethod ? LIBS[this.methodId] : null;
@@ -1427,7 +1543,7 @@ export class Forge extends CardDef {
         : 'Keep the other parts and their names as they are. Return the whole list.';
       content.push({
         type: 'text',
-        text: `Here is the current ${what} and a critique of the model it makes, compared with the photo. Make the changes the critique asks for, in its focus area only (one correction group per round). ${keep}\n\nCRITIQUE:\n${this.feedback || '(none)'}\n\nCURRENT ${what.toUpperCase()}:\n${this.shape}\n\n${photo ? 'First image: the PHOTO. Second image: the CURRENT MODEL, rendered from the same angle. Compare them yourself too.' : `The image is the CURRENT MODEL. It should be: ${this.subject}.`}`,
+        text: `Here is the current ${what} and a critique of the model it makes, compared with the photo. Make the changes the critique asks for, in its focus area only (one correction group per round). ${keep}\n\nCRITIQUE:\n${critique}\n\nCURRENT ${what.toUpperCase()}:\n${this.shape}\n\n${photo ? 'First image: the PHOTO. Second image: the CURRENT MODEL, rendered from the same angle. Compare them yourself too.' : `The image is the CURRENT MODEL. It should be: ${this.subject}.`}`,
       });
     }
     if (photo) content.push({ type: 'image_url', image_url: { url: photo } });
@@ -1696,6 +1812,97 @@ export class Forge extends CardDef {
       </style>
     </template>
   };
+}
+
+// ---- Forged Model --------------------------------------------------------------
+// A finished model kept as a card: the shape (code or parts list), the picture
+// of it and its score. Put it on a board and wire its shape into a Forge's
+// "a model to keep working on", and the next run carries on from it, the way
+// a picture made by one flow can be loaded into the next. Rounds makes these
+// ("Keep the best as a model").
+
+export class ForgedModel extends CardDef {
+  static displayName = 'Forged Model';
+  static icon = BoxIcon;
+  static cascadeLabels = {
+    shape: 'the 3D shape',
+    picture: 'a picture of it',
+    subject: 'what it is',
+  };
+  static cascadeHide = ['score', 'madeBy'];
+  @field subject = contains(TextAreaField);
+  @field shape = contains(TextAreaField);
+  @field picture = linksTo(ImageDef);
+  @field score = contains(NumberField);
+  // where it came from, e.g. "round 4 of a run, kept 2026-12-28"
+  @field madeBy = contains(StringField);
+  @field cardTitle = contains(StringField, {
+    computeVia: function (this: ForgedModel) {
+      const lib = codeLib(this.shape);
+      return `Forged model${lib ? ` · ${lib === 'babylon' ? 'Babylon.js' : 'Three.js'}` : ''}`;
+    },
+  });
+
+  static embedded = class Embedded extends Component<typeof ForgedModel> {
+    get scoreText() {
+      const s = this.args.model.score;
+      return typeof s === 'number'
+        ? s > 1
+          ? s.toFixed(1)
+          : `${Math.round(s * 100)}`
+        : '';
+    }
+    <template>
+      <div class='fm'>
+        {{#if @model.shape}}
+          <ModelViewer @parts={{@model.shape}} />
+        {{else if @model.picture}}
+          <img class='still' src={{@model.picture.url}} alt='The kept model' />
+        {{else}}
+          <ModelViewer @parts={{@model.shape}} />
+        {{/if}}
+        <p class='cap'>
+          <b>{{@model.cardTitle}}</b>
+          {{#if this.scoreText}}<span>score {{this.scoreText}}</span>{{/if}}
+          {{#if @model.madeBy}}<span>{{@model.madeBy}}</span>{{/if}}
+        </p>
+      </div>
+      <style scoped>
+        .fm {
+          height: 100%;
+          display: grid;
+          grid-template-rows: minmax(0, 1fr) auto;
+          gap: 6px;
+          padding: 8px;
+          box-sizing: border-box;
+          background: var(--cc-surface, #16181d);
+          color: #e6e8ec;
+          font:
+            12px/1.4 Inter,
+            system-ui,
+            sans-serif;
+        }
+        .cap {
+          margin: 0;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 10px;
+        }
+        .cap span {
+          color: #9aa3b2;
+        }
+        .still {
+          width: 100%;
+          height: 100%;
+          min-height: 0;
+          object-fit: contain;
+          border-radius: 10px;
+        }
+      </style>
+    </template>
+  };
+  static isolated = ForgedModel.embedded;
+  static fitted = ForgedModel.embedded;
 }
 
 // ---- Render ----------------------------------------------------------------------

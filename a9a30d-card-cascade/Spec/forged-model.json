@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Forged Model\n\nA finished 3D model kept from a run: its shape (a parts list, or three.js / Babylon.js code), the picture it was judged on, and its score. **Rounds** saves one with “Keep the best as a model”.\n\n- It shows the model turning, with a **⤓ .glb** button to download it for Blender, Unity, three.js or any glTF viewer.\n- Wire its shape into the Forge’s **start from** and the next run carries on from it instead of starting over.",
+      "ref": {
+        "module": "../examples/img-to-3d",
+        "name": "ForgedModel"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Forged Model",
+      "cardDescription": "A kept 3D model: spins, downloads as .glb, and can seed the next Forge run."
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../samples/image-to-3d/ForgedModel/toy-robot"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -11,13 +11,17 @@ import {
   contains,
   containsMany,
   linksTo,
+  realmURL,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import ImageDef from '@cardstack/base/image-file-def';
 import FilmIcon from '@cardstack/boxel-icons/film';
-import { ModelViewer, isCode, parseSculpt } from './img-to-3d';
+import { tracked } from '@glimmer/tracking';
+import { on } from '@ember/modifier';
+import SaveCardCommand from '@cardstack/boxel-host/tools/save-card';
+import { ModelViewer, ForgedModel, isCode, parseSculpt } from './img-to-3d';
 
 type Env = { round?: number; say?: (t: string) => void };
 
@@ -54,9 +58,55 @@ export class RoundEntry extends FieldDef {
 }
 
 class RoundsView extends Component<typeof Rounds> {
+  @tracked kept = '';
+  @tracked keeping = false;
   get best() {
     return this.args.model.best;
   }
+  get canKeep() {
+    return isShape(this.best?.text);
+  }
+  // the best round, kept as a new Forged Model card. On a board, the board
+  // puts it in place of the Forged Model feeding a Forge's "a model to keep
+  // working on" (or adds one, wired in), so the next Run carries on from it.
+  keepBest = async (ev: Event) => {
+    const b = this.best;
+    const el = ev.currentTarget as HTMLElement;
+    const ctx = (this.args.context as any)?.commandContext;
+    const realm = (this.args.model as any)[realmURL]?.href;
+    if (!b || !isShape(b.text)) return;
+    if (!ctx || !realm) {
+      this.kept = 'Open this from its workspace to keep the model.';
+      return;
+    }
+    this.keeping = true;
+    this.kept = '';
+    try {
+      const card = new ForgedModel({
+        shape: b.text,
+        picture: b.picture,
+        score: b.score,
+        madeBy: `round ${b.round} of a run, kept ${new Date().toISOString().slice(0, 10)}`,
+      });
+      await new SaveCardCommand(ctx).execute({ card, realm } as any);
+      const detail: any = {
+        id: (card as any).id,
+        port: 'shape',
+        into: 'startFrom',
+        kind: ForgedModel.displayName,
+      };
+      el.dispatchEvent(
+        new CustomEvent('cascade-kept', { bubbles: true, detail }),
+      );
+      this.kept = detail.handled
+        ? `Round ${b.round} is now the Forged Model on the board. Press Run to carry on from it.`
+        : 'Kept as a Forged Model card. Add it to a board and wire its shape into a Forge’s “a model to keep working on”.';
+    } catch (e: any) {
+      this.kept = `Couldn’t keep it: ${String(e?.message ?? e).slice(0, 120)}`;
+    } finally {
+      this.keeping = false;
+    }
+  };
   get max() {
     return outOf((this.args.model.entries ?? []).map((e) => e.score));
   }
@@ -110,6 +160,19 @@ class RoundsView extends Component<typeof Rounds> {
         {{#if this.best}}
           <div class='cap'>Best: round {{this.best.round}}</div>
         {{/if}}
+        {{#if this.canKeep}}
+          <button
+            type='button'
+            class='keep'
+            disabled={{this.keeping}}
+            data-rounds-keep
+            {{on 'click' this.keepBest}}
+          >{{if this.keeping 'Keeping…' 'Keep the best as a model'}}</button>
+        {{/if}}
+        {{#if this.kept}}<p
+            class='kept'
+            data-rounds-kept
+          >{{this.kept}}</p>{{/if}}
       </div>
       <div class='side'>
         {{#if this.line}}
@@ -184,6 +247,37 @@ class RoundsView extends Component<typeof Rounds> {
         color: #e6e8ec;
         font-size: 12px;
         font-weight: 600;
+      }
+      .keep {
+        position: absolute;
+        right: 8px;
+        bottom: 8px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid #f59e0b;
+        background: rgba(13, 15, 18, 0.85);
+        color: #fcd34d;
+        font:
+          600 12px Inter,
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .keep:disabled {
+        opacity: 0.6;
+      }
+      .kept {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 40px;
+        margin: 0;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(13, 15, 18, 0.9);
+        font-size: 12px;
+        line-height: 1.4;
+        color: #fcd34d;
       }
       .empty {
         margin: 0;

@@ -131,14 +131,7 @@ type Format = (typeof FORMATS)[number];
 // cards = a list of cards (a linksToMany, or links inside a list field)
 // files = a list of files (a linksToMany of files: a folder's contents)
 export type PortKind =
-  | 'text'
-  | 'number'
-  | 'flag'
-  | 'card'
-  | 'cards'
-  | 'image'
-  | 'file'
-  | 'files';
+  'text' | 'number' | 'flag' | 'card' | 'cards' | 'image' | 'file' | 'files';
 // rich: a rich-markdown field, read and written through its text
 // self: the file node's own file (reading gives the file; writing re-points the node)
 // nested: links inside a list field (nodes.card): readable, and wireable as
@@ -3627,9 +3620,79 @@ ${list}`);
   // double-click on empty board opens the catalog where you clicked
   listenDblClick = modifier((el: HTMLElement) => {
     const fn = (e: Event) => this.onBoardDblClick(e);
+    const kept = (e: Event) => this.onKept(e);
     el.addEventListener('dblclick', fn);
-    return () => el.removeEventListener('dblclick', fn);
+    el.addEventListener('cascade-kept', kept);
+    return () => {
+      el.removeEventListener('dblclick', fn);
+      el.removeEventListener('cascade-kept', kept);
+    };
   });
+  // A card on the board kept something as a new card (Rounds: "Keep the best
+  // as a model"). Like loading a flow's output back in as an input: the new
+  // card takes the place of the one already feeding that input (same spot,
+  // same wire), or, with none, takes the place of an earlier kept card of
+  // the same kind (a board's sample result), or lands beside the card that
+  // kept it; then it's wired in. The card sends { id, port, into, kind? }
+  // and learns it was handled.
+  onKept = (ev: Event) => {
+    const d = (ev as CustomEvent).detail as {
+      id: string;
+      port: string;
+      into: string;
+      kind?: string;
+      handled?: boolean;
+    };
+    if (!d?.id) return;
+    d.handled = true;
+    const from = (ev.target as HTMLElement | null)
+      ?.closest?.('[data-cascade-node]')
+      ?.getAttribute('data-cascade-node');
+    const near = this.nodes.findIndex((n) => n.key === from);
+    void (async () => {
+      const feeding = this.wires.find(
+        (w) => w.toPort === d.into && w.fromPort === d.port,
+      );
+      const at = feeding
+        ? this.nodes.findIndex((n) => n.key === feeding.from)
+        : -1;
+      if (at >= 0 && (await this.replaceCard(at, d.id))) return;
+      const wire = (key: string) => {
+        const target = this.nodes.find(
+          (n) => n.card && d.into in (n.card as any),
+        );
+        if (
+          !target ||
+          this.wires.some((w) => w.from === key && w.toPort === d.into)
+        )
+          return;
+        this.args.model.wires = [
+          ...this.wires,
+          new Wire({
+            from: key,
+            fromPort: d.port,
+            to: target.key,
+            toPort: d.into,
+            explain: 'Carry on from the kept model.',
+          }),
+        ];
+      };
+      const same = d.kind
+        ? this.nodes.findIndex(
+            (n) =>
+              (n.card?.constructor as { displayName?: string } | undefined)
+                ?.displayName === d.kind,
+          )
+        : -1;
+      if (same >= 0 && (await this.replaceCard(same, d.id))) {
+        wire(this.nodes[same].key);
+        return;
+      }
+      const idx = await this.addCardNear(d.id, near >= 0 ? near : 0);
+      const added = this.nodes[idx];
+      if (added) wire(added.key);
+    })();
+  };
   onBoardDblClick = (ev: Event) => {
     const e = ev as MouseEvent;
     const t = e.target as HTMLElement | null;
@@ -5159,6 +5222,9 @@ ${list}`);
 
   closeLog = () => {
     this.logOpen = false;
+  };
+  openLog = () => {
+    this.logOpen = true;
   };
 
   // ---- live wires --------------------------------------------------------------
@@ -6767,12 +6833,15 @@ ${list}`);
 
           {{#if this.logOpen}}
             <div class='log' role='log' aria-live='polite' data-cascade-log>
-              <button
-                type='button'
-                class='log-x'
-                aria-label='Close the run log'
-                {{on 'click' this.closeLog}}
-              >×</button>
+              <div class='log-head'>
+                <span>Run log</span>
+                <button
+                  type='button'
+                  class='log-x'
+                  aria-label='Hide the run log'
+                  {{on 'click' this.closeLog}}
+                >Hide ×</button>
+              </div>
               {{#each this.log as |l|}}
                 <div class='line {{l.tag}}'>
                   {{#if (eq l.tag 'ok')}}<b>[ OK ]</b>{{else if
@@ -6784,6 +6853,13 @@ ${list}`);
                 </div>
               {{/each}}
             </div>
+          {{else if this.log.length}}
+            <button
+              type='button'
+              class='log-tab'
+              data-cascade-log-tab
+              {{on 'click' this.openLog}}
+            >▤ Run log</button>
           {{/if}}
           {{#if this.sayings.length}}
             <div class='sayings' aria-live='polite' data-cascade-sayings>
@@ -8468,15 +8544,48 @@ ${list}`);
         z-index: 5;
         box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
       }
-      .log-x {
-        position: absolute;
-        top: 6px;
-        right: 8px;
-        border: 0;
-        background: none;
+      /* stays at the top while the log scrolls, so Hide is always reachable */
+      .log-head {
+        position: sticky;
+        top: -12px;
+        margin: -12px -14px 8px;
+        padding: 6px 10px 6px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(5, 9, 7, 0.98);
+        border-bottom: 1px solid #1f3b2a;
         color: #5d7f69;
+        z-index: 1;
+      }
+      .log-x {
+        border: 1px solid #1f3b2a;
+        border-radius: 6px;
+        padding: 2px 8px;
+        background: none;
+        color: #b9f5c9;
         cursor: pointer;
-        font-size: 15px;
+        font: inherit;
+      }
+      .log-x:hover {
+        background: #10241a;
+      }
+      .log-tab {
+        position: absolute;
+        left: 14px;
+        bottom: 40px;
+        z-index: 5;
+        padding: 6px 12px;
+        border: 1px solid #1f3b2a;
+        border-radius: 8px;
+        background: rgba(5, 9, 7, 0.92);
+        color: #b9f5c9;
+        font:
+          12px 'JetBrains Mono',
+          'SF Mono',
+          Menlo,
+          monospace;
+        cursor: pointer;
       }
       .line {
         display: flex;

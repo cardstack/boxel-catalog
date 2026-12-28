@@ -125,6 +125,26 @@
           "once": false,
           "onClick": null,
           "frame": null
+        },
+        {
+          "key": "kept",
+          "label": null,
+          "x": 2600,
+          "y": 0,
+          "w": 420,
+          "h": 440,
+          "format": "embedded",
+          "scale": 0.9,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": "The board's result: “Keep the best as a model” on Rounds saves the best round here. Download it as .glb, or wire its shape into the Forge’s “start from” to carry on from it.",
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
         }
       ],
       "wires": [
@@ -301,6 +321,11 @@
       "nodes.5.card": {
         "links": {
           "self": "../AdaptedFrom/img2threejs"
+        }
+      },
+      "nodes.6.card": {
+        "links": {
+          "self": "../ForgedModel/toy-robot"
         }
       }
     }
