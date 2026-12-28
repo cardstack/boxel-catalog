@@ -128,11 +128,11 @@ class Isolated extends Component<typeof SecretSanta> {
     this.nameError = '';
   };
   setHousehold = (value: string) => (this.newHousehold = value);
-  nameKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter') this.add('');
+  nameKey = (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Enter') this.add('');
   };
-  householdKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter') this.addToNew();
+  householdKey = (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Enter') this.addToNew();
   };
 
   // With someone picked to move, a household button moves them; otherwise it adds the typed name.
