@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Chorus Social Network",
-      "summary": "Start a social network for your club, class or team. Add your people and their posts, and everyone gets a newsfeed where they can react, comment and put points on a question for the best answer. Each person gets a profile that adds itself up from their posts (reach, influence, closest friends, busiest hours), and a pulse panel shows what the whole network is talking about right now. Counts move the moment you click. Shown here with twelve made-up people and their posts; reactions and comments are made as the demo person Robin Vale until you put your own sign-in in her place.",
+      "summary": "Start a social network for your club, class or team. Add your people and their posts, and everyone gets a newsfeed where they can react, comment and put points on a question for the best answer. Link a person's posts to their profile and it adds itself up (reach, influence, closest friends, busiest hours), and a pulse panel shows what the whole network is talking about right now. Counts move the moment you click. Shown here with twelve made-up people and their posts; reactions and comments are made as the demo person Robin Vale until you put your own sign-in in their place.",
       "cardInfo": {}
     },
     "relationships": {

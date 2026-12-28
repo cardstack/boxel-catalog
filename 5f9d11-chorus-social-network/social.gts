@@ -23,6 +23,7 @@ import {
   containsMany,
   linksTo,
   linksToMany,
+  getRelationshipMembershipState,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
@@ -35,6 +36,7 @@ import {
   OperationsError,
   type OperationDeclaration,
 } from '@cardstack/base/operations';
+import GlimmerComponent from '@glimmer/component';
 import { cached, tracked } from '@glimmer/tracking';
 import { get } from '@ember/helper';
 import { eq } from '@cardstack/boxel-ui/helpers';
@@ -57,15 +59,17 @@ import Trophy from '@cardstack/boxel-icons/trophy';
 import { htmlSafe } from '@ember/template';
 import Modifier, { modifier } from 'ember-modifier';
 
-// ── Display kit: formatting only; nothing here derives data ─────────────
-// Every value these helpers touch was computed by a BXL program on a card;
-// nothing here derives data.
+// ── Display kit ─────────────────────────────────────────────────────────
+// Formatting and the pieces every card shares. Every value shown was
+// computed by a BXL program on a card; nothing here derives data.
 
 const clamp01 = (v: unknown) => Math.max(0, Math.min(1, Number(v) || 0));
 
 // A person's color: every avatar is tinted from the hue on their card.
-const avatarStyle = (hue: unknown) =>
-  htmlSafe(`--hue: ${Math.round(Number(hue) || 0)}`);
+const avatarStyle = (hue: unknown, size?: number) =>
+  htmlSafe(
+    `--hue: ${Math.round(Number(hue) || 0)}${size ? `; --size: ${Number(size)}px` : ''}`,
+  );
 // A bar's length as a share (0..1) of its series' largest value.
 const barStyle = (share: unknown) => htmlSafe(`--share: ${clamp01(share)}`);
 
@@ -96,46 +100,266 @@ const num = (value: unknown) => {
 const hourLabel = (hour: unknown) =>
   `${String(Math.round(Number(hour) || 0)).padStart(2, '0')}:00`;
 
+// A chart of the day in one sentence, for a reader who cannot see the bars.
+const hoursLabel = (hours: unknown) => {
+  let busy = ((hours ?? []) as any[])
+    .filter((h) => h?.share > 0)
+    .sort((a, b) => b.share - a.share);
+  return busy.length
+    ? `Activity by hour of day, UTC. Busiest: ${busy
+        .slice(0, 3)
+        .map(
+          (h) =>
+            `${hourLabel(h.hour)} with ${h.posts} posts and ${h.reactions} reactions`,
+        )
+        .join('; ')}.`
+    : 'Activity by hour of day: none yet.';
+};
+
 const percent = (share: unknown) => `${Math.round(clamp01(share) * 100)}%`;
 
-// A card shows whether the viewer's last change to it is still on its way to
-// the realm. Everything else on the page recomputes in the browser as soon as
-// that change is made, so there is no other "updating" to report.
-const saving = (card: unknown, context: unknown) => {
-  let id = (card as { id?: string } | undefined)?.id;
-  let store = (
-    context as
-      | {
-          store?: {
-            getSaveState?: (id: string) => { isSaving?: boolean } | undefined;
-          };
-        }
-      | undefined
-  )?.store;
-  return Boolean(id && store?.getSaveState?.(id)?.isSaving);
-};
-const stateLabel = (card: unknown, context?: unknown) =>
-  saving(card, context) ? 'Saving' : 'Live';
-const stateClass = (card: unknown, context?: unknown) =>
-  saving(card, context) ? 'state pending' : 'state live';
+// The demo's signed-in persona. Reactions made from the app are Robin's.
+const VIEWER = { handle: 'robin', name: 'Robin Vale', hue: 11 };
+// To the millisecond: it is also how a click is recognized once it lands.
+const nowIso = () => new Date().toISOString();
 
-// Flashes a value that changed between renders. The previous value lives on
-// the element; a modifier may touch its element, not tracked state.
+// Flashes a value that changed between renders, unless the reader asked for
+// less motion. The previous value lives on the element; a modifier may touch
+// its element, not tracked state.
 const moved = modifier((element: HTMLElement, [value]: [unknown]) => {
   const next = String(value);
   const prev = element.dataset.prev;
-  if (prev !== undefined && prev !== next) {
-    element.dataset.dir = Number(value) >= Number(prev) ? 'up' : 'down';
-    element.classList.remove('flash');
-    void element.offsetWidth;
-    element.classList.add('flash');
+  if (
+    prev !== undefined &&
+    prev !== next &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    element.animate(
+      [
+        { background: 'var(--ch-flash, var(--ch-butter, #f2c45a))' },
+        { background: 'transparent' },
+      ],
+      { duration: 1400, easing: 'ease-out' },
+    );
   }
   element.dataset.prev = next;
 });
 
-// The demo's signed-in persona. Reactions made from the app are Robin's.
-const VIEWER = { handle: 'robin', name: 'Robin Vale', hue: 11 };
-const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+// Moves focus to a control that took the place of the one just pressed.
+const focused = modifier((element: HTMLElement) => element.focus());
+
+// A person's initials on their own color. Decorative: the name is always
+// beside it.
+const Avatar: TOC<{
+  Args: { name: unknown; hue: unknown; size: number; ring?: boolean };
+  Element: HTMLSpanElement;
+}> = <template>
+  <span
+    class='avatar {{if @ring "ring"}}'
+    style={{avatarStyle @hue @size}}
+    aria-hidden='true'
+    ...attributes
+  >{{initials @name}}</span>
+  <style scoped>
+    .avatar {
+      flex: none;
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: calc(var(--size) * 0.36);
+      font-weight: 600;
+      background: hsl(var(--hue) 62% 88%);
+      color: hsl(var(--hue) 45% 27%);
+    }
+    .ring {
+      box-shadow:
+        0 0 0 2px var(--ch-card, #fffdf9),
+        0 0 0 3px hsl(var(--hue) 55% 70%);
+    }
+  </style>
+</template>;
+
+// What the viewer has typed or done on one card and the card does not show
+// yet. It is kept per card, not on the component, so a post drawn in two
+// places shows the same state in both, and one a list takes down and draws
+// again keeps its click and its draft.
+class Ahead {
+  @tracked draft = '';
+  @tracked refusal: string | undefined;
+  @tracked texts: Array<{ text: string; at: string }> = [];
+  // A post: the reaction clicked, with '' for taken back.
+  @tracked click: { kind: string; at: string } | undefined;
+  // A bounty: the answer awarded.
+  @tracked award:
+    | { handle: string; name: string; answerAt: string }
+    | undefined;
+}
+const aheadByCard = new Map<string, Ahead>();
+const aheadOf = (card: unknown): Ahead => {
+  let id = (card as { id?: string } | undefined)?.id ?? '';
+  let ahead = aheadByCard.get(id);
+  if (!ahead) aheadByCard.set(id, (ahead = new Ahead()));
+  return ahead;
+};
+
+// One line of text sent as the viewer. The field empties as it is sent, and
+// gets its text back if the write fails and nothing new was typed since.
+class ReplyForm extends GlimmerComponent<{
+  Args: {
+    ahead: Ahead;
+    verb: string;
+    label: string;
+    placeholder: string;
+    send: (text: string) => Promise<boolean>;
+  };
+}> {
+  setDraft = (event: Event) => {
+    this.args.ahead.draft = (event.target as HTMLInputElement).value;
+  };
+  submit = async (event: Event) => {
+    event.preventDefault();
+    let { ahead } = this.args;
+    let text = ahead.draft.trim();
+    if (!text) return;
+    ahead.draft = '';
+    if (!(await this.args.send(text)) && !ahead.draft) ahead.draft = text;
+  };
+  <template>
+    <form class='reply' {{on 'submit' this.submit}}>
+      <Avatar @name={{VIEWER.name}} @hue={{VIEWER.hue}} @size={{24}} />
+      <input
+        type='text'
+        aria-label={{@label}}
+        placeholder={{@placeholder}}
+        value={{@ahead.draft}}
+        {{on 'input' this.setDraft}}
+        data-test-reply-input
+      />
+      <button
+        type='submit'
+        disabled={{if @ahead.draft false true}}
+        data-test-reply-send
+      >{{@verb}}</button>
+    </form>
+    <style scoped>
+      .reply {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--ch-rule, #e8dfd2);
+        background: var(--ch-paper, #f7f2ea);
+        color: var(--ch-ink, #1e1a16);
+      }
+      input:focus {
+        outline: 2px solid var(--ch-teal, #1f6e6a);
+        outline-offset: 1px;
+        background: var(--ch-card, #fffdf9);
+      }
+      button {
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 0;
+        cursor: pointer;
+        background: var(--ch-accent, #c23c28);
+        color: var(--primary-foreground, #ffffff);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--ch-teal, #1f6e6a);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+    </style>
+  </template>
+}
+
+// Runs one write. A refusal undoes what was drawn ahead of it and is shown.
+async function attempt(
+  ahead: Ahead,
+  write: () => Promise<unknown>,
+  undo: () => void,
+): Promise<boolean> {
+  ahead.refusal = undefined;
+  try {
+    await write();
+    return true;
+  } catch (err) {
+    undo();
+    ahead.refusal =
+      err instanceof OperationsError
+        ? (err.detail ?? err.message)
+        : String(err);
+    return false;
+  }
+}
+
+// ── Lists read by a query ───────────────────────────────────────────────
+// A query field holds one page of its matches, so a count comes from the
+// query's own total, never from the number of rows on the page.
+const listState = (card: unknown, name: string) => {
+  let status = getRelationshipMembershipState(card as CardDef, name);
+  let rows = status.membership ?? [];
+  let failed =
+    rows.some((row) => row.kind === 'error' || row.kind === 'not-found') ||
+    (status.isPartial && status.totalMatchCount === undefined);
+  return {
+    loading: !status.isLoaded,
+    failed,
+    empty: status.isLoaded && !failed && rows.length === 0,
+    partial: status.isPartial && !failed,
+    shown: rows.length,
+    total: status.totalMatchCount,
+  };
+};
+const total = (card: unknown, name: string) => {
+  let state = listState(card, name);
+  return state.loading || state.failed ? '…' : num(state.total ?? state.shown);
+};
+// What a list says about itself: loading, failed, empty, or cut to one page.
+const ListNote: TOC<{ Args: { card: unknown; list: string; empty: string } }> =
+  <template>
+    {{#let (listState @card @list) as |state|}}
+      {{#if state.loading}}<p class='note' role='status'>Loading…</p>
+      {{else if state.failed}}<p
+          class='note failed'
+          role='alert'
+          data-test-list-failed
+        >This list could not be loaded. Reload to try again.</p>
+      {{else if state.empty}}<p class='note' data-test-list-empty>{{@empty}}</p>
+      {{else if state.partial}}<p class='note' data-test-list-partial>Showing
+          {{state.shown}}
+          of
+          {{num state.total}}.</p>
+      {{/if}}
+    {{/let}}
+    <style scoped>
+      .note {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ch-faint, #756b60);
+      }
+      .failed {
+        color: var(--ch-accent, #c23c28);
+      }
+    </style>
+  </template>;
+
 // The host outlines and labels every linked card it tracks. Chorus renders its
 // lists inside a card context whose tracker does nothing, the same way the
 // host's own markdown preview does, and offers explicit open buttons instead.
@@ -157,7 +381,12 @@ const currentKind = (
   return mine[mine.length - 1]?.kind || undefined;
 };
 
-// BEGIN FORMULAS (verify.mjs evaluates this block; keep it plain constants)
+// ── Formulas ────────────────────────────────────────────────────────────
+// Dates are typed in by hand when a post is added. An hour is read off any
+// UTC date-time, with or without milliseconds; anything else has no hour and
+// is left out rather than failing the whole program.
+const HOUR_OF =
+  'select(. != null) | sub("\\\\.[0-9]+Z$"; "Z") | fromdateiso8601? | gmtime | .[3]';
 // ── Post: counts over its own reactions and comments ───────────────────
 // The stored list is an append-only log of clicks. A person's current
 // reaction is their last entry; an empty kind means they took it back.
@@ -193,7 +422,7 @@ const POST_ENGAGERS = `${ENGAGEMENTS}
   | sort_by(-.score, .handle) | .[0:20]`;
 const POST_ENGAGER_COUNT = `${ENGAGEMENTS} | length`;
 // Hour of day (UTC) of every reaction, for the profile's clock.
-const POST_REACTION_HOURS = `[ ${REACTIONS}[] | .at | select(. != null) | fromdateiso8601 | gmtime | .[3] ]
+const POST_REACTION_HOURS = `[ ${REACTIONS}[] | .at | ${HOUR_OF} ]
   | group_by(.) | map({ hour: .[0], posts: 0, reactions: length, share: 0 })`;
 const POST_TITLE = '(.authorName // "") + ": " + ((.body // "") | .[0:40])';
 
@@ -242,7 +471,7 @@ const PROFILE_TOP_TAGS = `${PROFILE_TAGS} | .[0:5]`;
 // Hour of day (UTC) of every post and every reaction received.
 const HOUR_COUNTS =
   '(group_by(.) | map({ key: (.[0] | tostring), value: length }) | from_entries)';
-const PROFILE_HOURS = `([ ${POSTS}[] | .createdAt | select(. != null) | fromdateiso8601 | gmtime | .[3] ] | ${HOUR_COUNTS}) as $ph
+const PROFILE_HOURS = `([ ${POSTS}[] | .createdAt | ${HOUR_OF} ] | ${HOUR_COUNTS}) as $ph
   | ([ ${POSTS}[] | (.reactionHours // [])[] ] | group_by(.hour) | map({ key: (.[0].hour | tostring), value: (map(.reactions) | add) }) | from_entries) as $rh
   | [ range(24) as $h | { hour: $h, posts: ($ph[$h | tostring] // 0), reactions: ($rh[$h | tostring] // 0) } ]
   | (map(.posts + .reactions) | max // 0) as $m
@@ -291,11 +520,11 @@ const FEED_FOLLOWING_LIST = '[ (.followingHandles // [])[] ]';
 // one that stands, so two awards racing never overwrite each other.
 const BOUNTY_WINNER = '((.awards // [])[0].winner) // ""';
 const BOUNTY_WINNER_NAME = '((.awards // [])[0].winnerName) // ""';
+const BOUNTY_WINNER_ANSWER = '((.awards // [])[0].answerAt) // ""';
 const BOUNTY_STATUS =
   'if ((.awards // []) | length) > 0 then "awarded" else "open" end';
 const BOUNTY_ANSWERS = '(.answers // []) | length';
 const BOUNTY_TITLE = '"Bounty: " + ((.body // "") | .[0:40])';
-// END FORMULAS
 
 // Plain jq, plus the formula library for FORECAST.
 const calc = (expression: string) =>
@@ -351,9 +580,11 @@ export class Comment extends FieldDef {
   static embedded = class Embedded extends Component<typeof this> {
     <template>
       <div class='comment'>
-        <span class='avatar' style={{avatarStyle @model.actorHue}}>{{initials
-            @model.actorName
-          }}</span>
+        <Avatar
+          @name={{@model.actorName}}
+          @hue={{@model.actorHue}}
+          @size={{22}}
+        />
         <p><strong>{{@model.actorName}}</strong> {{@model.text}}</p>
       </div>
       <style scoped>
@@ -361,18 +592,6 @@ export class Comment extends FieldDef {
           display: flex;
           gap: 8px;
           align-items: flex-start;
-        }
-        .avatar {
-          flex: none;
-          width: 22px;
-          height: 22px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 9px;
-          font-weight: 600;
-          background: hsl(var(--hue) 60% 88%);
-          color: hsl(var(--hue) 45% 28%);
         }
         p {
           margin: 0;
@@ -487,23 +706,23 @@ export class BestPost extends FieldDef {
   };
 }
 
+const REACTION_KINDS = [
+  { kind: 'like', label: 'Like', icon: ThumbsUp },
+  { kind: 'love', label: 'Love', icon: Heart },
+  { kind: 'laugh', label: 'Laugh', icon: Laugh },
+  { kind: 'wow', label: 'Wow', icon: Sparkles },
+];
+
 class PostEmbedded extends Component<typeof Post> {
   open = () => this.args.viewCard?.(this.args.model as CardDef, 'isolated');
-  @tracked draft = '';
-  setDraft = (event: Event) => {
-    this.draft = (event.target as HTMLInputElement).value;
-  };
   get ops() {
     return operations<typeof Post>(this.args.model as Post, {
       skipIndexWait: true,
     });
   }
   // The viewer's current reaction on this post, as the card holds it.
-  @cached get myKinds(): Set<string> {
-    let kinds = new Set<string>();
-    let kind = currentKind((this.args.model as any)?.reactions, VIEWER.handle);
-    if (kind) kinds.add(kind);
-    return kinds;
+  @cached get myKind(): string | undefined {
+    return currentKind((this.args.model as any)?.reactions, VIEWER.handle);
   }
   // ── What the viewer just did, before the card shows it ──────────────
   // An operation answers once the realm has written the post, and the card
@@ -511,18 +730,18 @@ class PostEmbedded extends Component<typeof Post> {
   // the card itself shows the change, the pressed button, the moved count
   // and the new comment are drawn here; each gives way to the card the
   // moment the card agrees, so nothing is ever counted twice.
-  // The reaction the viewer is waiting on: a kind, or null for taken back.
-  @tracked private pendingKind: string | null | undefined;
-  @tracked private pendingComments: Array<{ text: string; at: string }> = [];
-  @tracked refusal: string | undefined;
-  private get liveKind(): string | null | undefined {
-    let pending = this.pendingKind;
-    if (pending === undefined) return undefined;
-    let shown =
-      pending === null
-        ? this.myKinds.size === 0
-        : this.myKinds.has(pending) && this.myKinds.size === 1;
-    return shown ? undefined : pending;
+  get ahead(): Ahead {
+    return aheadOf(this.args.model);
+  }
+  // The card has caught up once its log holds this very click. From then on
+  // the card decides, even if a later click made elsewhere replaced it.
+  @cached private get liveKind(): string | undefined {
+    let click = this.ahead.click;
+    if (!click) return undefined;
+    let landed = (((this.args.model as any)?.reactions ?? []) as any[]).some(
+      (r) => r?.actor === VIEWER.handle && r.at === click.at,
+    );
+    return landed ? undefined : click.kind;
   }
   get liveComments(): Array<{ text: string; at: string }> {
     let landed = new Set(
@@ -530,18 +749,15 @@ class PostEmbedded extends Component<typeof Post> {
         .filter((c) => c?.actor === VIEWER.handle)
         .map((c) => c.at),
     );
-    return this.pendingComments.filter((c) => !landed.has(c.at));
+    return this.ahead.texts.filter((c) => !landed.has(c.at));
   }
-  mineIs = (kind: string) => {
-    let pending = this.liveKind;
-    return pending === undefined ? this.myKinds.has(kind) : pending === kind;
-  };
+  mineIs = (kind: string) => (this.liveKind ?? this.myKind) === kind;
   // The card's count, moved by the reaction the card does not show yet.
   count = (kind: string) => {
     let held = ((this.args.model as any)?.[`${kind}Count`] as number) ?? 0;
     let pending = this.liveKind;
     if (pending === undefined) return held;
-    return held + (pending === kind ? 1 : 0) - (this.myKinds.has(kind) ? 1 : 0);
+    return held + (pending === kind ? 1 : 0) - (this.myKind === kind ? 1 : 0);
   };
   viewerName = VIEWER.name;
   get hasComments(): boolean {
@@ -557,73 +773,57 @@ class PostEmbedded extends Component<typeof Post> {
   }
   get engagement(): number {
     let model = this.args.model as any;
-    let reactions = ['like', 'love', 'laugh', 'wow'].reduce(
-      (sum, k) => sum + this.count(k),
+    let reactions = REACTION_KINDS.reduce(
+      (sum, k) => sum + this.count(k.kind),
       0,
     );
     let held = model?.engagement ?? 0;
     let heldReactions = model?.reactionCount ?? 0;
     return held + (reactions - heldReactions) + 3 * this.liveComments.length;
   }
-  private async run(write: () => Promise<unknown>, undo: () => void) {
-    this.refusal = undefined;
-    try {
-      await write();
-    } catch (err) {
-      undo();
-      this.refusal =
-        err instanceof OperationsError
-          ? (err.detail ?? err.message)
-          : String(err);
-    }
-  }
-  postComment = (event: Event) => {
-    event.preventDefault();
-    let text = this.draft.trim();
-    if (!text) return;
-    this.draft = '';
-    let at = nowIso();
-    let pending = { text, at };
-    this.pendingComments = [...this.pendingComments, pending];
-    void this.run(
+  postComment = (text: string) => {
+    let pending = { text, at: nowIso() };
+    this.ahead.texts = [...this.ahead.texts, pending];
+    return attempt(
+      this.ahead,
       () =>
         this.ops.addComment({
           actor: VIEWER.handle,
           actorName: VIEWER.name,
           actorHue: VIEWER.hue,
-          text,
-          at,
+          ...pending,
         }),
       () => {
-        this.pendingComments = this.pendingComments.filter(
-          (c) => c !== pending,
-        );
+        this.ahead.texts = this.ahead.texts.filter((c) => c !== pending);
       },
     );
   };
   react = (kind: string) => {
-    let undo = this.mineIs(kind);
-    this.pendingKind = undo ? null : kind;
-    void this.run(
+    let click = { kind: this.mineIs(kind) ? '' : kind, at: nowIso() };
+    this.ahead.click = click;
+    void attempt(
+      this.ahead,
       () =>
         this.ops.react({
           actor: VIEWER.handle,
           actorName: VIEWER.name,
           actorHue: VIEWER.hue,
-          kind: undo ? '' : kind,
-          at: nowIso(),
+          ...click,
         }),
       () => {
-        this.pendingKind = undefined;
+        if (this.ahead.click === click) this.ahead.click = undefined;
       },
     );
   };
   <template>
-    <article class='post'>
+    <article class='post' data-test-post={{@model.postId}}>
       <header>
-        <span class='avatar' style={{avatarStyle @model.authorHue}}>{{initials
-            @model.authorName
-          }}</span>
+        <Avatar
+          @name={{@model.authorName}}
+          @hue={{@model.authorHue}}
+          @size={{38}}
+          @ring={{true}}
+        />
         <div class='who'>
           <strong>{{@model.authorName}}</strong>
           <span>@{{@model.authorHandle}} · {{when @model.createdAt}}</span>
@@ -646,46 +846,25 @@ class PostEmbedded extends Component<typeof Post> {
         </ul>
       {{/if}}
       <footer>
-        <button
-          type='button'
-          class='chip like {{if (this.mineIs "like") "mine"}}'
-          aria-pressed={{if (this.mineIs 'like') 'true' 'false'}}
-          title='Like'
-          {{on 'click' (fn this.react 'like')}}
-        ><ThumbsUp width='14' height='14' /><b
-            {{moved (this.count 'like')}}
-          >{{this.count 'like'}}</b></button>
-        <button
-          type='button'
-          class='chip love {{if (this.mineIs "love") "mine"}}'
-          aria-pressed={{if (this.mineIs 'love') 'true' 'false'}}
-          title='Love'
-          {{on 'click' (fn this.react 'love')}}
-        ><Heart width='14' height='14' /><b
-            {{moved (this.count 'love')}}
-          >{{this.count 'love'}}</b></button>
-        <button
-          type='button'
-          class='chip laugh {{if (this.mineIs "laugh") "mine"}}'
-          aria-pressed={{if (this.mineIs 'laugh') 'true' 'false'}}
-          title='Laugh'
-          {{on 'click' (fn this.react 'laugh')}}
-        ><Laugh width='14' height='14' /><b
-            {{moved (this.count 'laugh')}}
-          >{{this.count 'laugh'}}</b></button>
-        <button
-          type='button'
-          class='chip wow {{if (this.mineIs "wow") "mine"}}'
-          aria-pressed={{if (this.mineIs 'wow') 'true' 'false'}}
-          title='Wow'
-          {{on 'click' (fn this.react 'wow')}}
-        ><Sparkles width='14' height='14' /><b
-            {{moved (this.count 'wow')}}
-          >{{this.count 'wow'}}</b></button>
+        {{#each REACTION_KINDS as |k|}}
+          <button
+            type='button'
+            class='chip {{k.kind}} {{if (this.mineIs k.kind) "mine"}}'
+            aria-pressed={{if (this.mineIs k.kind) 'true' 'false'}}
+            aria-label='{{k.label}}, {{this.count k.kind}}'
+            title={{k.label}}
+            {{on 'click' (fn this.react k.kind)}}
+            data-test-react={{k.kind}}
+          ><k.icon width='14' height='14' /><b
+              {{moved (this.count k.kind)}}
+            >{{this.count k.kind}}</b></button>
+        {{/each}}
         <button
           type='button'
           class='chip talk'
+          aria-label='Comments, {{this.commentCount}}. Open the post'
           title='Open to read the comments'
+          data-test-comment-count
           {{on 'click' this.open}}
         ><MessageCircle width='14' height='14' /><b
             {{moved this.commentCount}}
@@ -696,35 +875,25 @@ class PostEmbedded extends Component<typeof Post> {
           {{#each @fields.recentComments as |RecentComment|}}<RecentComment
             />{{/each}}
           {{#each this.liveComments as |c|}}
-            <div class='comment sending'>
-              <span class='avatar' style={{avatarStyle VIEWER.hue}}>{{initials
-                  VIEWER.name
-                }}</span>
+            <div class='comment sending' data-test-sending>
+              <Avatar @name={{VIEWER.name}} @hue={{VIEWER.hue}} @size={{22}} />
               <p><strong>{{this.viewerName}}</strong> {{c.text}}</p>
             </div>
           {{/each}}
         </div>
       {{/if}}
-      {{#if this.refusal}}<p
+      {{#if this.ahead.refusal}}<p
           class='refusal'
           role='alert'
-        >{{this.refusal}}</p>{{/if}}
-      <form class='reply' {{on 'submit' this.postComment}}>
-        <span class='me' style={{avatarStyle VIEWER.hue}}>{{initials
-            VIEWER.name
-          }}</span>
-        <input
-          type='text'
-          aria-label='Write a comment'
-          placeholder='Comment as {{VIEWER.name}}…'
-          value={{this.draft}}
-          {{on 'input' this.setDraft}}
-        />
-        <button
-          type='submit'
-          disabled={{if this.draft false true}}
-        >Post</button>
-      </form>
+          data-test-refusal
+        >{{this.ahead.refusal}}</p>{{/if}}
+      <ReplyForm
+        @ahead={{this.ahead}}
+        @verb='Post'
+        @label='Write a comment'
+        @placeholder='Comment as {{VIEWER.name}}…'
+        @send={{this.postComment}}
+      />
     </article>
     <style scoped>
       .post {
@@ -740,21 +909,6 @@ class PostEmbedded extends Component<typeof Post> {
         display: flex;
         gap: 10px;
         align-items: center;
-      }
-      .avatar {
-        flex: none;
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        font-size: 13px;
-        font-weight: 600;
-        background: hsl(var(--hue) 62% 88%);
-        color: hsl(var(--hue) 45% 27%);
-        box-shadow:
-          0 0 0 2px var(--ch-card, #fffdf9),
-          0 0 0 3px hsl(var(--hue) 55% 70%);
       }
       .who {
         display: flex;
@@ -777,7 +931,7 @@ class PostEmbedded extends Component<typeof Post> {
         font-size: 22px;
         font-weight: 500;
         font-variant-numeric: tabular-nums;
-        color: var(--ch-accent, #e0533d);
+        color: var(--ch-accent, #c23c28);
         border-radius: 6px;
         padding: 0 5px;
       }
@@ -826,10 +980,18 @@ class PostEmbedded extends Component<typeof Post> {
           border-color 0.12s ease;
       }
       .chip:hover {
-        background: #efe6d8;
+        background: var(--muted, #efe8dd);
       }
       .chip:active {
         transform: scale(0.94);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .chip {
+          transition: none;
+        }
+        .chip:active {
+          transform: none;
+        }
       }
       .chip:focus-visible,
       .open:focus-visible {
@@ -837,7 +999,7 @@ class PostEmbedded extends Component<typeof Post> {
         outline-offset: 2px;
       }
       .chip.mine {
-        background: #fff;
+        background: var(--ch-card, #fffdf9);
         border-color: currentColor;
         box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
       }
@@ -865,13 +1027,13 @@ class PostEmbedded extends Component<typeof Post> {
         border-radius: 4px;
       }
       .chip.love {
-        color: var(--ch-accent, #e0533d);
+        color: var(--ch-accent, #c23c28);
       }
       .chip.laugh {
-        color: #c98a12;
+        color: var(--ch-laugh, #8f5f06);
       }
       .chip.wow {
-        color: #7a5bd1;
+        color: var(--ch-wow, #6f4fc9);
       }
       .chip.like {
         color: var(--ch-teal, #1f6e6a);
@@ -892,18 +1054,6 @@ class PostEmbedded extends Component<typeof Post> {
         gap: 8px;
         align-items: flex-start;
       }
-      .recent .comment .avatar {
-        flex: none;
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        font-size: 9px;
-        font-weight: 600;
-        background: hsl(var(--hue) 60% 88%);
-        color: hsl(var(--hue) 45% 28%);
-      }
       .recent .comment p {
         margin: 0;
         font-size: 13px;
@@ -919,72 +1069,7 @@ class PostEmbedded extends Component<typeof Post> {
       .refusal {
         margin: 8px 0 0;
         font-size: 12.5px;
-        color: var(--ch-accent, #e0533d);
-      }
-      .reply {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        margin-top: 10px;
-      }
-      .reply .me {
-        flex: none;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        font-size: 9.5px;
-        font-weight: 600;
-        background: hsl(var(--hue) 62% 88%);
-        color: hsl(var(--hue) 45% 27%);
-      }
-      .reply input {
-        flex: 1;
-        min-width: 0;
-        font: inherit;
-        font-size: 13px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        border: 1px solid var(--ch-rule, #e8dfd2);
-        background: var(--ch-paper, #f7f2ea);
-        color: var(--ch-ink, #1e1a16);
-      }
-      .reply input:focus {
-        outline: 2px solid var(--ch-teal, #1f6e6a);
-        outline-offset: 1px;
-        background: #fff;
-      }
-      .reply button {
-        font: inherit;
-        font-size: 12.5px;
-        font-weight: 600;
-        padding: 6px 12px;
-        border-radius: 999px;
-        border: 0;
-        cursor: pointer;
-        background: var(--ch-accent, #e0533d);
-        color: #fff;
-      }
-      .reply button:disabled {
-        opacity: 0.35;
-        cursor: default;
-      }
-      .flash {
-        animation: ch-flash 1.4s ease-out;
-      }
-      @keyframes ch-flash {
-        0% {
-          background: var(--ch-butter, #f2c45a);
-        }
-        100% {
-          background: transparent;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .flash {
-          animation: none;
-        }
+        color: var(--ch-accent, #c23c28);
       }
     </style>
   </template>
@@ -1110,24 +1195,26 @@ export class Post extends CardDef {
       <button
         type='button'
         class='tile'
-        aria-label='Open post'
+        aria-label='Open post by {{@model.authorName}}: {{@model.preview}}'
         {{on 'click' this.open}}
       >
-        <div class='top'>
-          <span class='avatar' style={{avatarStyle @model.authorHue}}>{{initials
-              @model.authorName
-            }}</span>
+        <span class='top'>
+          <Avatar
+            @name={{@model.authorName}}
+            @hue={{@model.authorHue}}
+            @size={{24}}
+          />
           <span class='name'>{{@model.authorName}}</span>
           <span class='eng' {{moved @model.engagement}}>{{num
               @model.engagement
             }}</span>
-        </div>
-        <p class='preview'>{{@model.preview}}</p>
-        <div class='meta'>
+        </span>
+        <span class='preview'>{{@model.preview}}</span>
+        <span class='meta'>
           <span><Heart width='12' height='12' /> {{@model.reactionCount}}</span>
           <span><MessageCircle width='12' height='12' />
             {{@model.commentCount}}</span>
-        </div>
+        </span>
       </button>
       <style scoped>
         .tile {
@@ -1147,23 +1234,15 @@ export class Post extends CardDef {
           color: var(--ch-ink, #1e1a16);
           font-family: var(--ch-sans, 'Inter', system-ui, sans-serif);
         }
+        .tile:focus-visible {
+          outline: 2px solid var(--ch-teal, #1f6e6a);
+          outline-offset: -2px;
+        }
         .top {
           display: flex;
           align-items: center;
           gap: 8px;
           min-width: 0;
-        }
-        .avatar {
-          flex: none;
-          width: 24px;
-          height: 24px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 10px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
         }
         .name {
           font-size: 13px;
@@ -1176,7 +1255,7 @@ export class Post extends CardDef {
           margin-left: auto;
           font-family: var(--ch-serif, 'Fraunces', Georgia, serif);
           font-size: 20px;
-          color: var(--ch-accent, #e0533d);
+          color: var(--ch-accent, #c23c28);
           border-radius: 4px;
         }
         .preview {
@@ -1193,23 +1272,12 @@ export class Post extends CardDef {
           display: flex;
           gap: 12px;
           font-size: 12px;
-          color: var(--ch-faint, #a59b8e);
+          color: var(--ch-faint, #756b60);
         }
         .meta span {
           display: inline-flex;
           align-items: center;
           gap: 4px;
-        }
-        .flash {
-          animation: ch-flash 1.4s ease-out;
-        }
-        @keyframes ch-flash {
-          0% {
-            background: var(--ch-butter, #f2c45a);
-          }
-          100% {
-            background: transparent;
-          }
         }
       </style>
     </template>
@@ -1225,9 +1293,11 @@ export class Post extends CardDef {
     <template>
       <article class='page'>
         <header>
-          <span class='avatar' style={{avatarStyle @model.authorHue}}>{{initials
-              @model.authorName
-            }}</span>
+          <Avatar
+            @name={{@model.authorName}}
+            @hue={{@model.authorHue}}
+            @size={{56}}
+          />
           <div>
             <h1>{{@model.authorName}}</h1>
             <p class='sub'>@{{@model.authorHandle}}
@@ -1236,10 +1306,6 @@ export class Post extends CardDef {
               · last activity
               {{when @model.lastActivityAt}}</p>
           </div>
-          <span class={{stateClass @model @context}}>{{stateLabel
-              @model
-              @context
-            }}</span>
         </header>
         <p class='body'>{{@model.body}}</p>
         <div class='stats'>
@@ -1261,10 +1327,11 @@ export class Post extends CardDef {
           <div class='comments'>
             {{#each this.comments as |c|}}
               <div class='comment'>
-                <span
-                  class='avatar mini'
-                  style={{avatarStyle c.actorHue}}
-                >{{initials c.actorName}}</span>
+                <Avatar
+                  @name={{c.actorName}}
+                  @hue={{c.actorHue}}
+                  @size={{22}}
+                />
                 <p><strong>{{c.actorName}}</strong>
                   {{c.text}}
                   <time>{{when c.at}}</time></p>
@@ -1288,17 +1355,6 @@ export class Post extends CardDef {
           gap: 14px;
           align-items: center;
         }
-        .avatar {
-          width: 56px;
-          height: 56px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 18px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
-        }
         h1 {
           margin: 0;
           font-family: var(--ch-serif, 'Fraunces', Georgia, serif);
@@ -1309,22 +1365,6 @@ export class Post extends CardDef {
           margin: 2px 0 0;
           color: var(--ch-soft, #6d655b);
           font-size: 13px;
-        }
-        .state {
-          margin-left: auto;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          padding: 2px 8px;
-          border-radius: 999px;
-        }
-        .state.live {
-          background: var(--ch-teal-soft, #e1efec);
-          color: var(--ch-teal, #1f6e6a);
-        }
-        .state.pending {
-          background: #fbf0d4;
-          color: #9a6b00;
         }
         .body {
           font-family: var(--ch-serif, 'Fraunces', Georgia, serif);
@@ -1355,7 +1395,7 @@ export class Post extends CardDef {
         .big {
           font-family: var(--ch-serif, 'Fraunces', Georgia, serif);
           font-size: 30px;
-          color: var(--ch-accent, #e0533d);
+          color: var(--ch-accent, #c23c28);
           border-radius: 6px;
         }
         .big.small {
@@ -1380,14 +1420,6 @@ export class Post extends CardDef {
           gap: 8px;
           align-items: flex-start;
         }
-        .avatar.mini {
-          flex: none;
-          width: 22px;
-          height: 22px;
-          font-size: 9px;
-          background: hsl(var(--hue) 60% 88%);
-          color: hsl(var(--hue) 45% 28%);
-        }
         .comment p {
           margin: 0;
           font-size: 13px;
@@ -1397,23 +1429,12 @@ export class Post extends CardDef {
           font-weight: 600;
         }
         .comment time {
-          color: var(--ch-faint, #a59b8e);
+          color: var(--ch-faint, #756b60);
           font-size: 11px;
           margin-left: 4px;
         }
         .empty {
-          color: var(--ch-faint, #a59b8e);
-        }
-        .flash {
-          animation: ch-flash 1.4s ease-out;
-        }
-        @keyframes ch-flash {
-          0% {
-            background: var(--ch-butter, #f2c45a);
-          }
-          100% {
-            background: transparent;
-          }
+          color: var(--ch-faint, #756b60);
         }
       </style>
     </template>
@@ -1426,15 +1447,13 @@ export class Award extends FieldDef {
   static displayName = 'Award';
   @field winner = contains(StringField);
   @field winnerName = contains(StringField);
+  // The `at` of the answer that won: a person may have answered twice.
+  @field answerAt = contains(StringField);
   @field at = contains(StringField);
 }
 
 class BountyEmbedded extends Component<typeof Bounty> {
   open = () => this.args.viewCard?.(this.args.model as CardDef, 'isolated');
-  @tracked draft = '';
-  setDraft = (event: Event) => {
-    this.draft = (event.target as HTMLInputElement).value;
-  };
   get ops() {
     return operations<typeof Bounty>(this.args.model as Bounty, {
       skipIndexWait: true,
@@ -1448,22 +1467,25 @@ class BountyEmbedded extends Component<typeof Bounty> {
   }
   // Drawn here the moment the viewer acts; each gives way once the card
   // shows it (same pattern as a post's comments).
-  @tracked private pendingAnswers: Array<{ text: string; at: string }> = [];
-  @tracked private pendingWinner: { handle: string; name: string } | undefined;
-  @tracked refusal: string | undefined;
+  get ahead(): Ahead {
+    return aheadOf(this.args.model);
+  }
+  // The answer whose Award button was pressed once. An award cannot be taken
+  // back, so it is written on the second press.
+  @tracked private confirming: string | undefined;
   get liveAnswers() {
     let landed = new Set(
       ((this.model?.answers ?? []) as any[])
         .filter((a) => a?.actor === VIEWER.handle)
         .map((a) => a.at),
     );
-    return this.pendingAnswers.filter((a) => !landed.has(a.at));
+    return this.ahead.texts.filter((a) => !landed.has(a.at));
   }
   get winner(): string {
-    return this.model?.winner || this.pendingWinner?.handle || '';
+    return this.model?.winner || this.ahead.award?.handle || '';
   }
   get winnerName(): string {
-    return this.model?.winnerName || this.pendingWinner?.name || '';
+    return this.model?.winnerName || this.ahead.award?.name || '';
   }
   get isOpen(): boolean {
     return !this.winner;
@@ -1477,56 +1499,66 @@ class BountyEmbedded extends Component<typeof Bounty> {
   get canAward(): boolean {
     return this.isOpen && this.isMine;
   }
-  isWinner = (handle: string) => handle === this.winner;
-  private async run(write: () => Promise<unknown>, undo: () => void) {
-    this.refusal = undefined;
-    try {
-      await write();
-    } catch (err) {
-      undo();
-      this.refusal =
-        err instanceof OperationsError
-          ? (err.detail ?? err.message)
-          : String(err);
-    }
-  }
-  postAnswer = (event: Event) => {
-    event.preventDefault();
-    let text = this.draft.trim();
-    if (!text) return;
-    this.draft = '';
+  // Awards made before answers were recorded name only the person.
+  isWinner = (answer: { actor: string; at: string }) => {
+    let answerAt = this.model?.winner
+      ? this.model.winnerAnswerAt
+      : this.ahead.award?.answerAt;
+    return (
+      answer.actor === this.winner && (!answerAt || answer.at === answerAt)
+    );
+  };
+  isConfirming = (at: string) => this.confirming === at;
+  confirm = (at: string | undefined) => {
+    this.confirming = at;
+  };
+  postAnswer = (text: string) => {
     let pending = { text, at: nowIso() };
-    this.pendingAnswers = [...this.pendingAnswers, pending];
-    void this.run(
+    this.ahead.texts = [...this.ahead.texts, pending];
+    return attempt(
+      this.ahead,
       () =>
         this.ops.answer({
           actor: VIEWER.handle,
           actorName: VIEWER.name,
           actorHue: VIEWER.hue,
-          text,
-          at: pending.at,
+          ...pending,
         }),
       () => {
-        this.pendingAnswers = this.pendingAnswers.filter((a) => a !== pending);
+        this.ahead.texts = this.ahead.texts.filter((a) => a !== pending);
       },
     );
   };
-  award = (handle: string, name: string) => {
+  award = (answer: { actor: string; actorName: string; at: string }) => {
     if (!this.canAward) return;
-    this.pendingWinner = { handle, name };
-    void this.run(
-      () => this.ops.award({ winner: handle, winnerName: name, at: nowIso() }),
+    this.confirming = undefined;
+    this.ahead.award = {
+      handle: answer.actor,
+      name: answer.actorName,
+      answerAt: answer.at,
+    };
+    void attempt(
+      this.ahead,
+      () =>
+        this.ops.award({
+          winner: answer.actor,
+          winnerName: answer.actorName,
+          answerAt: answer.at,
+          at: nowIso(),
+        }),
       () => {
-        this.pendingWinner = undefined;
+        this.ahead.award = undefined;
       },
     );
   };
   <template>
     <article class='bounty {{if this.isOpen "open" "done"}}'>
       <header>
-        <span class='avatar' style={{avatarStyle @model.authorHue}}>{{initials
-            @model.authorName
-          }}</span>
+        <Avatar
+          @name={{@model.authorName}}
+          @hue={{@model.authorHue}}
+          @size={{38}}
+        />
         <div class='who'>
           <strong>{{@model.authorName}}</strong>
           <span>@{{@model.authorHandle}} · {{when @model.createdAt}}</span>
@@ -1553,61 +1585,74 @@ class BountyEmbedded extends Component<typeof Bounty> {
         <span class='count'><MessageCircle width='13' height='13' /><b
             {{moved this.answerCount}}
           >{{this.answerCount}}</b>
-          answers</span>
+          {{if (eq this.answerCount 1) 'answer' 'answers'}}</span>
       </div>
       {{#if this.answerCount}}
         <ul class='answers'>
           {{#each @model.answers as |a|}}
-            <li class={{if (this.isWinner a.actor) 'win'}}>
-              <span
-                class='avatar mini'
-                style={{avatarStyle a.actorHue}}
-              >{{initials a.actorName}}</span>
+            <li class={{if (this.isWinner a) 'win'}} data-test-answer={{a.at}}>
+              <Avatar @name={{a.actorName}} @hue={{a.actorHue}} @size={{22}} />
               <p><strong>{{a.actorName}}</strong> {{a.text}}</p>
-              {{#if (this.isWinner a.actor)}}
-                <span class='badge'><Trophy width='12' height='12' />
+              {{#if (this.isWinner a)}}
+                <span class='badge' data-test-winner><Trophy
+                    width='12'
+                    height='12'
+                  />
                   +{{num @model.reward}}</span>
               {{else if this.canAward}}
-                <button
-                  type='button'
-                  class='give'
-                  {{on 'click' (fn this.award a.actor a.actorName)}}
-                >Award</button>
+                {{#if (this.isConfirming a.at)}}
+                  <span
+                    class='sure'
+                    role='group'
+                    aria-label='Confirm the award'
+                  >
+                    <button
+                      type='button'
+                      class='give yes'
+                      {{on 'click' (fn this.award a)}}
+                      {{focused}}
+                      data-test-award-confirm
+                    >Give {{num @model.reward}} pts to {{a.actorName}}</button>
+                    <button
+                      type='button'
+                      class='give'
+                      {{on 'click' (fn this.confirm undefined)}}
+                      data-test-award-cancel
+                    >Cancel</button>
+                  </span>
+                {{else}}
+                  <button
+                    type='button'
+                    class='give'
+                    aria-label='Award {{a.actorName}}'
+                    {{on 'click' (fn this.confirm a.at)}}
+                    data-test-award
+                  >Award</button>
+                {{/if}}
               {{/if}}
             </li>
           {{/each}}
           {{#each this.liveAnswers as |a|}}
             <li class='sending'>
-              <span
-                class='avatar mini'
-                style={{avatarStyle VIEWER.hue}}
-              >{{initials VIEWER.name}}</span>
+              <Avatar @name={{VIEWER.name}} @hue={{VIEWER.hue}} @size={{22}} />
               <p><strong>{{VIEWER.name}}</strong> {{a.text}}</p>
             </li>
           {{/each}}
         </ul>
       {{/if}}
-      {{#if this.refusal}}<p
+      {{#if this.ahead.refusal}}<p
           class='refusal'
           role='alert'
-        >{{this.refusal}}</p>{{/if}}
+          data-test-refusal
+        >{{this.ahead.refusal}}</p>{{/if}}
       {{#if this.canAnswer}}
-        <form class='reply' {{on 'submit' this.postAnswer}}>
-          <span class='me' style={{avatarStyle VIEWER.hue}}>{{initials
-              VIEWER.name
-            }}</span>
-          <input
-            type='text'
-            aria-label='Write an answer'
-            placeholder='Answer as {{VIEWER.name}}…'
-            value={{this.draft}}
-            {{on 'input' this.setDraft}}
-          />
-          <button
-            type='submit'
-            disabled={{if this.draft false true}}
-          >Answer</button>
-        </form>
+        <ReplyForm
+          @ahead={{this.ahead}}
+          @verb='Answer'
+          @label='Write an answer'
+          @placeholder='Answer as {{VIEWER.name}}…'
+          @send={{this.postAnswer}}
+        />
       {{else if this.canAward}}
         <p class='hint'>Your bounty: award the answer that helped.</p>
       {{/if}}
@@ -1633,23 +1678,6 @@ class BountyEmbedded extends Component<typeof Bounty> {
         gap: 10px;
         align-items: center;
       }
-      .avatar {
-        flex: none;
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        font-size: 13px;
-        font-weight: 600;
-        background: hsl(var(--hue) 62% 88%);
-        color: hsl(var(--hue) 45% 27%);
-      }
-      .avatar.mini {
-        width: 22px;
-        height: 22px;
-        font-size: 9px;
-      }
       .who {
         display: flex;
         flex-direction: column;
@@ -1671,12 +1699,12 @@ class BountyEmbedded extends Component<typeof Bounty> {
         gap: 4px;
         font-family: var(--ch-serif, 'Fraunces', Georgia, serif);
         font-size: 24px;
-        color: var(--ch-accent, #e0533d);
+        color: var(--ch-accent, #c23c28);
         font-variant-numeric: tabular-nums;
       }
       .reward svg {
         align-self: center;
-        color: #c98a12;
+        color: var(--ch-laugh, #8f5f06);
       }
       .reward small {
         font-family: var(--ch-sans, 'Inter', system-ui, sans-serif);
@@ -1717,8 +1745,8 @@ class BountyEmbedded extends Component<typeof Bounty> {
         font-weight: 600;
       }
       .pill.open {
-        background: #fbf0d4;
-        color: #9a6b00;
+        background: var(--ch-amber-soft, #fbf0d4);
+        color: var(--ch-amber, #7d5500);
       }
       .pill.won {
         background: var(--ch-teal-soft, #e1efec);
@@ -1749,6 +1777,7 @@ class BountyEmbedded extends Component<typeof Bounty> {
       }
       .answers li {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
         align-items: flex-start;
         padding: 4px 6px;
@@ -1761,7 +1790,8 @@ class BountyEmbedded extends Component<typeof Bounty> {
         opacity: 0.62;
       }
       .answers p {
-        flex: 1;
+        flex: 1 1 0;
+        min-width: 0;
         margin: 0;
         font-size: 13px;
         line-height: 1.4;
@@ -1790,9 +1820,17 @@ class BountyEmbedded extends Component<typeof Bounty> {
         background: var(--ch-card, #fffdf9);
         color: var(--ch-teal, #1f6e6a);
       }
-      .give:hover {
+      .sure {
+        flex: 0 0 100%;
+        justify-content: flex-end;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .give:hover,
+      .give.yes {
         background: var(--ch-teal, #1f6e6a);
-        color: #fff;
+        color: var(--accent-foreground, #ffffff);
       }
       .give:focus-visible,
       .go:focus-visible {
@@ -1807,72 +1845,7 @@ class BountyEmbedded extends Component<typeof Bounty> {
       .refusal {
         margin: 8px 0 0;
         font-size: 12.5px;
-        color: var(--ch-accent, #e0533d);
-      }
-      .reply {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        margin-top: 10px;
-      }
-      .reply .me {
-        flex: none;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        font-size: 9.5px;
-        font-weight: 600;
-        background: hsl(var(--hue) 62% 88%);
-        color: hsl(var(--hue) 45% 27%);
-      }
-      .reply input {
-        flex: 1;
-        min-width: 0;
-        font: inherit;
-        font-size: 13px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        border: 1px solid var(--ch-rule, #e8dfd2);
-        background: var(--ch-paper, #f7f2ea);
-        color: var(--ch-ink, #1e1a16);
-      }
-      .reply input:focus {
-        outline: 2px solid var(--ch-teal, #1f6e6a);
-        outline-offset: 1px;
-        background: #fff;
-      }
-      .reply button {
-        font: inherit;
-        font-size: 12.5px;
-        font-weight: 600;
-        padding: 6px 12px;
-        border-radius: 999px;
-        border: 0;
-        cursor: pointer;
-        background: var(--ch-accent, #e0533d);
-        color: #fff;
-      }
-      .reply button:disabled {
-        opacity: 0.35;
-        cursor: default;
-      }
-      .flash {
-        animation: ch-flash 1.4s ease-out;
-      }
-      @keyframes ch-flash {
-        0% {
-          background: var(--ch-butter, #f2c45a);
-        }
-        100% {
-          background: transparent;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .flash {
-          animation: none;
-        }
+        color: var(--ch-accent, #c23c28);
       }
     </style>
   </template>
@@ -1898,6 +1871,9 @@ export class Bounty extends CardDef {
   @field winner = contains(StringField, { computeVia: calc(BOUNTY_WINNER) });
   @field winnerName = contains(StringField, {
     computeVia: calc(BOUNTY_WINNER_NAME),
+  });
+  @field winnerAnswerAt = contains(StringField, {
+    computeVia: calc(BOUNTY_WINNER_ANSWER),
   });
   @field cardTitle = contains(StringField, { computeVia: calc(BOUNTY_TITLE) });
 
@@ -1927,10 +1903,16 @@ export class Bounty extends CardDef {
   @operation static award = {
     base: 'appendContainsMany',
     field: 'awards',
-    params: { winner: StringField, winnerName: StringField, at: StringField },
+    params: {
+      winner: StringField,
+      winnerName: StringField,
+      answerAt: StringField,
+      at: StringField,
+    },
     item: {
       winner: params('winner'),
       winnerName: params('winnerName'),
+      answerAt: params('answerAt'),
       at: params('at'),
     },
   } satisfies OperationDeclaration;
@@ -1967,9 +1949,7 @@ export class Person extends CardDef {
   static embedded = class Embedded extends Component<typeof this> {
     <template>
       <div class='person'>
-        <span class='avatar' style={{avatarStyle @model.hue}}>{{initials
-            @model.name
-          }}</span>
+        <Avatar @name={{@model.name}} @hue={{@model.hue}} @size={{40}} />
         <div class='who'>
           <strong>{{@model.name}}</strong>
           <span>@{{@model.handle}} · {{@model.location}}</span>
@@ -1985,18 +1965,6 @@ export class Person extends CardDef {
           background: var(--ch-card, #fffdf9);
           color: var(--ch-ink, #1e1a16);
           font-family: var(--ch-sans, 'Inter', system-ui, sans-serif);
-        }
-        .avatar {
-          flex: none;
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 14px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
         }
         .who {
           display: flex;
@@ -2026,12 +1994,10 @@ export class Person extends CardDef {
       <button
         type='button'
         class='chip'
-        aria-label='Open person'
+        aria-label='Open {{@model.name}}'
         {{on 'click' this.open}}
       >
-        <span class='avatar' style={{avatarStyle @model.hue}}>{{initials
-            @model.name
-          }}</span>
+        <Avatar @name={{@model.name}} @hue={{@model.hue}} @size={{26}} />
         <span class='name'>{{@model.name}}</span>
       </button>
       <style scoped>
@@ -2052,17 +2018,9 @@ export class Person extends CardDef {
           color: var(--ch-ink, #1e1a16);
           font-family: var(--ch-sans, 'Inter', system-ui, sans-serif);
         }
-        .avatar {
-          flex: none;
-          width: 26px;
-          height: 26px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 10px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
+        .chip:focus-visible {
+          outline: 2px solid var(--ch-teal, #1f6e6a);
+          outline-offset: -2px;
         }
         .name {
           font-size: 13px;
@@ -2079,7 +2037,12 @@ export class Person extends CardDef {
     <template>
       <article class='page'>
         <header class='hero' style={{avatarStyle @model.hue}}>
-          <span class='avatar'>{{initials @model.name}}</span>
+          <Avatar
+            @name={{@model.name}}
+            @hue={{@model.hue}}
+            @size={{88}}
+            @ring={{true}}
+          />
           <div>
             <h1>{{@model.name}}</h1>
             <p class='sub'>@{{@model.handle}}
@@ -2102,12 +2065,14 @@ export class Person extends CardDef {
                   @format='embedded'
                   @displayContainer={{false}}
                 />{{/each}}
+              <ListNote @card={{@model}} @list='posts' @empty='No posts yet.' />
             </div>
           </section>
         </div>
       </article>
       <style scoped>
         .page {
+          container-type: inline-size;
           min-height: 100%;
           box-sizing: border-box;
           padding: 0 0 48px;
@@ -2125,21 +2090,6 @@ export class Person extends CardDef {
             hsl(var(--hue) 70% 93%),
             var(--ch-paper, #f7f2ea) 70%
           );
-        }
-        .avatar {
-          flex: none;
-          width: 88px;
-          height: 88px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 30px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 86%);
-          color: hsl(var(--hue) 45% 26%);
-          box-shadow:
-            0 0 0 4px var(--ch-paper, #f7f2ea),
-            0 0 0 6px hsl(var(--hue) 55% 68%);
         }
         h1 {
           margin: 0;
@@ -2174,7 +2124,7 @@ export class Person extends CardDef {
           flex-direction: column;
           gap: 12px;
         }
-        @media (max-width: 800px) {
+        @container (max-width: 800px) {
           .grid {
             grid-template-columns: 1fr;
             padding: 8px 16px;
@@ -2283,13 +2233,9 @@ export class Profile extends CardDef {
     <template>
       <div class='profile' style={{avatarStyle @model.hue}}>
         <header>
-          <span class='avatar'>{{initials @model.name}}</span>
+          <Avatar @name={{@model.name}} @hue={{@model.hue}} @size={{42}} />
           <div class='who'><strong>{{@model.name}}</strong><span
             >@{{@model.handle}}</span></div>
-          <span class={{stateClass @model @context}}>{{stateLabel
-              @model
-              @context
-            }}</span>
           <button
             type='button'
             class='open'
@@ -2308,7 +2254,7 @@ export class Profile extends CardDef {
           <div><b>{{@model.avgEngagement}}</b><span>per post</span></div>
           <div><b>{{@model.momentum}}</b><span>trend</span></div>
         </div>
-        <div class='spark' aria-label='Activity by hour of day'>
+        <div class='spark' role='img' aria-label={{hoursLabel @model.hours}}>
           {{#each @model.hours as |h|}}<i
               style={{barStyle h.share}}
               title='{{hourLabel h.hour}}'
@@ -2320,9 +2266,7 @@ export class Profile extends CardDef {
             {{#each @model.topFriends key='handle' as |f|}}
               <li>
                 <span class='rank'>{{f.rank}}</span>
-                <span class='mini' style={{avatarStyle f.hue}}>{{initials
-                    f.name
-                  }}</span>
+                <Avatar @name={{f.name}} @hue={{f.hue}} @size={{22}} />
                 <span class='fname'>{{f.name}}</span>
                 <span class='score' {{moved f.score}}>{{f.score}}</span>
               </li>
@@ -2351,17 +2295,6 @@ export class Profile extends CardDef {
           gap: 10px;
           align-items: center;
         }
-        .avatar {
-          width: 42px;
-          height: 42px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 14px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
-        }
         .who {
           display: flex;
           flex-direction: column;
@@ -2374,22 +2307,6 @@ export class Profile extends CardDef {
         .who span {
           font-size: 12.5px;
           color: var(--ch-soft, #6d655b);
-        }
-        .state {
-          margin-left: auto;
-          font-size: 10px;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-          padding: 2px 7px;
-          border-radius: 999px;
-        }
-        .state.live {
-          background: var(--ch-teal-soft, #e1efec);
-          color: var(--ch-teal, #1f6e6a);
-        }
-        .state.pending {
-          background: #fbf0d4;
-          color: #9a6b00;
         }
         .open {
           flex: none;
@@ -2430,7 +2347,7 @@ export class Profile extends CardDef {
         }
         .numbers .lead b {
           font-size: 28px;
-          color: var(--ch-accent, #e0533d);
+          color: var(--ch-accent, #c23c28);
         }
         .numbers span {
           font-size: 9.5px;
@@ -2478,20 +2395,9 @@ export class Profile extends CardDef {
           font-size: 13.5px;
         }
         .rank {
-          color: var(--ch-faint, #a59b8e);
+          color: var(--ch-faint, #756b60);
           font-variant-numeric: tabular-nums;
           font-size: 12px;
-        }
-        .mini {
-          width: 22px;
-          height: 22px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 9px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
         }
         .fname {
           white-space: nowrap;
@@ -2500,7 +2406,7 @@ export class Profile extends CardDef {
         }
         .score {
           font-variant-numeric: tabular-nums;
-          color: var(--ch-accent, #e0533d);
+          color: var(--ch-accent, #c23c28);
           font-weight: 600;
           border-radius: 4px;
           padding: 0 3px;
@@ -2521,25 +2427,9 @@ export class Profile extends CardDef {
           border-radius: 999px;
         }
         .empty {
-          color: var(--ch-faint, #a59b8e);
+          color: var(--ch-faint, #756b60);
           font-size: 13px;
           margin: 0;
-        }
-        .flash {
-          animation: ch-flash 1.4s ease-out;
-        }
-        @keyframes ch-flash {
-          0% {
-            background: var(--ch-butter, #f2c45a);
-          }
-          100% {
-            background: transparent;
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .flash {
-            animation: none;
-          }
         }
       </style>
     </template>
@@ -2552,10 +2442,10 @@ export class Profile extends CardDef {
         type='button'
         class='row'
         style={{avatarStyle @model.hue}}
-        aria-label='Open profile'
+        aria-label='Open the profile of {{@model.name}}'
         {{on 'click' this.open}}
       >
-        <span class='avatar'>{{initials @model.name}}</span>
+        <Avatar @name={{@model.name}} @hue={{@model.hue}} @size={{30}} />
         <span class='who'><strong>{{@model.name}}</strong><span>reach
             {{@model.reach}}
             ·
@@ -2583,17 +2473,9 @@ export class Profile extends CardDef {
           color: var(--ch-ink, #1e1a16);
           font-family: var(--ch-sans, 'Inter', system-ui, sans-serif);
         }
-        .avatar {
-          flex: none;
-          width: 30px;
-          height: 30px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 11px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
+        .row:focus-visible {
+          outline: 2px solid var(--ch-teal, #1f6e6a);
+          outline-offset: -2px;
         }
         .who {
           display: flex;
@@ -2616,19 +2498,8 @@ export class Profile extends CardDef {
           margin-left: auto;
           font-family: var(--ch-serif, 'Fraunces', Georgia, serif);
           font-size: 20px;
-          color: var(--ch-accent, #e0533d);
+          color: var(--ch-accent, #c23c28);
           border-radius: 4px;
-        }
-        .flash {
-          animation: ch-flash 1.4s ease-out;
-        }
-        @keyframes ch-flash {
-          0% {
-            background: var(--ch-butter, #f2c45a);
-          }
-          100% {
-            background: transparent;
-          }
         }
       </style>
     </template>
@@ -2638,7 +2509,7 @@ export class Profile extends CardDef {
     <template>
       <article class='page' style={{avatarStyle @model.hue}}>
         <header>
-          <span class='avatar'>{{initials @model.name}}</span>
+          <Avatar @name={{@model.name}} @hue={{@model.hue}} @size={{60}} />
           <div>
             <h1>{{@model.name}}</h1>
             <p class='sub'>@{{@model.handle}}
@@ -2648,10 +2519,6 @@ export class Profile extends CardDef {
               {{@model.postCount}}
               posts</p>
           </div>
-          <span class={{stateClass @model @context}}>{{stateLabel
-              @model
-              @context
-            }}</span>
         </header>
         <div class='numbers'>
           <div><b {{moved @model.influence}}>{{num @model.influence}}</b><span
@@ -2665,7 +2532,7 @@ export class Profile extends CardDef {
         </div>
         <section>
           <h2>When they are heard (hour of day, UTC)</h2>
-          <div class='hours'>
+          <div class='hours' role='img' aria-label={{hoursLabel @model.hours}}>
             {{#each @model.hours as |h|}}
               <div
                 class='col'
@@ -2683,12 +2550,11 @@ export class Profile extends CardDef {
             <h2>Top friends</h2>
             <ol class='friends'>
               {{#each @model.topFriends as |f|}}
-                <li><span class='mini' style={{avatarStyle f.hue}}>{{initials
-                      f.name
-                    }}</span><span>{{f.name}}</span><span
-                    class='detail'
-                  >{{f.reactions}} reactions · {{f.comments}} comments</span><b
-                  >{{f.score}}</b></li>
+                <li><Avatar @name={{f.name}} @hue={{f.hue}} @size={{26}} /><span
+                  >{{f.name}}</span><span class='detail'>{{f.reactions}}
+                    reactions ·
+                    {{f.comments}}
+                    comments</span><b>{{f.score}}</b></li>
               {{/each}}
             </ol>
           </section>
@@ -2732,6 +2598,7 @@ export class Profile extends CardDef {
       </article>
       <style scoped>
         .page {
+          container-type: inline-size;
           max-width: 920px;
           margin: 0 auto;
           padding: 32px 28px 48px;
@@ -2743,17 +2610,6 @@ export class Profile extends CardDef {
           gap: 14px;
           align-items: center;
         }
-        .avatar {
-          width: 60px;
-          height: 60px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 20px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
-        }
         h1 {
           margin: 0;
           font-family: var(--ch-serif, 'Fraunces', Georgia, serif);
@@ -2764,22 +2620,6 @@ export class Profile extends CardDef {
           margin: 2px 0 0;
           color: var(--ch-soft, #6d655b);
           font-size: 13px;
-        }
-        .state {
-          margin-left: auto;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          padding: 2px 8px;
-          border-radius: 999px;
-        }
-        .state.live {
-          background: var(--ch-teal-soft, #e1efec);
-          color: var(--ch-teal, #1f6e6a);
-        }
-        .state.pending {
-          background: #fbf0d4;
-          color: #9a6b00;
         }
         .numbers {
           display: grid;
@@ -2802,7 +2642,7 @@ export class Profile extends CardDef {
           border-radius: 4px;
         }
         .numbers div:first-child b {
-          color: var(--ch-accent, #e0533d);
+          color: var(--ch-accent, #c23c28);
         }
         .numbers span {
           font-size: 10.5px;
@@ -2841,7 +2681,7 @@ export class Profile extends CardDef {
         }
         .col span {
           font-size: 10px;
-          color: var(--ch-faint, #a59b8e);
+          color: var(--ch-faint, #756b60);
           font-variant-numeric: tabular-nums;
         }
         .two {
@@ -2869,19 +2709,8 @@ export class Profile extends CardDef {
           color: var(--ch-soft, #6d655b);
         }
         .friends b {
-          color: var(--ch-accent, #e0533d);
+          color: var(--ch-accent, #c23c28);
           font-variant-numeric: tabular-nums;
-        }
-        .mini {
-          width: 26px;
-          height: 26px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          font-size: 10px;
-          font-weight: 600;
-          background: hsl(var(--hue) 62% 88%);
-          color: hsl(var(--hue) 45% 27%);
         }
         .bars {
           list-style: none;
@@ -2924,27 +2753,16 @@ export class Profile extends CardDef {
           font-size: 20px;
           line-height: 1.45;
           padding: 14px 18px;
-          border-left: 3px solid var(--ch-accent, #e0533d);
+          border-left: 3px solid var(--ch-accent, #c23c28);
           background: var(--ch-card, #fffdf9);
           border-radius: 0 12px 12px 0;
         }
         blockquote b {
-          color: var(--ch-accent, #e0533d);
+          color: var(--ch-accent, #c23c28);
           font-family: var(--ch-sans, 'Inter', system-ui, sans-serif);
           font-size: 14px;
         }
-        .flash {
-          animation: ch-flash 1.4s ease-out;
-        }
-        @keyframes ch-flash {
-          0% {
-            background: var(--ch-butter, #f2c45a);
-          }
-          100% {
-            background: transparent;
-          }
-        }
-        @media (max-width: 800px) {
+        @container (max-width: 800px) {
           .numbers {
             grid-template-columns: repeat(3, 1fr);
           }
@@ -2975,25 +2793,21 @@ class FeedEmbedded extends Component<typeof Feed> {
   private get engaged(): any[] {
     return ((this.args.model as any)?.engaged ?? []).filter(Boolean);
   }
+  // Whose feed this is, which need not be the person writing.
+  private get viewer(): string {
+    return (this.args.model as any)?.viewerHandle ?? '';
+  }
   private kindOf(post: any): string | undefined {
-    return currentKind(post?.reactions, VIEWER.handle);
+    return currentKind(post?.reactions, this.viewer);
   }
   private commented(post: any): boolean {
-    return (post?.comments ?? []).some((c: any) => c?.actor === VIEWER.handle);
+    return (post?.comments ?? []).some((c: any) => c?.actor === this.viewer);
   }
   get kindCounts() {
-    return ['like', 'love', 'laugh', 'wow'].map((kind) => ({
+    return REACTION_KINDS.map(({ kind }) => ({
       kind,
       count: this.engaged.filter((p) => this.kindOf(p) === kind).length,
     }));
-  }
-  get openBounties(): number {
-    return ((this.args.model as any)?.bounties ?? []).filter(
-      (b: any) => b?.status === 'open',
-    ).length;
-  }
-  get reactionTotal(): number {
-    return this.engaged.filter((p) => this.kindOf(p)).length;
   }
   get commentTotal(): number {
     return this.engaged.filter((p) => this.commented(p)).length;
@@ -3011,7 +2825,7 @@ class FeedEmbedded extends Component<typeof Feed> {
   <template>
     <section class='feed'>
       {{#if @model.circle.length}}
-        <div class='circle' aria-label='People you follow'>
+        <div class='circle' role='group' aria-label='People you follow'>
           {{#each @fields.circle as |Friend|}}<div class='c'><Friend
                 @format='fitted'
                 @displayContainer={{false}}
@@ -3024,36 +2838,41 @@ class FeedEmbedded extends Component<typeof Feed> {
           class='tab {{if (eq this.tab "following") "on"}}'
           aria-pressed={{if (eq this.tab 'following') 'true' 'false'}}
           {{on 'click' (fn this.show 'following')}}
-        >Following <b>{{@model.following.length}}</b></button>
+          data-test-tab='following'
+        >Following
+          <b data-test-total='following'>{{total
+              @model
+              'following'
+            }}</b></button>
         <button
           type='button'
           class='tab hot {{if (eq this.tab "discover") "on"}}'
           aria-pressed={{if (eq this.tab 'discover') 'true' 'false'}}
           {{on 'click' (fn this.show 'discover')}}
-        >Hot · new for you <b>{{@model.discover.length}}</b></button>
+          data-test-tab='discover'
+        >Hot · new for you
+          <b data-test-total='discover'>{{total @model 'discover'}}</b></button>
         <button
           type='button'
           class='tab {{if (eq this.tab "mine") "on"}}'
           aria-pressed={{if (eq this.tab 'mine') 'true' 'false'}}
           {{on 'click' (fn this.show 'mine')}}
+          data-test-tab='mine'
         >Your activity
-          <b {{moved this.reactionTotal}}>{{this.reactionTotal}}</b><small
-          >reactions</small><b
-            {{moved this.commentTotal}}
-          >{{this.commentTotal}}</b><small>comments</small></button>
+          <b data-test-total='engaged'>{{total @model 'engaged'}}</b><small
+          >posts</small></button>
         <button
           type='button'
           class='tab bounty {{if (eq this.tab "bounties") "on"}}'
           aria-pressed={{if (eq this.tab 'bounties') 'true' 'false'}}
           {{on 'click' (fn this.show 'bounties')}}
+          data-test-tab='bounties'
         ><Trophy width='13' height='13' />
           Bounties
-          <b {{moved this.openBounties}}>{{this.openBounties}}</b><small
-          >open</small></button>
-        <span class={{stateClass @model @context}}>{{stateLabel
-            @model
-            @context
-          }}</span>
+          <b data-test-total='bounties'>{{total
+              @model
+              'openBounties'
+            }}</b><small>open</small></button>
       </nav>
       <div class='list'>
         {{#if (eq this.tab 'following')}}
@@ -3061,23 +2880,38 @@ class FeedEmbedded extends Component<typeof Feed> {
               @format='embedded'
               @displayContainer={{false}}
             />{{/each}}
+          <ListNote
+            @card={{@model}}
+            @list='following'
+            @empty='No posts yet from the people this feed follows.'
+          />
         {{else if (eq this.tab 'bounties')}}
           {{#each @fields.bounties as |B|}}<B
               @format='embedded'
               @displayContainer={{false}}
-            />{{else}}<p class='empty'>No bounties yet.</p>{{/each}}
+            />{{/each}}
+          <ListNote
+            @card={{@model}}
+            @list='bounties'
+            @empty='No bounties yet.'
+          />
         {{else if (eq this.tab 'discover')}}
           {{#each @fields.discover as |HotPost|}}<HotPost
               @format='embedded'
               @displayContainer={{false}}
-            />{{else}}<p class='empty'>Nothing is catching on outside your
-              circle yet.</p>{{/each}}
+            />{{/each}}
+          <ListNote
+            @card={{@model}}
+            @list='discover'
+            @empty='Nothing is catching on outside your circle yet.'
+          />
         {{else}}
           <div class='kinds'>
             {{#each this.kindCounts as |k|}}
               <button
                 type='button'
                 class='kind {{k.kind}} {{if (eq this.filter k.kind) "on"}}'
+                data-test-kind={{k.kind}}
                 aria-pressed={{if (eq this.filter k.kind) 'true' 'false'}}
                 {{on 'click' (fn this.pick k.kind)}}
               >{{k.kind}} <b {{moved k.count}}>{{k.count}}</b></button>
@@ -3095,8 +2929,12 @@ class FeedEmbedded extends Component<typeof Feed> {
                 @format='embedded'
                 @displayContainer={{false}}
               />{{/if}}
-          {{else}}<p class='empty'>Nothing yet: react to a post or leave a
-              comment.</p>{{/each}}
+          {{/each}}
+          <ListNote
+            @card={{@model}}
+            @list='engaged'
+            @empty='Nothing yet: react to a post or leave a comment.'
+          />
         {{/if}}
       </div>
     </section>
@@ -3149,21 +2987,20 @@ class FeedEmbedded extends Component<typeof Feed> {
       .tab small {
         margin-left: 3px;
         font-size: 11px;
-        opacity: 0.75;
       }
       .tab.on {
         background: var(--ch-ink, #1e1a16);
-        color: #f7f2ea;
+        color: var(--ch-paper, #f7f2ea);
         border-color: var(--ch-ink, #1e1a16);
       }
       .tab.on b {
         color: var(--ch-butter, #f2c45a);
       }
       .tab.hot:not(.on) {
-        color: var(--ch-accent, #e0533d);
+        color: var(--ch-accent, #c23c28);
       }
       .tab.bounty:not(.on) {
-        color: #9a6b00;
+        color: var(--ch-amber, #7d5500);
       }
       .tab.bounty svg {
         vertical-align: -2px;
@@ -3172,22 +3009,6 @@ class FeedEmbedded extends Component<typeof Feed> {
       .kind:focus-visible {
         outline: 2px solid var(--ch-teal, #1f6e6a);
         outline-offset: 2px;
-      }
-      .state {
-        margin-left: auto;
-        font-size: 10px;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        padding: 2px 7px;
-        border-radius: 999px;
-      }
-      .state.live {
-        background: var(--ch-teal-soft, #e1efec);
-        color: var(--ch-teal, #1f6e6a);
-      }
-      .state.pending {
-        background: #fbf0d4;
-        color: #9a6b00;
       }
       .kinds {
         display: flex;
@@ -3201,19 +3022,19 @@ class FeedEmbedded extends Component<typeof Feed> {
       }
       .kind.on {
         border-color: currentColor;
-        background: #fff;
+        background: var(--ch-card, #fffdf9);
       }
       .kind.like {
         color: var(--ch-teal, #1f6e6a);
       }
       .kind.love {
-        color: var(--ch-accent, #e0533d);
+        color: var(--ch-accent, #c23c28);
       }
       .kind.laugh {
-        color: #c98a12;
+        color: var(--ch-laugh, #8f5f06);
       }
       .kind.wow {
-        color: #7a5bd1;
+        color: var(--ch-wow, #6f4fc9);
       }
       .kind.talk {
         color: var(--ch-soft, #6d655b);
@@ -3226,20 +3047,6 @@ class FeedEmbedded extends Component<typeof Feed> {
         display: flex;
         flex-direction: column;
         gap: 14px;
-      }
-      .empty {
-        color: var(--ch-faint, #a59b8e);
-      }
-      .flash {
-        animation: ch-flash 1.4s ease-out;
-      }
-      @keyframes ch-flash {
-        0% {
-          background: var(--ch-butter, #f2c45a);
-        }
-        100% {
-          background: transparent;
-        }
       }
     </style>
   </template>
@@ -3260,7 +3067,7 @@ export class Feed extends CardDef {
     query: {
       filter: { in: { authorHandle: '$this.followingList' } },
       sort: [{ by: 'createdAt', direction: 'desc' }],
-      page: { size: 20 },
+      page: { size: 40 },
     },
   });
   // Hot and new for you: recent posts from outside your circle that are
@@ -3305,6 +3112,18 @@ export class Feed extends CardDef {
       page: { size: 20 },
     },
   });
+  // Only counted, never listed: the tab shows how many the query matches.
+  @field openBounties = linksToMany(Bounty, {
+    query: {
+      filter: {
+        every: [
+          { eq: { network: '$this.network' } },
+          { eq: { status: 'open' } },
+        ],
+      },
+      page: { size: 1 },
+    },
+  });
   @field cardTitle = contains(StringField, { computeVia: calc(FEED_TITLE) });
 
   static embedded = FeedEmbedded;
@@ -3312,10 +3131,10 @@ export class Feed extends CardDef {
   static fitted = class Fitted extends Component<typeof this> {
     <template>
       <div class='tile'><strong>@{{@model.viewerHandle}}'s feed</strong><span
-        >{{@model.following.length}}
+        >{{total @model 'following'}}
           posts ·
-          {{@model.engaged.length}}
-          you engaged with</span></div>
+          {{total @model 'engaged'}}
+          engaged with</span></div>
       <style scoped>
         .tile {
           box-sizing: border-box;
@@ -3340,11 +3159,15 @@ export class Feed extends CardDef {
     <template>
       <article class='page'>
         <h1>@{{@model.viewerHandle}}'s feed</h1>
-        <p class='sub'>you engaged with {{@model.engaged.length}} posts</p>
+        <p class='sub'>engaged with {{total @model 'engaged'}} posts</p>
         <div class='list'>{{#each @fields.following as |FeedPost|}}<FeedPost
               @format='embedded'
               @displayContainer={{false}}
-            />{{/each}}</div>
+            />{{/each}}<ListNote
+            @card={{@model}}
+            @list='following'
+            @empty='No posts yet from the people this feed follows.'
+          /></div>
       </article>
       <style scoped>
         .page {
@@ -3374,16 +3197,12 @@ export class Feed extends CardDef {
 // ── Analytics: the network's pulse ──────────────────────────────────────
 // The pulse, shared by the pulse card's embedded and isolated formats.
 interface PulseSignature {
-  Args: { model: Partial<Analytics>; context?: unknown };
+  Args: { model: Partial<Analytics> };
 }
 const PulseView: TOC<PulseSignature> = <template>
   <div class='pulse'>
     <header>
       <h3>Network pulse</h3>
-      <span class={{stateClass @model @context}}>{{stateLabel
-          @model
-          @context
-        }}</span>
     </header>
     <div class='odo'>
       <div class='lead'><b {{moved @model.engagement}}>{{num
@@ -3398,7 +3217,7 @@ const PulseView: TOC<PulseSignature> = <template>
       <div><b>{{@model.perPost}}</b><span>per post</span></div>
       <div><b>{{@model.people}}</b><span>people</span></div>
     </div>
-    <div class='hours' aria-label='Activity by hour of day'>
+    <div class='hours' role='img' aria-label={{hoursLabel @model.hours}}>
       {{#each @model.hours as |h|}}<i
           style={{barStyle h.share}}
           title='{{hourLabel
@@ -3418,7 +3237,8 @@ const PulseView: TOC<PulseSignature> = <template>
       {{/each}}
     </ul>
     <h4>Reactions</h4>
-    <div class='mix'>
+    {{! The legend below says the same in words. }}
+    <div class='mix' aria-hidden='true'>
       {{#each @model.reactionMix as |m|}}<span
           class='seg {{m.kind}}'
           style={{barStyle m.share}}
@@ -3432,11 +3252,16 @@ const PulseView: TOC<PulseSignature> = <template>
   </div>
   <style scoped>
     .pulse {
+      --ch-flash: color-mix(
+        in srgb,
+        var(--ch-butter, #f2c45a) 45%,
+        transparent
+      );
       box-sizing: border-box;
       padding: 16px 18px;
       border-radius: var(--ch-radius, 16px);
       background: var(--ch-ink, #1e1a16);
-      color: #f7f2ea;
+      color: var(--ch-paper, #f7f2ea);
       font-family: var(--ch-sans, 'Inter', system-ui, sans-serif);
     }
     header {
@@ -3448,22 +3273,6 @@ const PulseView: TOC<PulseSignature> = <template>
       font-family: var(--ch-serif, 'Fraunces', Georgia, serif);
       font-weight: 500;
       font-size: 18px;
-    }
-    .state {
-      margin-left: auto;
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-    .state.live {
-      background: rgba(120, 200, 180, 0.18);
-      color: #8fd6c4;
-    }
-    .state.pending {
-      background: rgba(242, 196, 90, 0.2);
-      color: var(--ch-butter, #f2c45a);
     }
     .odo {
       display: grid;
@@ -3489,7 +3298,7 @@ const PulseView: TOC<PulseSignature> = <template>
       font-size: 10px;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #b8ad9f;
+      color: var(--ch-ink-soft, #b8ad9f);
     }
     .hours {
       display: grid;
@@ -3504,7 +3313,7 @@ const PulseView: TOC<PulseSignature> = <template>
       border-radius: 2px 2px 0 0;
       background: linear-gradient(
         to top,
-        var(--ch-accent, #e0533d),
+        var(--ch-accent, #c23c28),
         var(--ch-butter, #f2c45a)
       );
       opacity: calc(0.4 + var(--share) * 0.6);
@@ -3512,13 +3321,13 @@ const PulseView: TOC<PulseSignature> = <template>
     .caption {
       margin: 6px 0 0;
       font-size: 11px;
-      color: #b8ad9f;
+      color: var(--ch-ink-soft, #b8ad9f);
     }
     h4 {
       font-size: 10.5px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #b8ad9f;
+      color: var(--ch-ink-soft, #b8ad9f);
       margin: 14px 0 6px;
       font-weight: 600;
     }
@@ -3543,7 +3352,12 @@ const PulseView: TOC<PulseSignature> = <template>
       width: calc(var(--share) * 100%);
       transition: width 0.4s ease;
       border-radius: 999px;
-      background: #8fd6c4;
+      background: var(--ch-mint, #8fd6c4);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bars i {
+        transition: none;
+      }
     }
     .bars b {
       text-align: right;
@@ -3561,11 +3375,11 @@ const PulseView: TOC<PulseSignature> = <template>
     }
     .like,
     .legend .like i {
-      background: #8fd6c4;
+      background: var(--ch-mint, #8fd6c4);
     }
     .love,
     .legend .love i {
-      background: var(--ch-accent, #e0533d);
+      background: var(--ch-accent, #c23c28);
     }
     .laugh,
     .legend .laugh i {
@@ -3573,7 +3387,7 @@ const PulseView: TOC<PulseSignature> = <template>
     }
     .wow,
     .legend .wow i {
-      background: #a992ec;
+      background: var(--ch-lilac, #a992ec);
     }
     .legend {
       display: flex;
@@ -3583,7 +3397,7 @@ const PulseView: TOC<PulseSignature> = <template>
       margin: 8px 0 0;
       padding: 0;
       font-size: 11.5px;
-      color: #d8cfc4;
+      color: var(--ch-ink-soft, #b8ad9f);
       text-transform: capitalize;
     }
     .legend li {
@@ -3597,22 +3411,6 @@ const PulseView: TOC<PulseSignature> = <template>
       height: 8px;
       border-radius: 50%;
       display: inline-block;
-    }
-    .flash {
-      animation: ch-flash-dark 1.4s ease-out;
-    }
-    @keyframes ch-flash-dark {
-      0% {
-        background: rgba(242, 196, 90, 0.45);
-      }
-      100% {
-        background: transparent;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .flash {
-        animation: none;
-      }
     }
   </style>
 </template>;
@@ -3679,7 +3477,7 @@ export class Analytics extends CardDef {
   static embedded = class Embedded extends Component<typeof this> {
     <template>
       <div class='net'>
-        <PulseView @model={{@model}} @context={{@context}} />
+        <PulseView @model={{@model}} />
         <h2>Top posts</h2>
         <div class='tiles'>
           {{#each @fields.topPosts as |TopPost|}}<div class='tile'><TopPost
@@ -3755,7 +3553,7 @@ export class Analytics extends CardDef {
           padding: 10px 14px;
           overflow: hidden;
           background: var(--ch-ink, #1e1a16);
-          color: #f7f2ea;
+          color: var(--ch-paper, #f7f2ea);
           font-family: var(--ch-sans, 'Inter', system-ui, sans-serif);
         }
         b {
@@ -3766,7 +3564,7 @@ export class Analytics extends CardDef {
         }
         span {
           font-size: 12px;
-          color: #b8ad9f;
+          color: var(--ch-ink-soft, #b8ad9f);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -3781,7 +3579,7 @@ export class Analytics extends CardDef {
         <h1>The network, computed live</h1>
         <p class='sub'>Every number here is a BXL program over every profile,
           and every profile is one over its posts.</p>
-        <PulseView @model={{@model}} @context={{@context}} />
+        <PulseView @model={{@model}} />
       </article>
       <style scoped>
         .page {
@@ -3864,6 +3662,7 @@ export class SocialHome extends CardDef {
       </div>
       <style scoped>
         .chorus {
+          container-type: inline-size;
           min-height: 100%;
           box-sizing: border-box;
           background: var(--ch-paper, #f7f2ea);
@@ -3902,7 +3701,7 @@ export class SocialHome extends CardDef {
           display: block;
           width: 6px;
           border-radius: 3px;
-          background: var(--ch-accent, #e0533d);
+          background: var(--ch-accent, #c23c28);
         }
         .mark i:nth-child(1) {
           height: 12px;
@@ -3958,7 +3757,7 @@ export class SocialHome extends CardDef {
           text-transform: none;
           letter-spacing: 0;
           font-weight: 400;
-          color: var(--ch-faint, #a59b8e);
+          color: var(--ch-faint, #756b60);
           margin-left: 6px;
         }
         .left,
@@ -4008,22 +3807,31 @@ export class SocialHome extends CardDef {
           overflow: hidden;
           border: 1px solid var(--ch-rule, #e8dfd2);
         }
-        @media (max-width: 1100px) {
+        /* The card's own width decides, not the window's: a stack item can be
+           narrow on a wide screen. */
+        @container (max-width: 1100px) {
           .cols {
-            grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+            grid-template:
+              'feed right' auto 'feed left' 1fr / minmax(0, 1fr)
+              minmax(260px, 320px);
           }
           .left {
-            display: none;
+            grid-area: left;
+          }
+          .feed {
+            grid-area: feed;
+          }
+          .right {
+            grid-area: right;
           }
         }
-        @media (max-width: 720px) {
-          .cols {
-            grid-template-columns: 1fr;
-            padding: 16px;
+        @container (max-width: 720px) {
+          .mast {
+            padding: 12px 16px;
           }
-          .right,
-          .left {
-            position: static;
+          .cols {
+            grid-template: 'left' auto 'feed' auto 'right' auto / minmax(0, 1fr);
+            padding: 16px;
           }
           .tag,
           .viewer {
@@ -4087,7 +3895,7 @@ export class SocialHome extends CardDef {
           width: 4px;
           height: 10px;
           border-radius: 2px;
-          background: var(--ch-accent, #e0533d);
+          background: var(--ch-accent, #c23c28);
         }
         .mark i:nth-child(2) {
           height: 16px;

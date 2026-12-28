@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "# Feed\n\nEvery list is a saved search, so the feed fills itself.\n\n```ts\nimport { Feed } from './social';\n```\n\n## Fields you fill\n`network`, `viewerHandle`, `followingHandles`.\n\nThe embedded view has tabs for the newsfeed and the viewer's own activity, with a filter by reaction kind.\n",
+      "readMe": "# Feed\n\nEvery list is a saved search, so the feed fills itself.\n\n```ts\nimport { Feed } from './social';\n```\n\n## Fields you fill\n`network`, `viewerHandle`, `followingHandles`.\n\nThe embedded view has four tabs: Following (posts from the people in `followingHandles`), Hot (posts catching on outside that circle), Your activity (posts the viewer reacted to or commented on, with a filter by kind) and Bounties. Each tab shows how many its search matches; a list longer than one page says how many it shows.\n",
       "ref": {
         "module": "../social",
         "name": "Feed"
@@ -10,10 +10,10 @@
       "specType": "card",
       "containedExamples": [],
       "cardTitle": "Feed",
-      "cardDescription": "One viewer's newsfeed: posts from people they follow, their own activity, top posts, top people and open bounties.",
+      "cardDescription": "One viewer's newsfeed: posts from people they follow, posts catching on elsewhere, their own activity and the bounties.",
       "cardInfo": {
         "name": "Feed",
-        "summary": "One viewer's newsfeed: posts from people they follow, their own activity, top posts, top people and open bounties."
+        "summary": "One viewer's newsfeed: posts from people they follow, posts catching on elsewhere, their own activity and the bounties."
       }
     },
     "relationships": {
