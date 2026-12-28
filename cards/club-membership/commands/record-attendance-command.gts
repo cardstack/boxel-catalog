@@ -67,6 +67,26 @@ export default class RecordAttendanceCommand extends Command<
     }
     member = fetched;
 
+    // Points go to the member who holds the booking, never to another one.
+    let before = booking.id
+      ? await new GetCardCommand(this.commandContext).execute({
+          cardId: booking.id,
+        })
+      : booking;
+    if (!isCardOfType(before, Booking)) {
+      throw new Error(`${booking.id ?? 'The booking'} is not a Booking`);
+    }
+    let bookingHolder = before.holder?.id;
+    let memberHolder = member.holder?.id;
+    if (bookingHolder && memberHolder && bookingHolder !== memberHolder) {
+      throw new Error(
+        `${before.reference ?? 'This booking'} is not held by ${
+          member.cardTitle ?? 'this member'
+        }`,
+      );
+    }
+    let rsvpBefore = before.rsvp ?? null;
+
     let checkIn = await new CheckInBookingCommand(this.commandContext).execute({
       booking,
       realm,
@@ -86,8 +106,9 @@ export default class RecordAttendanceCommand extends Command<
       base * tierMultiplier(MemberTierField, member.tier),
     );
 
-    // Check-in is one-time-use, so a failed credit undoes it; otherwise the
-    // booking reads as attended and could never be credited.
+    // Check-in is one-time-use, so a failed credit undoes it (and the RSVP
+    // it set); otherwise the booking reads as attended and could never be
+    // credited.
     let credit;
     try {
       credit = await new CreditPointsCommand(this.commandContext).execute({
@@ -102,7 +123,7 @@ export default class RecordAttendanceCommand extends Command<
         cardType: Booking,
       }).execute({
         cardId: checkedInBooking.id!,
-        patch: { attributes: { checkedInAt: null } },
+        patch: { attributes: { checkedInAt: null, rsvp: rsvpBefore } },
       });
       throw error;
     }
