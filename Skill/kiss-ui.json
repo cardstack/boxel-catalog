@@ -1,0 +1,25 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "Keep My UI Simple",
+      "cardDescription": "Trims a visitor-facing screen until it asks for one simple thing. Use when the user says keep it simple, too many fields, too many buttons, trim the UI, or is building a card people outside the team will use.",
+      "instructions": "# Keep My UI Simple\n\nTake a screen that visitors or customers use and cut it until it asks them for one dumb thing. Complexity is not deleted. It moves to the cards the team uses.\n\nUse this on the **front office**: what someone outside the team opens. Do not use it on the **back office**, where the team reviews, edits and filters. A dense back office is fine.\n\n## Rules\n\n1. **One action per screen.** One question and one obvious way to answer it: a tap, a pick, one typed word. A second action is a second screen, or it belongs to the team.\n2. **No labels.** If a field needs a label, the screen asks too much. The content is the prompt: the clip plays and the answers sit under it.\n3. **No forms.** Never more than one input in front of a visitor. Ask one thing, then show the next.\n4. **Defaults over choices.** Guess whatever can be guessed, and offer a way to fix it if wrong. Never ask what you already know.\n5. **The back office takes the rest.** Review, editing, filters, counts, status, settings, how it works.\n6. **No filler copy.** No heading that restates the screen, no instructions paragraph, no \"Step 2 of 4\". One short prompt at most.\n7. **The thumb test.** Usable with one thumb, on a phone, without reading.\n\n**Never cut:** the one action; names for screen readers (an icon-only button keeps its `aria-label`, an input with no visible label keeps an accessible one); errors that stop someone losing work; consent the law requires; the price and what happens next, before anyone pays or sends.\n\n## 1. Find the front office\n\nAsk which card outsiders open if it is not obvious. Read its `.gts`, then view it at phone width (390×844, full page). Judge what is on the screen, not what the code suggests. For a card, the front office is usually the isolated format; the edit format is usually the team's.\n\n## 2. Name the one dumb thing\n\nFive words or fewer: \"tap the trick you see\", \"pick a time\". If you cannot, the screen is doing two jobs. Say what the two are and split it.\n\n## 3. Mark every element\n\nGo top to bottom: headings, labels, inputs, buttons, links, help text, counts, badges, dialogs.\n\n- **keep**: it is the action, or the content that prompts it\n- **cut**: nobody would miss it\n- **guess**: it can be filled in; show it only as something to correct\n- **move**: the team needs it, the visitor does not\n\n## 4. Report\n\nFor each screen:\n\n| Element | Verdict | Why |\n|---|---|---|\n\nThen the trimmed screen, top to bottom, in a few lines. Then one line on what moved and where to. Lead with the single change that removes the most work for the visitor. No design essay.\n\n## 5. Apply, only when asked\n\n- Something marked **move** must exist on the team's side before it leaves the visitor's. Build that first.\n- Removing a field from a template is safe. Deleting the field from the card type is not: existing cards hold data in it. Leave the field.\n- Hiding a control is not access control. If visitors must not be able to do something, the workspace's permissions have to say so.\n- View the result at phone width and repeat the thumb test.\n\n## Example\n\nA booking page asked for name, email, phone, class, date, time and notes on one screen, under a heading and two lines of instructions.\n\n- **One dumb thing:** \"pick a time\".\n- **Cut:** the heading, the instructions, notes. **Guess:** the class, from the page they came from, and the date, as the next one with room. **Move:** phone, to the team's booking card.\n- **After:** the class photo, and three times to tap. The next screen asks for an email, and nothing else.\n",
+      "commands": [
+        {
+          "codeRef": {
+            "name": "default",
+            "module": "@cardstack/boxel-host/tools/view-visually"
+          },
+          "requiresApproval": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/skill",
+        "name": "Skill"
+      }
+    }
+  }
+}
