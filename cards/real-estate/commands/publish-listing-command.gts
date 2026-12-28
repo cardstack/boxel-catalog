@@ -164,7 +164,8 @@ export default class PublishListingCommand extends Command<
     let mlsDigits =
       listing.mlsNumber?.replace(/\D/g, '') ||
       String(Math.floor(10000000 + Math.random() * 90000000));
-    let mlsNumber = listing.mlsNumber?.trim() || `MLS-${mlsDigits}`;
+    let enteredMls = listing.mlsNumber?.trim();
+    let mlsNumber = enteredMls || `MLS-${mlsDigits}`;
 
     let channelResults = channels.map((channel) => {
       let externalId: string;
@@ -215,8 +216,8 @@ export default class PublishListingCommand extends Command<
 
     return new PublishListingResult({
       // Say what happened: the listing is marked published; no channel was
-      // contacted and the MLS number is a sample.
-      message: `"${listing.cardTitle}" is marked published for ${channels.length} channel${channels.length === 1 ? '' : 's'} with ${photoCount} photo${photoCount === 1 ? '' : 's'}. Publishing is simulated: no channel was contacted, and ${mlsNumber} is a sample number.`,
+      // contacted, and an MLS number minted here is a sample.
+      message: `"${listing.cardTitle}" is marked published for ${channels.length} channel${channels.length === 1 ? '' : 's'} with ${photoCount} photo${photoCount === 1 ? '' : 's'}. Publishing is simulated: no channel was contacted${enteredMls ? '' : `, and ${mlsNumber} is a sample number`}.`,
       publishedAtIso,
       mlsNumber,
       scheduled: false,

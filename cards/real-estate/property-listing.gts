@@ -229,7 +229,7 @@ class PropertyListingIsolated extends Component<typeof PropertyListing> {
 
   // Shown beside the publish button, before the agent commits.
   simulatedNote =
-    'Publishing is simulated: no channel is contacted. The listing is marked published and given a sample MLS number.';
+    'Publishing is simulated: no channel is contacted. The listing is marked published, and gets a sample MLS number if it has none.';
 
   get photoRows() {
     let m = this.args.model;
