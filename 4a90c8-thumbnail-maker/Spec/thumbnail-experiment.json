@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Thumbnail Experiment\n\nOne variant on a Thumbnail Generator's contact sheet. Generate makes these; you rarely create one by hand.\n\n## Fields\n- `title`, `subject`, `style` (`youtube`, `poster`, `keyart`)\n- `html`: the whole thumbnail as an HTML document\n- `png`: its render\n- `brief`: the Thumbnail Generator it belongs to\n- `inspiration`, `patternNotes`: the idea and the moves used\n",
+      "ref": {
+        "module": "../thumbnail-experiment",
+        "name": "ThumbnailExperiment"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Thumbnail Experiment",
+      "cardDescription": "One generated thumbnail variant: its HTML, its picture and the brief it was made for.",
+      "cardInfo": {
+        "name": "Thumbnail Experiment",
+        "summary": "One generated thumbnail variant: its HTML, its picture and the brief it was made for."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../ThumbnailExperiment/gen-mw820nre-1"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Thumbnail Editor\n\nA card that holds a thumbnail as editable layers and composes it to a PNG.\n\n## What it does\n- **Layers**: image (with in-browser background removal), text (11 fonts, spacing, alignment, accent colour, glow/outline effects) and shape, each with position, scale, rotation, opacity and blend.\n- **Formats**: YouTube 16:9, X post, square 1:1, 2:3 poster, or a custom size.\n- **Compose thumbnail** draws the layers to a PNG beside the card.\n- **Set as a card's thumbnail**: the Thumbnail Generator's Set as thumbnail (or the compose-thumbnail command with `target`) writes the PNG next to that card and sets its thumbnail (only that one field changes).\n\n## Works with\n- Skills: Design a thumbnail, Compose thumbnail, Generate thumbnails, Generate a thumbnail for any card, HTML to thumbnail, Capture thumbnail.\n- Commands: `html-to-thumbnail` (tagged HTML to layers), `generate-thumbnail`, `generate-thumbnail-for-card`, `compose-thumbnail`.\n- Thumbnail Generator cards: a contact sheet of AI variants; Keep opens one in the editor.\n\n## Import\n```ts\nimport { ThumbnailEditor } from '../thumbnail-editor';\n```\n\n## What it needs\n- **AI credits**: Generate and From card call an AI model, from the signed-in app.\n- **Outside network**: Google Fonts while a variant renders; cutting a person out loads MediaPipe from jsDelivr and its model from Google storage the first time.\n- **Write access**: variants are saved in the same workspace as the Thumbnail Generator card.\n- **Your own photos**: the example photos stay with their owners.\n",
+      "ref": {
+        "module": "../thumbnail-editor",
+        "name": "ThumbnailEditor"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Thumbnail Editor",
+      "cardDescription": "Edit a thumbnail as layers and compose it to a PNG for any card.",
+      "cardInfo": {
+        "name": "Thumbnail Editor",
+        "summary": "Edit a thumbnail as layers and compose it to a PNG for any card."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../ThumbnailEditor/import-she-shipped-it"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../ThumbnailEditor/lake-photo"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
