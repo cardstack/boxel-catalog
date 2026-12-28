@@ -2652,10 +2652,10 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
       }
       .desk-h1 {
         font-family: var(--boxel-heading-font-family);
-        font-weight: 400;
-        font-size: 2.5rem; /* ladder 40px page title: no Boxel display token */
-        line-height: 1;
-        text-transform: uppercase;
+        font-size: var(--boxel-heading-font-size);
+        font-weight: var(--boxel-heading-font-weight);
+        line-height: var(--boxel-heading-line-height);
+        letter-spacing: var(--boxel-heading-letter-spacing);
       }
       .desk-sub {
         font-size: var(--boxel-font-size-2xs);
