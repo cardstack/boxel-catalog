@@ -1,6 +1,5 @@
 import GlimmerComponent from '@glimmer/component';
 import { on } from '@ember/modifier';
-import { BoxelButton } from '@cardstack/boxel-ui/components';
 import { Button } from '@cardstack/pretui/components/button';
 import PlayIcon from '@cardstack/boxel-icons/play';
 import RotateCcwIcon from '@cardstack/boxel-icons/rotate-ccw';
@@ -100,15 +99,14 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
             >Preview</Button>
           {{/if}}
         </div>
-        <BoxelButton
-          @as={{if @detailsHref 'anchor' 'button'}}
+        <Button
+          @tone='neutral'
+          @appearance='link'
           @href={{@detailsHref}}
-          @kind='text-only'
-          @size='auto'
           class='hover-details'
-          data-test-listing-fitted-details
           {{on 'click' this.viewDetails}}
-        >View details&nbsp;<span aria-hidden='true'>→</span></BoxelButton>
+          data-test-listing-fitted-details
+        >View details&nbsp;<span aria-hidden='true'>→</span></Button>
       </div>
     </div>
 
@@ -129,7 +127,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: var(--boxel-sp-sm);
+        gap: var(--boxel-sp-xs);
         padding: var(--boxel-sp-xs);
         opacity: 0;
         transition: opacity 160ms ease;
@@ -159,26 +157,17 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
       .hover-btn-preview {
         --pretui-button-bg: var(--card);
         --pretui-button-fg: var(--card-foreground);
+        /* Button's neutral hover mixes in --background, which can be the same
+           color as --card and leave no visible change. */
+        --pretui-button-bg-hover: color-mix(
+          in oklch,
+          var(--card-foreground) 10%,
+          var(--card)
+        );
       }
       .hover-details {
-        /* A text link, not a pill: BoxelButton's default is a 100px radius, so
-           zero it and drop the fill through the button's own knobs rather than
-           fighting them with element-level rules. */
-        --boxel-button-border-radius: 0;
-        --boxel-button-color: transparent;
-        --boxel-button-border: none;
-        --boxel-button-box-shadow: none;
-        --boxel-button-ghost-foreground: #fff;
-        /* A link's hover rule would otherwise reset it to the inherited color. */
-        --boxel-button-text-color: #fff;
-        --boxel-button-font: 600 0.75rem/1
-          var(--font-sans, 'IBM Plex Sans', sans-serif);
-        --boxel-button-letter-spacing: normal;
-        --boxel-button-padding: 0 0 0.125rem;
-        --boxel-button-min-height: 0;
-        --boxel-button-min-width: 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.5);
-        cursor: pointer;
+        /* The scrim is dark in every theme, so its text is fixed too. */
+        --pretui-button-fg: var(--boxel-light);
       }
       /* Too narrow for two roomy pills side by side: tighten them. Below
          that they wrap onto two rows via .hover-actions. */
