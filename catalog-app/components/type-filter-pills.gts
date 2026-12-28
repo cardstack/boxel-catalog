@@ -60,6 +60,8 @@ class PillCount extends GlimmerComponent<CountSignature> {
 interface PillsSignature {
   Args: {
     listingModule: string;
+    allQuery: Query; // what the 'All' pill counts
+    hiddenKeys: readonly string[]; // type keys that get no pill
     activeKey: string; // 'all' or a type key
     onSelect: (key: string) => void;
     realms: string[];
@@ -86,9 +88,11 @@ export default class TypeFilterPills extends GlimmerComponent<PillsSignature> {
       key: 'all',
       label: 'All',
       colorVar: '--foreground',
-      query: this.queryForName('Listing'),
+      query: this.args.allQuery,
     };
-    let typed = PILL_TYPE_KEYS.map((key) => {
+    let typed = PILL_TYPE_KEYS.filter(
+      (key) => !this.args.hiddenKeys.includes(key),
+    ).map((key) => {
       let meta = typeMetaForKey(key);
       let name = meta.label + 'Listing';
       return {
