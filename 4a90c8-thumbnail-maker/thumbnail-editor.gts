@@ -2231,7 +2231,6 @@ class Studio extends Component<typeof ThumbnailEditor> {
     let cached = this.renders.get(key);
     if (!cached) {
       cached = (async () => URL.createObjectURL(await this.renderLayer(l)))();
-      cached.catch(() => this.renders.delete(key));
       this.renders.set(key, cached);
     }
     this.setRen(key, { state: 'working', note: 'Drawing…' });
@@ -2241,7 +2240,8 @@ class Studio extends Component<typeof ThumbnailEditor> {
       this.setRen(key, { state: 'ready', src });
       this.schedulePersist();
     } catch (e: any) {
-      if (this.isDestroying) return;
+      if (this.renders.get(key) !== cached) return; // a newer draw took over
+      this.renders.delete(key);
       this.setRen(key, {
         state: 'error',
         note: `Couldn't draw this layer: ${e?.message ?? e}`,
