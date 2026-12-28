@@ -27,7 +27,7 @@ import { Textarea } from '@cardstack/pretui/components/textarea';
 // @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { motion, to, tween } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
-import { colourName, formatDay, hexToHsl } from './lib/reverie';
+import { colourName, formatDay, hexToHsl, safeColour } from './lib/reverie';
 import { moveImage, saveNotes, sortImage } from './lib/actions';
 import { modifier } from 'ember-modifier';
 import { MoodBoard } from './mood-board';
@@ -48,10 +48,16 @@ export class ColourBar extends GlimmerComponent<{
       style: htmlSafeBg(hex),
     }));
   }
+  // a screen reader hears the colours by name, once, on the whole strip
+  get label() {
+    let names = this.items.map((c) => c.name).filter((n) => n !== 'unknown');
+    return names.length ? `Main colours: ${names.join(', ')}` : 'Main colours';
+  }
   <template>
     <span
       class='bar {{if @labelled "bar--labelled"}}'
-      aria-label='Main colours'
+      role='img'
+      aria-label={{this.label}}
     >
       {{#each this.items as |c|}}
         <span class='bar__c' style={{c.style}}>
@@ -90,10 +96,12 @@ export class ColourBar extends GlimmerComponent<{
 }
 
 function htmlSafeBg(hex: string) {
-  let light = /^#?[0-9a-f]{6}$/i.test(hex) ? hexToHsl(hex)[2] > 0.55 : false;
-  // the swatch is the user's own data; its label takes the theme's ink for contrast
+  // the swatch is card data, so only a checked hex value reaches the style;
+  // anything else shows the theme's muted well instead
+  let safe = safeColour(hex);
+  let light = safe && safe.length === 7 ? hexToHsl(safe)[2] > 0.55 : false;
   return htmlSafe(
-    `--c:${hex};--c-ink:${light ? 'var(--background)' : 'var(--foreground)'}`,
+    `--c:${safe ?? 'var(--muted)'};--c-ink:${light ? 'var(--background)' : 'var(--foreground)'}`,
   );
 }
 
@@ -457,17 +465,11 @@ class ImageView extends Component<typeof BoardImage> {
         display: grid;
         gap: 10px;
       }
+      /* the textarea reads its face from the theme's --field and --input */
       .notes__box {
-        --boxel-input-height: 9rem;
         --field: var(--inset);
         --input: var(--border);
-        --background: var(--inset);
-      }
-      /* the textarea inside the component paints its own face; give it the theme's well */
-      .notes__box :deep(textarea) {
-        background: var(--inset);
-        color: var(--foreground);
-        border-color: var(--border);
+        min-height: 9rem;
       }
       .notes__row {
         display: flex;

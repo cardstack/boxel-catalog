@@ -35,6 +35,19 @@ export function hexToHsl(hex: string): [number, number, number] {
   return [h, s, l];
 }
 
+/**
+ * A colour safe to put in a style attribute: a hex value (with or without
+ * its #) comes back with its #; anything else (a colour field holding
+ * `red;background:url(…)`, say) comes back undefined, so card data can
+ * never add other CSS.
+ */
+export function safeColour(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  let v = value.trim();
+  if (!/^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v)) return undefined;
+  return v.startsWith('#') ? v : `#${v}`;
+}
+
 /** A colour in the words a person would use, e.g. "warm gold". */
 export function colourName(hex: string): string {
   if (!/^#?[0-9a-f]{3,6}$/i.test(hex ?? '')) return 'unknown';
@@ -165,6 +178,9 @@ export function formatDay(d: Date | string | null | undefined): string {
 }
 
 /* ── the film's frame maths ─────────────────────────────────────────────── */
+
+/** How many of a board's images one load reads (the images query's page). */
+export const BOARD_IMAGE_PAGE = 200;
 
 export const STAGE_W = 960;
 export const STAGE_H = 540;
@@ -587,7 +603,20 @@ export async function learnFromNote(
   };
 }
 
-/** Adds a dated rule to the preferences markdown, replacing one if asked. */
+// a rule's text compared loosely: case, runs of spaces and a closing full
+// stop don't count, so "Venue first." names the rule "venue  first"
+function sameRule(a: string, b: string) {
+  let norm = (t: string) =>
+    t.trim().replace(/\s+/g, ' ').replace(/\.$/, '').toLowerCase();
+  return norm(a) !== '' && norm(a) === norm(b);
+}
+
+/**
+ * Adds a dated rule to the preferences markdown. When `replaces` names an
+ * existing rule (its text, or its whole line), that one rule line goes; a
+ * name that matches no rule line, or more than one, removes nothing, so a
+ * vague answer from the model can never delete rules the user wrote.
+ */
 export function withRule(
   markdown: string,
   rule: string,
@@ -597,8 +626,16 @@ export function withRule(
   let date = new Date().toISOString().slice(0, 10);
   let line = `- ${date} · ${rule} _(${taughtBy})_`;
   let lines = (markdown || '').split('\n');
-  if (replaces) {
-    lines = lines.filter((l) => !l.includes(replaces));
+  let target = replaces.replace(/^-\s*/, '');
+  if (target.trim()) {
+    let hits = lines.flatMap((l, i) => {
+      if (!l.startsWith('- ')) return [];
+      let parsed = parseRuleLine(l);
+      return sameRule(parsed.rule, target) || sameRule(l.slice(2), target)
+        ? [i]
+        : [];
+    });
+    if (hits.length === 1) lines.splice(hits[0]!, 1);
   }
   let headerAt = lines.findIndex((l) => l.trim() === '## Learned rules');
   if (headerAt === -1) {
@@ -609,16 +646,17 @@ export function withRule(
   return lines.join('\n').trim() + '\n';
 }
 
-/** The rule lines of a preferences skill, newest first. */
+function parseRuleLine(l: string) {
+  let body = l.slice(2);
+  let m = body.match(/^(\d{4}-\d{2}-\d{2}) · (.*?)(?: _\((.*)\)_)?$/);
+  return m
+    ? { date: m[1]!, rule: m[2]!, taughtBy: m[3] ?? '' }
+    : { date: '', rule: body, taughtBy: '' };
+}
+
 export function ruleLines(markdown: string | null | undefined) {
   return (markdown || '')
     .split('\n')
     .filter((l) => l.startsWith('- '))
-    .map((l) => {
-      let body = l.slice(2);
-      let m = body.match(/^(\d{4}-\d{2}-\d{2}) · (.*?)(?: _\((.*)\)_)?$/);
-      return m
-        ? { date: m[1]!, rule: m[2]!, taughtBy: m[3] ?? '' }
-        : { date: '', rule: body, taughtBy: '' };
-    });
+    .map(parseRuleLine);
 }

@@ -11,9 +11,10 @@ import { modifier } from 'ember-modifier';
 // @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { Choreo } from '@cardstack/choreo';
 // @ts-expect-error the host serves this module; the catalog type check has no declarations for it
-import { afterSettle, motion } from 'glimmer-motion';
+import { motion } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
-import { eq } from '@cardstack/boxel-ui/helpers';
+import { PlayHead, ScoreStage, fitStage, type ScoreClock } from './score';
+import { and, eq, not } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/pretui/components/button';
 import { Input } from '@cardstack/pretui/components/input';
 import { Slider } from '@cardstack/pretui/components/slider';
@@ -21,48 +22,19 @@ import { ColourBar } from '../board-image';
 import { FilmPlayer } from './film-player';
 import { filmOf } from '../story';
 import type { Story } from '../story';
-import { STAGE_H, STAGE_W, timecode } from '../lib/reverie';
+import { STAGE_H, STAGE_W, safeColour } from '../lib/reverie';
 import {
   CHAPTERS,
+  STAGED_IMAGES,
   buildChapters,
   type Pic,
   type Script,
   type TutorialData,
 } from '../lib/tutorial';
 
-// The run members the clock uses. Declared here because the catalog type
-// check cannot resolve @cardstack/choreo's own types.
-interface ChoreoRun {
-  readonly duration: number;
-  readonly parked: boolean;
-  time: number;
-  advance(): void;
-  pause(): void;
-}
-
-// the next animation step, about 30 times a second (a timer, so it stops
-// with the page and never drives state from the browser's paint loop)
-const nextFrame = (fn: (now: number) => void) =>
-  window.setTimeout(() => fn(performance.now()), 33);
-
-/** Plain, untracked: read from the play bar's frame loop. */
-class ScriptClock {
-  c?: { run: ChoreoRun | null };
-  get run() {
-    return this.c?.run ?? null;
-  }
-  seek(t: number) {
-    let run = this.run;
-    if (!run) return;
-    if (run.parked) run.advance();
-    run.pause();
-    run.time = Math.min(Math.max(0, t), Math.max(0, run.duration - 0.001));
-  }
-}
-
 interface TransportSignature {
   Args: {
-    clock: ScriptClock;
+    clock: ScoreClock;
     total: number;
     autoplay?: boolean;
     onEnd?: () => void;
@@ -70,73 +42,26 @@ interface TransportSignature {
 }
 
 class ScriptTransport extends Component<TransportSignature> {
-  @tracked t = 0;
-  @tracked playing = false;
-  private raf = 0;
-  private last = 0;
+  head = new PlayHead({
+    clock: () => this.args.clock,
+    total: () => this.args.total,
+    onEnd: () => this.args.onEnd?.(),
+  });
 
   willDestroy() {
     super.willDestroy();
-    clearTimeout(this.raf);
+    this.head.stop();
   }
 
   start = modifier(() => {
     if (!this.args.autoplay || !isLiveRender()) return;
-    let id = setTimeout(() => {
-      if (!this.playing) this.toggle();
-    }, 700);
-    return () => clearTimeout(id);
+    return this.head.startAfter(700);
   });
 
-  get end() {
-    return Math.max(0, this.args.total - 0.001);
-  }
-  get done() {
-    return this.t >= this.end - 0.01;
-  }
   get label() {
-    return this.playing ? 'Pause' : this.done ? 'Replay' : 'Play';
+    let h = this.head;
+    return h.playing ? 'Pause' : h.done ? 'Replay' : 'Play';
   }
-  get timeText() {
-    return timecode(this.t) + ' / ' + timecode(this.args.total);
-  }
-
-  private frame = (now: number) => {
-    let dt = (now - this.last) / 1000;
-    this.last = now;
-    let next = this.t + dt;
-    let finished = false;
-    if (next >= this.end) {
-      next = this.end;
-      this.playing = false;
-      finished = true;
-    }
-    this.t = next;
-    this.args.clock.seek(next);
-    if (finished) {
-      this.args.onEnd?.();
-      return;
-    }
-    // the chapter's frame loop: a genuine animation clock
-    if (this.playing) this.raf = nextFrame(this.frame);
-  };
-
-  toggle = () => {
-    if (this.playing) {
-      this.playing = false;
-      clearTimeout(this.raf);
-      return;
-    }
-    if (this.done) this.t = 0;
-    this.playing = true;
-    this.last = performance.now();
-    this.raf = nextFrame(this.frame);
-  };
-
-  scrub = (value: number) => {
-    this.t = Math.min(Math.max(0, value), this.end);
-    this.args.clock.seek(this.t);
-  };
 
   <template>
     <div class='bar' {{this.start}}>
@@ -144,7 +69,7 @@ class ScriptTransport extends Component<TransportSignature> {
         class='play'
         @variant='primary'
         @size='l'
-        {{on 'click' this.toggle}}
+        {{on 'click' this.head.toggle}}
       >{{this.label}}</Button>
       <div class='track'>
         <Slider
@@ -153,10 +78,10 @@ class ScriptTransport extends Component<TransportSignature> {
           @min={{0}}
           @max={{@total}}
           @step={{0.05}}
-          @value={{this.t}}
-          @onValueChange={{this.scrub}}
+          @value={{this.head.t}}
+          @onValueChange={{this.head.scrub}}
         />
-        <span class='time'>{{this.timeText}}</span>
+        <span class='time'>{{this.head.timeText}}</span>
       </div>
     </div>
     <style scoped>
@@ -201,8 +126,7 @@ interface PlayerSignature {
 }
 
 class ScriptPlayer extends Component<PlayerSignature> {
-  clock = new ScriptClock();
-  @tracked take = 0;
+  stage = new ScoreStage();
 
   get live() {
     return isLiveRender();
@@ -213,7 +137,10 @@ class ScriptPlayer extends Component<PlayerSignature> {
     return this.args.script.parts.map((p) => ({
       ...p,
       slotStyle: htmlSafe('width:' + p.w + 'px;height:' + p.h + 'px'),
-      dotStyle: htmlSafe(p.colour ? 'background:' + p.colour : ''),
+      // the group colour is card data: only a checked hex value is used
+      dotStyle: htmlSafe(
+        safeColour(p.colour) ? 'background:' + safeColour(p.colour) : '',
+      ),
     }));
   }
 
@@ -223,58 +150,20 @@ class ScriptPlayer extends Component<PlayerSignature> {
 
   noop = () => {};
 
-  /** The region compiles a score from a pass; one bump after mount makes one. */
-  mount = modifier(() => {
-    let id = nextFrame(() => (this.take = this.take + 1));
-    return () => clearTimeout(id);
-  });
-
-  /**
-   * The script whose score the region has compiled. Once it has one the region
-   * sits out render passes (`@idle`): since Choreo snapshots every mounted
-   * region on any render, the play bar's per-frame update would otherwise
-   * replace the run each frame, back at its head, and the picture would never
-   * move. A new script wakes it for one pass.
-   */
-  @tracked restingFor: unknown = null;
   get resting() {
-    return this.restingFor !== null && this.restingFor === this.args.script;
+    return this.stage.isResting(this.args.script);
   }
-
-  wire = modifier(
-    (
-      _el: Element,
-      [c, source]: [{ run: ChoreoRun | null }, unknown, number],
-    ) => {
-      this.clock.c = c;
-      this.clock.seek(0);
-      afterSettle(() => {
-        this.clock.seek(0);
-        if (c.run && this.restingFor !== source) this.restingFor = source;
-      });
-    },
-  );
-
-  /** Scales the fixed 960x540 stage to the screen's width. */
-  fit = modifier((el: HTMLElement) => {
-    let set = () =>
-      el.style.setProperty('--k', String(el.clientWidth / STAGE_W));
-    set();
-    let ro = new ResizeObserver(set);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
 
   <template>
     <div class='player'>
-      <div class='screen' inert aria-hidden='true' {{this.fit}}>
+      <div class='screen' inert aria-hidden='true' {{fitStage}}>
         {{#if this.live}}
-          <div class='stage' style={{this.stageStyle}} {{this.mount}}>
+          <div class='stage' style={{this.stageStyle}} {{this.stage.mount}}>
             <Choreo class='region' @idle={{this.resting}} as |c|>
               <span
                 class='wire'
-                data-take={{this.take}}
-                {{this.wire c @script this.take}}
+                data-take={{this.stage.take}}
+                {{this.stage.wire c @script this.stage.take}}
               ></span>
               {{#each this.parts key='id' as |p|}}
                 <div class='slot' style={{p.slotStyle}}>
@@ -389,7 +278,7 @@ class ScriptPlayer extends Component<PlayerSignature> {
         {{/if}}
       </div>
       <ScriptTransport
-        @clock={{this.clock}}
+        @clock={{this.stage.clock}}
         @total={{@script.total}}
         @autoplay={{@autoplay}}
         @onEnd={{@onEnd}}
@@ -757,6 +646,12 @@ export class Tutorial extends Component<TutorialSignature> {
     };
   }
 
+  /** Whether the linked film is the sample one the chapters are staged on. */
+  get fitsTutorial() {
+    let pics = this.data?.pics ?? {};
+    return STAGED_IMAGES.every((slug) => pics[slug]);
+  }
+
   @cached
   get scripts(): Script[] {
     return this.data ? buildChapters(this.data) : [];
@@ -841,7 +736,11 @@ export class Tutorial extends Component<TutorialSignature> {
         </div>
 
         <div class='tut__screen'>
-          {{#if this.data}}
+          {{#if (and this.data (not this.fitsTutorial))}}
+            <p class='tut__line'>The tutorial is staged around the sample
+              Glasshouse Wedding film, “Our day”. Link that film in this card's
+              Tutorial film field to watch it.</p>
+          {{else if this.data}}
             {{#if this.isLast}}
               {{#if this.film}}
                 <FilmPlayer
@@ -861,8 +760,9 @@ export class Tutorial extends Component<TutorialSignature> {
               {{/each}}
             {{/if}}
           {{else}}
-            <p class='tut__line'>The tutorial needs a film to play. Link one in
-              this card's Tutorial film field.</p>
+            <p class='tut__line'>The tutorial needs its sample film to play:
+              link the Glasshouse Wedding film, “Our day”, in this card's
+              Tutorial film field.</p>
           {{/if}}
         </div>
       </div>

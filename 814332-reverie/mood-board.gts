@@ -41,16 +41,22 @@ import UseAiAssistantCommand from '@cardstack/boxel-host/tools/ai-assistant';
 import { BoardGroup } from './fields/board-group';
 import { BoardImage, ColourBar } from './board-image';
 import { Story } from './story';
-import { hueOrder, ruleLines } from './lib/reverie';
+import {
+  BOARD_IMAGE_PAGE,
+  hueOrder,
+  ruleLines,
+  safeColour,
+} from './lib/reverie';
 import { moveImage, sortImage } from './lib/actions';
 
 const NEW = '__new';
 const entrance = tween({ duration: 0.55, ease: [0.22, 1, 0.36, 1] });
 
 function spectrumOf(images: (BoardImage | undefined)[]) {
+  // card data: only checked hex values reach the style attribute
   let colours = images
-    .flatMap((im) => [...(im?.mainColours ?? [])])
-    .filter(Boolean)
+    .flatMap((im) => [...(im?.mainColours ?? [])].map(safeColour))
+    .filter((c): c is string => Boolean(c))
     .sort((a, b) => hueOrder(a) - hueOrder(b));
   return htmlSafe(
     colours.length
@@ -307,6 +313,7 @@ class BoardView extends Component<typeof MoodBoard> {
           <div
             class='spectrum'
             style={{this.spectrum}}
+            role='img'
             aria-label='Every colour on this board, by hue'
           ></div>
         </header>
@@ -959,7 +966,10 @@ export class MoodBoard extends CardDef {
   @field sortingSkill = linksTo(Skill);
   @field preferencesSkill = linksTo(Skill);
   @field images = linksToMany(() => BoardImage, {
-    query: { filter: { eq: { 'board.id': '$this.id' } }, page: { size: 200 } },
+    query: {
+      filter: { eq: { 'board.id': '$this.id' } },
+      page: { size: BOARD_IMAGE_PAGE },
+    },
   });
   @field stories = linksToMany(() => Story, {
     query: { filter: { eq: { 'board.id': '$this.id' } } },
