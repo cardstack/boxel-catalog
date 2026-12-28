@@ -1,0 +1,353 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Club Membership",
+      "summary": "Run your club's front office from one screen: who your members are, what each fixture has sold, and who turned up on match day. Add your members and their tiers, your fixtures with capacity and tickets sold, and each booking as it comes in. You get a season dashboard that flags unpaid bookings and points about to expire, a ledger of every member's points, a fixture calendar, and a check-in button that marks a booking attended and credits the member's points: 50 for a home match, 150 away, multiplied by their tier. Payment is a status you set, not a payment terminal; there is no ticket scanner or seat map. Shown here with Northbridge FC, a made-up club with five members, four fixtures, seven bookings and one fan survey.\n\n**What you need:** your member list, your fixture list, and your bookings. **Rights:** the Northbridge FC names and numbers are sample data; replace them with your own.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/club-membership-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/club-console"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/match-card"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/member-card"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/record-attendance-command"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../crm/Spec/account"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../crm/Spec/contact"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../crm/Spec/record-views"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../crm/Spec/user"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../crm/Spec/utils"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../events/Spec/booking"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../events/Spec/capacity-field"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../events/Spec/check-in-booking"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../events/Spec/confirm-booking"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../events/Spec/event"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../events/Spec/location"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../events/Spec/rsvp-status-field"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../loyalty/Spec/credit-points"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../loyalty/Spec/loyalty-account"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../loyalty/Spec/loyalty-tier-field"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../loyalty/Spec/member-number-field"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../loyalty/Spec/membership-status-field"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../loyalty/Spec/points-balance-field"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../survey/Spec/components-fitted-template"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../survey/Spec/components-isolated-template"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../survey/Spec/form-response"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../survey/Spec/question-input"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../survey/Spec/questionnaire"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../survey/Spec/survey-card"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../survey/Spec/survey-results"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../ClubMembership/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../Member/priya-shah"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../Member/dev-okafor"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../Member/jason-lim"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../Member/marcus-obi"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../Member/mei-fong"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../Match/ashworth-away"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../Match/harrow-vale-home"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../Match/kingsbridge-cup"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../Match/riverton-home"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../Booking/bk-20260802-00101"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../Booking/bk-20260802-00144"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../Booking/bk-20260912-00214"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../Booking/bk-20260912-00399"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../Booking/bk-20260912-00417"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../Booking/bk-20261017-00551"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../Booking/bk-20261101-00602"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../PointsTransaction/dev-attend-home"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../PointsTransaction/dev-opening-balance"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../PointsTransaction/jason-opening-balance"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../PointsTransaction/marcus-welcome"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../PointsTransaction/mei-welcome"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../PointsTransaction/priya-attend-away-apr"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../PointsTransaction/priya-attend-home"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../PointsTransaction/priya-opening-balance"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../PointsTransaction/priya-redeem-tour"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../PointsTransaction/priya-survey-apr"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../../survey/Survey/event-feedback"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../../survey/SurveyResponse/event-feedback-jason"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/sports-fitness"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/events-celebrations"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

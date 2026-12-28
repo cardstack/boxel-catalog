@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Club Console\n\nA shared module of the catalog's `cards/club-membership` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: ClubConsole.",
+      "ref": {
+        "module": "../club-console",
+        "name": "ClubConsole"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Club Console",
+      "cardDescription": "Club Console: a shared module in cards/club-membership that exports ClubConsole.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
