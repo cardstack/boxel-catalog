@@ -65,11 +65,16 @@ export async function sourceOfCard(cardId: string): Promise<CardSource> {
   };
 }
 
-// one lookup per linked card, shared by every view of it; a failed one is
-// forgotten, so the next view to open tries again
+// one lookup per linked card, shared by every view that holds it. A view
+// takes one with lookupSource and gives it back with releaseSource. A
+// lookup is forgotten as soon as it fails, or once it has finished and no
+// view holds it, so the next view to open reads the card's code afresh
+// (a card whose code was edited in between replays the new code)
 export class SourceLookup {
   @tracked result: CardSource = { status: 'loading' };
   readonly cardId: string;
+  holders = 0;
+  settled = false;
   constructor(cardId: string) {
     this.cardId = cardId;
     sourceOfCard(cardId).then(
@@ -80,15 +85,24 @@ export class SourceLookup {
   }
   private settle(r: CardSource) {
     this.result = r;
-    if (r.status === 'failed') LOOKUPS.delete(this.cardId);
+    this.settled = true;
+    if (r.status === 'failed' || this.holders === 0) forget(this);
   }
 }
 const LOOKUPS = new Map<string, SourceLookup>();
+function forget(lookup: SourceLookup) {
+  if (LOOKUPS.get(lookup.cardId) === lookup) LOOKUPS.delete(lookup.cardId);
+}
 export function lookupSource(cardId: string): SourceLookup {
   let found = LOOKUPS.get(cardId);
   if (!found) {
     found = new SourceLookup(cardId);
     LOOKUPS.set(cardId, found);
   }
+  found.holders++;
   return found;
+}
+export function releaseSource(lookup: SourceLookup) {
+  lookup.holders = Math.max(0, lookup.holders - 1);
+  if (lookup.holders === 0 && lookup.settled) forget(lookup);
 }

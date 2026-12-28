@@ -35,6 +35,7 @@ import { Timeline } from './code-timeline';
 import { CodePane, ReplayClock } from './code-pane';
 import {
   lookupSource,
+  releaseSource,
   type CardSource,
   type SourceLookup,
 } from './card-source';
@@ -94,10 +95,14 @@ class Replay extends Component<typeof Ghostwriter> {
     return String((this.args.model?.preview as any)?.id ?? '');
   }
   watchSource = modifier((_el: HTMLElement, [id, pasted]: [string, string]) => {
-    if (pasted || !id || id === this.lookupFor) return;
-    this.lookupFor = id;
+    const want = pasted ? '' : id;
+    if (want === this.lookupFor) return;
+    this.lookupFor = want;
     queueMicrotask(() => {
-      if (this.lookupFor === id) this.lookup = lookupSource(id);
+      if (this.lookupFor !== want || this.isDestroying) return;
+      // give back the old card's lookup before taking the new one
+      if (this.lookup) releaseSource(this.lookup);
+      this.lookup = want ? lookupSource(want) : null;
     });
   });
   get source(): CardSource | null {
@@ -277,6 +282,8 @@ class Replay extends Component<typeof Ghostwriter> {
   willDestroy() {
     super.willDestroy();
     this.clockMemo?.destroy();
+    if (this.lookup) releaseSource(this.lookup);
+    this.lookup = null;
   }
 }
 
