@@ -1,6 +1,8 @@
 import {
+  blur,
   click,
   find,
+  focus,
   waitFor,
   waitUntil,
   fillIn,
@@ -60,6 +62,7 @@ const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
 const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
+const heroCatalogId = `${testDestinationRealmURL}hero-catalog`;
 const threeExampleIds = [
   `${nonCatalogRealmURL}author/Author/example`,
   `${nonCatalogRealmURL}blog-post/BlogPost/example`,
@@ -109,6 +112,21 @@ export function runTests() {
           contents: {
             ...SYSTEM_CARD_FIXTURE_CONTENTS,
             ...makeDestinationRealmContents(),
+            // A catalog with a listing in its hero.
+            'hero-catalog.json': {
+              data: {
+                type: 'card',
+                relationships: {
+                  'featured.0': { links: { self: authorListingId } },
+                },
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/catalog`,
+                    name: 'Catalog',
+                  },
+                },
+              },
+            },
             // Lives outside the mock catalog realm so the gallery counts there
             // stay as they are.
             'Listing/three-examples.json': {
@@ -500,6 +518,80 @@ export function runTests() {
             .hasText('CardListing - Author');
         });
 
+        // The host marks a search result it has swapped for the live card.
+        function assertPrerendered(assert: Assert, tile: string) {
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+          assert
+            .dom(tile)
+            .hasAttribute('data-hydration', 'none', 'the tile is prerendered');
+        }
+
+        // A native button turns Enter into a click, so these cover the keyboard
+        // as well as a click made before the tile has hydrated.
+        test('clicking "Remix" on a tile before it is hydrated opens the listing details with the remix panel', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assertPrerendered(assert, tile);
+          await click(`${tile} [data-test-listing-fitted-remix]`);
+          await waitForCardOnStack(authorListingId);
+          assert
+            .dom(
+              `[data-test-stack-card="${authorListingId}"] [data-remix-panel].is-focused`,
+            )
+            .exists('the detail view opens with its remix panel focused');
+        });
+
+        test('clicking "Preview" on a tile before it is hydrated opens the first example', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assertPrerendered(assert, tile);
+          await click(`${tile} [data-test-listing-fitted-preview]`);
+          await waitForCardOnStack(
+            `${nonCatalogRealmURL}author/Author/example`,
+          );
+          assert
+            .dom(`[data-test-stack-card="${authorListingId}"]`)
+            .doesNotExist('the listing details stay closed');
+        });
+
+        test('a tile does not hydrate while one of its buttons has focus', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          await focus(`${tile} [data-test-listing-fitted-details]`);
+          await triggerEvent(tile, 'mouseenter');
+          await getService('store').loaded();
+          await settled();
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+          assert
+            .dom(`${tile} [data-test-listing-fitted-details]`)
+            .isFocused('the button keeps the focus');
+
+          await blur(`${tile} [data-test-listing-fitted-details]`);
+          await waitFor(`${tile}[data-test-hydrated-card]`);
+        });
+
+        test('a tile does not hydrate between the press and the release of a click', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          await triggerEvent(tile, 'pointerdown');
+          await triggerEvent(tile, 'mouseenter');
+          await getService('store').loaded();
+          await settled();
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+
+          await triggerEvent(tile, 'click');
+          await waitForCardOnStack(authorListingId);
+          assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
+        });
+
         test('fitted card shows a screenshot when present and a monogram cover when not', async function (assert) {
           await selectTab('card');
           await waitForGrid();
@@ -598,13 +690,13 @@ export function runTests() {
               .dom(`[data-test-cards-grid-item="${pirateSkillListingId}"]`)
               .doesNotExist('no skill in the showcase grid');
             assert
-              .dom('[data-test-type-pill="card"]')
+              .dom('[data-test-type-pills] input[value="card"]')
               .exists('showcase shows a pill for a type it lists');
             assert
-              .dom('[data-test-type-pill="skill"]')
+              .dom('[data-test-type-pills] input[value="skill"]')
               .doesNotExist('showcase shows no Skills pill');
             assert
-              .dom('[data-test-type-pill="theme"]')
+              .dom('[data-test-type-pills] input[value="theme"]')
               .doesNotExist('showcase shows no Themes pill');
 
             await fillIn('[data-test-storefront-search]', 'Pirate');
@@ -615,8 +707,8 @@ export function runTests() {
           });
 
           test('a type pill filters the gallery to that listing type', async function (assert) {
-            await click('[data-test-type-pill="card"]');
-            await click('[data-test-type-pill="skill"]');
+            await click('[data-test-type-pills] input[value="card"]');
+            await click('[data-test-type-pills] input[value="skill"]');
             await waitUntil(
               () =>
                 document.querySelectorAll(
@@ -650,6 +742,89 @@ export function runTests() {
               .exists('only the skill matching the search remains');
           });
 
+          let tileIds = () =>
+            [...document.querySelectorAll('[data-test-cards-grid-item]')].map(
+              (tile) => tile.getAttribute('data-test-cards-grid-item'),
+            );
+
+          let chooseSort = async (label: string) => {
+            await click('[data-test-catalog-sort]');
+            let option = [
+              ...document.querySelectorAll('[role="menuitemradio"]'),
+            ].find((item) => item.textContent?.trim() === label);
+            await click(option!);
+          };
+
+          test('Newest first puts the newest listing at the front', async function (assert) {
+            // Neither first nor last by title, so only its age puts it first.
+            let newestListingId = `${nonCatalogRealmURL}Listing/middle`;
+            // The suite's clock stands still, so it has to move on for this
+            // listing to be created later than the fixtures.
+            let clock = globalThis as { __boxelNow?: number };
+            let pinned = clock.__boxelNow!;
+            clock.__boxelNow = pinned + 60_000;
+            try {
+              await getService('card-service').saveSource(
+                new URL(`${newestListingId}.json`),
+                JSON.stringify({
+                  data: {
+                    type: 'card',
+                    attributes: { name: 'Middle', cardTitle: 'Middle' },
+                    meta: {
+                      adoptsFrom: {
+                        module: `${catalogRealmURL}catalog-app/listing/listing`,
+                        name: 'CardListing',
+                      },
+                    },
+                  },
+                }),
+                'create-file',
+              );
+            } finally {
+              clock.__boxelNow = pinned;
+            }
+            await waitForCardOnGrid(newestListingId);
+
+            // A live update appends a new card without moving the ones on
+            // screen, so choose the sort again to search in its order.
+            await chooseSort('A-Z');
+            await waitUntil(() => tileIds().indexOf(newestListingId) > 0, {
+              timeout: 10_000,
+            });
+            await chooseSort('Newest first');
+            await waitUntil(() => tileIds()[0] === newestListingId, {
+              timeout: 10_000,
+            });
+            assert.strictEqual(tileIds()[0], newestListingId);
+          });
+
+          test('the sort menu orders the gallery by title in either direction', async function (assert) {
+            let authorIsBeforePerson = () => {
+              let ids = tileIds();
+              let author = ids.indexOf(authorListingId);
+              let person = ids.indexOf(personListingId);
+              return author === -1 || person === -1
+                ? undefined
+                : author < person;
+            };
+
+            assert
+              .dom('[data-test-catalog-sort]')
+              .hasText('Newest first', 'the menu starts on Newest first');
+
+            await chooseSort('Z-A');
+            await waitUntil(() => authorIsBeforePerson() === false, {
+              timeout: 10_000,
+            });
+            assert.dom('[data-test-catalog-sort]').hasText('Z-A');
+
+            await chooseSort('A-Z');
+            await waitUntil(() => authorIsBeforePerson() === true, {
+              timeout: 10_000,
+            });
+            assert.dom('[data-test-catalog-sort]').hasText('A-Z');
+          });
+
           test('a non-matching search shows no results and "Show everything" resets', async function (assert) {
             await fillIn('[data-test-storefront-search]', 'asdfasdf');
             await waitFor('[data-test-no-results]', { timeout: 10_000 });
@@ -672,6 +847,25 @@ export function runTests() {
               .exists({ count: 8 }, 'the full gallery returns');
           });
         });
+      });
+    });
+
+    module('catalog hero', function () {
+      // The page shows stored HTML until the app has started, and a click on a
+      // button there does nothing. A link works in both.
+      test('"View details" is a link to the listing, and a click opens it on the stack', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
+        });
+        let details =
+          '[data-test-hero-slide="0"] [data-test-listing-fitted-details]';
+        await waitFor(details);
+        assert.dom(details).hasTagName('a');
+        assert.dom(details).hasAttribute('href', authorListingId);
+
+        await click(details);
+        await waitForCardOnStack(authorListingId);
+        assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
       });
     });
 
