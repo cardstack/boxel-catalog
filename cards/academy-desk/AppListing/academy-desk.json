@@ -621,6 +621,16 @@
         "links": {
           "self": "../../../Category/teaching-instruction"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/academy-desk.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/academy-desk.webp"
+        }
       }
     },
     "meta": {
