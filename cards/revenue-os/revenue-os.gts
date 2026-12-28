@@ -390,9 +390,13 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
   // left for the command to write: it reads this same card, and a stage
   // already set to closed won would fail its own "may this close?" check.
   // The board holds the card in the new column while this runs. Answers
-  // whether the deal closed, so a refused drag goes back.
+  // whether the deal closed, so a refused drag goes back. The command's last
+  // save can fail after it wrote the stage, so a failure puts the card back as
+  // it was: left closed won, the retry that finishes the run would be refused.
   @action async closeWon(deal: Opportunity): Promise<boolean> {
     if (!this.commandContext || !this.realm) return false;
+    let stageBefore = deal.stage;
+    let changedBefore = deal.lastStageChangedAt;
     this.busy = true;
     try {
       let result: any = await new CloseWonCommand(this.commandContext).execute({
@@ -402,6 +406,8 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
       this.statusMessage = result?.message ?? `${deal.name} closed won`;
       return true;
     } catch (e: any) {
+      deal.stage = stageBefore;
+      deal.lastStageChangedAt = changedBefore;
       this.statusMessage = e?.message ?? 'Close won failed';
       return false;
     } finally {
@@ -1155,6 +1161,7 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
                   @collapsed={{bar.collapsed}}
                   @onClick={{fn this.setTab item.value}}
                   @icon={{item.icon}}
+                  data-test-tab={{item.value}}
                 />
               {{/each}}
             </SidebarGroup>
@@ -1162,7 +1169,12 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
           <:default>
             <main class='main'>
               {{#if this.statusMessage}}
-                <Alert class='status-banner' @tone='info' role='status'>
+                <Alert
+                  class='status-banner'
+                  @tone='info'
+                  role='status'
+                  data-test-status-message
+                >
                   {{this.statusMessage}}
                 </Alert>
               {{/if}}

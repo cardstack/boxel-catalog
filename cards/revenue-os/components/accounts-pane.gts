@@ -70,8 +70,7 @@ export class AccountsPane extends Component<Signature> {
       .filter(Boolean)
       .join(' · ');
   dealStage = (_d: any) => undefined;
-  dealAmount = (d: any) =>
-    money(d.value?.amount, d.value?.currency?.code || undefined);
+  dealAmount = (d: any) => money(d.value?.amount, d.value?.currency?.code);
   invoiceMeta = (i: any) =>
     i.dueDate ? `Due ${shortDate(i.dueDate)}` : undefined;
   invoiceStatus = (i: any) => i.displayStatus ?? i.status;
@@ -86,7 +85,7 @@ export class AccountsPane extends Component<Signature> {
       .join(' · ');
   subStatus = (x: any) => x.status;
   subAmount = (x: any) =>
-    `${money(x.price?.amount, x.price?.currency?.code || undefined)}${
+    `${money(x.price?.amount, x.price?.currency?.code)}${
       x.billingCycle === 'yearly' ? '/yr' : '/mo'
     }`;
   activityMeta = (a: any) =>
