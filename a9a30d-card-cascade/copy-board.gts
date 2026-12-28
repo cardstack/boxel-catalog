@@ -51,7 +51,7 @@ export async function writableRealms(
   commandContext: any,
 ): Promise<{ url: string; name: string }[]> {
   const res: any = await new GetAllRealmMetasCommand(commandContext).execute(
-    undefined as any,
+    undefined as never,
   );
   return (res?.results ?? [])
     .filter((r: any) => r?.canWrite)

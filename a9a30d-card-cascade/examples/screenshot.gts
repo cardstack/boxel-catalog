@@ -195,7 +195,7 @@ class ShotView extends Component<typeof Screenshot> {
     this.problem = '';
     try {
       const ctx = (this.args.context as any)?.commandContext;
-      await this.args.model.cascadeRun({
+      await this.args.model.cascadeRun!({
         commandContext: ctx,
         store: (this.args.context as any)?.store,
       });
@@ -576,8 +576,8 @@ export class Screenshot extends CardDef {
         );
       }
       this.image = view === 'all' ? this.isolated : this.fitted;
-      this.shotWidth = null;
-      this.shotHeight = null;
+      this.shotWidth = null as unknown as number;
+      this.shotHeight = null as unknown as number;
       env.say?.(
         `Captured ${view === 'all' ? 'every view of ' : 'the tile of '}${titleOf(target)}`,
       );

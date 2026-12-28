@@ -138,7 +138,7 @@ class NewCardView extends Component<typeof NewCard> {
     this.problem = '';
     try {
       const ctx = (this.args.context as any)?.commandContext;
-      await this.args.model.cascadeRun({
+      await this.args.model.cascadeRun!({
         commandContext: ctx,
         store: (this.args.context as any)?.store,
       });

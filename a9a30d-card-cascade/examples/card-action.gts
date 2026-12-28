@@ -113,7 +113,7 @@ class ChangeView extends Component<typeof CardAction> {
     return this.mode === 'action';
   }
   get targets() {
-    return this.args.model.targets;
+    return this.args.model.targets ?? [];
   }
   get targetNames() {
     const t = this.targets;
@@ -168,7 +168,7 @@ class ChangeView extends Component<typeof CardAction> {
     this.busy = true;
     this.problem = '';
     try {
-      await this.args.model.cascadeRun({
+      await this.args.model.cascadeRun!({
         commandContext: (this.args.context as any)?.commandContext,
         store: (this.args.context as any)?.store,
       });

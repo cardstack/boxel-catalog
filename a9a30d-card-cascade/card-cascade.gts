@@ -131,7 +131,14 @@ type Format = (typeof FORMATS)[number];
 // cards = a list of cards (a linksToMany, or links inside a list field)
 // files = a list of files (a linksToMany of files: a folder's contents)
 export type PortKind =
-  'text' | 'number' | 'flag' | 'card' | 'cards' | 'image' | 'file' | 'files';
+  | 'text'
+  | 'number'
+  | 'flag'
+  | 'card'
+  | 'cards'
+  | 'image'
+  | 'file'
+  | 'files';
 // rich: a rich-markdown field, read and written through its text
 // self: the file node's own file (reading gives the file; writing re-points the node)
 // nested: links inside a list field (nodes.card): readable, and wireable as
@@ -506,7 +513,7 @@ const okColour = (c: string) => {
   }
 };
 
-const press = modifier((el: HTMLElement, [handler]: [(e: Event) => void]) => {
+const press = modifier((el: Element, [handler]: [(e: Event) => void]) => {
   el.addEventListener('pointerdown', handler);
   return () => el.removeEventListener('pointerdown', handler);
 });
@@ -2023,9 +2030,7 @@ class CascadeBoard extends Component<typeof CardCascade> implements StageHost {
     ]
       .map((n) => n.outerHTML)
       .join('\n');
-    const title = String(
-      this.args.model?.name || this.args.model?.title || 'Board',
-    ).replace(/[<&]/g, '');
+    const title = String(this.args.model?.name || 'Board').replace(/[<&]/g, '');
     win.document.write(
       `<!doctype html><html><head><meta charset="utf-8"><base href="${location.href.replace(/"/g, '')}"><title>${title}</title>${styles}` +
         `<style>@page{size:${portrait ? 'portrait' : 'landscape'};margin:10mm}html,body{margin:0;background:#fff;height:auto;overflow:visible}` +
@@ -2359,7 +2364,7 @@ class CascadeBoard extends Component<typeof CardCascade> implements StageHost {
         id,
       );
   };
-  arrowKey = (id: string, ev: Event) => {
+  arrowKey = (_id: string, ev: Event) => {
     const e = ev as KeyboardEvent;
     if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
     if (e.key === 'Escape') this.editingArrow = null;
@@ -4474,7 +4479,7 @@ ${list}`);
     if (this.stopAsked) this.status = '';
     this.sayRunCost();
     this.running = false;
-    this.args.model.runningAt = null;
+    this.args.model.runningAt = undefined;
     // the green "done" outlines fade a moment after the run ends, so a
     // finished board doesn't look like it's still going (red and amber stay)
     const thisRun = this.runs;
@@ -5435,7 +5440,7 @@ ${list}`);
   toggleRule = (idx: number) => {
     const n = this.nodes[idx];
     if (!n) return;
-    n.frame = n.frame === 'rule' ? null : 'rule';
+    n.frame = (n.frame === 'rule' ? null : 'rule') as string;
     this.args.model.nodes = [...this.nodes];
   };
   toggleAtEnd = (idx: number) => {
@@ -5454,8 +5459,8 @@ ${list}`);
       const card = new TextCard({ text: n.note ?? '' });
       await new SaveCardCommand(ctx).execute({ card, realm } as any);
       n.card = card;
-      n.note = null;
-      n.frame = null;
+      n.note = null as unknown as string;
+      n.frame = null as unknown as string;
       this.settingsOpen = null;
       this.args.model.nodes = [...this.nodes];
     } catch (err: any) {
@@ -5600,7 +5605,6 @@ ${list}`);
     this.lastFrame = performance.now();
     this.status =
       'Simulating: goods move along the goods wires. Pause saves the stock.';
-    // eslint-disable-next-line @cardstack/boxel/no-raf-for-state -- truck animation loop
     this.simFrame = requestAnimationFrame(this.simStep);
   }
   private async pauseSim() {
@@ -5642,7 +5646,6 @@ ${list}`);
       this.tickAcc = 0;
     }
     this.moveTrucks(dt);
-    // eslint-disable-next-line @cardstack/boxel/no-raf-for-state -- truck animation loop
     this.simFrame = requestAnimationFrame(this.simStep);
   };
 

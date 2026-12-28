@@ -35,7 +35,7 @@ export const isReadable = (f: any) =>
 
 // ---- zip ----------------------------------------------------------------------
 async function inflate(bytes: Uint8Array) {
-  const stream = new Blob([bytes])
+  const stream = new Blob([bytes as BlobPart])
     .stream()
     .pipeThrough(new (globalThis as any).DecompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());

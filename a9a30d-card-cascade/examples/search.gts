@@ -183,7 +183,7 @@ class SearchView extends Component<typeof Search> {
     this.busy = 'Searching…';
     this.problem = '';
     try {
-      await this.args.model.cascadeRun({
+      await this.args.model.cascadeRun!({
         commandContext: (this.args.context as any)?.commandContext,
         store: (this.args.context as any)?.store,
       });

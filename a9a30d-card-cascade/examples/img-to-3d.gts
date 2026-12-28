@@ -603,7 +603,6 @@ export class ModelViewer extends GlimmerComponent<ViewerSig> {
         (m) => {
           if (stopped) return;
           scene = stageFor(m);
-          // eslint-disable-next-line @cardstack/boxel/no-raf-for-state -- first three.js frame, no tracked state
           raf = requestAnimationFrame(frame);
         },
         (e) => {
@@ -626,7 +625,6 @@ export class ModelViewer extends GlimmerComponent<ViewerSig> {
           el0,
         );
         renderer.render(scene, cam);
-        // eslint-disable-next-line @cardstack/boxel/no-raf-for-state -- three.js render loop, no tracked state
         if (!still) raf = requestAnimationFrame(frame);
       };
       return () => {
@@ -764,8 +762,8 @@ async function saveImage(
   dataUrl: string,
 ) {
   // @ts-expect-error import.meta is valid ESM but TS detects .gts as CJS
-  const realm =
-    (card as any)[realmURL]?.href ?? new URL('../', import.meta.url).href;
+  const here = import.meta.url;
+  const realm = (card as any)[realmURL]?.href ?? new URL('../', here).href;
   const { base64Content } = parseDataUrl(dataUrl);
   const file: any = await new WriteBinaryFileCommand(
     env.commandContext,
@@ -1810,6 +1808,174 @@ export class ModelRender extends CardDef {
 
 // ---- Adapted From -------------------------------------------------------------------------
 
+// the AdaptedFrom card's embedded view (a named class: decorators can't
+// sit in a class expression)
+class AdaptedFromEmbedded extends Component<typeof AdaptedFrom> {
+  @tracked checking = false;
+  @tracked error = '';
+  get m() {
+    return this.args.model as AdaptedFrom;
+  }
+  get short() {
+    return (this.m.pinned ?? '').slice(0, 7);
+  }
+  get repoUrl() {
+    return `https://github.com/${this.m.repo ?? ''}`;
+  }
+  get compareUrl() {
+    return `https://github.com/${this.m.repo ?? ''}/compare/${this.m.pinned ?? ''}...HEAD`;
+  }
+  check = async () => {
+    if (!this.m.repo || !this.m.pinned) return;
+    this.checking = true;
+    this.error = '';
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${this.m.repo}/compare/${this.m.pinned}...HEAD`,
+        { headers: { Accept: 'application/vnd.github+json' } },
+      );
+      if (!res.ok) throw new Error(`GitHub said ${res.status}`);
+      const data = await res.json();
+      const commits = Array.isArray(data?.commits) ? data.commits : [];
+      this.m.behind = Number(data?.ahead_by ?? commits.length) || 0;
+      this.m.latest = commits.length
+        ? commits[commits.length - 1].sha
+        : this.m.pinned;
+      this.m.whatsNew = commits
+        .slice(-8)
+        .reverse()
+        .map(
+          (c: any) =>
+            `- ${String(c?.commit?.message ?? '')
+              .split('\n')[0]
+              .slice(0, 110)}`,
+        )
+        .join('\n');
+      this.m.checkedAt = new Date().toISOString().slice(0, 10);
+      await saveCard(
+        this.m,
+        (this.args.context as any)?.commandContext,
+      ).catch(() => undefined);
+    } catch (e: any) {
+      this.error = `Couldn’t check: ${e?.message ?? e}`;
+    } finally {
+      this.checking = false;
+    }
+  };
+  pin = async () => {
+    if (!this.m.latest) return;
+    this.m.pinned = this.m.latest;
+    this.m.behind = 0;
+    this.m.whatsNew = '';
+    this.m.version = '';
+    await saveCard(this.m, (this.args.context as any)?.commandContext).catch(
+      () => undefined,
+    );
+  };
+  <template>
+    <div class='src'>
+      <div class='line'>
+        <a
+          href={{this.repoUrl}}
+          target='_blank'
+          rel='noopener noreferrer'
+          class='repo'
+        >{{@model.repo}}</a>
+        {{#if @model.licence}}<span
+            class='pill'
+          >{{@model.licence}}</span>{{/if}}
+      </div>
+      <div class='line small'>
+        Pinned at
+        <code>{{this.short}}</code>{{#if @model.version}}
+          ({{@model.version}}){{/if}}
+        {{#if @model.checkedAt}}
+          · checked
+          {{@model.checkedAt}}:
+          {{#if @model.behind}}
+            <a
+              href={{this.compareUrl}}
+              target='_blank'
+              rel='noopener noreferrer'
+            ><strong>{{@model.behind}} new commits</strong></a>
+          {{else}}
+            up to date
+          {{/if}}
+        {{/if}}
+      </div>
+      <div class='line'>
+        <button
+          type='button'
+          {{on 'click' this.check}}
+          disabled={{this.checking}}
+        >{{if this.checking 'Checking…' 'Check for updates'}}</button>
+        {{#if @model.behind}}<button type='button' {{on 'click' this.pin}}>Pin
+            to latest</button>{{/if}}
+      </div>
+      {{#if this.error}}<p class='err'>{{this.error}}</p>{{/if}}
+      {{#if @model.whatsNew}}<pre
+          class='news'
+        >{{@model.whatsNew}}</pre>{{/if}}
+      {{#if @model.adapted}}<pre
+          class='adapted'
+        >{{@model.adapted}}</pre>{{/if}}
+    </div>
+    <style scoped>
+      .src {
+        display: grid;
+        gap: 8px;
+        padding: 10px;
+        font-size: 13px;
+      }
+      .line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .small {
+        color: #4b443b;
+      }
+      .repo {
+        font-weight: 700;
+        color: inherit;
+      }
+      .pill {
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: #ece9e3;
+        font-size: 12px;
+      }
+      button {
+        font: inherit;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid #c9c2b8;
+        background: #fff;
+        cursor: pointer;
+      }
+      .err {
+        margin: 0;
+        color: #b91c1c;
+      }
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        font: inherit;
+        line-height: 1.45;
+      }
+      .news {
+        padding: 6px 8px;
+        border-left: 3px solid #f59e0b;
+        background: #fff8eb;
+      }
+      .adapted {
+        color: #3b352d;
+      }
+    </style>
+  </template>
+}
+
 // where a process on the board came from: a public repository, pinned to the
 // commit it was adapted from, with a check for what has changed since
 export class AdaptedFrom extends CardDef {
@@ -1847,171 +2013,7 @@ export class AdaptedFrom extends CardDef {
     },
   });
 
-  static embedded = class Embedded extends Component<typeof AdaptedFrom> {
-    @tracked checking = false;
-    @tracked error = '';
-    get m() {
-      return this.args.model as AdaptedFrom;
-    }
-    get short() {
-      return (this.m.pinned ?? '').slice(0, 7);
-    }
-    get repoUrl() {
-      return `https://github.com/${this.m.repo ?? ''}`;
-    }
-    get compareUrl() {
-      return `https://github.com/${this.m.repo ?? ''}/compare/${this.m.pinned ?? ''}...HEAD`;
-    }
-    check = async () => {
-      if (!this.m.repo || !this.m.pinned) return;
-      this.checking = true;
-      this.error = '';
-      try {
-        const res = await fetch(
-          `https://api.github.com/repos/${this.m.repo}/compare/${this.m.pinned}...HEAD`,
-          { headers: { Accept: 'application/vnd.github+json' } },
-        );
-        if (!res.ok) throw new Error(`GitHub said ${res.status}`);
-        const data = await res.json();
-        const commits = Array.isArray(data?.commits) ? data.commits : [];
-        this.m.behind = Number(data?.ahead_by ?? commits.length) || 0;
-        this.m.latest = commits.length
-          ? commits[commits.length - 1].sha
-          : this.m.pinned;
-        this.m.whatsNew = commits
-          .slice(-8)
-          .reverse()
-          .map(
-            (c: any) =>
-              `- ${String(c?.commit?.message ?? '')
-                .split('\n')[0]
-                .slice(0, 110)}`,
-          )
-          .join('\n');
-        this.m.checkedAt = new Date().toISOString().slice(0, 10);
-        await saveCard(
-          this.m,
-          (this.args.context as any)?.commandContext,
-        ).catch(() => undefined);
-      } catch (e: any) {
-        this.error = `Couldn’t check: ${e?.message ?? e}`;
-      } finally {
-        this.checking = false;
-      }
-    };
-    pin = async () => {
-      if (!this.m.latest) return;
-      this.m.pinned = this.m.latest;
-      this.m.behind = 0;
-      this.m.whatsNew = '';
-      this.m.version = '';
-      await saveCard(this.m, (this.args.context as any)?.commandContext).catch(
-        () => undefined,
-      );
-    };
-    <template>
-      <div class='src'>
-        <div class='line'>
-          <a
-            href={{this.repoUrl}}
-            target='_blank'
-            rel='noopener noreferrer'
-            class='repo'
-          >{{@model.repo}}</a>
-          {{#if @model.licence}}<span
-              class='pill'
-            >{{@model.licence}}</span>{{/if}}
-        </div>
-        <div class='line small'>
-          Pinned at
-          <code>{{this.short}}</code>{{#if @model.version}}
-            ({{@model.version}}){{/if}}
-          {{#if @model.checkedAt}}
-            · checked
-            {{@model.checkedAt}}:
-            {{#if @model.behind}}
-              <a
-                href={{this.compareUrl}}
-                target='_blank'
-                rel='noopener noreferrer'
-              ><strong>{{@model.behind}} new commits</strong></a>
-            {{else}}
-              up to date
-            {{/if}}
-          {{/if}}
-        </div>
-        <div class='line'>
-          <button
-            type='button'
-            {{on 'click' this.check}}
-            disabled={{this.checking}}
-          >{{if this.checking 'Checking…' 'Check for updates'}}</button>
-          {{#if @model.behind}}<button type='button' {{on 'click' this.pin}}>Pin
-              to latest</button>{{/if}}
-        </div>
-        {{#if this.error}}<p class='err'>{{this.error}}</p>{{/if}}
-        {{#if @model.whatsNew}}<pre
-            class='news'
-          >{{@model.whatsNew}}</pre>{{/if}}
-        {{#if @model.adapted}}<pre
-            class='adapted'
-          >{{@model.adapted}}</pre>{{/if}}
-      </div>
-      <style scoped>
-        .src {
-          display: grid;
-          gap: 8px;
-          padding: 10px;
-          font-size: 13px;
-        }
-        .line {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-          align-items: center;
-        }
-        .small {
-          color: #4b443b;
-        }
-        .repo {
-          font-weight: 700;
-          color: inherit;
-        }
-        .pill {
-          padding: 1px 8px;
-          border-radius: 999px;
-          background: #ece9e3;
-          font-size: 12px;
-        }
-        button {
-          font: inherit;
-          padding: 4px 10px;
-          border-radius: 6px;
-          border: 1px solid #c9c2b8;
-          background: #fff;
-          cursor: pointer;
-        }
-        .err {
-          margin: 0;
-          color: #b91c1c;
-        }
-        pre {
-          margin: 0;
-          white-space: pre-wrap;
-          font: inherit;
-          line-height: 1.45;
-        }
-        .news {
-          padding: 6px 8px;
-          border-left: 3px solid #f59e0b;
-          background: #fff8eb;
-        }
-        .adapted {
-          color: #3b352d;
-        }
-      </style>
-    </template>
-  };
+  static embedded = AdaptedFromEmbedded;
   static isolated = this.embedded;
   static fitted = class Fitted extends Component<typeof AdaptedFrom> {
     <template>

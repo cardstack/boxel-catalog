@@ -39,7 +39,6 @@ import {
   parseType,
   refOf,
   titleOf,
-  typeText,
   writeCards,
   type Ref,
 } from './card-shapes';
@@ -118,7 +117,7 @@ class AiCardGeneratorView extends Component<typeof AiCardGenerator> {
     this.problem = '';
     try {
       const ctx = (this.args.context as any)?.commandContext;
-      await this.args.model.cascadeRun({
+      await this.args.model.cascadeRun!({
         commandContext: ctx,
         store: (this.args.context as any)?.store,
       });

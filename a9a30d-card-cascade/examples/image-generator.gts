@@ -221,8 +221,8 @@ export async function generateImage(card: ImageGenerator, env: GenEnv) {
       ? 'jpg'
       : (mimeType.split('/')[1] ?? 'png');
   // @ts-expect-error import.meta is valid ESM but TS detects .gts as CJS
-  const realm =
-    (card as any)[realmURL]?.href ?? new URL('./', import.meta.url).href;
+  const here = import.meta.url;
+  const realm = (card as any)[realmURL]?.href ?? new URL('./', here).href;
   const file: any = await new WriteBinaryFileCommand(
     env.commandContext,
   ).execute({

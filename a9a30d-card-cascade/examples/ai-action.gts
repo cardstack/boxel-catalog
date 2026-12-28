@@ -172,7 +172,7 @@ class AiActionView extends Component<typeof AiAction> {
     this.busy = true;
     this.problem = '';
     try {
-      await this.args.model.cascadeRun({ commandContext: ctx, store });
+      await this.args.model.cascadeRun!({ commandContext: ctx, store });
       const realm = (this.args.model as any)[realmURL]?.href;
       if (ctx && realm)
         await new SaveCardCommand(ctx).execute({

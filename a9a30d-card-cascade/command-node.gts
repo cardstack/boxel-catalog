@@ -276,6 +276,11 @@ class PillView extends Component<typeof Command> {
 }
 
 class FullView extends Component<typeof Command> {
+  // the embedded view, shown in full; typed loosely because a format's
+  // component expects more arguments than a template passes along
+  get Pill(): any {
+    return PillView;
+  }
   get spec() {
     return specOf(this.args.model.command);
   }
@@ -284,7 +289,7 @@ class FullView extends Component<typeof Command> {
       <p class='kind'>Command</p>
       <h1>{{this.spec.label}}</h1>
       <p class='hint'>{{this.spec.hint}}</p>
-      <PillView @model={{@model}} @fields={{@fields}} @context={{@context}} />
+      <this.Pill @model={{@model}} @fields={{@fields}} @context={{@context}} />
     </article>
     <style scoped>
       .full {
@@ -458,7 +463,7 @@ export class Command extends CardDef {
             path: need(this.path, 'a file path'),
             useNonConflictingFilename: true,
           } as any);
-          this.file = await fileAt(env, r.fileIdentifier);
+          this.file = (await fileAt(env, r.fileIdentifier)) as FileDef;
           this.status = `Wrote ${shortPath(r.fileIdentifier)}${
             this.file
               ? ''
@@ -484,7 +489,7 @@ export class Command extends CardDef {
                   : String(e?.message ?? e),
               );
             });
-          this.file = await fileAt(env, r.fileIdentifier);
+          this.file = (await fileAt(env, r.fileIdentifier)) as FileDef;
           this.status = `Saved ${shortPath(r.fileIdentifier)}`;
           break;
         }
@@ -494,7 +499,7 @@ export class Command extends CardDef {
             sourceFileIdentifier: f.id,
             targetRealm: need(this.workspace, 'a workspace to copy into'),
           } as any);
-          this.file = await fileAt(env, r.newFileIdentifier);
+          this.file = (await fileAt(env, r.newFileIdentifier)) as FileDef;
           this.status = `Copied to ${shortPath(r.newFileIdentifier)}`;
           break;
         }

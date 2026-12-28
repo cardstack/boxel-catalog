@@ -877,8 +877,8 @@ export class AiReview extends CardDef {
     );
     const r = jsonIn(reply);
     this.verdict = r.verdict === 'ready' ? 'ready' : 'needs work';
-    this.score =
-      Math.max(1, Math.min(10, Math.round(Number(r.score) || 0))) || null;
+    this.score = (Math.max(1, Math.min(10, Math.round(Number(r.score) || 0))) ||
+      null) as number;
     this.notes = String(r.notes ?? '').trim();
     this.reviewedFor = key;
   }
@@ -1183,8 +1183,9 @@ export class ApprovedPosts extends CardDef {
     if (!env.commandContext)
       throw new Error('this view can’t search; run it from its workspace');
     // @ts-expect-error import.meta is valid ESM but TS detects .gts as CJS
+    const here = import.meta.url;
     const type = {
-      module: new URL('./editorial', import.meta.url).href,
+      module: new URL('./editorial', here).href,
       name: 'Checkpoint',
     };
     const result: any = await new SearchCardsByTypeAndTitleCommand(

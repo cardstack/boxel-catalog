@@ -297,7 +297,8 @@ export class CatalogPicker extends GlimmerComponent<PickerSig> {
     clearTimeout(this.typing);
     this.typing = window.setTimeout(() => (this.text = v), 300);
   };
-  onKey = (e: KeyboardEvent) => {
+  onKey = (ev: Event) => {
+    const e = ev as KeyboardEvent;
     if (e.key === 'Escape') this.args.onClose();
     if (this.isQuick) {
       if (e.key === 'Enter' && this.quickMatches[0])

@@ -50,7 +50,7 @@ class CardTypeView extends Component<typeof CardType> {
     this.busy = true;
     this.problem = '';
     try {
-      await this.args.model.cascadeRun({
+      await this.args.model.cascadeRun!({
         commandContext: (this.args.context as any)?.commandContext,
         store: null,
       });

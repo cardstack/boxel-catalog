@@ -31,7 +31,6 @@ import StringField from '@cardstack/base/string';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
-import ImageDef from '@cardstack/base/image-file-def';
 import { on } from '@ember/modifier';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import BrainIcon from '@cardstack/boxel-icons/brain';
