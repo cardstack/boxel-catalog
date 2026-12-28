@@ -685,12 +685,6 @@ class AcademyDeskIsolated extends Component<typeof AcademyDesk> {
         display: grid;
         gap: var(--boxel-sp-5xs);
       }
-      h1 {
-        font-weight: 400;
-        font-size: var(--boxel-font-size-2xl);
-        line-height: var(--boxel-line-height-xl);
-        text-transform: uppercase;
-      }
       .sub {
         margin: 0;
         color: var(--muted-foreground);
