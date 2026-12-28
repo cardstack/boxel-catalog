@@ -19,7 +19,12 @@ import { eq } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/pretui/components/button';
 import GiftIcon from '@cardstack/boxel-icons/gift';
 import SaveCardCommand from '@cardstack/boxel-host/tools/save-card';
-import { draw, peopleShort, biggestHousehold, familyMatchesNeeded } from './draw';
+import {
+  draw,
+  peopleShort,
+  biggestHousehold,
+  familyMatchesNeeded,
+} from './draw';
 
 export class Person extends FieldDef {
   static displayName = 'Person';
@@ -45,7 +50,8 @@ const VIEW_W = SIZE + 120;
 
 function householdsOf(people: Person[]): string[] {
   let seen: string[] = [];
-  for (let p of people) if (p.household && !seen.includes(p.household)) seen.push(p.household);
+  for (let p of people)
+    if (p.household && !seen.includes(p.household)) seen.push(p.household);
   return seen;
 }
 
@@ -138,7 +144,9 @@ class Isolated extends Component<typeof SecretSanta> {
         let giver = this.people.find((x) => x.name === p.giver);
         let receiver = this.people.find((x) => x.name === p.receiver);
         return {
-          same: Boolean(giver?.household && giver.household === receiver?.household),
+          same: Boolean(
+            giver?.household && giver.household === receiver?.household,
+          ),
           key: `${this.drawCount}:${p.giver}>${p.receiver}`,
           giver: p.giver,
           d: `M${a.x.toFixed(1)},${a.y.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`,
@@ -157,12 +165,16 @@ class Isolated extends Component<typeof SecretSanta> {
   }
   get reveal() {
     if (!this.revealed) return null;
-    let pair = (this.args.model.pairs ?? []).find((p) => p.giver === this.revealed);
+    let pair = (this.args.model.pairs ?? []).find(
+      (p) => p.giver === this.revealed,
+    );
     if (!pair) return null;
     let receiver = this.people.find((p) => p.name === pair!.receiver);
     let giver = this.people.find((p) => p.name === pair!.giver);
     return {
-      same: Boolean(giver?.household && giver.household === receiver?.household),
+      same: Boolean(
+        giver?.household && giver.household === receiver?.household,
+      ),
       giver: pair.giver,
       receiver: pair.receiver,
       wishlist: receiver?.wishlist,
@@ -171,7 +183,8 @@ class Isolated extends Component<typeof SecretSanta> {
   }
 
   setName = (e: Event) => (this.newName = (e.target as HTMLInputElement).value);
-  setHousehold = (e: Event) => (this.newHousehold = (e.target as HTMLInputElement).value);
+  setHousehold = (e: Event) =>
+    (this.newHousehold = (e.target as HTMLInputElement).value);
 
   // Changing who's in the group makes the old draw wrong, so it is cleared.
   // With someone picked to move, the household buttons move them; otherwise they add the typed name.
@@ -203,7 +216,9 @@ class Isolated extends Component<typeof SecretSanta> {
   };
   remove = (person: Person) => {
     if (this.moving === person) this.moving = null;
-    this.args.model.people = (this.args.model.people ?? []).filter((p) => p !== person);
+    this.args.model.people = (this.args.model.people ?? []).filter(
+      (p) => p !== person,
+    );
     this.args.model.pairs = [];
     this.revealed = null;
   };
@@ -231,9 +246,13 @@ class Isolated extends Component<typeof SecretSanta> {
     this.passing = true;
     this.passError = '';
     try {
-      let pass = this.args.model.passCard ?? new SantaPass({ group: this.args.model });
+      let pass =
+        this.args.model.passCard ?? new SantaPass({ group: this.args.model });
       pass.turn = 0;
-      let saved = (await new SaveCardCommand(cx).execute({ card: pass, realm } as any)) as SantaPass;
+      let saved = (await new SaveCardCommand(cx).execute({
+        card: pass,
+        realm,
+      } as any)) as SantaPass;
       this.args.model.passCard = saved;
       this.args.viewCard?.(saved, 'isolated');
     } catch (e: any) {
@@ -249,7 +268,10 @@ class Isolated extends Component<typeof SecretSanta> {
         <GiftIcon class='icon' />
         <div>
           <h1>{{if @model.title @model.title 'Secret Santa'}}</h1>
-          <p class='sub'>{{this.people.length}} people · {{this.households.length}} households · nobody draws their own household</p>
+          <p class='sub'>{{this.people.length}}
+            people ·
+            {{this.households.length}}
+            households · nobody draws their own household</p>
         </div>
       </header>
 
@@ -262,7 +284,12 @@ class Isolated extends Component<typeof SecretSanta> {
                 {{#each h.members as |m|}}
                   <li data-santa-person={{m.name}}>
                     {{m.name}}
-                    <button class='x' type='button' aria-label='Remove {{m.name}}' {{on 'click' (fn this.remove m)}}>×</button>
+                    <button
+                      class='x'
+                      type='button'
+                      aria-label='Remove {{m.name}}'
+                      {{on 'click' (fn this.remove m)}}
+                    >×</button>
                   </li>
                 {{/each}}
               </ul>
@@ -274,9 +301,23 @@ class Isolated extends Component<typeof SecretSanta> {
               <h2><span class='dot'></span>No household yet</h2>
               <ul>
                 {{#each this.unhoused as |m|}}
-                  <li data-santa-person={{m.name}} class={{if (eq this.moving m) 'picked'}}>
-                    <button class='pick' type='button' aria-pressed={{if (eq this.moving m) 'true' 'false'}} data-santa-move={{m.name}} {{on 'click' (fn this.pickToMove m)}}>{{m.name}}</button>
-                    <button class='x' type='button' aria-label='Remove {{m.name}}' {{on 'click' (fn this.remove m)}}>×</button>
+                  <li
+                    data-santa-person={{m.name}}
+                    class={{if (eq this.moving m) 'picked'}}
+                  >
+                    <button
+                      class='pick'
+                      type='button'
+                      aria-pressed={{if (eq this.moving m) 'true' 'false'}}
+                      data-santa-move={{m.name}}
+                      {{on 'click' (fn this.pickToMove m)}}
+                    >{{m.name}}</button>
+                    <button
+                      class='x'
+                      type='button'
+                      aria-label='Remove {{m.name}}'
+                      {{on 'click' (fn this.remove m)}}
+                    >×</button>
                   </li>
                 {{/each}}
               </ul>
@@ -285,50 +326,114 @@ class Isolated extends Component<typeof SecretSanta> {
 
           <div class='add'>
             {{#if this.moving}}
-              <p class='moving' data-santa-moving>Move <strong>{{this.moving.name}}</strong> into a household</p>
+              <p class='moving' data-santa-moving>Move
+                <strong>{{this.moving.name}}</strong>
+                into a household</p>
             {{else}}
               <label class='field'>
                 <span>Add someone</span>
-                <input data-santa-new-name placeholder='Name' value={{this.newName}} {{on 'input' this.setName}} />
+                <input
+                  data-santa-new-name
+                  placeholder='Name'
+                  value={{this.newName}}
+                  {{on 'input' this.setName}}
+                />
               </label>
             {{/if}}
             <div class='to'>
               <span class='to-label'>to</span>
               {{#each this.households as |h|}}
-                <button type='button' class='chip {{h.colour}}' data-santa-add-to={{h.name}} {{on 'click' (fn this.addTo h.name)}}>{{h.name}}</button>
+                <button
+                  type='button'
+                  class='chip {{h.colour}}'
+                  data-santa-add-to={{h.name}}
+                  {{on 'click' (fn this.addTo h.name)}}
+                >{{h.name}}</button>
               {{/each}}
               {{#unless this.moving}}
-                <button type='button' class='chip hh-none' data-santa-add-without {{on 'click' this.addWithout}}>No household yet</button>
+                <button
+                  type='button'
+                  class='chip hh-none'
+                  data-santa-add-without
+                  {{on 'click' this.addWithout}}
+                >No household yet</button>
               {{/unless}}
             </div>
             <div class='new-hh'>
-              <input data-santa-new-household aria-label='New household name' placeholder='or a new household' value={{this.newHousehold}} {{on 'input' this.setHousehold}} />
-              <button type='button' class='chip plain' data-santa-add-new {{on 'click' this.addToNew}}>Add</button>
+              <input
+                data-santa-new-household
+                aria-label='New household name'
+                placeholder='or a new household'
+                value={{this.newHousehold}}
+                {{on 'input' this.setHousehold}}
+              />
+              <button
+                type='button'
+                class='chip plain'
+                data-santa-add-new
+                {{on 'click' this.addToNew}}
+              >Add</button>
             </div>
           </div>
         </section>
 
         <section class='draw-panel'>
-          <svg class='ring {{if this.drawCount "spin"}}' viewBox='-60 0 {{VIEW_W}} {{SIZE}}' role='img' aria-label='Who gives to whom'>
+          <svg
+            class='ring {{if this.drawCount "spin"}}'
+            viewBox='-60 0 {{VIEW_W}} {{SIZE}}'
+            role='img'
+            aria-label='Who gives to whom'
+          >
             <defs>
-              <marker id='santa-head' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'>
+              <marker
+                id='santa-head'
+                viewBox='0 0 10 10'
+                refX='8'
+                refY='5'
+                markerWidth='7'
+                markerHeight='7'
+                orient='auto-start-reverse'
+              >
                 <path d='M0,0 L10,5 L0,10 z' fill='context-stroke' />
               </marker>
             </defs>
             <g class='arrows'>
               {{#each this.arrows key='key' as |a|}}
-                <path class='arrow {{a.colour}} {{if a.dim "dim"}} {{if a.same "same"}}' d={{a.d}} style={{a.delay}} pathLength='1' marker-end='url(#santa-head)' />
+                <path
+                  class='arrow
+                    {{a.colour}}
+                    {{if a.dim "dim"}}
+                    {{if a.same "same"}}'
+                  d={{a.d}}
+                  style={{a.delay}}
+                  pathLength='1'
+                  marker-end='url(#santa-head)'
+                />
               {{/each}}
             </g>
             {{#each this.spinKeys key='@identity' as |_k|}}
-            <g class='names'>
-              {{#each this.ring as |p|}}
-                <g class='name {{p.colour}} {{if (eq this.revealed p.name) "on"}}' data-santa-ring={{p.name}} role='button' aria-label='Show who {{p.name}} is buying for' {{on 'click' (fn this.toggleReveal p.name)}}>
-                  <circle role='presentation' cx={{p.x}} cy={{p.y}} r='13' />
-                  <text role='presentation' x={{p.lx}} y={{p.ly}} text-anchor={{p.anchor}} dominant-baseline='middle'>{{p.name}}</text>
-                </g>
-              {{/each}}
-            </g>
+              <g class='names'>
+                {{#each this.ring as |p|}}
+                  <g
+                    class='name
+                      {{p.colour}}
+                      {{if (eq this.revealed p.name) "on"}}'
+                    data-santa-ring={{p.name}}
+                    role='button'
+                    aria-label='Show who {{p.name}} is buying for'
+                    {{on 'click' (fn this.toggleReveal p.name)}}
+                  >
+                    <circle role='presentation' cx={{p.x}} cy={{p.y}} r='13' />
+                    <text
+                      role='presentation'
+                      x={{p.lx}}
+                      y={{p.ly}}
+                      text-anchor={{p.anchor}}
+                      dominant-baseline='middle'
+                    >{{p.name}}</text>
+                  </g>
+                {{/each}}
+              </g>
             {{/each}}
           </svg>
 
@@ -336,29 +441,54 @@ class Isolated extends Component<typeof SecretSanta> {
             <p class='blocked' data-santa-blocked>{{this.blockedMessage}}</p>
           {{else if this.reveal}}
             <p class='reveal' data-santa-reveal>
-              <strong>{{this.reveal.giver}}</strong> is buying for <strong class='{{this.reveal.colour}}'>{{this.reveal.receiver}}</strong>
-              {{#if this.reveal.same}}<span class='wish'>Same household: the group was too small to avoid it.</span>{{/if}}
-              {{#if this.reveal.wishlist}}<span class='wish'>Wishlist: {{this.reveal.wishlist}}</span>{{/if}}
+              <strong>{{this.reveal.giver}}</strong>
+              is buying for
+              <strong
+                class='{{this.reveal.colour}}'
+              >{{this.reveal.receiver}}</strong>
+              {{#if this.reveal.same}}<span class='wish'>Same household: the
+                  group was too small to avoid it.</span>{{/if}}
+              {{#if this.reveal.wishlist}}<span class='wish'>Wishlist:
+                  {{this.reveal.wishlist}}</span>{{/if}}
             </p>
           {{else if this.short}}
-            <p class='loose-note' data-santa-loose-note>{{this.looseMessage}}</p>
+            <p
+              class='loose-note'
+              data-santa-loose-note
+            >{{this.looseMessage}}</p>
           {{else if this.hasDraw}}
-            <p class='hint'>Everyone is matched. Tap a name to see who they're buying for.</p>
+            <p class='hint'>Everyone is matched. Tap a name to see who they're
+              buying for.</p>
           {{else}}
             <p class='hint'>Ready to draw.</p>
           {{/if}}
 
           <div class='actions'>
-            <Button @variant='primary' @disabled={{this.blocked}} data-santa-draw {{on 'click' this.runDraw}}>
+            <Button
+              @variant='primary'
+              @disabled={{this.blocked}}
+              data-santa-draw
+              {{on 'click' this.runDraw}}
+            >
               {{if this.hasDraw 'Draw again' 'Draw names'}}
             </Button>
             {{#if this.hasDraw}}
-              <Button @variant='secondary' @disabled={{this.passing}} data-santa-pass-phone {{on 'click' this.passPhone}}>Pass the phone</Button>
+              <Button
+                @variant='secondary'
+                @disabled={{this.passing}}
+                data-santa-pass-phone
+                {{on 'click' this.passPhone}}
+              >Pass the phone</Button>
             {{/if}}
           </div>
 
           <label class='toggle'>
-            <input type='checkbox' data-santa-loose checked={{this.loose}} {{on 'change' this.toggleLoose}} />
+            <input
+              type='checkbox'
+              data-santa-loose
+              checked={{this.loose}}
+              {{on 'change' this.toggleLoose}}
+            />
             <span>Allow matches inside a household when there's no other way</span>
           </label>
           {{#if this.passError}}<p class='blocked'>{{this.passError}}</p>{{/if}}
@@ -381,13 +511,27 @@ class Isolated extends Component<typeof SecretSanta> {
         color: var(--foreground);
         font-family: var(--boxel-font-family, inherit);
       }
-      .hh-0 { --hh: var(--hh-0); }
-      .hh-1 { --hh: var(--hh-1); }
-      .hh-2 { --hh: var(--hh-2); }
-      .hh-3 { --hh: var(--hh-3); }
-      .hh-4 { --hh: var(--hh-4); }
-      .hh-5 { --hh: var(--hh-5); }
-      .hh-none { --hh: var(--muted-foreground); }
+      .hh-0 {
+        --hh: var(--hh-0);
+      }
+      .hh-1 {
+        --hh: var(--hh-1);
+      }
+      .hh-2 {
+        --hh: var(--hh-2);
+      }
+      .hh-3 {
+        --hh: var(--hh-3);
+      }
+      .hh-4 {
+        --hh: var(--hh-4);
+      }
+      .hh-5 {
+        --hh: var(--hh-5);
+      }
+      .hh-none {
+        --hh: var(--muted-foreground);
+      }
       .head {
         display: flex;
         gap: var(--boxel-sp-sm);
@@ -417,7 +561,9 @@ class Isolated extends Component<typeof SecretSanta> {
         align-items: start;
       }
       @container (max-width: 44rem) {
-        .body { grid-template-columns: 1fr; }
+        .body {
+          grid-template-columns: 1fr;
+        }
       }
       .households {
         display: grid;
@@ -513,13 +659,16 @@ class Isolated extends Component<typeof SecretSanta> {
         outline: 2px solid var(--ring);
         outline-offset: 1px;
       }
-      .to, .new-hh {
+      .to,
+      .new-hh {
         display: flex;
         flex-wrap: wrap;
         gap: var(--boxel-sp-xxs);
         align-items: center;
       }
-      .new-hh input { flex: 1; }
+      .new-hh input {
+        flex: 1;
+      }
       .to-label {
         font-size: var(--boxel-font-size-sm);
         color: var(--muted-foreground);
@@ -535,7 +684,9 @@ class Isolated extends Component<typeof SecretSanta> {
         background: var(--card);
         transition: background var(--boxel-transition, 0.15s);
       }
-      .chip:hover { background: color-mix(in oklch, var(--hh) 14%, var(--card)); }
+      .chip:hover {
+        background: color-mix(in oklch, var(--hh) 14%, var(--card));
+      }
       .chip.plain {
         --hh: var(--foreground);
       }
@@ -545,7 +696,10 @@ class Isolated extends Component<typeof SecretSanta> {
         justify-items: center;
         padding: var(--boxel-sp);
         border: 1px solid var(--border);
-        border-radius: var(--boxel-border-radius-lg, var(--boxel-border-radius));
+        border-radius: var(
+          --boxel-border-radius-lg,
+          var(--boxel-border-radius)
+        );
         background: var(--card);
         color: var(--card-foreground);
       }
@@ -559,14 +713,18 @@ class Isolated extends Component<typeof SecretSanta> {
         transform-origin: 50% 50%;
         transform-box: view-box;
       }
-      .name { cursor: pointer; }
+      .name {
+        cursor: pointer;
+      }
       .name circle {
         fill: var(--hh);
         stroke: var(--card);
         stroke-width: 3px;
         transition: r 0.2s;
       }
-      .name.on circle { r: 17; }
+      .name.on circle {
+        r: 17;
+      }
       .name text {
         fill: var(--card-foreground);
         font-size: 0.875rem;
@@ -582,8 +740,12 @@ class Isolated extends Component<typeof SecretSanta> {
         animation: draw-on 0.5s ease-out forwards;
         transition: opacity 0.2s;
       }
-      .arrow.dim { opacity: 0.12; }
-      .arrow.same { stroke-width: 3.5px; }
+      .arrow.dim {
+        opacity: 0.12;
+      }
+      .arrow.same {
+        stroke-width: 3.5px;
+      }
       .loose-note {
         margin: 0;
         padding: var(--boxel-sp-xs) var(--boxel-sp-sm);
@@ -622,7 +784,8 @@ class Isolated extends Component<typeof SecretSanta> {
         text-align: center;
         animation: pop 0.3s ease-out;
       }
-      .hint, .reveal {
+      .hint,
+      .reveal {
         margin: 0;
         text-align: center;
         color: var(--muted-foreground);
@@ -634,20 +797,48 @@ class Isolated extends Component<typeof SecretSanta> {
         gap: var(--boxel-sp-5xs, 0.125rem);
         animation: pop 0.3s ease-out;
       }
-      .reveal strong[class^='hh-'] { color: var(--hh); }
+      .reveal strong[class^='hh-'] {
+        color: var(--hh);
+      }
       .wish {
         font-size: var(--boxel-font-size-sm);
         color: var(--muted-foreground);
       }
-      @keyframes draw-on { to { stroke-dashoffset: 0; } }
-      @keyframes spin { from { transform: rotate(-200deg); } to { transform: rotate(0deg); } }
+      @keyframes draw-on {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @keyframes spin {
+        from {
+          transform: rotate(-200deg);
+        }
+        to {
+          transform: rotate(0deg);
+        }
+      }
       @keyframes pop {
-        from { opacity: 0; transform: scale(0.94); }
-        to { opacity: 1; transform: scale(1); }
+        from {
+          opacity: 0;
+          transform: scale(0.94);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
       }
       @media (prefers-reduced-motion: reduce) {
-        .arrow, .ring.spin .names, .household, li, .blocked, .reveal { animation: none; }
-        .arrow { stroke-dashoffset: 0; }
+        .arrow,
+        .ring.spin .names,
+        .household,
+        li,
+        .blocked,
+        .reveal {
+          animation: none;
+        }
+        .arrow {
+          stroke-dashoffset: 0;
+        }
       }
     </style>
   </template>
@@ -703,7 +894,8 @@ export class SecretSanta extends CardDef {
           display: grid;
           min-width: 0;
         }
-        strong, span {
+        strong,
+        span {
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -761,7 +953,9 @@ class PassIsolated extends Component<typeof SantaPass> {
     return Math.min(this.turn, this.order.length);
   }
   get barStyle() {
-    let pct = this.order.length ? (this.doneCount / this.order.length) * 100 : 0;
+    let pct = this.order.length
+      ? (this.doneCount / this.order.length) * 100
+      : 0;
     return htmlSafe(`width: ${pct.toFixed(1)}%`);
   }
   get progress() {
@@ -781,58 +975,109 @@ class PassIsolated extends Component<typeof SantaPass> {
 
   <template>
     <div class='frame'>
-    <div class='layout'>
-    {{#if this.order.length}}
-      <aside class='checklist' data-santa-checklist aria-label='Who has looked'>
-        <p class='done-count'>{{this.doneCount}} of {{this.order.length}} done</p>
-        <div class='bar' role='progressbar' aria-valuemin='0' aria-valuemax={{this.order.length}} aria-valuenow={{this.doneCount}}>
-          <span class='fill' style={{this.barStyle}}></span>
-        </div>
-        <ol>
-          {{#each this.checklist as |row|}}
-            <li class='row {{row.state}}' data-santa-check={{row.name}} data-state={{row.state}}>
-              <span class='mark' aria-hidden='true'>{{if (eq row.state 'done') '✓' ''}}</span>
-              <span class='who-name'>{{row.name}}</span>
-              <span class='sr-only'>{{if (eq row.state 'done') 'done' (if (eq row.state 'now') 'their turn' 'waiting')}}</span>
-            </li>
-          {{/each}}
-        </ol>
-      </aside>
-    {{/if}}
-    <article class='pass'>
-      <GiftIcon class='icon' />
-      {{#if this.done}}
-        <h1 class='big'>Everyone has their match.</h1>
-        <p class='lead'>Happy shopping. Keep it secret.</p>
-        <Button @variant='ghost' data-santa-start-over {{on 'click' this.startOver}}>Start again from the first person</Button>
-      {{else if this.current}}
-        <p class='progress'>{{this.progress}}</p>
-        {{#if (eq this.stage 'handover')}}
-          <p class='lead'>Pass the phone to</p>
-          <h1 class='big' data-santa-turn={{this.current}}>{{this.current}}</h1>
-          <Button @variant='primary' data-santa-take {{on 'click' this.takePhone}}>I'm {{this.current}}</Button>
-        {{else}}
-          <h1 class='big'>{{this.current}},</h1>
-          <p class='lead'>you're Secret Santa for…</p>
-          {{#if (eq this.stage 'shown')}}
-            <div class='match' data-santa-match>
-              <strong class='who'>{{this.match.name}}</strong>
-              {{#if this.match.wishlist}}<span class='wish'>Wishlist: {{this.match.wishlist}}</span>{{/if}}
+      <div class='layout'>
+        {{#if this.order.length}}
+          <aside
+            class='checklist'
+            data-santa-checklist
+            aria-label='Who has looked'
+          >
+            <p class='done-count'>{{this.doneCount}}
+              of
+              {{this.order.length}}
+              done</p>
+            <div
+              class='bar'
+              role='progressbar'
+              aria-valuemin='0'
+              aria-valuemax={{this.order.length}}
+              aria-valuenow={{this.doneCount}}
+            >
+              <span class='fill' style={{this.barStyle}}></span>
             </div>
-            <Button @variant='secondary' data-santa-pass-on {{on 'click' this.passOn}}>
-              {{if this.next (concat 'Hide and pass to ' this.next) 'Hide, that was everyone'}}
-            </Button>
-          {{else}}
-            <div class='match hidden' aria-hidden='true'>?</div>
-            <Button @variant='primary' data-santa-reveal {{on 'click' this.reveal}}>Reveal</Button>
-          {{/if}}
+            <ol>
+              {{#each this.checklist as |row|}}
+                <li
+                  class='row {{row.state}}'
+                  data-santa-check={{row.name}}
+                  data-state={{row.state}}
+                >
+                  <span class='mark' aria-hidden='true'>{{if
+                      (eq row.state 'done')
+                      '✓'
+                      ''
+                    }}</span>
+                  <span class='who-name'>{{row.name}}</span>
+                  <span class='sr-only'>{{if
+                      (eq row.state 'done')
+                      'done'
+                      (if (eq row.state 'now') 'their turn' 'waiting')
+                    }}</span>
+                </li>
+              {{/each}}
+            </ol>
+          </aside>
         {{/if}}
-      {{else}}
-        <h1 class='big'>Names haven't been drawn yet.</h1>
-        <p class='lead'>Draw names in {{if @model.group.title @model.group.title 'the group'}} first.</p>
-      {{/if}}
-    </article>
-    </div>
+        <article class='pass'>
+          <GiftIcon class='icon' />
+          {{#if this.done}}
+            <h1 class='big'>Everyone has their match.</h1>
+            <p class='lead'>Happy shopping. Keep it secret.</p>
+            <Button
+              @variant='ghost'
+              data-santa-start-over
+              {{on 'click' this.startOver}}
+            >Start again from the first person</Button>
+          {{else if this.current}}
+            <p class='progress'>{{this.progress}}</p>
+            {{#if (eq this.stage 'handover')}}
+              <p class='lead'>Pass the phone to</p>
+              <h1
+                class='big'
+                data-santa-turn={{this.current}}
+              >{{this.current}}</h1>
+              <Button
+                @variant='primary'
+                data-santa-take
+                {{on 'click' this.takePhone}}
+              >I'm {{this.current}}</Button>
+            {{else}}
+              <h1 class='big'>{{this.current}},</h1>
+              <p class='lead'>you're Secret Santa for…</p>
+              {{#if (eq this.stage 'shown')}}
+                <div class='match' data-santa-match>
+                  <strong class='who'>{{this.match.name}}</strong>
+                  {{#if this.match.wishlist}}<span class='wish'>Wishlist:
+                      {{this.match.wishlist}}</span>{{/if}}
+                </div>
+                <Button
+                  @variant='secondary'
+                  data-santa-pass-on
+                  {{on 'click' this.passOn}}
+                >
+                  {{if
+                    this.next
+                    (concat 'Hide and pass to ' this.next)
+                    'Hide, that was everyone'
+                  }}
+                </Button>
+              {{else}}
+                <div class='match hidden' aria-hidden='true'>?</div>
+                <Button
+                  @variant='primary'
+                  data-santa-reveal
+                  {{on 'click' this.reveal}}
+                >Reveal</Button>
+              {{/if}}
+            {{/if}}
+          {{else}}
+            <h1 class='big'>Names haven't been drawn yet.</h1>
+            <p class='lead'>Draw names in
+              {{if @model.group.title @model.group.title 'the group'}}
+              first.</p>
+          {{/if}}
+        </article>
+      </div>
     </div>
     <style scoped>
       .frame {
@@ -845,7 +1090,9 @@ class PassIsolated extends Component<typeof SantaPass> {
         grid-template-columns: minmax(11rem, 14rem) 1fr;
         background: var(--background);
       }
-      .layout:not(:has(.checklist)) { grid-template-columns: 1fr; }
+      .layout:not(:has(.checklist)) {
+        grid-template-columns: 1fr;
+      }
       .checklist {
         display: grid;
         align-content: start;
@@ -899,8 +1146,12 @@ class PassIsolated extends Component<typeof SantaPass> {
         font-size: 0.6875rem;
         background: var(--card);
       }
-      .row.done { color: var(--muted-foreground); }
-      .row.done .who-name { text-decoration: line-through; }
+      .row.done {
+        color: var(--muted-foreground);
+      }
+      .row.done .who-name {
+        text-decoration: line-through;
+      }
       .row.done .mark {
         border-color: var(--primary);
         background: var(--primary);
@@ -911,7 +1162,9 @@ class PassIsolated extends Component<typeof SantaPass> {
         font-weight: 600;
         box-shadow: inset 3px 0 0 var(--primary);
       }
-      .row.now .mark { border-color: var(--primary); }
+      .row.now .mark {
+        border-color: var(--primary);
+      }
       .sr-only {
         position: absolute;
         width: 1px;
@@ -922,14 +1175,23 @@ class PassIsolated extends Component<typeof SantaPass> {
       }
       /* phone-narrow: the checklist becomes a strip across the top */
       @container (max-width: 34rem) {
-        .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+        .layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+        }
         .checklist {
           border-right: 0;
           border-bottom: 1px solid var(--border);
           padding: var(--boxel-sp-sm);
         }
-        ol { display: flex; flex-wrap: wrap; gap: var(--boxel-sp-xxs); }
-        .row { padding: var(--boxel-sp-5xs, 0.125rem) var(--boxel-sp-xs); }
+        ol {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--boxel-sp-xxs);
+        }
+        .row {
+          padding: var(--boxel-sp-5xs, 0.125rem) var(--boxel-sp-xs);
+        }
       }
       .pass {
         display: grid;
@@ -970,7 +1232,10 @@ class PassIsolated extends Component<typeof SantaPass> {
         min-width: 16rem;
         min-height: 8rem;
         padding: var(--boxel-sp-lg);
-        border-radius: var(--boxel-border-radius-lg, var(--boxel-border-radius));
+        border-radius: var(
+          --boxel-border-radius-lg,
+          var(--boxel-border-radius)
+        );
         border: 2px solid var(--primary);
         background: color-mix(in oklch, var(--primary) 10%, var(--card));
         color: var(--card-foreground);
@@ -985,21 +1250,38 @@ class PassIsolated extends Component<typeof SantaPass> {
         font-weight: 700;
         animation: none;
       }
-      .who { font-size: var(--boxel-font-size-2xl, 2rem); }
+      .who {
+        font-size: var(--boxel-font-size-2xl, 2rem);
+      }
       .wish {
         font-size: var(--boxel-font-size-sm);
         color: var(--muted-foreground);
       }
       @keyframes flip {
-        from { opacity: 0; transform: perspective(40rem) rotateX(-75deg); }
-        to { opacity: 1; transform: perspective(40rem) rotateX(0); }
+        from {
+          opacity: 0;
+          transform: perspective(40rem) rotateX(-75deg);
+        }
+        to {
+          opacity: 1;
+          transform: perspective(40rem) rotateX(0);
+        }
       }
       @keyframes rise {
-        from { opacity: 0; transform: translateY(0.5rem); }
-        to { opacity: 1; transform: none; }
+        from {
+          opacity: 0;
+          transform: translateY(0.5rem);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
       }
       @media (prefers-reduced-motion: reduce) {
-        .match, .big { animation: none; }
+        .match,
+        .big {
+          animation: none;
+        }
       }
     </style>
   </template>
@@ -1025,7 +1307,11 @@ export class SantaPass extends CardDef {
         <GiftIcon class='icon' />
         <div class='txt'>
           <strong>Pass the phone</strong>
-          <span>{{if @model.group.title @model.group.title 'Secret Santa'}}</span>
+          <span>{{if
+              @model.group.title
+              @model.group.title
+              'Secret Santa'
+            }}</span>
         </div>
       </div>
       <style scoped>
@@ -1043,8 +1329,12 @@ export class SantaPass extends CardDef {
           flex-shrink: 0;
           color: oklch(0.58 0.19 25);
         }
-        .txt { display: grid; min-width: 0; }
-        strong, span {
+        .txt {
+          display: grid;
+          min-width: 0;
+        }
+        strong,
+        span {
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -1057,4 +1347,3 @@ export class SantaPass extends CardDef {
     </template>
   };
 }
-

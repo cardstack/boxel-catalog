@@ -16,9 +16,13 @@ function householdKey(p: Person): string {
   return p.household?.trim() || `\u0000${p.name}`;
 }
 
-export function biggestHousehold(people: Person[]): { name: string; size: number } {
+export function biggestHousehold(people: Person[]): {
+  name: string;
+  size: number;
+} {
   let sizes = new Map<string, number>();
-  for (let p of people) sizes.set(householdKey(p), (sizes.get(householdKey(p)) ?? 0) + 1);
+  for (let p of people)
+    sizes.set(householdKey(p), (sizes.get(householdKey(p)) ?? 0) + 1);
   let best = { name: '', size: 0 };
   for (let [name, size] of sizes) if (size > best.size) best = { name, size };
   return best;
@@ -29,7 +33,9 @@ export function biggestHousehold(people: Person[]): { name: string; size: number
 export function familyMatchesNeeded(people: Person[]): number {
   if (people.length < 2) return 0;
   let { size } = biggestHousehold(people);
-  return size === people.length ? people.length : Math.max(0, 2 * size - people.length);
+  return size === people.length
+    ? people.length
+    : Math.max(0, 2 * size - people.length);
 }
 
 export function peopleShort(people: Person[]): number {
@@ -62,11 +68,16 @@ export function draw(
   if (people.length < 2) return null;
   if (!loose && peopleShort(people) > 0) return null;
   let groups = new Map<string, Person[]>();
-  for (let p of people) groups.set(householdKey(p), [...(groups.get(householdKey(p)) ?? []), p]);
-  let line = shuffle([...groups.values()], rand).flatMap((g) => shuffle(g, rand));
+  for (let p of people)
+    groups.set(householdKey(p), [...(groups.get(householdKey(p)) ?? []), p]);
+  let line = shuffle([...groups.values()], rand).flatMap((g) =>
+    shuffle(g, rand),
+  );
   let n = line.length;
   let k = biggestHousehold(people).size;
   if (k === n) k = 1; // everyone in one household: any draw that skips yourself
-  return line.map((p, i) => ({ giver: p.name, receiver: line[(i + k) % n].name }));
+  return line.map((p, i) => ({
+    giver: p.name,
+    receiver: line[(i + k) % n].name,
+  }));
 }
-
