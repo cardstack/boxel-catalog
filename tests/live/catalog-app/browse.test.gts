@@ -603,6 +603,17 @@ export function runTests() {
               .hasClass('is-active', 'the type pills mirror the nav tabs');
           });
 
+          test('type pills show how many listings each type has', async function (assert) {
+            await waitFor('[data-test-type-pill-count]', { timeout: 10_000 });
+            let count = (key: string) =>
+              find(
+                `[data-test-type-pill="${key}"] [data-test-type-pill-count]`,
+              )?.textContent?.trim();
+            assert.strictEqual(count('all'), '11');
+            assert.strictEqual(count('skill'), '2');
+            assert.strictEqual(count('component'), '0');
+          });
+
           test('a type pill and a search combine', async function (assert) {
             await click('[data-test-type-pill="skill"]');
             await fillIn('[data-test-storefront-search]', 'Pirate');

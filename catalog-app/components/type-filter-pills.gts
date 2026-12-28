@@ -4,8 +4,8 @@ import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { type CardContext } from '@cardstack/base/card-api';
 import {
-  type Query,
   type SearchEntryWireQuery,
+  type SearchResultsYield,
   searchEntryWireQueryFromQuery,
 } from '@cardstack/runtime-common';
 
@@ -17,89 +17,42 @@ interface PillModel {
   key: string; // 'all' | type key
   label: string;
   colorVar: string;
-  query: Query;
 }
 
-interface CountSignature {
+const PILLS: PillModel[] = [
+  { key: 'all', label: 'All', colorVar: '--foreground' },
+  ...PILL_TYPE_KEYS.map((key) => {
+    let { label, colorVar } = typeMetaForKey(key);
+    return { key, label, colorVar };
+  }),
+];
+
+interface PillRowSignature {
   Args: {
-    query: Query;
-    realms: string[];
-    context?: CardContext;
-  };
-  Element: HTMLElement;
-}
-
-// Reads the whole-set total for a type query from the search response meta,
-// without loading the cards into the page.
-class PillCount extends GlimmerComponent<CountSignature> {
-  get wireQuery(): SearchEntryWireQuery {
-    return {
-      ...searchEntryWireQueryFromQuery(this.args.query),
-      realms: this.args.realms,
-      page: { size: 1 },
-    };
-  }
-
-  <template>
-    {{#if @context.searchResultsComponent}}
-      <@context.searchResultsComponent @query={{this.wireQuery}} as |results|>
-        {{#unless results.isLoading}}
-          <span class='count'>{{results.meta.page.total}}</span>
-        {{/unless}}
-      </@context.searchResultsComponent>
-    {{/if}}
-    <style scoped>
-      .count {
-        opacity: 0.55;
-        font-variant-numeric: tabular-nums;
-      }
-    </style>
-  </template>
-}
-
-interface PillsSignature {
-  Args: {
-    listingModule: string;
-    activeKey: string; // 'all' or a type key
+    activeKey: string;
     onSelect: (key: string) => void;
-    realms: string[];
-    context?: CardContext;
+    results?: SearchResultsYield;
   };
-  Element: HTMLElement;
 }
 
-export default class TypeFilterPills extends GlimmerComponent<PillsSignature> {
-  private queryForName(name: string): Query {
-    return {
-      filter: {
-        on: {
-          // @ts-expect-error module href is a string; CodeRef typing is stricter
-          module: this.args.listingModule,
-          name,
-        },
-      },
-    };
-  }
-
-  get pills(): PillModel[] {
-    let all: PillModel = {
-      key: 'all',
-      label: 'All',
-      colorVar: '--foreground',
-      query: this.queryForName('Listing'),
-    };
-    let typed = PILL_TYPE_KEYS.map((key) => {
-      let meta = typeMetaForKey(key);
-      let name = meta.label + 'Listing';
-      return {
-        key,
-        label: meta.label,
-        colorVar: meta.colorVar,
-        query: this.queryForName(name),
-      };
+class PillRow extends GlimmerComponent<PillRowSignature> {
+  // A string, so that a count of 0 still renders.
+  private countFor = ({ key, label }: PillModel): string | undefined => {
+    let { results } = this.args;
+    if (!results || results.isLoading) {
+      return undefined;
+    }
+    if (key === 'all') {
+      return String(results.meta.page.total);
+    }
+    // ponytail: counts the rows on the page, which the server caps at 500.
+    // Past that many listings the types need a server-side count.
+    let ofType = results.entries.filter(({ item }) => {
+      let type = item?.meta.adoptsFrom;
+      return type && 'name' in type && type.name === `${label}Listing`;
     });
-    return [all, ...typed];
-  }
+    return String(ofType.length);
+  };
 
   private dotStyle = (colorVar: string) =>
     htmlSafe(`background: var(${colorVar}, #16161c);`);
@@ -107,31 +60,28 @@ export default class TypeFilterPills extends GlimmerComponent<PillsSignature> {
   private isActive = (key: string) => key === this.args.activeKey;
 
   <template>
-    <div class='type-pills' data-test-type-pills ...attributes>
-      {{#each this.pills key='key' as |pill|}}
-        <BoxelButton
-          @kind='text-only'
-          @size='auto'
-          class={{cn 'pill' is-active=(this.isActive pill.key)}}
-          data-test-type-pill={{pill.key}}
-          {{on 'click' (fn @onSelect pill.key)}}
-        >
-          <span class='pill-dot' style={{this.dotStyle pill.colorVar}}></span>
-          {{pill.label}}
-          <PillCount
-            @query={{pill.query}}
-            @realms={{@realms}}
-            @context={{@context}}
-          />
-        </BoxelButton>
-      {{/each}}
-    </div>
+    {{#each PILLS key='key' as |pill|}}
+      <BoxelButton
+        @kind='text-only'
+        @size='auto'
+        class={{cn 'pill' is-active=(this.isActive pill.key)}}
+        data-test-type-pill={{pill.key}}
+        {{on 'click' (fn @onSelect pill.key)}}
+      >
+        <span class='pill-dot' style={{this.dotStyle pill.colorVar}}></span>
+        {{pill.label}}
+        {{#let (this.countFor pill) as |count|}}
+          {{#if count}}
+            <span class='count' data-test-type-pill-count>{{count}}</span>
+          {{/if}}
+        {{/let}}
+      </BoxelButton>
+    {{/each}}
 
     <style scoped>
-      .type-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
+      .count {
+        opacity: 0.55;
+        font-variant-numeric: tabular-nums;
       }
       .pill {
         display: inline-flex;
@@ -155,6 +105,66 @@ export default class TypeFilterPills extends GlimmerComponent<PillsSignature> {
         width: 0.4375rem;
         height: 0.4375rem;
         border-radius: 50%;
+      }
+    </style>
+  </template>
+}
+
+interface PillsSignature {
+  Args: {
+    listingModule: string;
+    activeKey: string; // 'all' or a type key
+    onSelect: (key: string) => void;
+    realms: string[];
+    context?: CardContext;
+  };
+  Element: HTMLElement;
+}
+
+export default class TypeFilterPills extends GlimmerComponent<PillsSignature> {
+  // One search counts every type. It asks for names only, so its rows bring no
+  // tile HTML and no stylesheets.
+  get countQuery(): SearchEntryWireQuery {
+    return {
+      ...searchEntryWireQueryFromQuery(
+        {
+          filter: {
+            on: {
+              // @ts-expect-error module href is a string; CodeRef typing is stricter
+              module: this.args.listingModule,
+              name: 'Listing',
+            },
+          },
+        },
+        { fields: ['item.name'] },
+      ),
+      realms: this.args.realms,
+    };
+  }
+
+  <template>
+    <div class='type-pills' data-test-type-pills ...attributes>
+      {{#if @context.searchResultsComponent}}
+        <@context.searchResultsComponent
+          @query={{this.countQuery}}
+          as |results|
+        >
+          <PillRow
+            @activeKey={{@activeKey}}
+            @onSelect={{@onSelect}}
+            @results={{results}}
+          />
+        </@context.searchResultsComponent>
+      {{else}}
+        <PillRow @activeKey={{@activeKey}} @onSelect={{@onSelect}} />
+      {{/if}}
+    </div>
+
+    <style scoped>
+      .type-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
       }
     </style>
   </template>
