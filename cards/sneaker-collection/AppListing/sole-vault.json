@@ -201,6 +201,16 @@
         "links": {
           "self": "../../../Category/e-commerce-online-sales"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/sole-vault.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/sole-vault.webp"
+        }
       }
     },
     "meta": {
