@@ -9,12 +9,22 @@
 //
 // Needs OPENROUTER_API_KEY in the environment and `cwebp` on the PATH.
 // --dry-run prints each listing's paths and prompt and calls nothing.
+// The screenshot is uploaded to the image service and the thumbnail is
+// overwritten, so both must be files inside the realm, symlinks followed.
 // Theme listings have no screenshot and aren't handled.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 // Every thumbnail in the catalog comes from this one model, so the set reads
 // as one series. Change it here, and regenerate the set, to move to another.
@@ -71,7 +81,41 @@ const PROMPTS = {
   AppListing: CARD,
 };
 
-function plan(listingPath, note) {
+const USAGE =
+  'usage: node scripts/generate-listing-thumbnail.mjs <listing.json>... [--note "<steer>"] [--dry-run]';
+
+// Unknown options throw, so a typo such as --dryrun can't run for real.
+export function parse(args) {
+  let { values, positionals } = parseArgs({
+    args,
+    options: { note: { type: 'string' }, 'dry-run': { type: 'boolean' } },
+    allowPositionals: true,
+  });
+  if (!positionals.length) {
+    throw new Error(USAGE);
+  }
+  return {
+    listings: positionals,
+    note: values.note,
+    dryRun: values['dry-run'] ?? false,
+  };
+}
+
+// The real path of `path`, which must exist and sit inside `root`.
+function inside(root, path, what) {
+  let real;
+  try {
+    real = realpathSync(path);
+  } catch {
+    throw new Error(`${what} doesn't exist: ${path}`);
+  }
+  if (!real.startsWith(realpathSync(root) + sep)) {
+    throw new Error(`${what} is outside the realm: ${path}`);
+  }
+  return real;
+}
+
+export function plan(listingPath, note, root = process.cwd()) {
   let { data } = JSON.parse(readFileSync(listingPath, 'utf8'));
   let type = data.meta.adoptsFrom.name;
   let prompt = PROMPTS[type];
@@ -89,9 +133,23 @@ function plan(listingPath, note) {
   if (extname(thumbnail) !== '.webp') {
     throw new Error(`${listingPath}: cardInfo.cardThumbnail must link a .webp`);
   }
+  // The folder must exist; the file may not yet. An existing file is
+  // followed too, in case it is a symlink out of the realm. A dangling
+  // symlink is refused: writing through it would create its target.
+  thumbnail = join(
+    inside(root, dirname(thumbnail), `${listingPath}: the thumbnail's folder`),
+    basename(thumbnail),
+  );
+  if (lstatSync(thumbnail, { throwIfNoEntry: false })) {
+    thumbnail = inside(root, thumbnail, `${listingPath}: the thumbnail`);
+  }
   let { name, summary } = data.attributes;
   return {
-    screenshot: link('images.0'),
+    screenshot: inside(
+      root,
+      link('images.0'),
+      `${listingPath}: the screenshot`,
+    ),
     thumbnail,
     prompt: `${prompt(name, (summary ?? '').slice(0, 600))}\n\nFor this one: ${note ?? FAITHFUL}`,
   };
@@ -128,53 +186,56 @@ async function generate({ screenshot, thumbnail, prompt }) {
   let result = await response.json();
   let png = join(mkdtempSync(join(tmpdir(), 'listing-thumbnail-')), 'out.png');
   writeFileSync(png, Buffer.from(result.data[0].b64_json, 'base64'));
-  execFileSync('cwebp', [
-    '-quiet',
-    '-q',
-    '82',
-    '-resize',
-    '800',
-    '600',
-    png,
-    '-o',
-    thumbnail,
-  ]);
+  try {
+    execFileSync('cwebp', [
+      '-quiet',
+      '-q',
+      '82',
+      '-resize',
+      '800',
+      '600',
+      png,
+      '-o',
+      thumbnail,
+    ]);
+  } catch (e) {
+    throw new Error(`cwebp failed (${e.message}); the PNG is kept at ${png}`);
+  }
   return result.usage?.cost;
 }
 
-let args = process.argv.slice(2);
-let dryRun = args.includes('--dry-run');
-let noteAt = args.indexOf('--note');
-let note = noteAt === -1 ? undefined : args[noteAt + 1];
-let listings = args.filter(
-  (arg, i) => !arg.startsWith('--') && (noteAt === -1 || i !== noteAt + 1),
-);
-if (!listings.length) {
-  console.error(
-    'usage: node scripts/generate-listing-thumbnail.mjs <listing.json>... [--note "<steer>"] [--dry-run]',
+async function main() {
+  // Everything that can be wrong is found here, before any image is paid for.
+  let { listings, note, dryRun } = parse(process.argv.slice(2));
+  let plans = listings.map((listing) => plan(listing, note));
+  if (dryRun) {
+    for (let p of plans) {
+      console.log(`${p.screenshot}\n-> ${p.thumbnail}\n${p.prompt}\n`);
+    }
+    return;
+  }
+  if (!process.env.OPENROUTER_API_KEY) {
+    throw new Error('OPENROUTER_API_KEY is not set');
+  }
+  try {
+    execFileSync('cwebp', ['-version'], { stdio: 'ignore' });
+  } catch {
+    throw new Error('cwebp is not on the PATH');
+  }
+  let results = await Promise.allSettled(plans.map(generate));
+  results.forEach((r, i) =>
+    r.status === 'fulfilled'
+      ? console.log(`ok   ${plans[i].thumbnail}  cost=$${r.value}`)
+      : console.error(`FAIL ${plans[i].thumbnail}: ${r.reason.message}`),
   );
-  process.exit(1);
-}
-if (!dryRun && !process.env.OPENROUTER_API_KEY) {
-  console.error('OPENROUTER_API_KEY is not set');
-  process.exit(1);
+  if (results.some((r) => r.status === 'rejected')) {
+    process.exitCode = 1;
+  }
 }
 
-let plans = listings.map((listing) => plan(listing, note));
-let failed = false;
-await Promise.all(
-  plans.map(async (p) => {
-    if (dryRun) {
-      console.log(`${p.screenshot}\n-> ${p.thumbnail}\n${p.prompt}\n`);
-      return;
-    }
-    try {
-      let cost = await generate(p);
-      console.log(`ok   ${p.thumbnail}  cost=$${cost}`);
-    } catch (e) {
-      failed = true;
-      console.error(`FAIL ${p.thumbnail}: ${e.message}`);
-    }
-  }),
-);
-process.exit(failed ? 1 : 0);
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}
