@@ -9,7 +9,11 @@ import {
 
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
-import { viewListing } from '../resources/helpers/listing-action-resolver';
+import {
+  previewListing,
+  viewListing,
+} from '../resources/helpers/listing-action-resolver';
+import { requestRemixFocus } from '../resources/remix-intent';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
 import ListingFittedSkeleton from './listing-fitted-skeleton';
@@ -42,15 +46,37 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
   }
 
   // Tiles start as prerendered HTML with no handlers and turn live on
-  // mouseenter. A tap sends mouseenter and then click in the same gesture, so
-  // the click arrives before the card has loaded, while the tile is still
-  // prerendered. A click on a tile that isn't live yet opens its listing here.
-  // A live tile handles its own clicks.
-  openListing = (cardId: string) => viewListing(this.args.context, cardId);
+  // mouseenter. A click, a tap or Enter can arrive before that, so a tile that
+  // isn't live yet has its buttons run here, and a click anywhere else on it
+  // opens its listing. A live tile's buttons handle their own clicks.
+  openListing = async (cardId: string, event: Event) => {
+    let target = event.target as Element;
+    let listingAction = target
+      .closest('[data-listing-action]')
+      ?.getAttribute('data-listing-action');
+    if (
+      listingAction === 'preview' &&
+      (await previewListing(this.args.context, cardId))
+    ) {
+      return;
+    }
+    if (listingAction === 'remix') {
+      // The listing matches the request against its own id, which can be a
+      // `@cardstack/catalog/` one where the search result's is a URL.
+      requestRemixFocus(
+        target.closest('[data-listing-id]')?.getAttribute('data-listing-id') ??
+          cardId,
+      );
+    }
+    await viewListing(this.args.context, cardId);
+  };
 
   <template>
+    {{! @mode is none because CardWithHydration makes a tile live. The default
+        would also swap a tile on focus, which drops the focus. }}
     <@context.searchResultsComponent
       @query={{this.searchResultsQuery}}
+      @mode='none'
       @overlays={{false}}
       as |results|
     >
@@ -61,7 +87,7 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
           ...attributes
         >
           {{#each results.entries key='id' as |card|}}
-            {{! Pointer-only fallback; the tile's View details button is the keyboard path. }}
+            {{! Enter on a tile's button reaches this as a click, so the buttons are the keyboard path. }}
             {{! template-lint-disable no-invalid-interactive }}
             <li
               class='{{@selectedView}}-view-container'
