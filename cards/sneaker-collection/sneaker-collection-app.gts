@@ -609,8 +609,23 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
     } as any);
     return `${diff >= 0 ? '+' : '−'}${label} ${diff >= 0 ? 'over' : 'under'} paid`;
   }
+  // A pair is for sale when an active Listing points at it. The item's own
+  // `listedAt` is a second copy of that fact, and New listing never sets it.
+  @cached
+  get listedItemIds() {
+    return new Set(this.activeListings.map((l) => l.collectionItem?.id));
+  }
+  isForSale = (i: any) => this.listedItemIds.has(i.id);
+  @cached
+  get pendingItemIds() {
+    return new Set(
+      this.authRecords
+        .filter((a) => a.outcome === 'pending')
+        .map((a) => a.item?.id),
+    );
+  }
   get forSaleCount() {
-    return this.items.filter((i) => i.forSale).length;
+    return this.items.filter(this.isForSale).length;
   }
   get verifiedCount() {
     return this.items.filter((i) => i.verified).length;
@@ -625,8 +640,10 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
     marks: [
       i.verified
         ? { label: 'Verified', hue: 'green' }
-        : { label: 'Authenticating', hue: 'slate' },
-      ...(i.forSale ? [{ label: 'For sale', hue: 'orange' }] : []),
+        : this.pendingItemIds.has(i.id)
+          ? { label: 'Authenticating', hue: 'amber' }
+          : { label: 'Not verified', hue: 'slate' },
+      ...(this.isForSale(i) ? [{ label: 'For sale', hue: 'orange' }] : []),
     ],
   });
 
@@ -645,7 +662,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
       .filter(
         (i) =>
           (this.chip === 'all' ||
-            (this.chip === 'for-sale' ? i.forSale : !i.forSale)) &&
+            this.isForSale(i) === (this.chip === 'for-sale')) &&
           has([i.itemTitle, i.variantLabel, i.condition?.code], this.search),
       )
       .map(this.itemRow);
@@ -907,7 +924,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
                 <div class='sc-stat'><Stat
                     @label='For sale'
                     @value={{this.forSaleCount}}
-                    @hint='pairs marked for sale'
+                    @hint='pairs with an active listing'
                   /></div>
               </section>
               {{#let
@@ -1779,7 +1796,6 @@ export class SneakerCollectionApp extends CardDef {
         pairs: String(items.length),
         value: sumByCurrency(items.map((i) => i.lastKnownValue)),
         verified: String(items.filter((i) => i.verified).length),
-        forSale: String(items.filter((i) => i.forSale).length),
         listings: String(
           this.rows(this.listings).filter((l) => l.listingStatus === 'active')
             .length,
@@ -1799,7 +1815,6 @@ export class SneakerCollectionApp extends CardDef {
         <:details>{{#if this.s}}
             <Detail @label='Collection value' @value={{this.s.value}} />
             <Detail @label='Authenticated' @value={{this.s.verified}} />
-            <Detail @label='For sale' @value={{this.s.forSale}} />
             <Detail @label='Active listings' @value={{this.s.listings}} />
           {{/if}}</:details>
       </RichFittedCard>
