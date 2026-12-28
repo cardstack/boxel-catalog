@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Record\n\nA shared module of the catalog's `cards/service-desk` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: RecCard, RecHead, RecStats, RecBody, RecBlock, RecRow, RecLine, RecText.",
+      "ref": {
+        "module": "../components/record",
+        "name": "RecCard"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Record",
+      "cardDescription": "Record: a shared module in cards/service-desk that exports RecCard, RecHead, RecStats, RecBody, RecBlock, RecRow, RecLine, RecText.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

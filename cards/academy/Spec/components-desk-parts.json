@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Desk Parts\n\nA shared module of the catalog's `cards/academy` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: dotHue, StatStrip, DeskList.",
+      "ref": {
+        "module": "../components/desk-parts",
+        "name": "dotHue"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Desk Parts",
+      "cardDescription": "Desk Parts: a shared module in cards/academy that exports dotHue, StatStrip, DeskList.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
