@@ -142,6 +142,8 @@ class WithCounts extends GlimmerComponent<WithCountsSignature> {
 interface GalleryToolbarSignature {
   Args: {
     listingModule: string;
+    allQuery: Query; // what the 'All' chip counts
+    hiddenTypes: readonly string[]; // type keys that get no chip
     activeType: string; // 'all' or a type key
     onSelectType: (key: string) => void;
     activeSort: GallerySortOption;
@@ -167,7 +169,7 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
 
   get typeOptions(): CountedOption[] {
     return [
-      { value: 'all', label: 'All', query: this.queryForName('Listing') },
+      { value: 'all', label: 'All', query: this.args.allQuery },
       ...PILL_TYPE_KEYS.map((key) => {
         let { label, colorVar } = typeMetaForKey(key);
         return {
@@ -179,6 +181,11 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
       }),
     ];
   }
+
+  // Hidden types are still counted: a different number of counts would nest the
+  // toolbar at a different depth and rebuild it, dropping keyboard focus.
+  shownTypes = (types: FilterChipOption[]) =>
+    types.filter(({ value }) => !this.args.hiddenTypes.includes(value));
 
   selectSort = (id: string) => {
     let option = GALLERY_SORT_OPTIONS.find((o) => o.id === id);
@@ -213,7 +220,7 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
           {{#if (eq form 'dropdown')}}
             <PickMenu
               @label='Type'
-              @options={{types}}
+              @options={{this.shownTypes types}}
               @value={{@activeType}}
               @onSelect={{@onSelectType}}
               @icon={{FilterIcon}}
@@ -227,7 +234,7 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
               @display={{if (eq form 'few') 'few' 'all'}}
               @visibleCount={{2}}
               @moreLabel='more types'
-              @options={{types}}
+              @options={{this.shownTypes types}}
               @reserveCounts={{true}}
               @value={{@activeType}}
               @onValueChange={{@onSelectType}}
