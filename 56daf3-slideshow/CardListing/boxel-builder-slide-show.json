@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Slideshow",
-      "summary": "For presenting work you have already built in Boxel, such as walking a client through a proposal, a progress update or a finished build, without rebuilding it in PowerPoint or Keynote. Each slide is its own card, so a slide can show live cards alongside text, links, pictures and video. Drag cards from a palette onto the slide, and pull their edges to size them; each one switches to the view that fits. The Slide Show plays them in order with keyboard and dot navigation, has a presenter view with notes, and exports to PDF to leave behind after the meeting. The example is a simple deck showing each kind of slide: a heading, a subheading with a picture, bullet points, a video, a linked card and cards arranged at different sizes.",
+      "summary": "For presenting work you have already built in Boxel, such as walking a client through a proposal, a progress update or a finished build, without rebuilding it in PowerPoint or Keynote. Each slide is its own card, so a slide can show live cards alongside text, links, pictures and video. Drag cards from a palette onto the slide, and pull their edges to size them; each one switches to the view that fits. The Slide Show plays them in order with keyboard and dot navigation, has a presenter view with notes, and exports to PDF to leave behind after the meeting. The example is a biology lesson on photosynthesis: the equation built from cards, a leaf the class can run with sliders, and quiz answers in the presenter notes.",
       "cardInfo": {
         "name": null,
         "summary": null,
@@ -29,12 +29,12 @@
       },
       "images.0": {
         "links": {
-          "self": "../thumbnails/slidedeck-boxel-builder-programme-capture.png"
+          "self": "../thumbnails/photosynthesis-recipe.png"
         }
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": "../thumbnails/slidedeck-boxel-builder-programme-capture.png"
+          "self": "../thumbnails/photosynthesis-recipe.png"
         }
       },
       "specs.0": {
@@ -54,7 +54,7 @@
       },
       "examples.0": {
         "links": {
-          "self": "../SlideShow/example"
+          "self": "../SlideShow/photosynthesis"
         }
       },
       "specs.3": {
@@ -80,6 +80,26 @@
       "specs.7": {
         "links": {
           "self": "../Spec/card-palette"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../thumbnails/photosynthesis-lab.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../thumbnails/photosynthesis-title.png"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/leaf-lab"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/ingredient"
         }
       }
     },

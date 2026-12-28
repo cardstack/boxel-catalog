@@ -27,32 +27,32 @@
     "relationships": {
       "linkedExamples.0": {
         "links": {
-          "self": "../Slide/heading"
+          "self": "../Slide/photosynthesis-title"
         }
       },
       "linkedExamples.1": {
         "links": {
-          "self": "../Slide/subheading-picture"
+          "self": "../Slide/photosynthesis-recipe"
         }
       },
       "linkedExamples.2": {
         "links": {
-          "self": "../Slide/bullet-points"
+          "self": "../Slide/photosynthesis-inside"
         }
       },
       "linkedExamples.3": {
         "links": {
-          "self": "../Slide/video"
+          "self": "../Slide/photosynthesis-lab"
         }
       },
       "linkedExamples.4": {
         "links": {
-          "self": "../Slide/linked-card"
+          "self": "../Slide/photosynthesis-two-jobs"
         }
       },
       "linkedExamples.5": {
         "links": {
-          "self": "../Slide/arranged-cards"
+          "self": "../Slide/photosynthesis-quiz"
         }
       }
     }
