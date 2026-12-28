@@ -736,6 +736,8 @@ export function runTests() {
               timeout: 10_000,
             });
             assert.strictEqual(pill('all'), 'All8', 'as many as the showcase');
+            assert.strictEqual(pill('card'), 'Card6');
+            assert.strictEqual(pill('field'), 'Field1');
             assert.strictEqual(pill('component'), 'Component0');
 
             await selectTab('skill');

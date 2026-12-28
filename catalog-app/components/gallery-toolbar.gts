@@ -88,7 +88,9 @@ interface WithCountsSignature {
 }
 
 // Yields the type options with their counts, all read from one search. It asks
-// for names only, so its rows bring no tile HTML and no stylesheets.
+// for names only, so its rows bring no tile HTML and no stylesheets. Such a
+// search leaves out a listing that failed to index, which the grid still shows,
+// so a count can be lower than its grid.
 class WithCounts extends GlimmerComponent<WithCountsSignature> {
   get wireQuery(): SearchEntryWireQuery {
     return {
@@ -109,11 +111,15 @@ class WithCounts extends GlimmerComponent<WithCountsSignature> {
   }
 
   withCounts = (results: SearchResultsYield): FilterChipOption[] => {
-    if (results.isLoading) {
+    // The counts come from the rows, so they stay blank when the search failed
+    // or returned only some of the listings (the server returns at most 500).
+    if (
+      results.isLoading ||
+      results.errors ||
+      results.entries.length < results.meta.page.total
+    ) {
       return TYPE_OPTIONS;
     }
-    // ponytail: counts the rows on the page, which the server caps at 500.
-    // Past that many listings the chips need a server-side count.
     let countOf = (key: string) => {
       let name = `${typeMetaForKey(key).label}Listing`;
       return results.entries.filter(({ item }) => {
