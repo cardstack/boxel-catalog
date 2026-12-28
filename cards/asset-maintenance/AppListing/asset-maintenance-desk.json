@@ -671,6 +671,16 @@
         "links": {
           "self": "../../../Category/operations-supply-chain"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/asset-maintenance-desk.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/asset-maintenance-desk.webp"
+        }
       }
     },
     "meta": {
