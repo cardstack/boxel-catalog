@@ -618,11 +618,63 @@ export function runTests() {
               .exists('only the skill matching the search remains');
           });
 
-          test('the sort menu orders the gallery by title in either direction', async function (assert) {
-            let tileIds = () =>
-              [...document.querySelectorAll('[data-test-cards-grid-item]')].map(
-                (tile) => tile.getAttribute('data-test-cards-grid-item'),
+          let tileIds = () =>
+            [...document.querySelectorAll('[data-test-cards-grid-item]')].map(
+              (tile) => tile.getAttribute('data-test-cards-grid-item'),
+            );
+
+          let chooseSort = async (label: string) => {
+            await click('[data-test-catalog-sort]');
+            let option = [
+              ...document.querySelectorAll('[role="menuitemradio"]'),
+            ].find((item) => item.textContent?.trim() === label);
+            await click(option!);
+          };
+
+          test('Newest first puts the newest listing at the front', async function (assert) {
+            // Neither first nor last by title, so only its age puts it first.
+            let newestListingId = `${nonCatalogRealmURL}Listing/middle`;
+            // The suite's clock stands still, so it has to move on for this
+            // listing to be created later than the fixtures.
+            let clock = globalThis as { __boxelNow?: number };
+            let pinned = clock.__boxelNow!;
+            clock.__boxelNow = pinned + 60_000;
+            try {
+              await getService('card-service').saveSource(
+                new URL(`${newestListingId}.json`),
+                JSON.stringify({
+                  data: {
+                    type: 'card',
+                    attributes: { name: 'Middle', cardTitle: 'Middle' },
+                    meta: {
+                      adoptsFrom: {
+                        module: `${catalogRealmURL}catalog-app/listing/listing`,
+                        name: 'CardListing',
+                      },
+                    },
+                  },
+                }),
+                'create-file',
               );
+            } finally {
+              clock.__boxelNow = pinned;
+            }
+            await waitForCardOnGrid(newestListingId);
+
+            // A live update appends a new card without moving the ones on
+            // screen, so choose the sort again to search in its order.
+            await chooseSort('A-Z');
+            await waitUntil(() => tileIds().indexOf(newestListingId) > 0, {
+              timeout: 10_000,
+            });
+            await chooseSort('Newest first');
+            await waitUntil(() => tileIds()[0] === newestListingId, {
+              timeout: 10_000,
+            });
+            assert.strictEqual(tileIds()[0], newestListingId);
+          });
+
+          test('the sort menu orders the gallery by title in either direction', async function (assert) {
             let authorIsBeforePerson = () => {
               let ids = tileIds();
               let author = ids.indexOf(authorListingId);
@@ -631,17 +683,10 @@ export function runTests() {
                 ? undefined
                 : author < person;
             };
-            let chooseSort = async (label: string) => {
-              await click('[data-test-catalog-sort]');
-              let option = [
-                ...document.querySelectorAll('[role="menuitemradio"]'),
-              ].find((item) => item.textContent?.trim() === label);
-              await click(option!);
-            };
 
             assert
               .dom('[data-test-catalog-sort]')
-              .hasText('Newest first', 'the newest listings lead by default');
+              .hasText('Newest first', 'the menu starts on Newest first');
 
             await chooseSort('Z-A');
             await waitUntil(() => authorIsBeforePerson() === false, {

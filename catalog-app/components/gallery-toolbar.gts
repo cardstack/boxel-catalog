@@ -228,6 +228,7 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
               @visibleCount={{2}}
               @moreLabel='more types'
               @options={{types}}
+              @reserveCounts={{true}}
               @value={{@activeType}}
               @onValueChange={{@onSelectType}}
               data-test-type-pills
