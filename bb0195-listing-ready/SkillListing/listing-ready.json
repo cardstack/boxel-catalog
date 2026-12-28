@@ -12,6 +12,11 @@
       }
     },
     "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/check-listing-command"
+        }
+      },
       "skills.0": {
         "links": {
           "self": "../Skill/listing-ready"
@@ -19,22 +24,22 @@
       },
       "tags.0": {
         "links": {
-          "self": "../Tag/skill"
+          "self": "../../Tag/skill"
         }
       },
       "categories.0": {
         "links": {
-          "self": "../Category/quality-assurance"
+          "self": "../../Category/quality-assurance"
         }
       },
       "categories.1": {
         "links": {
-          "self": "../Category/developer-tools-code"
+          "self": "../../Category/developer-tools-code"
         }
       },
       "license": {
         "links": {
-          "self": "../License/open-remix"
+          "self": "../../License/open-remix"
         }
       },
       "images.0": {

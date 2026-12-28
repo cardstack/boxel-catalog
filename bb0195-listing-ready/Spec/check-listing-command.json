@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Check listing\n\nCheck a catalog listing before it is submitted. It changes nothing.\n\n## Input\n- `listingId`: the listing's URL\n\n## Returns\n- `problems`: what stops the listing from working for someone else, such as an import or a skill's tool that would not install, or a link that does not open\n- `warnings`: what works but the author should decide on, such as a missing thumbnail\n- `installs`: the files an install copies\n- `packages`: packages from outside Boxel that the installed code imports\n\n## Use\n```ts\nimport CheckListingCommand from '../commands/check-listing';\n\nlet ctx = this.args.context?.toolContext ?? this.args.context?.commandContext;\nlet { problems } = await new CheckListingCommand(ctx).execute({ listingId });\n```\n",
+      "ref": {
+        "module": "../commands/check-listing",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "Check listing",
+      "cardDescription": "Find what a catalog listing would leave behind when someone installs it.",
+      "cardInfo": {
+        "name": "Check listing",
+        "summary": "Find what a catalog listing would leave behind when someone installs it."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
