@@ -469,7 +469,9 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                   {{on 'click' this.selectVideo}}
                 >
                   <img src={{get this.images 0}} alt='' />
-                  <PlayIcon class='thumb-video-icon' aria-hidden='true' />
+                  <span class='thumb-video-icon' aria-hidden='true'>
+                    <PlayIcon width='14' height='14' />
+                  </span>
                 </BoxelButton>
               {{/if}}
               {{#each this.images as |shot index|}}
@@ -921,10 +923,14 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         position: absolute;
         inset: 0;
         margin: auto;
-        width: 1.5rem;
-        height: 1.5rem;
+        width: 1.75rem;
+        height: 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgb(0 0 0 / 70%);
         color: #fff;
-        filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
       }
       .thumb.is-active {
         border-color: var(--foreground, #16161c);
