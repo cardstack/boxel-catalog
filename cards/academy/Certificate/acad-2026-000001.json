@@ -20,6 +20,11 @@
       }
     },
     "relationships": {
+      "enrollment": {
+        "links": {
+          "self": "../Enrollment/amara-paf-101-spring"
+        }
+      },
       "authority": {
         "links": {
           "self": "../../audit/CertificationAuthority/northwind-academy"

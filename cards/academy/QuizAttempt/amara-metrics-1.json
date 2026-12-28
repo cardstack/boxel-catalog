@@ -1,0 +1,69 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "attemptNumber": 1,
+      "startedAt": "2026-05-29T12:00:00.000Z",
+      "submittedAt": "2026-05-29T12:06:40.000Z",
+      "answers": [
+        {
+          "questionIndex": 0,
+          "selectedKeys": [
+            "cr"
+          ],
+          "text": null
+        },
+        {
+          "questionIndex": 1,
+          "selectedKeys": [
+            "true"
+          ],
+          "text": null
+        },
+        {
+          "questionIndex": 2,
+          "selectedKeys": [
+            "d7",
+            "survival",
+            "churn"
+          ],
+          "text": null
+        },
+        {
+          "questionIndex": 3,
+          "selectedKeys": [],
+          "text": "cohort chart"
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "enrollment": {
+        "links": {
+          "self": "../Enrollment/amara-paf-101-spring"
+        }
+      },
+      "quiz": {
+        "links": {
+          "self": "../Quiz/metrics-fundamentals"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/site-tools"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../quiz-attempt",
+        "name": "QuizAttempt"
+      }
+    }
+  }
+}
