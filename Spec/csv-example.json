@@ -7,7 +7,7 @@
         "name": "CsvExample"
       },
       "specType": "card",
-      "readMe": "# CSV Example\n\n## Summary\nA roster that exports its rows to a CSV file and imports a CSV file into one new card per row.\n\n## Usage\nOpen `components/example/CsvExample/northbridge-roster` to see CSV Import / Export with real data. The card is the worked example the CSV Import / Export listing installs; copy its template to see how the component is wired.",
+      "readMe": "# CSV Example\n\n## Summary\nA roster that exports its rows to a CSV file and imports a CSV file into one new card per row.\n\n## Usage\nOpen `components/example/CsvExample/northbridge-roster` or `components/example/CsvExample/workshop-signups` to see CSV Import / Export with real data. Both are worked examples the CSV Import / Export listing installs; copy the card's template to see how the component is wired.",
       "cardTitle": "CSV Example",
       "cardDescription": "A roster that exports its rows to a CSV file and imports a CSV file into one new card per row.",
       "containedExamples": [],
@@ -32,6 +32,11 @@
       "linkedExamples.0": {
         "links": {
           "self": "../components/example/CsvExample/northbridge-roster"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../components/example/CsvExample/workshop-signups"
         }
       }
     },
