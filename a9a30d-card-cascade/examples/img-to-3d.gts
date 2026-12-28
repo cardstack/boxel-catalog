@@ -52,6 +52,7 @@ import {
 } from '@cardstack/catalog/6a076d-ai-image-generator/helpers/image';
 // @ts-expect-error the host loads this from esm.sh; the catalog type check can't resolve URL imports
 import * as THREE from 'https://esm.sh/three@0.160.0';
+// @ts-expect-error the host loads this from esm.sh too
 import { GLTFExporter } from 'https://esm.sh/three@0.160.0/examples/jsm/exporters/GLTFExporter.js';
 
 // ---- the parts list ---------------------------------------------------------

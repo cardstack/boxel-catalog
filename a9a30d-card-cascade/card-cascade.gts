@@ -131,7 +131,14 @@ type Format = (typeof FORMATS)[number];
 // cards = a list of cards (a linksToMany, or links inside a list field)
 // files = a list of files (a linksToMany of files: a folder's contents)
 export type PortKind =
-  'text' | 'number' | 'flag' | 'card' | 'cards' | 'image' | 'file' | 'files';
+  | 'text'
+  | 'number'
+  | 'flag'
+  | 'card'
+  | 'cards'
+  | 'image'
+  | 'file'
+  | 'files';
 // rich: a rich-markdown field, read and written through its text
 // self: the file node's own file (reading gives the file; writing re-points the node)
 // nested: links inside a list field (nodes.card): readable, and wireable as
