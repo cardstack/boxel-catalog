@@ -20,7 +20,7 @@
         "teamName": "Facilities",
         "since": "2026-05-10T01:00:00.000Z",
         "how": "assigned",
-        "ownerId": "../Employee/priya-nair"
+        "ownerId": "../../hr/Employee/priya-nair"
       },
       "custodyLog": [],
       "acquisition": {
