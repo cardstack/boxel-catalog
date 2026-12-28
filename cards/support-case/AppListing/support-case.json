@@ -1,0 +1,443 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Support Case",
+      "summary": "Run a support team's whole floor from one desk: see which cases are closest to breaching their SLA, who owns each one, and which escalations still wait for an acknowledgement. Bring your cases (add them one at a time, or import your old helpdesk's CSV export), your agents grouped by role, and your workflow steps. You get a command center wall with live clocks, queues by team, a workflow board you drag cases across, a case register, an escalation ladder, an agent roster and your own to-do desk. A copilot drafts the next reply for a case with a running clock, and nothing is saved or sent to the customer until you press Save.\n\n**What you need:** an operator (the person at the desk), at least one role with its agents, a workflow, and an SLA policy for the cases you want on a clock.\n\n**What leaves Boxel:** pressing Draft in the copilot sends that case's subject, status, severity and problem statement and the text of its replies to an outside AI model, using your AI credits. Customer addresses and agent names are not sent. Nothing else leaves your workspace.\n\nShown here with eight sample cases, three roles and eight agents from a made-up software company. The sample clocks started on fixed past dates, so they read as breached. The people and companies in the samples are fictional.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/support-case-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/commands-ai-copilot-command"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/components-desk-copilot"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/components-desk-escalations"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/components-desk-forms"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/components-desk-setup"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/components-support-desk"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../crm/Spec/account"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../crm/Spec/record-views"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../crm/Spec/user"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../crm/Spec/utils"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../hr/Spec/hr-ui"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../hr/Spec/team"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../procurement/Spec/vendor"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../service-desk/Spec/assign-owner-command"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../service-desk/Spec/batch-transform-command"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../service-desk/Spec/breach-ring"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../service-desk/Spec/case"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../service-desk/Spec/command-center-component"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../service-desk/Spec/components-fit-rows"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../service-desk/Spec/components-record"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../service-desk/Spec/cross-record-timeline-component"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../service-desk/Spec/customer-reply"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../service-desk/Spec/desk-settings-field"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../service-desk/Spec/escalate-case-command"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../service-desk/Spec/escalation"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../service-desk/Spec/import-legacy-data-command"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../service-desk/Spec/knowledge-article"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../service-desk/Spec/live-clock"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../service-desk/Spec/queue"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../service-desk/Spec/record-helpers"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../service-desk/Spec/role"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../service-desk/Spec/run-workflow-command"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../../service-desk/Spec/schedule"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-card"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-clock"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-policy"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-timer-badge"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-timer-field"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../../service-desk/Spec/sla"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../../service-desk/Spec/support-agent"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../../service-desk/Spec/support-contact"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../../service-desk/Spec/support-queue-component"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket-category"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket-message-field"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket-taxonomy"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../../service-desk/Spec/utils-initials"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../../service-desk/Spec/utils-ticket-ref"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../../service-desk/Spec/workflow-board-component"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../../service-desk/Spec/workflow"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../SupportCaseApp/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../service-desk/Case/case-2026-0142"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../service-desk/Case/case-2026-0131"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../service-desk/Case/case-2026-0139"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../service-desk/Case/case-2026-0152"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../service-desk/Case/case-2026-0160"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../service-desk/Case/case-2026-0165"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../service-desk/Case/case-2026-0169"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../service-desk/Case/checkout-outage-investigation"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../service-desk/Sla/sla-case-0142"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../service-desk/Sla/sla-case-0165"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../service-desk/Sla/sla-case-0169"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../service-desk/Escalation/esc-0131-l2-resolved"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../service-desk/Escalation/esc-0142-l2"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../service-desk/Escalation/esc-0152-l3"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../service-desk/Escalation/esc-0160-l2-cancelled"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../service-desk/CustomerReply/reply-0142-in-1"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../service-desk/CustomerReply/reply-0142-out-1"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../service-desk/Role/l2-support"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../service-desk/Role/ops-lead"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../Role/l3-engineering"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "../../../Tag/ai"
+        }
+      },
+      "tags.3": {
+        "links": {
+          "self": "../../../Tag/dashboard"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/customer-support"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}
