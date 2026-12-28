@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Render\n\nA 3D shape (from Forge) in, a turning view and a picture out.",
+      "ref": {
+        "module": "../examples/img-to-3d",
+        "name": "ModelRender"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Render",
+      "cardDescription": "Shows a 3D model turning, and takes a picture of it."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

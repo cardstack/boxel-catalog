@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Text Template\n\nWrite a sentence with {a}–{d} in it; wire words into a–d.",
+      "ref": {
+        "module": "../examples/text-template",
+        "name": "TextTemplate"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Text Template",
+      "cardDescription": "Fills words into a sentence: {a}, {b}, {c}, {d}."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

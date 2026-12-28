@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Read Document\n\nFile in, text out, for the next step to read.",
+      "ref": {
+        "module": "../examples/documents",
+        "name": "ReadDocument"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Read Document",
+      "cardDescription": "Reads a file (Word, Excel, PDF, Markdown, text) into text."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

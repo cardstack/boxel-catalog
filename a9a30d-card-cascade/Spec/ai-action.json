@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## AI Action\n\nWrite what to do, wire in what it should read (words, a picture, cards, files), and pick how it answers: words, a list, fields (JSON) or a picture. It can search the web and follow skills.",
+      "ref": {
+        "module": "../examples/ai-action",
+        "name": "AiAction"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "AI Action",
+      "cardDescription": "The general AI step: instructions plus what to read in, and words, a list, fields or a picture out."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

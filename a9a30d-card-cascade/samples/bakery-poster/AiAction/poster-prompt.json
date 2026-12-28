@@ -1,0 +1,28 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "mode": "words",
+      "instructions": "Write a short image prompt for a warm, hand-illustrated poster for this bakery. Include its name and a four-word tagline in quotes to print on it. Answer with the prompt only.",
+      "input": "Dawn & Crumb: a tiny corner bakery that opens at 6am. Sourdough, cardamom buns, and coffee from the roaster down the street.",
+      "shape": null,
+      "howMany": null,
+      "webSearch": false,
+      "model": null,
+      "answer": "A warm, hand-illustrated gouache and ink poster of a tiny, charming corner bakery glowing softly at sunrise, featuring rustic sourdough loaves, twisted cardamom buns, and a steaming cup of coffee. Rich golden morning hues, textured cream paper, and cozy vintage charm. Hand-lettered typography displays the name Dawn & Crumb at the top and the tagline \"Warm loaves, local coffee.\" printed below.",
+      "by": "Gemini 4 Hydrogen",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/ai-action",
+        "name": "AiAction"
+      }
+    }
+  }
+}

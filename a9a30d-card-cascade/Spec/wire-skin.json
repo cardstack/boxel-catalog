@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Wire Skin\n\nA look for a board's wires, picked from the Cables menu.",
+      "ref": {
+        "module": "../wire-skin",
+        "name": "WireSkin"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Wire Skin",
+      "cardDescription": "How a board's wires look: cables, roads, rails, rivers."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

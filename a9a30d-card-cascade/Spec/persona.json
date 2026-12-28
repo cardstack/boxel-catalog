@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Persona (with LLM Model, Skill and Synthesizer)\n\nA panel member for multi-agent review: it reads a card's screenshots and code and gives a score out of 10 and a review. The same module holds **LLM Model** (pick a model), **Skill** (a skill to follow) and **Synthesizer** (merges several reviews into one list of fixes).",
+      "ref": {
+        "module": "../examples/design-review",
+        "name": "Persona"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Persona",
+      "cardDescription": "An AI reviewer with a role, a focus, its own model and skills; scores a card from its screenshots."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

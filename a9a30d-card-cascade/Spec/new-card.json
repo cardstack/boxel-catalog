@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## New Card\n\n- **From values:** makes one card, or one per item in a list, of a chosen type.\n- **Write the code (AI):** an AI writes a new card's code. With no source it writes a brand-new kind of card; with a source card it writes a new version of that card's code (the source is never changed). In a loop, each round builds on the last version.",
+      "ref": {
+        "module": "../examples/new-card",
+        "name": "NewCard"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "New Card",
+      "cardDescription": "Makes cards from values, or has an AI write a new kind of card (its code)."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

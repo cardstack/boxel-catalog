@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Search\n\nPick a card type and conditions; the matching cards come out as a list.",
+      "ref": {
+        "module": "../examples/search",
+        "name": "Search"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Search",
+      "cardDescription": "Finds cards of a type, with conditions."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Cascade Run\n\nSaved after every run, linked from the board, with a link to the run before.",
+      "ref": {
+        "module": "../run-record",
+        "name": "CascadeRun"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Cascade Run",
+      "cardDescription": "The record of one run of a board: each step, its time, tokens and cost."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

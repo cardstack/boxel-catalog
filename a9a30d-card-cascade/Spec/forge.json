@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Forge, Render (and the Image to 3D loop)\n\n**Forge:** an AI builds a 3D model from a description and/or a reference picture, as a parts list of simple shapes or as three.js / Babylon.js code (run in a locked-down worker). It takes feedback each round.\n\n**Render:** shows any of those shapes turning and takes a picture of it from the photo's angle, so a Critic can compare it with the reference.\n\nAdapted from img2threejs (Apache-2.0).",
+      "ref": {
+        "module": "../examples/img-to-3d",
+        "name": "Forge"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Forge",
+      "cardDescription": "An AI writes a 3D model (a parts list, three.js or Babylon.js code) from words or a picture."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Text\n\nA plain block of text. Its `text` output feeds any step that reads words.",
+      "ref": {
+        "module": "../text-card",
+        "name": "TextCard"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Text",
+      "cardDescription": "A card that holds some words, to feed into other steps."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,336 @@
+// Use this board: copy a Card Cascade board into a workspace of your own, the
+// way ComfyUI imports a workflow, except the "custom nodes" come along too.
+//
+// It copies a mirror of the board's corner of its workspace into one folder:
+//   - the board and the cards on it,
+//   - the code they're made from, and everything that code imports from the
+//     same workspace (followed import by import), plus files the code points
+//     at (new URL('./…', import.meta.url)) and a skill's tool modules,
+//   - the files the board shows (a dropped-in photo).
+// Because the folder keeps the same layout, every relative link and import
+// still works without rewriting. The copy never changes when the original
+// does: it has its own code.
+//
+// Unless asked to keep results, fields a card lists in `static cascadeResults`
+// (pictures it made, scores, rounds…) are left out, so the copy starts clean.
+import { CardDef, realmURL } from '@cardstack/base/card-api';
+import WriteTextFileCommand from '@cardstack/boxel-host/tools/write-text-file';
+import WriteBinaryFileCommand from '@cardstack/boxel-host/tools/write-binary-file';
+import GetCardCommand from '@cardstack/boxel-host/tools/get-card';
+import GetAllRealmMetasCommand from '@cardstack/boxel-host/tools/get-all-realm-metas';
+
+export type CopyOptions = {
+  // the workspace to copy into (its URL)
+  realm: string;
+  // the folder in it (made unique if it's taken)
+  folder?: string;
+  // keep what the cards made (pictures, scores, rounds)
+  keepResults?: boolean;
+  onProgress?: (text: string) => void;
+};
+export type CopyResult = {
+  boardId: string;
+  folder: string;
+  files: number;
+  code: number;
+  cards: number;
+};
+
+const CODE_EXT = ['.gts', '.ts', '.gjs', '.js'];
+const isCode = (p: string) => CODE_EXT.some((e) => p.endsWith(e));
+
+export const slug = (s: string) =>
+  (s ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40) || 'board';
+
+// the workspaces you can write to
+export async function writableRealms(
+  commandContext: any,
+): Promise<{ url: string; name: string }[]> {
+  const res: any = await new GetAllRealmMetasCommand(commandContext).execute(
+    undefined as any,
+  );
+  return (res?.results ?? [])
+    .filter((r: any) => r?.canWrite)
+    .map((r: any) => ({
+      url: String(r.realmIdentifier ?? r.url ?? ''),
+      name: String(r.info?.name ?? r.realmIdentifier ?? ''),
+    }))
+    .filter((r: { url: string }) => r.url);
+}
+
+function base64Of(buf: ArrayBuffer) {
+  let s = '';
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// the relative imports and file references in a module's source
+export function referencesIn(source: string) {
+  const out = new Set<string>();
+  const patterns = [
+    /(?:import|export)\s[^'"]*?from\s*['"](\.{1,2}\/[^'"]+)['"]/g,
+    /import\s*['"](\.{1,2}\/[^'"]+)['"]/g,
+    /import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g,
+    /new URL\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*,\s*import\.meta\.url\s*\)/g,
+    // a skill's tools: `module: ../../commands/x`
+    /^\s*module:\s*['"]?(\.{1,2}\/[^\s'"]+)['"]?\s*$/gm,
+  ];
+  for (const re of patterns)
+    for (const m of source.matchAll(re)) if (!m[1].endsWith('/')) out.add(m[1]);
+  return [...out];
+}
+
+class CompiledError extends Error {}
+
+export async function copyBoard(
+  commandContext: any,
+  boardId: string,
+  opts: CopyOptions,
+): Promise<CopyResult> {
+  const say = opts.onProgress ?? (() => undefined);
+  const board: any = await new GetCardCommand(commandContext).execute({
+    cardId: boardId,
+  } as any);
+  if (!(board instanceof CardDef)) throw new Error(`${boardId} isn’t a board`);
+  const from = String((board as any)[realmURL]?.href ?? '');
+  if (!from) throw new Error('couldn’t tell which workspace the board is in');
+  const to = opts.realm.endsWith('/') ? opts.realm : `${opts.realm}/`;
+  const inside = (abs: string) => abs.startsWith(from);
+  const rel = (abs: string) => abs.slice(from.length);
+
+  // the file exactly as written (the source, never the compiled module: that
+  // has the original's identity baked in, and a copy made of it would save
+  // its cards as the original's type)
+  const read = async (path: string) => {
+    const res = await fetch(from + path, {
+      headers: { Accept: 'application/vnd.card+source' },
+    });
+    if (!res.ok) throw new Error(`${path}: ${res.status}`);
+    const text = await res.text();
+    // compiled modules stamp each class with Symbol.for("cardstack-ident");
+    // source never does (written so this file doesn't match itself)
+    if (
+      isCode(path) &&
+      /Symbol\.for\(\s*["']cardstack-ident["']\s*\)\s*\]\s*=/.test(text)
+    )
+      throw new CompiledError(`${path} came back compiled, not as source`);
+    return text;
+  };
+  const exists = async (path: string) => {
+    try {
+      const res = await fetch(to + path, {
+        headers: { Accept: 'application/vnd.card+source' },
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  };
+
+  // a folder that's free
+  let folder = slug(opts.folder || (board as any).name || 'board');
+  for (
+    let n = 2;
+    (await exists(`${folder}/${rel(String(board.id))}.json`)) && n < 50;
+    n++
+  )
+    folder = `${slug(opts.folder || (board as any).name || 'board')}-${n}`;
+
+  // 1. the instances: the board and the cards on it
+  say('Reading the board…');
+  const docs = new Map<string, any>(); // path (no .json) → JSON doc
+  const results = new Map<string, string[]>();
+  const boardPath = rel(String(board.id));
+  docs.set(boardPath, JSON.parse(await read(`${boardPath}.json`)));
+  const nodes: any[] = (board as any).nodes ?? [];
+  // inputs a wire fills are results too: the next Run fills them again
+  const wired = new Map<string, string[]>(); // node key → input ports
+  for (const w of ((board as any).wires ?? []) as any[]) {
+    if (!w?.to || !w?.toPort || w.mode === 'intent' || w.mode === 'part')
+      continue;
+    wired.set(w.to, [...(wired.get(w.to) ?? []), String(w.toPort)]);
+  }
+  for (const n of nodes) {
+    const card: any = n?.card;
+    const id = String(card?.id ?? '');
+    if (!id || !inside(id)) continue;
+    const path = rel(id);
+    if (!docs.has(path)) docs.set(path, JSON.parse(await read(`${path}.json`)));
+    const list = (card.constructor as any)?.cascadeResults;
+    const all = new Set([
+      ...(results.get(path) ?? []),
+      ...(Array.isArray(list) ? list : []),
+      ...(wired.get(n.key) ?? []),
+    ]);
+    if (all.size) results.set(path, [...all]);
+  }
+
+  // 2. the code they're made from, and everything it imports
+  say('Finding its code…');
+  const code = new Map<string, string>(); // path → source
+  const otherFiles = new Set<string>(); // non-code files the code points at
+  const queue: string[] = [];
+  const want = (abs: string) => {
+    if (!inside(abs)) return;
+    queue.push(rel(abs));
+  };
+  for (const [path, doc] of docs) {
+    const mod = doc?.data?.meta?.adoptsFrom?.module;
+    if (typeof mod === 'string') want(new URL(mod, from + path).href);
+  }
+  // every path asked for, with or without its extension, is looked at once
+  // (code imports a skill whose tool imports the code again: a circle)
+  const asked = new Set<string>();
+  while (queue.length) {
+    const p = queue.shift()!;
+    if (asked.has(p) || code.has(p) || otherFiles.has(p)) continue;
+    asked.add(p);
+    if (asked.size > 300)
+      throw new Error('its code reaches more than 300 files; stopping');
+    say(
+      `Finding its code… ${code.size} file${code.size === 1 ? '' : 's'} so far`,
+    );
+    const tries =
+      /\.[a-z]+$/i.test(p) && !p.endsWith('.json')
+        ? [p]
+        : CODE_EXT.map((e) => p + e);
+    let found = '';
+    let text = '';
+    for (const t of tries) {
+      try {
+        text = await read(t);
+        found = t;
+        break;
+      } catch (e) {
+        if (e instanceof CompiledError) throw e; // never skip code quietly
+        /* not there: try the next extension */
+      }
+    }
+    if (!found || asked.has(`=${found}`)) continue;
+    asked.add(`=${found}`);
+    if (isCode(found)) code.set(found, text);
+    else {
+      otherFiles.add(found);
+      code.set(found, text);
+    }
+    for (const r of referencesIn(text)) want(new URL(r, from + found).href);
+  }
+
+  // 3. drop results, note the files the copy needs
+  const binaries = new Set<string>(); // path in the source workspace
+  for (const [path, doc] of docs) {
+    const data = doc?.data ?? {};
+    const strip = !opts.keepResults ? (results.get(path) ?? []) : [];
+    for (const f of strip) {
+      // a port can be a dotted path into a contained field (cardInfo.title)
+      const steps = f.split('.');
+      let holder: any = data.attributes;
+      for (const step of steps.slice(0, -1))
+        holder =
+          holder && typeof holder === 'object' ? holder[step] : undefined;
+      if (holder && typeof holder === 'object')
+        delete holder[steps[steps.length - 1]];
+      for (const k of Object.keys(data.relationships ?? {}))
+        if (k === f || k.startsWith(`${f}.`)) delete data.relationships[k];
+    }
+    for (const [k, v] of Object.entries<any>(data.relationships ?? {})) {
+      const self = v?.links?.self;
+      if (typeof self !== 'string' || !self) continue;
+      const abs = new URL(self, from + path).href;
+      if (!inside(abs)) continue;
+      const target = rel(abs);
+      if (docs.has(target)) continue; // copied too: the relative link still works
+      if (/\.[a-z0-9]+$/i.test(target) && !target.endsWith('.json')) {
+        binaries.add(target); // a file: copy it
+      } else {
+        data.relationships[k] = { links: { self: abs } }; // a card left behind: link to the original
+      }
+    }
+  }
+
+  // the copy says where it came from and where to start
+  const bdoc = docs.get(boardPath).data;
+  const wires: any[] = bdoc.attributes?.wires ?? [];
+  const starts = (bdoc.attributes?.nodes ?? [])
+    .filter(
+      (n: any, i: number) =>
+        (bdoc.relationships?.[`nodes.${i}.card`]?.links?.self ||
+          bdoc.relationships?.[`nodes.${i}.file`]?.links?.self) &&
+        wires.some((w) => w.from === n.key && w.mode !== 'intent') &&
+        !wires.some(
+          (w) => w.to === n.key && w.mode !== 'loop' && w.mode !== 'intent',
+        ),
+    )
+    .map((n: any) => n.key);
+  bdoc.attributes.fresh = true;
+  bdoc.attributes.activity = [
+    {
+      who: 'board',
+      text: `Copied from “${(board as any).name ?? 'a board'}” (${board.id}) on ${new Date().toISOString().slice(0, 10)}, code and all, so it won’t change when the original does.${opts.keepResults ? '' : ' Its results were left out.'} Start with the highlighted card${starts.length === 1 ? '' : 's'}: set your own prompt or picture there, then ▶ Run.`,
+      touches: starts.join(','),
+      at: new Date().toISOString(),
+    },
+  ];
+
+  // 4. write: code first (cards need it to load), then files, then cards, board last
+  let written = 0;
+  for (const [path, text] of code) {
+    say(`Copying code ${++written}/${code.size}: ${path}`);
+    await new WriteTextFileCommand(commandContext).execute({
+      realm: to,
+      path: `${folder}/${path}`,
+      content: text,
+      overwrite: false,
+    } as any);
+  }
+  let files = 0;
+  for (const path of binaries) {
+    say(`Copying ${path}`);
+    try {
+      const res = await fetch(from + path);
+      if (!res.ok) throw new Error(String(res.status));
+      await new WriteBinaryFileCommand(commandContext).execute({
+        realm: to,
+        path: `${folder}/${path}`,
+        base64Content: base64Of(await res.arrayBuffer()),
+      } as any);
+      files++;
+    } catch {
+      // can't copy it: point at the original instead
+      for (const doc of docs.values())
+        for (const [k, v] of Object.entries<any>(
+          doc?.data?.relationships ?? {},
+        ))
+          if (typeof v?.links?.self === 'string' && v.links.self.endsWith(path))
+            doc.data.relationships[k] = { links: { self: from + path } };
+    }
+  }
+  await new Promise((r) => setTimeout(r, 2500));
+  const order = [...docs.keys()]
+    .filter((p) => p !== boardPath)
+    .concat(boardPath);
+  let cards = 0;
+  for (const path of order) {
+    say(`Copying ${path === boardPath ? 'the board' : path}`);
+    await new WriteTextFileCommand(commandContext).execute({
+      realm: to,
+      path: `${folder}/${path}.json`,
+      content: JSON.stringify(docs.get(path), null, 2),
+      overwrite: false,
+    } as any);
+    cards++;
+  }
+  return {
+    boardId: `${to}${folder}/${boardPath}`,
+    folder,
+    files,
+    code: code.size,
+    cards,
+  };
+}

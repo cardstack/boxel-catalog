@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Catalog Picker\n\nThe panel behind double-click and + Catalog.",
+      "ref": {
+        "module": "../catalog-picker",
+        "name": "CatalogPicker"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Catalog Picker",
+      "cardDescription": "The board's add-card panel: quick steps, commands and catalog card types."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

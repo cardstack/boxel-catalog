@@ -1,0 +1,206 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Poster, with the owner's pick",
+      "nodes": [
+        {
+          "key": "notes",
+          "label": "Bakery notes",
+          "x": 0,
+          "y": 40,
+          "w": 380,
+          "h": 460,
+          "format": null,
+          "scale": null,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "taglines",
+          "label": "Three taglines",
+          "x": 440,
+          "y": 0,
+          "w": 380,
+          "h": 460,
+          "format": null,
+          "scale": null,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "pick",
+          "label": "Owner picks one",
+          "x": 900,
+          "y": 0,
+          "w": 380,
+          "h": 460,
+          "format": null,
+          "scale": null,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "prompt",
+          "label": "Poster prompt",
+          "x": 1360,
+          "y": 0,
+          "w": 380,
+          "h": 460,
+          "format": null,
+          "scale": null,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "poster",
+          "label": "Poster",
+          "x": 1800,
+          "y": 0,
+          "w": 380,
+          "h": 460,
+          "format": null,
+          "scale": null,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        }
+      ],
+      "wires": [
+        {
+          "from": "notes",
+          "fromPort": "text",
+          "to": "taglines",
+          "toPort": "input",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "taglines",
+          "fromPort": "answer",
+          "to": "pick",
+          "toPort": "options",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "pick",
+          "fromPort": "answer",
+          "to": "prompt",
+          "toPort": "a",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "prompt",
+          "fromPort": "text",
+          "to": "poster",
+          "toPort": "prompt",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        }
+      ],
+      "liveWires": false,
+      "wireStyle": null,
+      "view": null,
+      "sketch": false,
+      "fresh": false,
+      "runningAt": null,
+      "about": null,
+      "activity": [],
+      "truckSize": null,
+      "truckSpeed": null,
+      "background": null,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../card-cascade",
+        "name": "CardCascade"
+      }
+    },
+    "relationships": {
+      "nodes.0.card": {
+        "links": {
+          "self": "../TextCard/notes"
+        }
+      },
+      "nodes.1.card": {
+        "links": {
+          "self": "../AiAction/taglines"
+        }
+      },
+      "nodes.2.card": {
+        "links": {
+          "self": "../Checkpoint/pick"
+        }
+      },
+      "nodes.3.card": {
+        "links": {
+          "self": "../TextTemplate/prompt"
+        }
+      },
+      "nodes.4.card": {
+        "links": {
+          "self": "../ImageGenerator/poster"
+        }
+      }
+    }
+  }
+}

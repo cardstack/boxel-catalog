@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Card Action\n\nCards in; sets fields or runs one of their actions on each.",
+      "ref": {
+        "module": "../examples/card-action",
+        "name": "CardAction"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Card Action",
+      "cardDescription": "Changes cards: sets fields on them, or runs their actions."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

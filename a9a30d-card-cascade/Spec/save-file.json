@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Save File\n\nText in, a file in the workspace out.",
+      "ref": {
+        "module": "../examples/save-file",
+        "name": "SaveFile"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Save File",
+      "cardDescription": "Saves text into a file in the workspace."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
