@@ -207,7 +207,8 @@ function cohortHue(status?: string | null) {
  * The reusable curriculum: what is taught, in what order, and what "done"
  * means. A Course is run many times; each run is a Cohort. Everything a run
  * inherits — completion rule, late policy, grade scale — is declared here
- * once. Publish Course is the single writer of `status`.
+ * once. Publish Course is the only action that sets `status` to published;
+ * the field itself stays editable in edit format.
  */
 class CourseIsolated extends Component<typeof Course> {
   private cohortsQ: ReturnType<typeof cardsLinkedTo>;
