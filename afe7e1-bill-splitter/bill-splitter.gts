@@ -16,7 +16,13 @@ import { gt, lt } from '@cardstack/boxel-ui/helpers';
 import { Avatar } from '@cardstack/pretui/components/avatar';
 import { EmptyState } from '@cardstack/pretui/components/empty-state';
 
-import { computeBalances, formatCents, settleUp } from './settle';
+import {
+  computeBalances,
+  digitsFor,
+  formatCents,
+  settleUp,
+  toMinor,
+} from './settle';
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
@@ -174,24 +180,40 @@ export class Expense extends CardDef {
 }
 
 function summarize(model: Partial<BillSplitter> | undefined) {
-  let expenses = (model?.expenses ?? []).filter(Boolean);
-  let balances = computeBalances(
-    model?.people ?? [],
-    expenses.map((e) => ({
-      amount: e.amount ?? 0,
-      paidBy: e.paidBy ?? '',
-      splitAmong: e.splitAmong ?? [],
-    })),
-  );
+  let digits = digitsFor(model?.currency);
+  let expenses = (model?.expenses ?? []).filter(Boolean).map((e) => ({
+    title: e.cardTitle,
+    amount: e.amount ?? 0,
+    paidBy: (e.paidBy ?? '').trim(),
+    splitAmong: (e.splitAmong ?? []).filter(Boolean),
+  }));
+  let balances = computeBalances(model?.people ?? [], expenses, digits);
   let transfers = settleUp(balances);
   let total = formatCents(
     balances.reduce((sum, b) => sum + b.paid, 0),
     model?.currency,
   );
+  // An expense with an amount but no payer cannot be split, so it is shown
+  // and flagged instead of being dropped quietly.
+  let leftOut = expenses.filter((e) => e.amount && !e.paidBy).length;
+  let leftOutNote = leftOut
+    ? `${plural(leftOut, 'expense has', 'expenses have')} no payer and ${
+        leftOut === 1 ? 'is' : 'are'
+      } left out`
+    : '';
   return {
     balances,
     transfers,
     total,
+    leftOutNote,
+    counted: expenses.filter((e) => e.amount && e.paidBy).length,
+    rows: expenses.map((e) => ({
+      title: e.title,
+      detail: `${e.paidBy ? `Paid by ${e.paidBy}` : 'No payer, left out'} · Split between ${
+        e.splitAmong.length ? e.splitAmong.join(', ') : 'everyone'
+      }`,
+      amount: formatCents(toMinor(e.amount, digits), model?.currency),
+    })),
     overview: `${plural(balances.length, 'person', 'people')} · ${plural(
       expenses.length,
       'expense',
@@ -199,7 +221,7 @@ function summarize(model: Partial<BillSplitter> | undefined) {
     )}`,
     toSettle: transfers.length
       ? `${plural(transfers.length, 'payment', 'payments')} to settle`
-      : 'All square',
+      : leftOutNote || 'All square',
   };
 }
 
@@ -231,14 +253,17 @@ export class BillSplitter extends CardDef {
       <article class='page'>
         <header>
           <h1><@fields.cardTitle /></h1>
-          <p class='overview'>{{this.summary.overview}}
+          <p class='overview' data-test-overview>{{this.summary.overview}}
             ·
             {{this.summary.total}}
             spent</p>
         </header>
 
-        <section>
+        <section data-test-settle>
           <h2>Settle up</h2>
+          {{#if this.summary.leftOutNote}}
+            <p class='owes' data-test-left-out>{{this.summary.leftOutNote}}.</p>
+          {{/if}}
           {{#if this.summary.transfers.length}}
             <ul class='rows'>
               {{#each this.summary.transfers as |t|}}
@@ -254,7 +279,7 @@ export class BillSplitter extends CardDef {
                 </li>
               {{/each}}
             </ul>
-          {{else if @model.expenses.length}}
+          {{else if this.summary.counted}}
             <EmptyState
               @title='All square'
               @message='Nobody owes anybody anything.'
@@ -270,7 +295,7 @@ export class BillSplitter extends CardDef {
         </section>
 
         {{#if this.summary.balances.length}}
-          <section>
+          <section data-test-balances>
             <h2>Balances</h2>
             <ul class='rows'>
               {{#each this.summary.balances as |b|}}
@@ -298,14 +323,20 @@ export class BillSplitter extends CardDef {
           </section>
         {{/if}}
 
-        {{#if @model.expenses.length}}
-          <section>
+        {{#if this.summary.rows.length}}
+          <section data-test-expenses>
             <h2>Expenses</h2>
-            <div class='expenses'>
-              {{#each @fields.expenses as |Item|}}
-                <Item @format='embedded' />
+            <ul class='rows'>
+              {{#each this.summary.rows as |r|}}
+                <li class='row'>
+                  <span class='who'>
+                    <strong>{{r.title}}</strong>
+                    <span class='detail'>{{r.detail}}</span>
+                  </span>
+                  <span class='money'>{{r.amount}}</span>
+                </li>
               {{/each}}
-            </div>
+            </ul>
           </section>
         {{/if}}
       </article>
@@ -369,11 +400,6 @@ export class BillSplitter extends CardDef {
         }
         .owes {
           color: var(--destructive-ink);
-        }
-        .expenses {
-          display: flex;
-          flex-direction: column;
-          gap: var(--boxel-sp-xs);
         }
       </style>
     </template>

@@ -1,5 +1,6 @@
 // The arithmetic behind Bill Splitter, kept free of imports so it can be read
-// and tested on its own. Every amount in here is a whole number of cents.
+// and tested on its own. Every amount in here is a whole number of the
+// currency's smallest unit: cents for USD, yen for JPY, fils for KWD.
 
 export interface ExpenseInput {
   amount: number; // in the currency's main unit, e.g. 12.5
@@ -20,23 +21,48 @@ export interface Transfer {
   amount: number;
 }
 
+// How many decimals the currency has, as Intl reports them: 2 for USD, 0 for
+// JPY, 3 for KWD. An unknown code counts as 2.
+export function digitsFor(currency?: string | null): number {
+  try {
+    return (
+      new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: (currency ?? '').trim().toUpperCase() || 'USD',
+      }).resolvedOptions().maximumFractionDigits ?? 2
+    );
+  } catch {
+    return 2;
+  }
+}
+
+export function toMinor(
+  amount: number | null | undefined,
+  digits = 2,
+): number {
+  return Math.round((Number(amount) || 0) * 10 ** digits);
+}
+
 function clean(names: (string | null | undefined)[]): string[] {
   return [...new Set(names.map((n) => (n ?? '').trim()).filter(Boolean))];
 }
 
 // Everyone named in the group, plus anyone an expense names who was left off
 // the list, so a missing or misspelt name shows up instead of losing money.
+// A negative amount is a refund. An expense with no payer cannot be counted
+// and is left out; the card tells the user which ones.
 export function computeBalances(
   people: (string | null | undefined)[],
   expenses: ExpenseInput[],
+  digits = 2, // from digitsFor(currency)
 ): Balance[] {
   let valid = expenses
     .map((e) => ({
-      cents: Math.round((Number(e.amount) || 0) * 100),
+      cents: toMinor(e.amount, digits),
       paidBy: (e.paidBy ?? '').trim(),
       splitAmong: clean(e.splitAmong ?? []),
     }))
-    .filter((e) => e.cents > 0 && e.paidBy);
+    .filter((e) => e.cents !== 0 && e.paidBy);
 
   let group = clean([
     ...people,
@@ -51,7 +77,7 @@ export function computeBalances(
     let base = Math.floor(e.cents / sharers.length);
     let leftover = e.cents - base * sharers.length;
     byName.get(e.paidBy)!.paid += e.cents;
-    // The cents that do not divide evenly go to the first sharers, one each,
+    // The units that do not divide evenly go to the first sharers, one each,
     // so the shares always add up to the expense.
     sharers.forEach((name, i) => {
       byName.get(name)!.share += base + (i < leftover ? 1 : 0);
@@ -66,6 +92,8 @@ export function computeBalances(
 
 // Who pays whom. The person who owes the most pays the person owed the most,
 // and so on, which settles a group of n people in at most n - 1 payments.
+// ponytail: greedy, not always the fewest payments; the exact answer is a
+// subset-sum search, worth it only if groups get large.
 export function settleUp(balances: Balance[]): Transfer[] {
   let debtors = balances
     .filter((b) => b.net < 0)
@@ -91,7 +119,8 @@ export function settleUp(balances: Balance[]): Transfer[] {
 }
 
 export function formatCents(cents: number, currency?: string | null): string {
-  let value = cents / 100;
+  let digits = digitsFor(currency);
+  let value = cents / 10 ** digits;
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
@@ -99,6 +128,6 @@ export function formatCents(cents: number, currency?: string | null): string {
     }).format(value);
   } catch {
     // Not a currency code Intl knows: show the number and the code as typed.
-    return `${value.toFixed(2)} ${currency}`;
+    return `${value.toFixed(digits)} ${currency}`;
   }
 }

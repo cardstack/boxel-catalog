@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Use\n\n```ts\nimport { Expense } from './bill-splitter';\n```\n\nLink expenses from a Bill Splitter's `expenses` field.\n\n## Fields\n\n- `description`: what was bought.\n- `amount`: the cost as a number, in the Bill Splitter's currency.\n- `paidBy`: the name of the person who paid.\n- `splitAmong`: the names of the people who share it. Leave it empty to split between everyone.\n- `date`: the day it was paid.",
+      "readMe": "## Use\n\n```ts\nimport { Expense } from './bill-splitter';\n```\n\nLink expenses from a Bill Splitter's `expenses` field.\n\n## Fields\n\n- `description`: what was bought.\n- `amount`: the cost as a number, in the Bill Splitter's currency. A negative number is a refund.\n- `paidBy`: the name of the person who paid. Without it the expense is left out of the split and flagged.\n- `splitAmong`: the names of the people who share it. Leave it empty to split between everyone.\n- `date`: the day it was paid.",
       "ref": {
         "module": "../bill-splitter",
         "name": "Expense"
