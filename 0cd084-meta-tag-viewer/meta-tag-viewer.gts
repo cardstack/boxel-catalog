@@ -276,7 +276,7 @@ export function analyze(input: {
   };
 }
 
-function analysisOf(m: MetaTagViewer | undefined): Analysis {
+function analysisOf(m: Partial<MetaTagViewer> | undefined): Analysis {
   let paste = m?.mode === 'paste';
   let contentType = paste ? 'text/html' : (m?.fetchedContentType ?? '');
   let hasSource = paste
@@ -364,7 +364,12 @@ class Isolated extends Component<typeof MetaTagViewer> {
   }
 
   save() {
-    let save = this.args.context?.actions?.saveCard;
+    // saveCard is not part of the typed CardContext; use it only if present.
+    let save = (
+      this.args.context as
+        | { actions?: { saveCard?: (card: CardDef) => void } }
+        | undefined
+    )?.actions?.saveCard;
     if (save) save(this.args.model as CardDef);
   }
 
