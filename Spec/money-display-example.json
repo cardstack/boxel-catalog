@@ -7,7 +7,7 @@
         "name": "MoneyDisplayExample"
       },
       "specType": "card",
-      "readMe": "# Money Display Example\n\n## Summary\nOne Money Display per precision and sign case, so the component's rules are visible side by side.\n\n## Usage\nOpen `components/example/MoneyDisplayExample/currency-cases` to see Money Display with real data. The card is the worked example the Money Display listing installs; copy its template to see how the component is wired.",
+      "readMe": "# Money Display Example\n\n## Summary\nOne Money Display per precision and sign case, so the component's rules are visible side by side.\n\n## Usage\nOpen `components/example/MoneyDisplayExample/currency-cases` or `components/example/MoneyDisplayExample/website-invoice` to see Money Display with real data. Both are worked examples the Money Display listing installs; copy the card's template to see how the component is wired.",
       "cardTitle": "Money Display Example",
       "cardDescription": "One Money Display per precision and sign case, so the component's rules are visible side by side.",
       "containedExamples": [],
@@ -32,6 +32,11 @@
       "linkedExamples.0": {
         "links": {
           "self": "../components/example/MoneyDisplayExample/currency-cases"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../components/example/MoneyDisplayExample/website-invoice"
         }
       }
     },
