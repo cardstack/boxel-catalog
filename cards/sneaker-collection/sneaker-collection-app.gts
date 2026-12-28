@@ -1566,10 +1566,10 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
       }
       .sc-h1 {
         font-family: var(--boxel-heading-font-family);
-        font-weight: 400;
-        font-size: var(--boxel-font-size-2xl);
-        line-height: 1;
-        text-transform: uppercase;
+        font-size: var(--boxel-heading-font-size);
+        font-weight: var(--boxel-heading-font-weight);
+        line-height: var(--boxel-heading-line-height);
+        letter-spacing: var(--boxel-heading-letter-spacing);
       }
       .sc-sub,
       .sc-meta {
