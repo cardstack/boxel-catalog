@@ -68,6 +68,20 @@ export class SlideSetting extends FieldDef {
   );
 }
 
+// Fills what a slide's picture leaves clear (its rounded corners) with the
+// colour just inside its top edge, and answers that colour for the page.
+function fillBehind(canvas: HTMLCanvasElement) {
+  let ctx = canvas.getContext('2d')!;
+  let { data } = ctx.getImageData(Math.floor(canvas.width / 2), 8, 1, 1);
+  let edge =
+    '#' +
+    [...data.slice(0, 3)].map((c) => c.toString(16).padStart(2, '0')).join('');
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return edge;
+}
+
 // the look's own move between slides
 const LOOK_TRANSITION: Record<string, string> = {
   plain: 'push',
@@ -494,12 +508,18 @@ class Isolated extends Component<typeof SlideShow> {
   // its frame has no frame to fill there and comes out blank.)
   // ponytail: pictures, not editable PowerPoint text; map Slide fields to text boxes if people need to edit in PowerPoint
   captureSlides = async (stage: HTMLElement) => {
-    let { toJpeg } = await importUrl(HTML_TO_IMAGE);
+    let { toCanvas } = await importUrl(HTML_TO_IMAGE);
     let order = this.slides
       .map((s, i) => (s && !this.isSkipped(i) ? i : -1))
       .filter((i) => i >= 0);
     let start = this.index;
-    let pages: { data: string; notes: string; w: number; h: number }[] = [];
+    let pages: {
+      data: string;
+      edge: string;
+      notes: string;
+      w: number;
+      h: number;
+    }[] = [];
     try {
       for (let [n, i] of order.entries()) {
         this.exportStatus = `Slide ${n + 1} of ${order.length}…`;
@@ -515,13 +535,14 @@ class Isolated extends Component<typeof SlideShow> {
           Promise.all(images.map((img) => img.decode().catch(() => {}))),
           new Promise((r) => setTimeout(r, 4000)),
         ]);
+        let canvas: HTMLCanvasElement = await toCanvas(frame, {
+          pixelRatio: 1.5,
+        });
+        let edge = fillBehind(canvas);
         pages.push({
           // JPEG: a hundred full-size PNGs outgrow what one file string holds
-          data: await toJpeg(frame, {
-            pixelRatio: 1.5,
-            quality: 0.85,
-            backgroundColor: '#ffffff',
-          }),
+          data: canvas.toDataURL('image/jpeg', 0.85),
+          edge,
           notes: notesOf(this.slides[i]),
           w: frame.offsetWidth,
           h: frame.offsetHeight,
@@ -563,6 +584,7 @@ class Isolated extends Component<typeof SlideShow> {
         pptx.title = title;
         for (let p of pages) {
           let slide = pptx.addSlide();
+          slide.background = { color: p.edge.slice(1) };
           slide.addImage({ data: p.data, ...fit(p) });
           if (p.notes) slide.addNotes(p.notes);
         }
@@ -576,6 +598,8 @@ class Isolated extends Component<typeof SlideShow> {
         });
         pages.forEach((p, i) => {
           if (i) pdf.addPage([w, h], 'landscape');
+          pdf.setFillColor(p.edge);
+          pdf.rect(0, 0, w, h, 'F');
           let at = fit(p);
           pdf.addImage(p.data, 'JPEG', at.x, at.y, at.w, at.h);
         });
