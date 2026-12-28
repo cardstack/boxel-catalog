@@ -65,6 +65,14 @@ jobs:
         if: always()
         run: rm -rf packages/catalog/scripts
 
+      # The thumbnail script decides which local file it uploads and which it
+      # overwrites; its tests cover both. scripts/preview-paths.test.mjs runs
+      # in preview-realm.yml, from main.
+      - name: Test the listing thumbnail script
+        if: always()
+        run: node --test scripts/generate-listing-thumbnail.test.mjs
+        working-directory: packages/catalog/contents
+
       - name: Lint Catalog
         if: always()
         run: pnpm run lint
