@@ -220,9 +220,9 @@ class AcademyDeskIsolated extends Component<typeof AcademyDesk> {
       case 'cohorts':
         return `${this.cohorts.length} cohorts across every course`;
       case 'learners':
-        return `${this.learners.length} learners enrolled or invited`;
+        return `${this.learners.length} learners on file`;
       default:
-        return `${this.certificates.length} certificates issued by this academy`;
+        return `${this.certificates.length} certificates, issued and revoked`;
     }
   }
 
