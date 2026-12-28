@@ -31,7 +31,7 @@
       },
       "rejectionReason": null,
       "rejectionNote": null,
-      "offerState": null,
+      "offerState": "accepted",
       "boardOrder": 2,
       "phone": null,
       "photo": {
