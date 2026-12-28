@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Audit\n\nA shared module of the catalog's `cards/contract-execution` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: AuditTab.",
+      "ref": {
+        "module": "../tabs/audit",
+        "name": "AuditTab"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Audit",
+      "cardDescription": "Audit: a shared module in cards/contract-execution that exports AuditTab.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -167,9 +167,15 @@ export class WorkspaceTab extends GlimmerComponent<Signature> {
   authorityOf = (b: any): string => {
     let c: any = this.args.app.workspaceLive;
     let name = b?.signerName ?? b?.displayName;
-    let sg = this.signatories.find(
-      (s: any) => s?.person?.cardTitle === name || s?.cardTitle === name,
-    );
+    // The line's own Signatory link decides. The name match only stands in
+    // for a link the live query has not resolved.
+    let linkedId = b?.signatory?.id;
+    let sg =
+      (linkedId && this.signatories.find((s: any) => s?.id === linkedId)) ||
+      b?.signatory ||
+      this.signatories.find(
+        (s: any) => s?.person?.cardTitle === name || s?.cardTitle === name,
+      );
     let cap = sg?.signatureAuthority?.amount;
     if (typeof cap !== 'number') return '—';
     let code = sg.signatureAuthority?.currency?.code;
