@@ -8,28 +8,33 @@
       "question": "What comes after head?",
       "level": "regular",
       "sentenceFrame": "Head, ___, knees and toes.",
-      "textChoices": [],
-      "openEnded": false
+      "openEnded": false,
+      "choices": [
+        {
+          "isCorrect": true
+        },
+        {
+          "isCorrect": false
+        },
+        {
+          "isCorrect": false
+        }
+      ]
     },
     "relationships": {
-      "choices.0": {
+      "choices.0.symbol": {
         "links": {
           "self": "../AacSymbol/shoulder"
         }
       },
-      "choices.1": {
+      "choices.1.symbol": {
         "links": {
           "self": "../AacSymbol/nose"
         }
       },
-      "choices.2": {
+      "choices.2.symbol": {
         "links": {
           "self": "../AacSymbol/ear"
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": "../AacSymbol/shoulder"
         }
       }
     },

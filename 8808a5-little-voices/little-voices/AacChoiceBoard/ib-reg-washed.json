@@ -8,28 +8,33 @@
       "question": "What washed the spider out?",
       "level": "regular",
       "sentenceFrame": "Down came the ___.",
-      "textChoices": [],
-      "openEnded": false
+      "openEnded": false,
+      "choices": [
+        {
+          "isCorrect": true
+        },
+        {
+          "isCorrect": false
+        },
+        {
+          "isCorrect": false
+        }
+      ]
     },
     "relationships": {
-      "choices.0": {
+      "choices.0.symbol": {
         "links": {
           "self": "../AacSymbol/rain"
         }
       },
-      "choices.1": {
+      "choices.1.symbol": {
         "links": {
           "self": "../AacSymbol/sun"
         }
       },
-      "choices.2": {
+      "choices.2.symbol": {
         "links": {
           "self": "../AacSymbol/spider"
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": "../AacSymbol/rain"
         }
       }
     },

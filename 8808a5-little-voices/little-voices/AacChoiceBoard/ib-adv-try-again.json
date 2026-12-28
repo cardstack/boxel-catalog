@@ -8,20 +8,8 @@
       "question": "Tell about a time you kept trying, like the spider. What happened?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [],
-      "openEnded": true
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      "openEnded": true,
+      "choices": []
     },
     "meta": {
       "adoptsFrom": {

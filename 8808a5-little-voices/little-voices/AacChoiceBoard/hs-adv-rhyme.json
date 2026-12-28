@@ -8,26 +8,25 @@
       "question": "Which word rhymes with nose?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [
-        "toes",
-        "ears",
-        "head",
-        "mouth"
-      ],
       "openEnded": false,
-      "correctText": "toes"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "toes",
+          "isCorrect": true
+        },
+        {
+          "label": "ears",
+          "isCorrect": false
+        },
+        {
+          "label": "head",
+          "isCorrect": false
+        },
+        {
+          "label": "mouth",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

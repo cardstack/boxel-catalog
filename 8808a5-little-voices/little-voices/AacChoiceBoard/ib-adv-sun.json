@@ -8,25 +8,21 @@
       "question": "What does the sun do to the rain?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [
-        "Dries it up",
-        "Makes more rain",
-        "Turns it into snow"
-      ],
       "openEnded": false,
-      "correctText": "Dries it up"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "Dries it up",
+          "isCorrect": true
+        },
+        {
+          "label": "Makes more rain",
+          "isCorrect": false
+        },
+        {
+          "label": "Turns it into snow",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

@@ -8,23 +8,25 @@
       "question": "What do we see with?",
       "level": "aac",
       "sentenceFrame": "We see with our ___.",
-      "textChoices": [],
-      "openEnded": false
+      "openEnded": false,
+      "choices": [
+        {
+          "isCorrect": true
+        },
+        {
+          "isCorrect": false
+        }
+      ]
     },
     "relationships": {
-      "choices.0": {
+      "choices.0.symbol": {
         "links": {
           "self": "../AacSymbol/eye"
         }
       },
-      "choices.1": {
+      "choices.1.symbol": {
         "links": {
           "self": "../AacSymbol/ear"
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": "../AacSymbol/eye"
         }
       }
     },

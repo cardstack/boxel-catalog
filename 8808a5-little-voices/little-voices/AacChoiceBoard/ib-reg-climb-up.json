@@ -8,25 +8,21 @@
       "question": "What did the spider climb up?",
       "level": "regular",
       "sentenceFrame": "",
-      "textChoices": [
-        "the water spout",
-        "the tree",
-        "the bed"
-      ],
       "openEnded": false,
-      "correctText": "the water spout"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "the water spout",
+          "isCorrect": true
+        },
+        {
+          "label": "the tree",
+          "isCorrect": false
+        },
+        {
+          "label": "the bed",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

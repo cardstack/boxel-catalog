@@ -25,6 +25,11 @@
         "links": {
           "self": "../og/little-voices-thumbnail.png"
         }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/little-voices"
+        }
       }
     }
   }

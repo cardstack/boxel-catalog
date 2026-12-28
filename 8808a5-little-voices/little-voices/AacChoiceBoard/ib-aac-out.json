@@ -8,23 +8,25 @@
       "question": "What came out?",
       "level": "aac",
       "sentenceFrame": "Out came the ___.",
-      "textChoices": [],
-      "openEnded": false
+      "openEnded": false,
+      "choices": [
+        {
+          "isCorrect": true
+        },
+        {
+          "isCorrect": false
+        }
+      ]
     },
     "relationships": {
-      "choices.0": {
+      "choices.0.symbol": {
         "links": {
           "self": "../AacSymbol/sun"
         }
       },
-      "choices.1": {
+      "choices.1.symbol": {
         "links": {
           "self": "../AacSymbol/rain"
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": "../AacSymbol/sun"
         }
       }
     },

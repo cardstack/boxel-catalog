@@ -8,23 +8,25 @@
       "question": "Sing it again?",
       "level": "aac",
       "sentenceFrame": "",
-      "textChoices": [],
-      "openEnded": false
+      "openEnded": false,
+      "choices": [
+        {
+          "isCorrect": false
+        },
+        {
+          "isCorrect": false
+        }
+      ]
     },
     "relationships": {
-      "choices.0": {
+      "choices.0.symbol": {
         "links": {
           "self": "../AacSymbol/again"
         }
       },
-      "choices.1": {
+      "choices.1.symbol": {
         "links": {
           "self": "../AacSymbol/all-done"
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
         }
       }
     },

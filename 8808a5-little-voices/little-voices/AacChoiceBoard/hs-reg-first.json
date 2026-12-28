@@ -8,25 +8,21 @@
       "question": "What do we touch first in the song?",
       "level": "regular",
       "sentenceFrame": "",
-      "textChoices": [
-        "head",
-        "toes",
-        "nose"
-      ],
       "openEnded": false,
-      "correctText": "head"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "head",
+          "isCorrect": true
+        },
+        {
+          "label": "toes",
+          "isCorrect": false
+        },
+        {
+          "label": "nose",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

@@ -12,10 +12,16 @@ import MarkdownField from '@cardstack/base/markdown';
 import ImageDef from '@cardstack/base/image-file-def';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
+import type { TemplateOnlyComponent } from '@ember/component/template-only';
 import { concat, fn } from '@ember/helper';
 import { modifier } from 'ember-modifier';
 import { dropTask, restartableTask, timeout } from 'ember-concurrency';
 import { add, and, cssVar, eq } from '@cardstack/boxel-ui/helpers';
+import { AlertDialog } from '@cardstack/pretui/components/alert-dialog';
+import { Button } from '@cardstack/pretui/components/button';
+import { Checkbox } from '@cardstack/pretui/components/checkbox';
+import { Drawer } from '@cardstack/pretui/components/drawer';
+import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { SegmentedControl } from '@cardstack/pretui/components/segmented-control';
 import BookOpenIcon from '@cardstack/boxel-icons/book-open';
 import PlayIcon from '@cardstack/boxel-icons/play';
@@ -40,6 +46,8 @@ import PartyPopperIcon from '@cardstack/boxel-icons/party-popper';
 import DownloadIcon from '@cardstack/boxel-icons/download';
 import {
   AacSymbol,
+  ARASAAC_CREDIT,
+  PictureCredit,
   SymbolTile,
   symbolImage,
   symbolSpeech,
@@ -47,7 +55,9 @@ import {
 } from './aac-symbol';
 import {
   AacChoiceBoard,
+  boardChoices,
   ChoiceBoardPlayer,
+  choiceText,
   LEVELS,
   LevelField,
 } from './aac-choice-board';
@@ -99,13 +109,25 @@ export const CATEGORIES = [
 const MonthField = enumField(StringField, { options: MONTHS });
 const CategoryField = enumField(StringField, { options: CATEGORIES });
 
+const STEPS = [
+  { value: 'listen', label: 'Listen', icon: BookOpenIcon },
+  { value: 'build', label: 'Play', icon: HandIcon },
+  { value: 'choose', label: 'Ask', icon: CircleHelpIcon },
+  { value: 'talk', label: 'Talk', icon: MessageCircleIcon },
+];
+
+const TALK_TABS = [
+  { value: 'core', label: 'Core words' },
+  { value: 'song', label: 'Song words' },
+];
+
 const PUZZLE_DIFFICULTY: Record<string, 'easy' | 'medium' | 'hard'> = {
   aac: 'easy',
   regular: 'medium',
   advanced: 'hard',
 };
 
-interface Word {
+export interface Word {
   index: number;
   text: string;
   // Starts a new row on the page (a line break in the activity's line).
@@ -115,7 +137,7 @@ interface Word {
   key: boolean;
 }
 
-interface Line {
+export interface Line {
   key: number;
   text: string;
   words: Word[];
@@ -128,10 +150,11 @@ const AUTO_KEY_WORDS = 2;
 const KEY_PRIORITY = ['thing', 'describe', 'action', 'person', 'social'];
 
 // Turns the activity's lines into words, pairing each word with the
-// vocabulary symbol whose label, spoken text, or alternate spelling matches.
+// vocabulary symbol whose label, spoken text, or alternate spelling matches,
+// allowing for plurals and possessives ("horses", "king's").
 // Words wrapped in *stars* are the line's key pictures; a line with no stars
 // gets up to two picked automatically (things first, each picture once).
-function buildLines(activity?: AacActivity): Line[] {
+export function buildLines(activity?: AacActivity): Line[] {
   const lookup = new Map<string, AacSymbol>();
   for (const symbol of activity?.vocabulary ?? []) {
     if (!symbol) continue;
@@ -145,6 +168,7 @@ function buildLines(activity?: AacActivity): Line[] {
     const k = normalizeWord(token);
     return (
       lookup.get(k) ??
+      lookup.get(k.replace(/'s?$/, '')) ??
       (k.endsWith('es') ? lookup.get(k.slice(0, -2)) : undefined) ??
       (k.endsWith('s') ? lookup.get(k.slice(0, -1)) : undefined)
     );
@@ -225,14 +249,17 @@ const dragToSlot = modifier(
     // just wiggles). Letting go over the shelf puts the picture back.
     const slotNear = (x: number, y: number) => {
       const under = document.elementFromPoint(x, y) as HTMLElement | null;
-      if (under?.closest('.shelf')) return null;
+      if (under?.closest('[data-shelf]')) return null;
       const cx = x - offsetX + width / 2;
       const cy = y - offsetY + height / 2;
       let best: HTMLElement | null = null;
       let bestScore = Infinity;
-      for (const slot of document.querySelectorAll<HTMLElement>(
-        '[data-slot-index]',
-      )) {
+      // Only this activity's spots: another song may be open on the page.
+      const slots =
+        element
+          .closest('[data-activity]')
+          ?.querySelectorAll<HTMLElement>('[data-slot-index]') ?? [];
+      for (const slot of slots) {
         const r = slot.getBoundingClientRect();
         const distance = Math.hypot(
           cx - (r.left + r.width / 2),
@@ -284,7 +311,7 @@ const dragToSlot = modifier(
           height: `${rect.height}px`,
           pointerEvents: 'none',
           zIndex: '10000',
-          boxShadow: '0 16px 32px rgb(0 0 0 / 25%)',
+          boxShadow: 'var(--shadow-xl)',
           transformOrigin: '50% 50%',
         });
         document.body.appendChild(ghost);
@@ -426,13 +453,11 @@ const stopWhenHidden = modifier(
   },
 );
 
-// Press and hold (about 0.7s) to open — so a child can't open the grown-up
-// panel by tapping. Keyboard users can open it with Enter or Space.
 // Shrinks a Listen page's words and pictures (CSS zoom) just enough to fit
 // the page, so a long verse never needs scrolling. Short pages stay at full
 // size. Re-fits when the page is resized or its line changes.
 const fitPage = modifier((element: HTMLElement, [_key]: [unknown]) => {
-  const line = element.querySelector<HTMLElement>('.page-line');
+  const line = element.querySelector<HTMLElement>('[data-page-line]');
   if (!line) return;
   const fits = () => {
     const style = getComputedStyle(element);
@@ -463,16 +488,25 @@ const fitPage = modifier((element: HTMLElement, [_key]: [unknown]) => {
   return () => observer.disconnect();
 });
 
+// Press and hold (about 0.7s) to open — so a child can't open the grown-up
+// panel by tapping. A keyboard or a screen reader sends a click with no
+// pointer behind it (detail 0), and that opens the panel straight away.
 const holdToOpen = modifier(
   (element: HTMLElement, [onOpen, onTap]: [() => void, () => void]) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Safari doesn't focus a pressed button; the panel hands focus back to
+    // whatever had it.
+    const open = () => {
+      element.focus();
+      onOpen();
+    };
     const start = (e: PointerEvent) => {
       if (e.button !== 0) return;
       element.setAttribute('data-holding', 'true');
       timer = setTimeout(() => {
         timer = undefined;
         element.removeAttribute('data-holding');
-        onOpen();
+        open();
       }, 700);
     };
     const end = () => {
@@ -490,24 +524,21 @@ const holdToOpen = modifier(
         timer = undefined;
       }
     };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        onOpen();
-      }
+    const click = (e: MouseEvent) => {
+      if (e.detail === 0) open();
     };
     element.addEventListener('pointerdown', start);
     element.addEventListener('pointerup', end);
     element.addEventListener('pointerleave', leave);
     element.addEventListener('pointercancel', leave);
-    element.addEventListener('keydown', key);
+    element.addEventListener('click', click);
     return () => {
       if (timer) clearTimeout(timer);
       element.removeEventListener('pointerdown', start);
       element.removeEventListener('pointerup', end);
       element.removeEventListener('pointerleave', leave);
       element.removeEventListener('pointercancel', leave);
-      element.removeEventListener('keydown', key);
+      element.removeEventListener('click', click);
     };
   },
 );
@@ -541,6 +572,48 @@ const TURN_COPY: Record<string, string> = {
   advanced: 'Your turn! Fill in the blanks.',
 };
 
+// What every song's grown-up needs to know; a song's own tips are in its
+// teacherNotes.
+const GrownUpGuide: TemplateOnlyComponent = <template>
+  <dl class='guide'>
+    <dt>AAC</dt>
+    <dd>For learners who use a communication device. Big pictures on every page,
+      and in Play they drag the pictures back. Questions use picture choices.</dd>
+    <dt>Regular</dt>
+    <dd>For early readers. Small picture cues, word cards to drag into the
+      blanks (one doesn't belong), and questions with a right answer.</dd>
+    <dt>Advanced</dt>
+    <dd>For fluent readers. Words only, two extra word cards per page, and
+      questions about rhyme, meaning and reasons, plus open writing.</dd>
+    <dt>Listen</dt>
+    <dd>Sing along plays the tune and turns the pages. Swipe or use the arrows
+      to turn them yourself.</dd>
+    <dt>Play</dt>
+    <dd>Can't drag yet? Tap a card, then tap its spot. Hint outlines, above,
+      show what goes where.</dd>
+    <dt>Ask and Talk</dt>
+    <dd>A wrong choice never gets a red X: it fades so the learner can try
+      again. On the Talk board, tap the symbols yourself as you talk, without
+      expecting the learner to copy you.</dd>
+    <dt>Choosing the pictures</dt>
+    <dd>In Edit, put stars around a word (*turkey*) to give it a picture on its
+      page. A line with no stars gets up to two, picked automatically.</dd>
+  </dl>
+  <style scoped>
+    .guide {
+      display: grid;
+      gap: var(--boxel-sp-4xs);
+    }
+    dt {
+      color: var(--foreground);
+      font-weight: 700;
+    }
+    dd {
+      margin: 0 0 var(--boxel-sp-2xs);
+    }
+  </style>
+</template>;
+
 class ActivityIsolated extends Component<typeof AacActivity> {
   @tracked step = 'listen';
   @tracked chosenLevel: string | undefined;
@@ -569,7 +642,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
   @tracked qIndex = 0;
   @tracked questionsDone = false;
   // Talk
-  @tracked talkTab: 'core' | 'song' = 'core';
+  @tracked talkTab = 'core';
 
   get lines() {
     return buildLines(this.args.model as AacActivity);
@@ -708,6 +781,15 @@ class ActivityIsolated extends Component<typeof AacActivity> {
   slotWidth = (word: Word) =>
     this.level === 'advanced' ? 7 : cardText(word.text).length;
 
+  get buildPageIsEmpty() {
+    return !this.lines[this.buildPage]?.keyWords.length;
+  }
+
+  // Numbers the blanks, so a screen reader can tell them apart without
+  // giving the word away.
+  slotLabel = (line: Line, word: Word) =>
+    `Blank ${line.keyWords.indexOf(word) + 1} of ${line.keyWords.length}`;
+
   get buildPageDone() {
     return this.isLineDone(this.buildPage);
   }
@@ -742,10 +824,9 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     return this.isReading || this.isSinging;
   }
 
-  isLineDone = (lineIndex: number) => {
-    const words = this.lines[lineIndex]?.keyWords ?? [];
-    return words.length > 0 && words.every((w) => this.placed[w.index]);
-  };
+  // A page with no pictures has nothing to place, so it counts as done.
+  isLineDone = (lineIndex: number) =>
+    (this.lines[lineIndex]?.keyWords ?? []).every((w) => this.placed[w.index]);
 
   dotLabel = (i: number) => `Go to page ${i + 1}`;
 
@@ -756,16 +837,12 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     return classes.join(' ');
   };
 
-  isDoneDot = (i: number) => this.isLineDone(i);
-
   // ── Steps ────────────────────────────────────────────────────────────────
   setStep = (value: string) => {
     this.stopReading();
     this.step = value;
   };
 
-  goListen = () => this.setStep('listen');
-  goPlay = () => this.setStep('build');
   goAsk = () => this.setStep('choose');
   goTalk = () => this.setStep('talk');
 
@@ -778,8 +855,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
 
   closePanel = () => {
     this.panelOpen = false;
-    this.pendingLevel = undefined;
-    this.confirmReset = false;
+  };
+
+  // The panel closes on Escape by itself; don't let the key close the card too.
+  keepEscape = (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Escape') e.stopPropagation();
   };
 
   showHoldHint = () => {
@@ -820,8 +900,8 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     return LEVELS.find((l) => l.value === this.pendingLevel)?.label ?? '';
   }
 
-  toggleHints = () => {
-    this.showHints = !this.showHints;
+  setHints = (on: boolean) => {
+    this.showHints = on;
   };
 
   askReset = () => {
@@ -835,24 +915,23 @@ class ActivityIsolated extends Component<typeof AacActivity> {
   resetBuild = () => {
     this.placed = {};
     this.selected = undefined;
-    this.confirmReset = false;
     this.turnBuildTo(0);
   };
 
-  toggleKeyPage = () => {
-    this.keyOnOwnPage = !this.keyOnOwnPage;
+  setKeyPage = (on: boolean) => {
+    this.keyOnOwnPage = on;
   };
 
   get cutStrip() {
     return this.cutStripChoice ?? this.level === 'aac';
   }
 
-  toggleCutStrip = () => {
-    this.cutStripChoice = !this.cutStrip;
+  setCutStrip = (on: boolean) => {
+    this.cutStripChoice = on;
   };
 
-  togglePuzzles = () => {
-    this.addPuzzles = !this.addPuzzles;
+  setPuzzles = (on: boolean) => {
+    this.addPuzzles = on;
   };
 
   // ── Flip book ────────────────────────────────────────────────────────────
@@ -956,12 +1035,12 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     );
     this.singAlong = handle;
     this.isSinging = true;
-    handle.done.then(() => {
+    handle.done.then((completed) => {
       if (this.singAlong !== handle) return;
       this.singAlong = undefined;
       this.isSinging = false;
       this.activeIndex = -1;
-      this.heardOnce = true;
+      if (completed) this.heardOnce = true;
     });
   };
 
@@ -973,6 +1052,12 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     this.readAloud.cancelAll();
     stopSpeaking();
     this.stopSinging();
+  };
+
+  // Out of sight, only a song or a reading in progress is stopped: another
+  // card on the page may be the one speaking.
+  stopIfPlaying = () => {
+    if (this.isPlaying) this.stopReading();
   };
 
   willDestroy() {
@@ -1128,16 +1213,17 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     this.pdfMessage = '';
     const model = this.args.model as AacActivity;
     const questions = this.choiceBoards.map((b) => {
-      const choices = ((b.choices ?? []).filter(Boolean) as AacSymbol[]).map(
-        (s) => ({ label: s.label ?? '', image: symbolImage(s) }),
-      );
+      const choices = boardChoices(b);
+      const answer = choices.find((c) => c.isCorrect);
       return {
         question: b.question ?? '',
         frame: b.sentenceFrame || undefined,
-        choices,
-        textChoices: (b.textChoices ?? []).filter(Boolean),
+        choices: choices
+          .filter((c) => c.symbol)
+          .map((c) => ({ label: choiceText(c), image: symbolImage(c.symbol) })),
+        textChoices: choices.filter((c) => !c.symbol).map(choiceText),
         open: Boolean(b.openEnded),
-        answer: b.correctChoice?.label || b.correctText || undefined,
+        answer: answer && choiceText(answer),
       };
     });
     const withPictures = this.showPictures;
@@ -1161,7 +1247,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       questions.some((q) => q.choices.length) ||
       (puzzles && puzzles.difficulty !== 'hard');
     try {
-      await downloadWorksheet({
+      const { missingPictures } = await downloadWorksheet({
         title: model.cardTitle ?? 'Questions',
         subtitle: model.occasion ?? undefined,
         levelLabel: this.levelName,
@@ -1170,11 +1256,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         answerKeyOwnPage: this.keyOnOwnPage,
         cutStrip: this.cutStrip,
         puzzles,
-        credit: usesPictures
-          ? 'Pictograms: Sergio Palao · ARASAAC (arasaac.org), CC BY-NC-SA 4.0'
-          : undefined,
+        credit: usesPictures ? ARASAAC_CREDIT : undefined,
       });
-      this.pdfMessage = 'Your PDF is downloading.';
+      this.pdfMessage = missingPictures
+        ? `Your PDF is downloading, but ${missingPictures} of its pictures could not be loaded and print as empty boxes. Check the internet connection and try again.`
+        : 'Your PDF is downloading.';
     } catch (e) {
       this.pdfMessage =
         e instanceof Error ? e.message : 'Sorry, the PDF could not be made.';
@@ -1212,10 +1298,10 @@ class ActivityIsolated extends Component<typeof AacActivity> {
 
   startDownload = () => {
     this.downloadPdf.perform().then(() => {
-      // Let the status read for a moment, then clear it from the top bar.
+      // Long enough to read, then it leaves the top bar.
       setTimeout(() => {
         if (!this.downloadPdf.isRunning) this.pdfMessage = '';
-      }, 5000);
+      }, 12000);
     });
   };
 
@@ -1238,8 +1324,9 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     return Math.max(4, Math.ceil(this.talkSymbols.length / 3));
   }
 
-  showCore = () => (this.talkTab = 'core');
-  showSong = () => (this.talkTab = 'song');
+  setTalkTab = (value: string) => {
+    this.talkTab = value;
+  };
 
   get stripText() {
     return this.strip.map((s) => symbolSpeech(s)).join(' ');
@@ -1266,7 +1353,9 @@ class ActivityIsolated extends Component<typeof AacActivity> {
     <article
       class='activity level-{{this.level}} step-{{this.step}}'
       style={{cssVar talk-cols=this.talkColumns q-pct=this.questionPct}}
-      {{stopWhenHidden this.stopReading}}
+      {{stopWhenHidden this.stopIfPlaying}}
+      data-activity
+      data-test-activity
     >
       <header class='play-bar'>
         <div class='title-block'>
@@ -1281,69 +1370,30 @@ class ActivityIsolated extends Component<typeof AacActivity> {
           {{/if}}
           <h1 class='title'><@fields.cardTitle /></h1>
         </div>
-        <nav class='steps' aria-label='Steps'>
-          <button
-            type='button'
-            class='step {{if (eq this.step "listen") "is-current"}}'
-            aria-current={{if (eq this.step 'listen') 'step'}}
-            {{on 'click' this.goListen}}
-          >
-            <BookOpenIcon width='18' height='18' aria-hidden='true' />
-            <span>Listen</span>
-          </button>
-          <button
-            type='button'
-            class='step {{if (eq this.step "build") "is-current"}}'
-            aria-current={{if (eq this.step 'build') 'step'}}
-            {{on 'click' this.goPlay}}
-          >
-            <HandIcon width='18' height='18' aria-hidden='true' />
-            <span>Play</span>
-          </button>
-          <button
-            type='button'
-            class='step {{if (eq this.step "choose") "is-current"}}'
-            aria-current={{if (eq this.step 'choose') 'step'}}
-            {{on 'click' this.goAsk}}
-          >
-            <CircleHelpIcon width='18' height='18' aria-hidden='true' />
-            <span>Ask</span>
-          </button>
-          <button
-            type='button'
-            class='step {{if (eq this.step "talk") "is-current"}}'
-            aria-current={{if (eq this.step 'talk') 'step'}}
-            {{on 'click' this.goTalk}}
-          >
-            <MessageCircleIcon width='18' height='18' aria-hidden='true' />
-            <span>Talk</span>
-          </button>
-        </nav>
+        <SegmentedControl
+          @options={{STEPS}}
+          @value={{this.step}}
+          @onValueChange={{this.setStep}}
+          @label='Steps'
+          class='steps'
+          data-test-steps
+        />
         <div class='bar-tools'>
-          <div class='bar-level' role='group' aria-label='Level'>
-            <span class='bar-level-label' aria-hidden='true'>Level</span>
-            <div class='level-pills'>
-              {{#each LEVELS as |levelOption|}}
-                <button
-                  type='button'
-                  class='level-pill
-                    {{if (eq levelOption.value this.level) "is-current"}}'
-                  aria-pressed={{if
-                    (eq levelOption.value this.level)
-                    'true'
-                    'false'
-                  }}
-                  {{on 'click' (fn this.pickLevel levelOption.value)}}
-                >{{levelOption.label}}</button>
-              {{/each}}
-            </div>
-          </div>
+          <SegmentedControl
+            @options={{LEVELS}}
+            @value={{this.level}}
+            @onValueChange={{this.pickLevel}}
+            @label='Level'
+            class='level-switch'
+            data-test-level
+          />
           <div class='bar-pdf-wrap'>
-            <button
-              type='button'
-              class='bar-pdf'
+            <Button
+              @tone='neutral'
+              @appearance='outlined'
+              @disabled={{this.downloadPdf.isRunning}}
+              class='bar-btn'
               aria-label='Download the {{this.levelName}} worksheet (PDF)'
-              disabled={{this.downloadPdf.isRunning}}
               {{on 'click' this.startDownload}}
             >
               <DownloadIcon width='18' height='18' aria-hidden='true' />
@@ -1352,7 +1402,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                   'Making…'
                   'PDF'
                 }}</span>
-            </button>
+            </Button>
             {{#if this.pdfMessage}}
               {{#unless this.panelOpen}}
                 <span
@@ -1366,6 +1416,8 @@ class ActivityIsolated extends Component<typeof AacActivity> {
             type='button'
             class='grown-ups'
             aria-label='Grown-ups: press and hold to open'
+            aria-haspopup='dialog'
+            data-test-grown-ups
             title='Grown-ups: press and hold'
             {{holdToOpen this.openPanel this.showHoldHint}}
           >
@@ -1375,30 +1427,6 @@ class ActivityIsolated extends Component<typeof AacActivity> {
             <span class='hold-hint' role='status'>Grown-ups: press and hold</span>
           {{/if}}
         </div>
-        {{#if this.pendingLevel}}
-          {{#unless this.panelOpen}}
-            <div
-              class='confirm bar-confirm'
-              role='alertdialog'
-              aria-label='Change level'
-            >
-              <strong>Switch to {{this.pendingLevelName}}?</strong>
-              <span>{{this.doneLabel}}. Switching starts Play over.</span>
-              <div class='confirm-actions'>
-                <button
-                  type='button'
-                  class='mid-btn'
-                  {{on 'click' this.cancelLevel}}
-                >Keep {{this.levelName}}</button>
-                <button
-                  type='button'
-                  class='mid-btn danger'
-                  {{on 'click' this.confirmLevel}}
-                >Switch level</button>
-              </div>
-            </div>
-          {{/unless}}
-        {{/if}}
       </header>
 
       <div class='stage'>
@@ -1406,31 +1434,37 @@ class ActivityIsolated extends Component<typeof AacActivity> {
           <section class='step-body listen'>
             <div class='controls'>
               {{#if this.isPlaying}}
-                <button
-                  type='button'
-                  class='big-btn stop'
+                <Button
+                  @tone='danger'
+                  @appearance='accent'
+                  @shape='pill'
+                  class='big-btn'
                   {{on 'click' this.stopReading}}
                 >
                   <SquareIcon width='24' height='24' aria-hidden='true' />
                   Stop
-                </button>
+                </Button>
               {{else}}
-                <button
-                  type='button'
-                  class='big-btn sing'
+                <Button
+                  @tone='success'
+                  @appearance='accent'
+                  @shape='pill'
+                  class='big-btn'
                   {{on 'click' this.startSinging}}
                 >
                   <MusicIcon width='26' height='26' aria-hidden='true' />
                   {{if this.isChant 'Chant along' 'Sing along'}}
-                </button>
-                <button
-                  type='button'
+                </Button>
+                <Button
+                  @tone='neutral'
+                  @appearance='outlined'
+                  @shape='pill'
                   class='mid-btn'
                   {{on 'click' this.startReading}}
                 >
                   <PlayIcon width='20' height='20' aria-hidden='true' />
                   Read to me
-                </button>
+                </Button>
               {{/if}}
               <span class='page-count'>{{this.pageLabel}}</span>
             </div>
@@ -1451,7 +1485,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                     class='page fit flip-{{this.flipDirection}}'
                     {{fitPage (concat line.key this.level)}}
                   >
-                    <div class='page-line'>
+                    <div class='page-line' data-page-line>
                       {{#each line.words as |word|}}
                         {{#if word.breakBefore}}
                           <span class='row-break' aria-hidden='true'></span>
@@ -1542,14 +1576,16 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               <div class='banner' role='status'>
                 <SparklesIcon width='28' height='28' aria-hidden='true' />
                 <p>{{this.turnCopy}}</p>
-                <button
-                  type='button'
-                  class='mid-btn go'
+                <Button
+                  @tone='success'
+                  @appearance='accent'
+                  @shape='pill'
+                  class='mid-btn'
                   {{on 'click' this.goBuild}}
                 >
                   Let's go
                   <ArrowRightIcon width='20' height='20' aria-hidden='true' />
-                </button>
+                </Button>
               </div>
             {{/if}}
           </section>
@@ -1582,19 +1618,23 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       /></span>
                   {{/each}}
                 </div>
-                <button
-                  type='button'
-                  class='big-btn primary'
+                <Button
+                  @tone='primary'
+                  @appearance='accent'
+                  @shape='pill'
+                  class='big-btn'
                   {{on 'click' this.goAsk}}
                 >
                   <CircleHelpIcon width='28' height='28' aria-hidden='true' />
                   Go to questions
-                </button>
+                </Button>
                 <div class='finish-more'>
-                  <button
-                    type='button'
+                  <Button
+                    @tone='neutral'
+                    @appearance='outlined'
+                    @shape='pill'
                     class='mid-btn'
-                    disabled={{this.downloadPdf.isRunning}}
+                    @disabled={{this.downloadPdf.isRunning}}
                     {{on 'click' this.startDownload}}
                   >
                     <DownloadIcon width='20' height='20' aria-hidden='true' />
@@ -1603,20 +1643,27 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       'Making PDF…'
                       'Download worksheet (PDF)'
                     }}
-                  </button>
-                  <button
-                    type='button'
+                  </Button>
+                  <Button
+                    @tone='neutral'
+                    @appearance='outlined'
+                    @shape='pill'
                     class='mid-btn'
                     {{on 'click' this.singAgain}}
                   >
                     <MusicIcon width='20' height='20' aria-hidden='true' />
                     Sing it again
-                  </button>
+                  </Button>
                 </div>
                 {{#if this.pdfMessage}}
                   <p class='pdf-message' role='status'>{{this.pdfMessage}}</p>
                 {{/if}}
               </div>
+            </section>
+          {{else if (eq this.keyWords.length 0)}}
+            <section class='step-body'>
+              <p class='empty'>No pictures to place yet. Add picture words to
+                this song to play.</p>
             </section>
           {{else}}
             <section class='step-body build'>
@@ -1630,7 +1677,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       aria-label={{this.dotLabel i}}
                       {{on 'click' (fn this.goToBuildPage i)}}
                     >
-                      {{#if (this.isDoneDot i)}}
+                      {{#if (this.isLineDone i)}}
                         <CheckIcon width='12' height='12' aria-hidden='true' />
                       {{/if}}
                     </button>
@@ -1651,7 +1698,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               <div class='book compact'>
                 {{#each this.buildPages key='key' as |line|}}
                   <div class='page flip-{{this.flipDirection}}'>
-                    <div class='page-line'>
+                    <div class='page-line' data-page-line>
                       {{#each line.words as |word|}}
                         {{#if word.breakBefore}}
                           <span class='row-break' aria-hidden='true'></span>
@@ -1730,7 +1777,8 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                                 style={{cssVar slot-ch=(this.slotWidth word)}}
                                 data-slot-index={{word.index}}
                                 data-slot-symbol={{word.symbol.id}}
-                                aria-label='Empty word spot'
+                                aria-label={{this.slotLabel line word}}
+                                data-test-word-slot={{word.index}}
                                 {{on 'click' (fn this.tapSlot word)}}
                               >
                                 {{#if this.showHints}}
@@ -1792,13 +1840,22 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                 {{/if}}
               </div>
 
-              <div class='shelf' role='group' aria-label='Cards to place'>
+              <div
+                class='shelf'
+                role='group'
+                aria-label='Cards to place'
+                data-shelf
+              >
                 <p class='shelf-label'>{{this.bankLabel}}</p>
                 <div class='shelf-tiles'>
                   {{#if this.buildPageDone}}
                     <p class='shelf-done'>
                       <CheckIcon width='24' height='24' aria-hidden='true' />
-                      This page is done!
+                      {{if
+                        this.buildPageIsEmpty
+                        'Nothing to place on this page.'
+                        'This page is done!'
+                      }}
                     </p>
                   {{else if this.wordMode}}
                     {{#each this.wordBank as |item|}}
@@ -1841,9 +1898,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                 <h2>All done!</h2>
                 <p class='finish-sub'>You answered every question.</p>
                 <div class='finish-more'>
-                  <button
-                    type='button'
-                    class='big-btn primary'
+                  <Button
+                    @tone='primary'
+                    @appearance='accent'
+                    @shape='pill'
+                    class='big-btn'
                     {{on 'click' this.goTalk}}
                   >
                     <MessageCircleIcon
@@ -1852,13 +1911,15 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       aria-hidden='true'
                     />
                     Talk about it
-                  </button>
+                  </Button>
                 </div>
                 <div class='finish-more'>
-                  <button
-                    type='button'
+                  <Button
+                    @tone='neutral'
+                    @appearance='outlined'
+                    @shape='pill'
                     class='mid-btn'
-                    disabled={{this.downloadPdf.isRunning}}
+                    @disabled={{this.downloadPdf.isRunning}}
                     {{on 'click' this.startDownload}}
                   >
                     <DownloadIcon width='20' height='20' aria-hidden='true' />
@@ -1867,15 +1928,17 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                       'Making PDF…'
                       'Download worksheet (PDF)'
                     }}
-                  </button>
-                  <button
-                    type='button'
+                  </Button>
+                  <Button
+                    @tone='neutral'
+                    @appearance='outlined'
+                    @shape='pill'
                     class='mid-btn'
                     {{on 'click' this.askAgain}}
                   >
                     <RotateCcwIcon width='20' height='20' aria-hidden='true' />
                     Ask again
-                  </button>
+                  </Button>
                 </div>
                 {{#if this.pdfMessage}}
                   <p class='pdf-message' role='status'>{{this.pdfMessage}}</p>
@@ -1904,23 +1967,27 @@ class ActivityIsolated extends Component<typeof AacActivity> {
               {{/each}}
               <div class='q-nav'>
                 {{#unless this.isFirstQuestion}}
-                  <button
-                    type='button'
+                  <Button
+                    @tone='neutral'
+                    @appearance='outlined'
+                    @shape='pill'
                     class='mid-btn'
                     {{on 'click' this.prevQuestion}}
                   >
                     <ArrowLeftIcon width='20' height='20' aria-hidden='true' />
                     Back
-                  </button>
+                  </Button>
                 {{/unless}}
-                <button
-                  type='button'
-                  class='big-btn primary next-q'
+                <Button
+                  @tone='primary'
+                  @appearance='accent'
+                  @shape='pill'
+                  class='big-btn next-q'
                   {{on 'click' this.nextQuestion}}
                 >
                   {{if this.isLastQuestion 'Finish' 'Next question'}}
                   <ArrowRightIcon width='24' height='24' aria-hidden='true' />
-                </button>
+                </Button>
               </div>
             {{else}}
               <p class='empty'>No questions for the
@@ -1982,23 +2049,14 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                 Clear
               </button>
             </div>
-            <div class='talk-tabs' role='tablist' aria-label='Word sets'>
-              <button
-                type='button'
-                role='tab'
-                aria-selected={{if (eq this.talkTab 'core') 'true' 'false'}}
-                class='tab {{if (eq this.talkTab "core") "is-current"}}'
-                {{on 'click' this.showCore}}
-              >Core words</button>
-              <button
-                type='button'
-                role='tab'
-                aria-selected={{if (eq this.talkTab 'song') 'true' 'false'}}
-                class='tab {{if (eq this.talkTab "song") "is-current"}}'
-                {{on 'click' this.showSong}}
-              >Song words</button>
-            </div>
-            <div class='talk-grid' role='tabpanel'>
+            <SegmentedControl
+              @options={{TALK_TABS}}
+              @value={{this.talkTab}}
+              @onValueChange={{this.setTalkTab}}
+              @label='Word sets'
+              class='talk-tabs'
+            />
+            <div class='talk-grid'>
               {{#each this.talkSymbols as |symbol|}}
                 <SymbolTile
                   @symbol={{symbol}}
@@ -2013,217 +2071,170 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         {{/if}}
       </div>
 
-      <nav class='steps steps-bottom' aria-label='Steps (bottom bar)'>
-        <button
-          type='button'
-          class='step {{if (eq this.step "listen") "is-current"}}'
-          aria-current={{if (eq this.step 'listen') 'step'}}
-          {{on 'click' this.goListen}}
-        >
-          <BookOpenIcon width='22' height='22' aria-hidden='true' />
-          <span>Listen</span>
-        </button>
-        <button
-          type='button'
-          class='step {{if (eq this.step "build") "is-current"}}'
-          aria-current={{if (eq this.step 'build') 'step'}}
-          {{on 'click' this.goPlay}}
-        >
-          <HandIcon width='22' height='22' aria-hidden='true' />
-          <span>Play</span>
-        </button>
-        <button
-          type='button'
-          class='step {{if (eq this.step "choose") "is-current"}}'
-          aria-current={{if (eq this.step 'choose') 'step'}}
-          {{on 'click' this.goAsk}}
-        >
-          <CircleHelpIcon width='22' height='22' aria-hidden='true' />
-          <span>Ask</span>
-        </button>
-        <button
-          type='button'
-          class='step {{if (eq this.step "talk") "is-current"}}'
-          aria-current={{if (eq this.step 'talk') 'step'}}
-          {{on 'click' this.goTalk}}
-        >
-          <MessageCircleIcon width='22' height='22' aria-hidden='true' />
-          <span>Talk</span>
-        </button>
-      </nav>
+      <footer class='credit-line'>
+        <PictureCredit @symbols={{this.vocabulary}} />
+      </footer>
 
-      {{#if this.panelOpen}}
-        <div class='scrim' aria-hidden='true'></div>
-        <aside class='panel-sheet' role='dialog' aria-label='Grown-up settings'>
+      <SegmentedControl
+        @options={{STEPS}}
+        @value={{this.step}}
+        @onValueChange={{this.setStep}}
+        @label='Steps'
+        class='steps steps-bottom'
+        data-test-steps
+      />
+
+      {{! Always in the page, closed or not, so the browser can hand focus back
+          to the button that opened it. }}
+      <Drawer
+        @open={{this.panelOpen}}
+        @onClose={{this.closePanel}}
+        @label='Grown-ups'
+        class='panel'
+        {{on 'keydown' this.keepEscape}}
+        data-test-panel
+      >
+        <:title>
           <div class='sheet-head'>
             <LockIcon width='22' height='22' aria-hidden='true' />
             <h2>Grown-ups</h2>
-            <button
-              type='button'
-              class='close'
-              aria-label='Close'
+            <IconButton
+              @label='Close'
+              @icon={{XIcon}}
+              @shape='pill'
+              class='bar-btn'
               {{on 'click' this.closePanel}}
-            >
-              <XIcon width='22' height='22' aria-hidden='true' />
-            </button>
-          </div>
-
-          <section class='sheet-section'>
-            <h3>Level</h3>
-            <SegmentedControl
-              @options={{LEVELS}}
-              @value={{this.level}}
-              @onValueChange={{this.pickLevel}}
-              @label='Level'
-              class='level-switch'
+              data-test-panel-close
             />
-            {{#if this.pendingLevel}}
-              <div class='confirm' role='alertdialog' aria-label='Change level'>
-                <strong>Switch to {{this.pendingLevelName}}?</strong>
-                <span>{{this.doneLabel}}. Switching starts Play over.</span>
-                <div class='confirm-actions'>
-                  <button
-                    type='button'
-                    class='mid-btn'
-                    {{on 'click' this.cancelLevel}}
-                  >Keep {{this.levelName}}</button>
-                  <button
-                    type='button'
-                    class='mid-btn danger'
-                    {{on 'click' this.confirmLevel}}
-                  >Switch level</button>
-                </div>
-              </div>
-            {{/if}}
-          </section>
-
-          <section class='sheet-section'>
-            <h3>Play</h3>
-            <label class='check'>
-              <input
-                type='checkbox'
-                checked={{this.showHints}}
-                {{on 'change' this.toggleHints}}
+          </div>
+        </:title>
+        <:default>
+          <div class='sheet'>
+            <section class='sheet-section'>
+              <h3>Level</h3>
+              <SegmentedControl
+                @options={{LEVELS}}
+                @value={{this.level}}
+                @onValueChange={{this.pickLevel}}
+                @label='Level'
+                class='level-switch'
               />
-              Show hint outlines in empty spots
-            </label>
-            {{#if this.confirmReset}}
-              <div class='confirm' role='alertdialog' aria-label='Start over'>
-                <strong>Start the whole book over?</strong>
-                <span>{{this.doneLabel}}. This clears every placed card.</span>
-                <div class='confirm-actions'>
-                  <button
-                    type='button'
-                    class='mid-btn'
-                    {{on 'click' this.cancelReset}}
-                  >Keep going</button>
-                  <button
-                    type='button'
-                    class='mid-btn danger'
-                    {{on 'click' this.resetBuild}}
-                  >Start over</button>
-                </div>
-              </div>
-            {{else}}
-              <button
-                type='button'
+            </section>
+
+            <section class='sheet-section'>
+              <h3>Play</h3>
+              <Checkbox
+                @checked={{this.showHints}}
+                @onCheckedChange={{this.setHints}}
+                class='check'
+              ><span class='check-label'>Show hint outlines in empty spots</span></Checkbox>
+              <Button
+                @tone='neutral'
+                @appearance='outlined'
+                @shape='pill'
                 class='mid-btn'
                 {{on 'click' this.askReset}}
+                data-test-start-over
               >
                 <RotateCcwIcon width='18' height='18' aria-hidden='true' />
                 Start over…
-              </button>
-            {{/if}}
-          </section>
+              </Button>
+            </section>
 
-          <section class='sheet-section'>
-            <h3>Worksheet</h3>
-            <button
-              type='button'
-              class='mid-btn wide'
-              disabled={{this.downloadPdf.isRunning}}
-              {{on 'click' this.startDownload}}
-            >
-              <DownloadIcon width='18' height='18' aria-hidden='true' />
-              {{if
-                this.downloadPdf.isRunning
-                'Making PDF…'
-                (concat 'Download ' this.levelName ' questions (PDF)')
-              }}
-            </button>
-            <label class='check'>
-              <input
-                type='checkbox'
-                checked={{this.keyOnOwnPage}}
-                {{on 'change' this.toggleKeyPage}}
-              />
-              Answer key on its own last page
-            </label>
-            <label class='check'>
-              <input
-                type='checkbox'
-                checked={{this.cutStrip}}
-                {{on 'change' this.toggleCutStrip}}
-              />
-              Add a cut-and-glue picture page
-            </label>
-            <label class='check'>
-              <input
-                type='checkbox'
-                checked={{this.addPuzzles}}
-                {{on 'change' this.togglePuzzles}}
-              />
-              {{if
-                (eq this.level 'aac')
-                'Add a find-the-words puzzle'
-                'Add word puzzles (find the words + crossword)'
-              }}
-            </label>
-            {{#if this.pdfMessage}}
-              <p class='pdf-message' role='status'>{{this.pdfMessage}}</p>
-            {{/if}}
-          </section>
+            <section class='sheet-section'>
+              <h3>Worksheet</h3>
+              <Button
+                @tone='neutral'
+                @appearance='outlined'
+                @shape='pill'
+                @disabled={{this.downloadPdf.isRunning}}
+                class='mid-btn'
+                {{on 'click' this.startDownload}}
+              >
+                <DownloadIcon width='18' height='18' aria-hidden='true' />
+                {{if
+                  this.downloadPdf.isRunning
+                  'Making PDF…'
+                  (concat 'Download ' this.levelName ' questions (PDF)')
+                }}
+              </Button>
+              <Checkbox
+                @checked={{this.keyOnOwnPage}}
+                @onCheckedChange={{this.setKeyPage}}
+                class='check'
+              ><span class='check-label'>Answer key on its own last page</span></Checkbox>
+              <Checkbox
+                @checked={{this.cutStrip}}
+                @onCheckedChange={{this.setCutStrip}}
+                class='check'
+              ><span class='check-label'>Add a cut-and-glue picture page</span></Checkbox>
+              <Checkbox
+                @checked={{this.addPuzzles}}
+                @onCheckedChange={{this.setPuzzles}}
+                class='check'
+              ><span class='check-label'>{{if
+                    (eq this.level 'aac')
+                    'Add a find-the-words puzzle'
+                    'Add word puzzles (find the words + crossword)'
+                  }}</span></Checkbox>
+              {{#if this.pdfMessage}}
+                <p class='pdf-message' role='status'>{{this.pdfMessage}}</p>
+              {{/if}}
+            </section>
 
-          {{#if @model.teacherNotes}}
+            {{#if @model.teacherNotes}}
+              <details class='sheet-section notes'>
+                <summary>Tips for this song</summary>
+                <@fields.teacherNotes />
+              </details>
+            {{/if}}
             <details class='sheet-section notes'>
-              <summary>Notes for grown-ups</summary>
-              <@fields.teacherNotes />
+              <summary>How Little Voices works</summary>
+              <GrownUpGuide />
             </details>
-          {{/if}}
-        </aside>
-      {{/if}}
+          </div>
+        </:default>
+      </Drawer>
+
+      <AlertDialog
+        @open={{if this.pendingLevel true false}}
+        @title='Switch to {{this.pendingLevelName}}?'
+        @description='{{this.doneLabel}}. Switching starts Play over.'
+        @cancelLabel='Keep {{this.levelName}}'
+        @confirmLabel='Switch level'
+        @onConfirm={{this.confirmLevel}}
+        @onCancel={{this.cancelLevel}}
+        data-test-confirm-level
+      />
+      <AlertDialog
+        @open={{this.confirmReset}}
+        @title='Start the whole book over?'
+        @description='{{this.doneLabel}}. This clears every placed card.'
+        @cancelLabel='Keep going'
+        @confirmLabel='Start over'
+        @onConfirm={{this.resetBuild}}
+        @onCancel={{this.cancelReset}}
+        @onOpenChange={{this.cancelReset}}
+        data-test-confirm-reset
+      />
     </article>
 
     <style scoped>
       .activity {
-        --harvest: #f28c28;
-        --harvest-deep: #9a3412;
-        --ink-warm: #2b1406;
-        --forest: #2f7d3a;
-        --primary: #f28c28;
-        --primary-foreground: #2b1406;
-        --success: #2f7d3a;
-        --success-foreground: #ffffff;
-        --ring: #9a3412;
         --pic-h: clamp(5.5rem, 13cqi, 9rem);
         container-type: inline-size;
         position: relative;
         min-height: 100%;
         display: flex;
         flex-direction: column;
-        background: #fff6e5;
-        color: #1d1d1b;
-        font-family: var(
-          --font-sans,
-          'Atkinson Hyperlegible',
-          system-ui,
-          sans-serif
-        );
+        background-color: var(--background);
+        color: var(--foreground);
       }
       button {
         font: inherit;
       }
       button:focus-visible,
+      summary:focus-visible,
       .book:focus-visible {
         outline: 3px solid var(--ring);
         outline-offset: 3px;
@@ -2237,25 +2248,25 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px 16px;
-        min-height: 64px;
+        gap: 0.5rem 1rem;
+        min-height: 4rem;
         box-sizing: border-box;
-        padding: 8px 18px;
-        background: #ffffff;
-        border-bottom: 2px solid #f1e3cc;
+        padding: 0.5rem 1.125rem;
+        background-color: var(--card);
+        border-bottom: 2px solid var(--border);
       }
       .grown-ups {
         position: relative;
         flex: none;
         display: grid;
         place-items: center;
-        width: 40px;
-        height: 40px;
+        width: 2.5rem;
+        height: 2.5rem;
         padding: 0;
-        border-radius: 10px;
-        border: 1.5px solid #e8d5b5;
-        background: #fffaf2;
-        color: #8a6a4b;
+        border-radius: 0.625rem;
+        border: 1.5px solid var(--border);
+        background-color: var(--card);
+        color: var(--muted-foreground);
         cursor: pointer;
         overflow: hidden;
         touch-action: none;
@@ -2267,9 +2278,9 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         position: absolute;
         left: 0;
         bottom: 0;
-        height: 4px;
+        height: 0.25rem;
         width: 0;
-        background: var(--harvest);
+        background-color: var(--primary);
       }
       .grown-ups[data-holding]::after {
         width: 100%;
@@ -2278,14 +2289,14 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       .hold-hint {
         position: absolute;
         right: 0;
-        top: 48px;
+        top: 3rem;
         width: max-content;
         z-index: 9;
-        padding: 8px 12px;
-        border-radius: 10px;
-        background: #1d1d1b;
-        color: #ffffff;
-        font-size: 15px;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.625rem;
+        background-color: var(--tooltip);
+        color: var(--tooltip-foreground);
+        font-size: 0.9375rem;
         font-weight: 700;
       }
       .title-block {
@@ -2297,190 +2308,62 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       .site-home {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 0.25rem;
         width: max-content;
-        margin-bottom: 2px;
-        color: #6b4a2b;
-        font-size: 13px;
+        margin-bottom: 0.125rem;
+        color: var(--muted-foreground);
+        font-size: 0.8125rem;
         font-weight: 700;
         text-decoration: none;
       }
       .site-home:hover {
-        color: var(--harvest-deep);
+        color: var(--primary-ink);
         text-decoration: underline;
       }
       .kicker {
-        font-size: 12px;
+        font-size: 0.75rem;
         font-weight: 700;
         letter-spacing: 0.06em;
         text-transform: uppercase;
-        color: var(--harvest-deep);
+        color: var(--primary-ink);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .title {
-        margin: 0;
-        font-size: 22px;
+        font-weight: 700;
+        font-size: 1.375rem;
         line-height: 1.15;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-      }
-      .steps {
-        flex: none;
-        display: flex;
-        gap: 8px;
-      }
-      .play-bar .steps {
-        gap: 4px;
-        padding: 4px;
-        border-radius: 14px;
-        background: #f6ead6;
-      }
-      .play-bar .step {
-        width: auto;
-        height: 40px;
-        padding: 0 16px;
-        flex-direction: row;
-        gap: 8px;
-        border-radius: 10px;
-        background: transparent;
-        color: #7a5a3b;
-        font-size: 15px;
-      }
-      .play-bar .step:hover:not(.is-current) {
-        background: #fffaf2;
-      }
-      .play-bar .step.is-current {
-        background: #ffffff;
-        color: var(--harvest-deep);
-        box-shadow: 0 1px 4px rgb(80 40 10 / 18%);
       }
       .bar-tools {
         position: relative;
         flex: none;
         display: flex;
         align-items: center;
-        gap: 8px;
-      }
-      .bar-level {
-        flex: none;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .level-pills {
-        display: flex;
-        gap: 2px;
-        padding: 3px;
-        border-radius: 12px;
-        border: 1.5px solid #e8d5b5;
-        background: #fffaf2;
-      }
-      .level-pill {
-        height: 32px;
-        padding: 0 12px;
-        border: none;
-        border-radius: 9px;
-        background: transparent;
-        color: #7a5a3b;
-        font: inherit;
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .level-pill:hover:not(.is-current) {
-        background: #f6ead6;
-      }
-      .level-pill.is-current {
-        background: var(--harvest);
-        color: var(--ink-warm);
-      }
-      .level-pill:focus-visible {
-        outline: 3px solid var(--harvest-deep);
-        outline-offset: 1px;
+        gap: 0.5rem;
       }
       .bar-pdf-wrap {
         position: relative;
         flex: none;
       }
-      .bar-pdf {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        height: 40px;
-        padding: 0 12px;
-        border-radius: 10px;
-        border: 1.5px solid #e8d5b5;
-        background: #fffaf2;
-        color: #4a3826;
-        font-size: 15px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .bar-pdf:hover:not(:disabled) {
-        background: var(--harvest);
-        color: var(--ink-warm);
-      }
-      .bar-pdf:disabled {
-        opacity: 0.7;
-        cursor: progress;
-      }
       .bar-pdf-status {
         position: absolute;
         right: 0;
-        top: 48px;
+        top: 3rem;
         z-index: 9;
         width: max-content;
         max-width: 18rem;
-        padding: 8px 12px;
-        border-radius: 10px;
-        background: #1d1d1b;
-        color: #ffffff;
-        font-size: 14px;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.625rem;
+        background-color: var(--tooltip);
+        color: var(--tooltip-foreground);
+        font-size: 0.875rem;
         font-weight: 700;
-      }
-      .bar-level-label {
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--harvest-deep);
-      }
-      .bar-confirm {
-        position: absolute;
-        right: 18px;
-        top: calc(100% + 8px);
-        z-index: 8;
-        width: min(24rem, calc(100% - 36px));
-        box-sizing: border-box;
-        box-shadow: 0 12px 28px rgb(0 0 0 / 18%);
-      }
-      .step {
-        width: 76px;
-        height: 58px;
-        border-radius: 14px;
-        border: none;
-        background: #fff1de;
-        color: #6b4a2b;
-        font-size: 13px;
-        font-weight: 700;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        cursor: pointer;
-      }
-      .step.is-current {
-        background: var(--harvest);
-        color: var(--ink-warm);
       }
 
-      .steps-bottom {
-        display: none;
-      }
       .stage {
         flex: 1 1 auto;
         display: flex;
@@ -2489,83 +2372,56 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       .step-body {
         flex: 1 1 auto;
         box-sizing: border-box;
-        padding: 16px 24px 20px;
+        padding: 1rem 1.5rem 1.25rem;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 0.875rem;
       }
 
-      /* ── Shared buttons ── */
+      /* ── Shared controls, sized for small hands ── */
+      .steps {
+        --pretui-seg-h: 3rem;
+        --pretui-seg-px: 1rem;
+        --boxel-ui-label-font-size: var(--boxel-font-size);
+        flex: none;
+      }
+      .steps-bottom {
+        display: none;
+      }
+      .level-switch,
+      .talk-tabs {
+        --pretui-seg-h: 2.75rem;
+        --boxel-ui-label-font-size: var(--boxel-font-size);
+        width: fit-content;
+      }
+      .bar-btn {
+        font-size: var(--boxel-font-size);
+        --pretui-button-h: 2.75rem;
+      }
       .big-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        height: 66px;
-        padding: 0 30px;
-        border-radius: 999px;
-        border: none;
-        font-size: 24px;
+        font-size: 1.5rem;
         font-weight: 700;
-        cursor: pointer;
-      }
-      .big-btn.sing {
-        background: var(--forest);
-        color: #ffffff;
-        box-shadow: 0 4px 0 #1f5a27;
-      }
-      .big-btn.stop {
-        background: #b42318;
-        color: #ffffff;
-        box-shadow: 0 4px 0 #7a1810;
-      }
-      .big-btn.primary {
-        background: var(--harvest);
-        color: var(--ink-warm);
-        box-shadow: 0 5px 0 #b85f12;
+        --pretui-button-h: 4rem;
+        --pretui-button-px: 1.75rem;
       }
       .mid-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        min-height: 50px;
-        padding: 0 20px;
-        border-radius: 999px;
-        border: 2px solid #c9b28e;
-        background: #ffffff;
-        color: #3d2a16;
-        font-size: 17px;
+        font-size: 1.0625rem;
         font-weight: 700;
-        cursor: pointer;
+        --pretui-button-h: 3.125rem;
+        --pretui-button-px: 1.25rem;
       }
-      .mid-btn[disabled] {
-        opacity: 0.6;
-        cursor: progress;
-      }
-      .mid-btn.go {
-        border-color: var(--forest);
-        background: var(--forest);
-        color: #ffffff;
-      }
-      .mid-btn.danger {
-        border-color: #b42318;
-        background: #b42318;
-        color: #ffffff;
-      }
-      .mid-btn.wide {
-        width: 100%;
+      .credit-line {
+        padding: 0 1.5rem 1rem;
       }
       .page-count {
-        font-size: 17px;
+        font-size: 1.0625rem;
         font-weight: 700;
-        color: #6b4a2b;
+        color: var(--muted-foreground);
         white-space: nowrap;
       }
       .empty {
-        margin: 0;
-        font-size: 18px;
-        color: #5d574e;
+        font-size: 1.125rem;
+        color: var(--muted-foreground);
       }
 
       /* ── Listen ── */
@@ -2573,7 +2429,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 12px 14px;
+        gap: 0.75rem 0.875rem;
       }
       .controls .page-count {
         margin-left: auto;
@@ -2583,33 +2439,33 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         display: flex;
         outline: none;
         touch-action: pan-y;
-        perspective: 1600px;
+        perspective: 100rem;
       }
       .page {
         position: relative;
         flex: 1 1 auto;
         min-height: clamp(19rem, 40cqi, 26rem);
         box-sizing: border-box;
-        padding: 26px 96px 22px;
-        border-radius: 8px 26px 26px 8px;
+        padding: 1.625rem 6rem 1.375rem;
+        border-radius: 0.5rem 1.625rem 1.625rem 0.5rem;
         background:
-          linear-gradient(90deg, rgb(0 0 0 / 8%), transparent 2.5rem), #fffdf7;
+          linear-gradient(90deg, var(--muted), transparent 2.5rem), var(--card);
         box-shadow:
-          inset 6px 0 0 #ead8b8,
-          6px 6px 0 -1px #f3e6cf,
-          12px 12px 0 -2px #e9d7b8,
-          0 18px 34px rgb(80 40 10 / 16%);
+          inset 6px 0 0 var(--border),
+          6px 6px 0 -1px var(--muted),
+          12px 12px 0 -2px var(--border),
+          var(--shadow-xl);
         display: flex;
         align-items: center;
         justify-content: center;
         transform-origin: left center;
         backface-visibility: hidden;
       }
-      /* Listen pages are all one height, capped by the screen, and fitPage
+      /* Listen pages are all one height, and fitPage
          shrinks a long verse to fit instead of letting the page grow. */
       .page.fit {
         --page-h: clamp(19rem, 40cqi, 26rem);
-        height: min(var(--page-h), max(15rem, 100dvh - 19rem));
+        height: var(--page-h);
         min-height: 0;
         overflow: hidden;
       }
@@ -2628,7 +2484,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         flex-wrap: wrap;
         align-items: flex-end;
         justify-content: center;
-        gap: 12px clamp(8px, 1.4cqi, 16px);
+        gap: 0.75rem clamp(0.5rem, 1.4cqi, 1rem);
       }
       .row-break {
         flex-basis: 100%;
@@ -2636,29 +2492,29 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       }
       .line-speaker {
         position: absolute;
-        left: 22px;
-        bottom: 16px;
-        width: 48px;
-        height: 48px;
+        left: 1.375rem;
+        bottom: 1rem;
+        width: 3rem;
+        height: 3rem;
         border-radius: 50%;
-        border: 2px solid #e2cfae;
-        background: #ffffff;
-        color: #6b4a2b;
+        border: 2px solid var(--border);
+        background-color: var(--card);
+        color: var(--muted-foreground);
         display: grid;
         place-items: center;
         cursor: pointer;
       }
       .word-col {
         display: grid;
-        grid-template-rows: 22px var(--pic-h) auto 6px;
+        grid-template-rows: 1.375rem var(--pic-h) auto 0.375rem;
         justify-items: center;
         align-items: end;
-        gap: 6px;
+        gap: 0.375rem;
         min-width: 2.5rem;
-        padding: 0 2px;
+        padding: 0 0.125rem;
         border: none;
-        border-radius: 12px;
-        background: transparent;
+        border-radius: 0.75rem;
+        background-color: transparent;
         color: inherit;
         cursor: pointer;
         transition: opacity 160ms ease;
@@ -2670,10 +2526,10 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         opacity: 0.55;
       }
       .bounce {
-        width: 18px;
-        height: 18px;
+        width: 1.125rem;
+        height: 1.125rem;
         border-radius: 50%;
-        background: var(--harvest);
+        background-color: var(--primary);
         visibility: hidden;
       }
       .word-col.active .bounce {
@@ -2693,51 +2549,53 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         box-sizing: border-box;
         width: calc(var(--pic-h) * 5 / 6);
         height: var(--pic-h);
-        padding: 8px;
+        padding: 0.5rem;
         border: 0.3rem solid var(--tile-color);
-        border-radius: 16px;
-        background: #ffffff;
+        border-radius: 1rem;
+        background-color: var(--card);
         transition:
           transform 160ms ease,
           box-shadow 160ms ease;
       }
       .page-pic img {
+        border-radius: var(--boxel-border-radius-sm);
+        background-color: white;
         width: 100%;
         height: 100%;
         min-height: 0;
         object-fit: contain;
       }
       .word-col.active .page-pic {
-        transform: translateY(-8px) scale(1.08);
+        transform: translateY(-0.5rem) scale(1.08);
         box-shadow:
-          0 0 0 0.35rem color-mix(in srgb, var(--tile-color) 45%, transparent),
-          0 14px 26px rgb(0 0 0 / 18%);
+          0 0 0 0.35rem color-mix(in oklch, var(--tile-color) 45%, transparent),
+          var(--shadow-lg);
       }
       .word-text {
         font-size: clamp(1.5rem, 3.8cqi, 3rem);
         font-weight: 700;
         line-height: 1.1;
-        padding: 2px 6px;
-        border-radius: 8px;
+        padding: 0.125rem 0.375rem;
+        border-radius: 0.5rem;
       }
       .word-col.active .word-text {
-        background: #ffe98a;
+        background: color-mix(in oklch, var(--primary) 30%, var(--card));
       }
       .key-bar {
         width: 72%;
-        height: 6px;
-        border-radius: 3px;
-        background: transparent;
+        height: 0.375rem;
+        border-radius: 0.1875rem;
+        background-color: transparent;
       }
       .has-pic .key-bar {
-        background: var(--tile-color);
+        background-color: var(--tile-color);
       }
       .level-advanced .pic-cell,
       .level-advanced .bounce {
         display: none;
       }
       .level-advanced .word-col {
-        grid-template-rows: auto 6px;
+        grid-template-rows: auto 0.375rem;
       }
       .level-advanced .word-text {
         font-size: clamp(2rem, 5.2cqi, 4rem);
@@ -2752,8 +2610,8 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         position: absolute;
         top: 50%;
         transform: translateY(-50%);
-        width: 64px;
-        height: 64px;
+        width: 4rem;
+        height: 4rem;
         border-radius: 50%;
         display: grid;
         place-items: center;
@@ -2761,70 +2619,71 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         z-index: 2;
       }
       .edge.prev {
-        left: 16px;
-        border: 3px solid #e2cfae;
-        background: #ffffff;
-        color: #8a6a45;
+        left: 1rem;
+        border: 3px solid var(--border);
+        background-color: var(--card);
+        color: var(--muted-foreground);
       }
       .edge.next {
-        right: 16px;
+        right: 1rem;
         border: none;
-        background: var(--harvest);
-        color: var(--ink-warm);
-        box-shadow: 0 4px 0 #b85f12;
+        background-color: var(--primary);
+        color: var(--primary-foreground);
+        box-shadow: var(--shadow-md);
       }
       .edge.next.quiet {
-        border: 3px solid #e2cfae;
-        background: #ffffff;
-        color: #8a6a45;
+        border: 3px solid var(--border);
+        background-color: var(--card);
+        color: var(--muted-foreground);
         box-shadow: none;
       }
       .edge.next.ready-next {
-        background: var(--forest);
-        color: #ffffff;
-        box-shadow: 0 4px 0 #1f5a27;
+        background-color: var(--success);
+        color: var(--success-foreground);
+        box-shadow: var(--shadow-md);
         animation: nudge 1.1s ease-in-out infinite;
       }
       .dots {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 10px;
+        gap: 0.625rem;
       }
       .dot {
-        width: 20px;
-        height: 20px;
+        width: 1.25rem;
+        height: 1.25rem;
         padding: 0;
         border-radius: 50%;
-        border: 3px solid #d9c3a0;
-        background: #ffffff;
-        color: #ffffff;
+        border: 3px solid var(--muted-foreground);
+        background-color: var(--card);
+        color: var(--success-foreground);
         display: grid;
         place-items: center;
         cursor: pointer;
       }
       .dot.done {
-        border-color: var(--forest);
-        background: var(--forest);
+        border-color: var(--success);
+        background-color: var(--success);
       }
       .dot.current {
-        border-color: var(--harvest);
-        box-shadow: 0 0 0 4px rgb(242 140 40 / 30%);
+        border-color: var(--ring);
+        background-color: var(--primary);
+        box-shadow: 0 0 0 4px
+          color-mix(in oklch, var(--primary) 30%, transparent);
       }
       .banner {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 12px 16px;
-        padding: 14px 18px;
-        border-radius: 18px;
-        background: #e3f6e7;
-        color: #134a24;
+        gap: 0.75rem 1rem;
+        padding: 0.875rem 1.125rem;
+        border-radius: 1.125rem;
+        background: color-mix(in oklch, var(--success) 14%, var(--card));
+        color: var(--success-ink);
       }
       .banner p {
         flex: 1 1 14rem;
-        margin: 0;
-        font-size: 22px;
+        font-size: 1.375rem;
         font-weight: 700;
       }
 
@@ -2833,34 +2692,34 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 10px 16px;
-        min-height: 34px;
+        gap: 0.625rem 1rem;
+        min-height: 2.125rem;
       }
       .mini-dots {
         display: flex;
-        gap: 8px;
+        gap: 0.5rem;
         align-items: center;
       }
       .mini-dots .dot {
-        width: 22px;
-        height: 22px;
+        width: 1.375rem;
+        height: 1.375rem;
       }
       .done-count {
         margin-left: auto;
-        font-size: 16px;
+        font-size: 1rem;
         font-weight: 700;
-        color: #1e6b2c;
+        color: var(--success-ink);
       }
       .great {
         margin-left: auto;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 6px 14px;
-        border-radius: 999px;
-        background: #e3f6e7;
-        color: #134a24;
-        font-size: 18px;
+        gap: 0.375rem;
+        padding: 0.375rem 0.875rem;
+        border-radius: 62.4375rem;
+        background: color-mix(in oklch, var(--success) 14%, var(--card));
+        color: var(--success-ink);
+        font-size: 1.125rem;
         font-weight: 700;
       }
       .book.compact {
@@ -2872,19 +2731,19 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       .book.compact .page {
         min-height: 0;
         height: auto;
-        padding: 22px 92px 20px;
+        padding: 1.375rem 5.75rem 1.25rem;
       }
       .book.compact .word-col {
-        grid-template-rows: var(--pic-h) auto 6px;
+        grid-template-rows: var(--pic-h) auto 0.375rem;
       }
       .book.compact .bounce {
         display: none;
       }
       .level-advanced .book.compact .word-col {
-        grid-template-rows: auto 6px;
+        grid-template-rows: auto 0.375rem;
       }
       .level-advanced .book.compact .page {
-        padding: 34px 92px;
+        padding: 2.125rem 5.75rem;
       }
       .slot {
         position: relative;
@@ -2894,9 +2753,9 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         width: calc(var(--pic-h) * 5 / 6);
         height: var(--pic-h);
         overflow: hidden;
-        border: 0.3rem dashed color-mix(in srgb, var(--tile-color) 70%, #8a7553);
-        border-radius: 16px;
-        background: color-mix(in srgb, var(--tile-color) 10%, #fffaf2);
+        border: 0.3rem dashed var(--muted-foreground);
+        border-radius: 1rem;
+        background: color-mix(in oklch, var(--tile-color) 10%, var(--card));
         cursor: pointer;
         transition:
           transform 140ms ease,
@@ -2904,15 +2763,16 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       }
       .slot.ready,
       .word-slot.ready {
-        border-color: var(--harvest-deep);
+        border-color: var(--ring);
       }
       .slot[data-drag-over],
       .word-slot[data-drag-over] {
         transform: scale(1.08);
         border-style: solid;
-        border-color: var(--forest);
-        background: #e7f5e9;
-        box-shadow: 0 0 0 6px rgb(47 125 58 / 18%);
+        border-color: var(--success);
+        background: color-mix(in oklch, var(--success) 14%, var(--card));
+        box-shadow: 0 0 0 6px
+          color-mix(in oklch, var(--success) 18%, transparent);
       }
       .slot.shake,
       .word-slot.shake {
@@ -2927,14 +2787,14 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       }
       .placed-check {
         position: absolute;
-        top: -10px;
-        right: -10px;
-        width: 28px;
-        height: 28px;
+        top: -0.625rem;
+        right: -0.625rem;
+        width: 1.75rem;
+        height: 1.75rem;
         border-radius: 50%;
-        background: var(--forest);
-        color: #ffffff;
-        border: 3px solid #ffffff;
+        background-color: var(--success);
+        color: var(--success-foreground);
+        border: 3px solid var(--card);
         display: grid;
         place-items: center;
       }
@@ -2947,9 +2807,9 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         min-width: calc(var(--slot-ch, 5) * 0.62em + 0.6em);
         height: 1.35em;
         padding: 0 0.2em;
-        border: 0.2rem dashed #a8916e;
+        border: 0.2rem dashed var(--muted-foreground);
         border-radius: 0.5rem;
-        background: #fffaf2;
+        background-color: var(--card);
         color: inherit;
         cursor: pointer;
       }
@@ -2957,26 +2817,25 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         opacity: 0.25;
       }
       .placed-word {
-        color: #1e6b2c;
+        color: var(--success-ink);
       }
       .shelf {
         display: flex;
         align-items: center;
-        gap: 22px;
+        gap: 1.375rem;
         min-height: 12rem;
         box-sizing: border-box;
-        padding: 14px 26px;
-        border-radius: 22px;
-        background: #fdebd3;
-        box-shadow: inset 0 3px 0 #f4d3a6;
+        padding: 0.875rem 1.625rem;
+        border-radius: 1.375rem;
+        background-color: var(--muted);
+        box-shadow: inset 0 3px 0 var(--border);
       }
       .shelf-label {
         flex: 0 1 15rem;
-        margin: 0;
-        font-size: 18px;
+        font-size: 1.125rem;
         font-weight: 700;
         line-height: 1.35;
-        color: #4a2e12;
+        color: var(--foreground);
       }
       .shelf-tiles {
         flex: 1 1 0;
@@ -2984,33 +2843,32 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         flex-wrap: wrap;
         justify-content: center;
         align-items: center;
-        gap: 22px;
+        gap: 1.375rem;
       }
       .shelf-done {
         display: flex;
         align-items: center;
-        gap: 8px;
-        margin: 0;
-        font-size: 22px;
+        gap: 0.5rem;
+        font-size: 1.375rem;
         font-weight: 700;
-        color: #134a24;
+        color: var(--success-ink);
       }
       .word-card {
         padding: 0.4em 0.9em;
-        border: 0.22rem solid #e8b366;
+        border: 0.22rem solid var(--muted-foreground);
         border-radius: 0.9rem;
-        background: #ffffff;
-        color: #1d1d1b;
+        background-color: var(--card);
+        color: var(--foreground);
         font-size: clamp(1.4rem, 3.4cqi, 2.3rem);
         font-weight: 700;
         cursor: grab;
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
-        box-shadow: 0 3px 0 #e8b366;
+        box-shadow: 0 3px 0 var(--muted-foreground);
       }
       .word-card.selected {
-        outline: 0.25rem solid var(--harvest-deep);
+        outline: 0.25rem solid var(--ring);
         outline-offset: 0.15rem;
       }
       .word-card[data-dragging] {
@@ -3029,55 +2887,55 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         position: relative;
         width: min(44rem, 100%);
         box-sizing: border-box;
-        padding: 34px 40px 30px;
-        border-radius: 32px;
-        background: #ffffff;
+        padding: 2.125rem 2.5rem 1.875rem;
+        border-radius: 2rem;
+        background-color: var(--card);
         box-shadow:
-          0 0 0 4px #f7d9ae,
-          0 24px 48px rgb(80 40 10 / 18%);
+          0 0 0 4px var(--border),
+          var(--shadow-xl);
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 18px;
+        gap: 1.125rem;
         text-align: center;
       }
       .finish-card.small {
         align-self: center;
-        margin-top: 24px;
+        margin-top: 1.5rem;
       }
       .finish-card h2 {
-        margin: 0;
+        font-weight: 700;
         font-size: clamp(2rem, 5cqi, 3.2rem);
         line-height: 1.05;
       }
       .finish-badge {
-        width: 128px;
-        height: 128px;
+        width: 8rem;
+        height: 8rem;
         border-radius: 50%;
-        background: #fff1de;
-        border: 6px solid var(--harvest);
-        color: var(--harvest-deep);
+        background-color: var(--muted);
+        border: 6px solid var(--primary);
+        color: var(--primary-ink);
         display: grid;
         place-items: center;
         animation: pop 420ms ease-out;
       }
       .finish-sub {
-        margin: -6px 0 0;
-        font-size: 20px;
-        color: #5d574e;
+        margin: -0.375rem 0 0;
+        font-size: 1.25rem;
+        color: var(--muted-foreground);
       }
       .stars {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 8px;
+        gap: 0.5rem;
       }
       .star {
-        width: 38px;
-        height: 38px;
+        width: 2.375rem;
+        height: 2.375rem;
         border-radius: 50%;
-        background: var(--forest);
-        color: #ffe36e;
+        background-color: var(--success);
+        color: var(--success-foreground);
         display: grid;
         place-items: center;
       }
@@ -3085,98 +2943,97 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 12px;
+        gap: 0.75rem;
       }
       .pdf-message {
-        margin: 0;
-        font-size: 16px;
+        font-size: 1rem;
         font-weight: 700;
-        color: #134a24;
+        color: var(--success-ink);
       }
       .confetti {
         position: absolute;
-        border-radius: 6px;
+        border-radius: 0.375rem;
         animation: drift 3.2s ease-in-out infinite;
       }
       .c1 {
         left: 8%;
         top: 12%;
-        width: 22px;
-        height: 22px;
+        width: 1.375rem;
+        height: 1.375rem;
         border-radius: 50%;
-        background: #8fdb8f;
+        background-color: var(--chart-1);
       }
       .c2 {
         left: 14%;
         top: 72%;
-        width: 16px;
-        height: 34px;
-        background: #8ec5ff;
+        width: 1rem;
+        height: 2.125rem;
+        background-color: var(--chart-2);
         transform: rotate(28deg);
       }
       .c3 {
         right: 10%;
         top: 16%;
-        width: 18px;
-        height: 36px;
-        background: #ffa8d2;
+        width: 1.125rem;
+        height: 2.25rem;
+        background-color: var(--chart-3);
         transform: rotate(-24deg);
       }
       .c4 {
         right: 8%;
         top: 66%;
-        width: 24px;
-        height: 24px;
+        width: 1.5rem;
+        height: 1.5rem;
         border-radius: 50%;
-        background: #ffe36e;
+        background-color: var(--chart-4);
       }
       .c5 {
         left: 22%;
         top: 40%;
-        width: 14px;
-        height: 30px;
-        background: #ffb866;
+        width: 0.875rem;
+        height: 1.875rem;
+        background-color: var(--chart-5);
         transform: rotate(-36deg);
       }
       .c6 {
         right: 22%;
         top: 44%;
-        width: 16px;
-        height: 16px;
+        width: 1rem;
+        height: 1rem;
         border-radius: 50%;
-        background: #c9a8ff;
+        background-color: var(--primary);
       }
 
       /* ── Ask (questions) ── */
       .q-progress {
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 1rem;
       }
       .q-bar {
         flex: 1 1 0;
-        height: 14px;
-        border-radius: 7px;
-        background: #f1e0c4;
+        height: 0.875rem;
+        border-radius: 0.4375rem;
+        background-color: var(--muted);
         overflow: hidden;
       }
       .q-fill {
         display: block;
         width: var(--q-pct, 0%);
         height: 100%;
-        border-radius: 7px;
-        background: var(--harvest);
+        border-radius: 0.4375rem;
+        background-color: var(--primary);
         transition: width 260ms ease;
       }
       .q-card {
-        border-radius: 26px;
-        box-shadow: 0 14px 30px rgb(80 40 10 / 12%);
+        border-radius: 1.625rem;
+        box-shadow: var(--shadow-lg);
         animation: slide-in 280ms ease-out;
       }
       .q-nav {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 0.75rem;
       }
       .q-nav .next-q {
         margin-left: auto;
@@ -3185,98 +3042,80 @@ class ActivityIsolated extends Component<typeof AacActivity> {
       /* ── Talk ── */
       .message-bar {
         display: flex;
-        gap: 10px;
-        min-height: 96px;
+        gap: 0.625rem;
+        min-height: 6rem;
       }
       .message {
         flex: 1 1 0;
         min-width: 0;
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 8px 10px;
-        border-radius: 18px;
-        border: 3px solid #e2cfae;
-        background: #ffffff;
+        gap: 0.5rem;
+        padding: 0.5rem 0.625rem;
+        border-radius: 1.125rem;
+        border: 3px solid var(--border);
+        background-color: var(--card);
         overflow-x: auto;
         cursor: pointer;
       }
       .msg-tile {
         flex: none;
-        width: 74px;
-        height: 86px;
+        width: 4.625rem;
+        height: 5.375rem;
         box-sizing: border-box;
-        padding: 4px;
-        border-radius: 12px;
+        padding: 0.25rem;
+        border-radius: 0.75rem;
         border: 3px solid var(--tile-color);
         display: flex;
         flex-direction: column;
         align-items: center;
-        font-size: 13px;
+        font-size: 0.8125rem;
         font-weight: 700;
       }
       .msg-tile img {
-        width: 56px;
-        height: 56px;
+        border-radius: var(--boxel-border-radius-sm);
+        background-color: white;
+        width: 3.5rem;
+        height: 3.5rem;
         object-fit: contain;
       }
       .msg-empty {
-        padding: 0 10px;
-        font-size: 19px;
-        color: #5d574e;
+        padding: 0 0.625rem;
+        font-size: 1.1875rem;
+        color: var(--muted-foreground);
       }
       .speak-btn {
         flex: none;
-        width: 150px;
-        border-radius: 18px;
+        width: 9.375rem;
+        border-radius: 1.125rem;
         border: none;
-        background: var(--forest);
-        color: #ffffff;
-        font-size: 24px;
+        background-color: var(--success);
+        color: var(--success-foreground);
+        font-size: 1.5rem;
         font-weight: 700;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
-        box-shadow: 0 4px 0 #1f5a27;
+        gap: 0.25rem;
+        box-shadow: var(--shadow-md);
         cursor: pointer;
       }
       .tool-btn {
         flex: none;
-        width: 96px;
-        border-radius: 18px;
-        border: 3px solid #e2cfae;
-        background: #ffffff;
-        color: #3d2a16;
-        font-size: 16px;
+        width: 6rem;
+        border-radius: 1.125rem;
+        border: 3px solid var(--border);
+        background-color: var(--card);
+        color: var(--foreground);
+        font-size: 1rem;
         font-weight: 700;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 0.25rem;
         cursor: pointer;
-      }
-      .talk-tabs {
-        display: flex;
-        gap: 10px;
-      }
-      .tab {
-        height: 46px;
-        padding: 0 22px;
-        border-radius: 999px;
-        border: 2px solid #d9c3a0;
-        background: #ffffff;
-        color: #3d2a16;
-        font-size: 17px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .tab.is-current {
-        border-color: #1d1d1b;
-        background: #1d1d1b;
-        color: #ffffff;
       }
       .talk-grid {
         flex: none;
@@ -3285,107 +3124,52 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         grid-template-rows: repeat(3, minmax(0, 1fr));
         grid-template-columns: repeat(var(--talk-cols, 6), minmax(0, 1fr));
         grid-auto-flow: column;
-        gap: 12px;
+        gap: 0.75rem;
       }
 
       /* ── Grown-up panel ── */
-      .scrim {
-        position: absolute;
-        inset: 0;
-        z-index: 20;
-        background: rgb(29 29 27 / 48%);
-      }
-      .panel-sheet {
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 21;
-        width: min(30rem, 100%);
-        box-sizing: border-box;
-        padding: 22px 26px;
-        overflow-y: auto;
-        background: #ffffff;
-        box-shadow: -12px 0 32px rgb(0 0 0 / 20%);
-        display: flex;
-        flex-direction: column;
-        gap: 22px;
+      .panel {
+        --pretui-drawer-size: 30rem;
+        font-size: var(--boxel-font-size);
       }
       .sheet-head {
         display: flex;
         align-items: center;
-        gap: 10px;
-        color: #6b4a2b;
+        gap: 0.625rem;
       }
       .sheet-head h2 {
-        flex: 1 1 0;
-        margin: 0;
-        font-size: 26px;
-        color: #1d1d1b;
+        flex: 1;
+        font-weight: 700;
+        font-size: 1.625rem;
       }
-      .close {
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        border: 2px solid #e2cfae;
-        background: #ffffff;
-        color: #3d2a16;
+      .sheet {
         display: grid;
-        place-items: center;
-        cursor: pointer;
+        gap: 1.5rem;
+        /* room for focus rings inside the drawer's clipped scroll area */
+        padding: 0.375rem;
+      }
+      .sheet-section h3 {
+        font-weight: 700;
+        font-size: var(--boxel-font-size-sm);
+        color: var(--foreground);
+      }
+      .check {
+        width: 1.5rem;
+        height: 1.5rem;
+      }
+      .check-label {
+        padding-block: var(--boxel-sp-2xs);
+        font-size: var(--boxel-font-size);
+        font-weight: 700;
+        color: var(--foreground);
       }
       .sheet-section {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-      }
-      .sheet-section h3 {
-        margin: 0;
-        font-size: 14px;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: #6b4a2b;
-      }
-      .level-switch {
-        font-size: 17px;
-        font-weight: 700;
-      }
-      .check {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 44px;
-        font-size: 17px;
-        font-weight: 700;
-      }
-      .check input {
-        width: 24px;
-        height: 24px;
-        margin: 0;
-        accent-color: var(--forest);
-      }
-      .confirm {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding: 14px 16px;
-        border-radius: 14px;
-        background: #fff4f2;
-        border: 2px solid #f3c5be;
-        font-size: 15px;
-        color: #5d574e;
-      }
-      .confirm strong {
-        font-size: 17px;
-        color: #7a1f15;
-      }
-      .confirm-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
+        gap: 0.75rem;
       }
       .notes summary {
-        font-size: 17px;
+        font-size: 1.0625rem;
         font-weight: 700;
         cursor: pointer;
       }
@@ -3395,30 +3179,18 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         .play-bar .steps {
           order: 10;
           flex: 1 1 100%;
-          justify-content: center;
-        }
-        .play-bar .step {
-          flex: 1 1 0;
-          max-width: 10rem;
-          justify-content: center;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
         }
       }
 
       /* ── Phone / narrow ── */
       @container (max-width: 640px) {
         .play-bar {
-          padding: 8px 12px;
-        }
-        .bar-level-label {
-          display: none;
+          padding: 0.5rem 0.75rem;
         }
         .bar-pdf-label {
           display: none;
-        }
-        .bar-pdf {
-          width: 40px;
-          padding: 0;
-          justify-content: center;
         }
         .play-bar .steps {
           display: none;
@@ -3429,48 +3201,36 @@ class ActivityIsolated extends Component<typeof AacActivity> {
           bottom: 0;
           z-index: 6;
           grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 6px;
-          padding: 8px 10px 12px;
-          background: #ffffff;
-          border-top: 2px solid #f1e3cc;
-        }
-        .steps-bottom .step {
-          width: auto;
-          background: transparent;
-        }
-        .steps-bottom .step.is-current {
-          background: var(--harvest);
+          gap: 0.375rem;
+          padding: 0.5rem 0.625rem 0.75rem;
+          background-color: var(--card);
+          border-top: 2px solid var(--border);
         }
         .step-body {
-          padding: 14px 12px 18px;
+          padding: 0.875rem 0.75rem 1.125rem;
         }
         .page {
-          padding: 20px 34px 70px;
+          padding: 1.25rem 2.125rem 4.375rem;
         }
         .book.compact .page {
-          padding: 12px 34px;
+          padding: 0.75rem 2.125rem;
           height: auto;
           min-height: 13rem;
         }
         .edge {
-          width: 52px;
-          height: 52px;
+          width: 3.25rem;
+          height: 3.25rem;
         }
         .edge.prev {
-          left: -6px;
+          left: -0.375rem;
         }
         .edge.next {
-          right: -6px;
-        }
-        .big-btn {
-          height: 58px;
-          padding: 0 22px;
-          font-size: 20px;
+          right: -0.375rem;
         }
         .shelf {
           flex-direction: column;
           align-items: stretch;
-          padding: 12px;
+          padding: 0.75rem;
         }
         .shelf-label {
           flex: none;
@@ -3480,12 +3240,12 @@ class ActivityIsolated extends Component<typeof AacActivity> {
         }
         .message {
           flex-basis: 100%;
-          min-height: 96px;
+          min-height: 6rem;
         }
         .speak-btn,
         .tool-btn {
           flex: 1 1 0;
-          height: 72px;
+          height: 4.5rem;
         }
         .talk-grid {
           grid-auto-flow: row;
@@ -3521,7 +3281,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
           transform: translateY(0);
         }
         50% {
-          transform: translateY(-8px);
+          transform: translateY(-0.5rem);
         }
       }
       @keyframes nudge {
@@ -3530,7 +3290,7 @@ class ActivityIsolated extends Component<typeof AacActivity> {
           transform: translateY(-50%) translateX(0);
         }
         50% {
-          transform: translateY(-50%) translateX(6px);
+          transform: translateY(-50%) translateX(0.375rem);
         }
       }
       @keyframes wiggle {
@@ -3539,10 +3299,10 @@ class ActivityIsolated extends Component<typeof AacActivity> {
           transform: translateX(0);
         }
         25% {
-          transform: translateX(-6px);
+          transform: translateX(-0.375rem);
         }
         75% {
-          transform: translateX(6px);
+          transform: translateX(0.375rem);
         }
       }
       @keyframes pop {
@@ -3559,13 +3319,13 @@ class ActivityIsolated extends Component<typeof AacActivity> {
           translate: 0 0;
         }
         50% {
-          translate: 0 -12px;
+          translate: 0 -0.75rem;
         }
       }
       @keyframes slide-in {
         from {
           opacity: 0;
-          transform: translateX(30px);
+          transform: translateX(1.875rem);
         }
         to {
           opacity: 1;
@@ -3694,20 +3454,19 @@ export class AacActivity extends CardDef {
           display: grid;
           gap: 0.5rem;
           padding: 1rem;
-          background: var(--card, #fff);
-          color: var(--card-foreground, #1d1d1b);
+          background-color: var(--card);
+          color: var(--card-foreground);
         }
         .kicker {
-          margin: 0;
           font-size: 0.75rem;
           font-weight: 800;
           letter-spacing: 0.08em;
           text-transform: uppercase;
-          color: #8a3b12;
+          color: var(--primary-ink);
         }
         h3 {
-          margin: 0;
           font-size: 1.3rem;
+          font-weight: 700;
         }
         .line {
           display: flex;
@@ -3727,6 +3486,8 @@ export class AacActivity extends CardDef {
           place-items: end center;
         }
         .p img {
+          border-radius: var(--boxel-border-radius-sm);
+          background-color: white;
           height: 2.5rem;
           object-fit: contain;
         }
@@ -3785,8 +3546,8 @@ export class AacActivity extends CardDef {
           height: 100%;
           display: grid;
           grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
-          background: #ffffff;
-          color: #1d1d1b;
+          background-color: var(--card);
+          color: var(--card-foreground);
           overflow: hidden;
         }
         .pics {
@@ -3795,14 +3556,14 @@ export class AacActivity extends CardDef {
           align-items: center;
           justify-content: center;
           gap: 6%;
-          padding: 8px 10px;
-          background: #fff1de;
+          padding: 0.5rem 0.625rem;
+          background-color: var(--muted);
           overflow: hidden;
         }
         .cover {
           min-height: 0;
           overflow: hidden;
-          background: #fff1de;
+          background-color: var(--muted);
         }
         .cover img {
           display: block;
@@ -3811,6 +3572,8 @@ export class AacActivity extends CardDef {
           object-fit: cover;
         }
         .pics img {
+          border-radius: var(--boxel-border-radius-sm);
+          background-color: white;
           min-width: 0;
           max-width: 30%;
           max-height: 100%;
@@ -3818,24 +3581,24 @@ export class AacActivity extends CardDef {
         }
         .text {
           min-height: 0;
-          padding: 8px 12px;
+          padding: 0.5rem 0.75rem;
           display: flex;
           flex-direction: column;
-          gap: 2px;
+          gap: 0.125rem;
           overflow: hidden;
         }
         .eyebrow {
-          font-size: 11px;
+          font-size: 0.6875rem;
           font-weight: 700;
           letter-spacing: 0.06em;
           text-transform: uppercase;
-          color: #9a3412;
+          color: var(--primary-ink);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
         .title {
-          font-size: 17px;
+          font-size: 1.0625rem;
           font-weight: 700;
           line-height: 1.15;
           overflow: hidden;
@@ -3844,8 +3607,8 @@ export class AacActivity extends CardDef {
           -webkit-box-orient: vertical;
         }
         .meta {
-          font-size: 12px;
-          color: #5d574e;
+          font-size: 0.75rem;
+          color: var(--muted-foreground);
           white-space: nowrap;
         }
         @container fitted-card (aspect-ratio > 1.6) {

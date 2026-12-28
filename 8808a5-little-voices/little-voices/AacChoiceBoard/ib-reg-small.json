@@ -8,25 +8,21 @@
       "question": "Which words mean very small?",
       "level": "regular",
       "sentenceFrame": "",
-      "textChoices": [
-        "itsy bitsy",
-        "big and tall",
-        "giant"
-      ],
       "openEnded": false,
-      "correctText": "itsy bitsy"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "itsy bitsy",
+          "isCorrect": true
+        },
+        {
+          "label": "big and tall",
+          "isCorrect": false
+        },
+        {
+          "label": "giant",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

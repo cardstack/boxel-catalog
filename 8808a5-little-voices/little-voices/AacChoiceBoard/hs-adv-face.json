@@ -8,25 +8,21 @@
       "question": "Which two body parts are on your face?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [
-        "eyes and nose",
-        "knees and toes",
-        "head and shoulders"
-      ],
       "openEnded": false,
-      "correctText": "eyes and nose"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "eyes and nose",
+          "isCorrect": true
+        },
+        {
+          "label": "knees and toes",
+          "isCorrect": false
+        },
+        {
+          "label": "head and shoulders",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

@@ -8,25 +8,21 @@
       "question": "What does this song teach us?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [
-        "If something goes wrong, you can try again",
-        "Give up when it rains",
-        "Spiders don't like the sun"
-      ],
       "openEnded": false,
-      "correctText": "If something goes wrong, you can try again"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "If something goes wrong, you can try again",
+          "isCorrect": true
+        },
+        {
+          "label": "Give up when it rains",
+          "isCorrect": false
+        },
+        {
+          "label": "Spiders don't like the sun",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

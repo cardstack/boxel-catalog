@@ -8,20 +8,8 @@
       "question": "Write a new line for the song with other body parts.",
       "level": "advanced",
       "sentenceFrame": "___, ___, elbows and ___!",
-      "textChoices": [],
-      "openEnded": true
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      "openEnded": true,
+      "choices": []
     },
     "meta": {
       "adoptsFrom": {

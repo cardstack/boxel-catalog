@@ -5,12 +5,12 @@ import {
   contains,
   containsMany,
   linksTo,
-  linksToMany,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import BooleanField from '@cardstack/base/boolean';
 import enumField from '@cardstack/base/enum';
 import { markDefinition } from '@cardstack/base/mark-definition';
+import { ChoiceOptionField } from '@cardstack/catalog/fields/choice-option/choice-option-field';
 import GlimmerComponent from '@glimmer/component';
 import type Owner from '@ember/owner';
 import { tracked } from '@glimmer/tracking';
@@ -22,8 +22,14 @@ import { Textarea } from '@cardstack/pretui/components/textarea';
 import ListChecksIcon from '@cardstack/boxel-icons/list-checks';
 import Volume2Icon from '@cardstack/boxel-icons/volume-2';
 import CheckIcon from '@cardstack/boxel-icons/check';
-import { AacSymbol, SymbolTile, symbolImage, symbolSpeech } from './aac-symbol';
-import { speak, stopSpeaking } from './speech';
+import {
+  AacSymbol,
+  PictureCredit,
+  SymbolTile,
+  symbolImage,
+  symbolSpeech,
+} from './aac-symbol';
+import { canSpeakPrivately, speak, stopSpeaking } from './speech';
 import { playDing, playWrong } from './sounds';
 
 const BLANK = '___';
@@ -46,6 +52,49 @@ export function levelLabel(value?: string) {
   return LEVELS.find((l) => l.value === value)?.label ?? 'All levels';
 }
 
+// One answer to pick from: a picture (link a symbol) or a word (fill in the
+// label). Tick "is correct" on the right one; tick none for an opinion
+// question ("What color is your pumpkin?").
+export class AacChoiceField extends ChoiceOptionField {
+  static displayName = 'AAC Choice';
+  static icon = ListChecksIcon;
+
+  @field symbol = linksTo(() => AacSymbol);
+
+  static embedded = class Embedded extends Component<typeof ChoiceOptionField> {
+    get text() {
+      return choiceText(this.args.model as unknown as AacChoiceField);
+    }
+    <template>
+      <span class='choice'>
+        {{this.text}}
+        {{#if @model.isCorrect}}
+          <CheckIcon width='16' height='16' role='img' aria-label='correct' />
+        {{/if}}
+      </span>
+      <style scoped>
+        .choice {
+          display: inline-flex;
+          align-items: center;
+          gap: var(--boxel-sp-4xs);
+        }
+      </style>
+    </template>
+  };
+}
+
+export function choiceText(choice?: AacChoiceField): string {
+  return choice?.symbol?.label?.trim() || choice?.label?.trim() || '';
+}
+
+export function boardChoices(board?: AacChoiceBoard): AacChoiceField[] {
+  return (board?.choices ?? []).filter((c) => c && choiceText(c));
+}
+
+function choiceSpeech(choice?: AacChoiceField): string {
+  return choice?.symbol ? symbolSpeech(choice.symbol) : choiceText(choice);
+}
+
 interface PlayerSignature {
   Args: {
     board?: AacChoiceBoard;
@@ -60,16 +109,38 @@ interface PlayerSignature {
 // tiles, word buttons, or a writing box. With a right answer set, a wrong
 // pick just fades out so the learner can try again — nothing is marked wrong.
 export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
-  @tracked picked: AacSymbol | undefined;
-  @tracked pickedText: string | undefined;
-  @tracked tried: string[] = [];
+  @tracked picked: AacChoiceField | undefined;
+  @tracked tried: AacChoiceField[] = [];
   @tracked written = '';
+  @tracked status = '';
+
+  // Speech that waits for a sound or a pause belongs to one turn. Anything
+  // newer, or leaving the question, starts another turn, so it stays unsaid.
+  private turn = 0;
+  private autoReadTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(owner: Owner, args: PlayerSignature['Args']) {
     super(owner, args);
     if (args.autoRead && args.board?.question) {
-      setTimeout(() => speak(args.board?.question ?? ''), 350);
+      this.autoReadTimer = setTimeout(this.askQuestion, 350);
     }
+  }
+
+  willDestroy() {
+    super.willDestroy();
+    this.newTurn();
+  }
+
+  private newTurn() {
+    clearTimeout(this.autoReadTimer);
+    return ++this.turn;
+  }
+
+  private async sayAfter(sound: () => Promise<void>, text: string) {
+    const turn = this.newTurn();
+    stopSpeaking();
+    await sound();
+    if (turn === this.turn) speak(text);
   }
 
   get board() {
@@ -77,160 +148,122 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
   }
 
   get choices() {
-    return (this.board?.choices ?? []).filter(Boolean) as AacSymbol[];
+    return boardChoices(this.board);
   }
 
-  get textChoices() {
-    return (this.board?.textChoices ?? []).filter(Boolean);
+  get pictureChoices() {
+    return this.choices.filter((c) => c.symbol);
+  }
+
+  get wordChoices() {
+    return this.choices.filter((c) => !c.symbol);
   }
 
   get isOpen() {
     return Boolean(this.board?.openEnded);
   }
 
-  get correctSymbol() {
-    return this.board?.correctChoice;
-  }
-
-  get correctText() {
-    return this.board?.correctText?.trim().toLowerCase() || undefined;
-  }
-
   get hasAnswer() {
-    return Boolean(this.correctSymbol || this.correctText);
+    return this.choices.some((c) => c.isCorrect);
   }
 
   get answeredRight() {
-    if (!this.hasAnswer) return false;
-    if (this.picked && this.correctSymbol) {
-      return this.picked.id === this.correctSymbol.id;
-    }
-    if (this.pickedText && this.correctText) {
-      return this.pickedText.toLowerCase() === this.correctText;
-    }
-    return false;
+    return this.hasAnswer && Boolean(this.picked?.isCorrect);
   }
 
   get frameParts() {
-    const frame = this.board?.sentenceFrame ?? '';
-    const at = frame.indexOf(BLANK);
-    if (at < 0) return { before: frame ? `${frame} ` : '', after: '' };
-    return {
-      before: frame.slice(0, at),
-      after: frame.slice(at + BLANK.length),
-    };
+    return (this.board?.sentenceFrame ?? '').split(BLANK);
+  }
+
+  // One answer fills one blank. A frame with several ("If you see a ___,
+  // don't forget to ___!") is a prompt to write from, so its blanks stay.
+  get fillsFrame() {
+    return this.frameParts.length === 2;
   }
 
   get answerWord() {
-    if (this.isOpen) return this.written.trim();
-    return this.picked ? symbolSpeech(this.picked) : (this.pickedText ?? '');
+    return this.isOpen ? this.written.trim() : choiceSpeech(this.picked);
   }
 
   get pickedImage() {
-    return symbolImage(this.picked);
+    return symbolImage(this.picked?.symbol);
   }
 
   get finishedSentence() {
-    const { before, after } = this.frameParts;
-    return `${before}${this.answerWord}${after}`;
+    return this.fillsFrame
+      ? this.frameParts.join(this.answerWord)
+      : this.answerWord;
   }
 
   get levelText() {
     return levelLabel(this.board?.level);
   }
 
-  // Every good answer gets a ding: the right answer says "Yes!" and the
-  // finished sentence; an opinion question (no wrong answer) dings too and
-  // reads the child's sentence back.
-  sayResult = (answer: string) => {
-    const line = this.board?.sentenceFrame ? this.finishedSentence : answer;
-    stopSpeaking();
-    playDing().then(() => speak(this.answeredRight ? `Yes! ${line}` : line));
-  };
-
-  // Wrong answer: a gentle uh-oh, then "Try again!".
-  sayTryAgain = () => {
-    stopSpeaking();
-    playWrong().then(() => speak('Try again!'));
-  };
-
   askQuestion = () => {
+    this.newTurn();
     speak(this.board?.question ?? '');
   };
 
-  pick = (symbol: AacSymbol) => {
-    if (this.answeredRight) return;
-    if (this.correctSymbol && symbol.id !== this.correctSymbol.id) {
-      if (!this.tried.includes(symbol.id))
-        this.tried = [...this.tried, symbol.id];
-      this.sayTryAgain();
+  // Every good answer gets a ding: the right answer says "Yes!" and the
+  // finished sentence; an opinion question (no wrong answer) dings too and
+  // reads the child's sentence back. A wrong one gets a gentle uh-oh.
+  pick = (choice: AacChoiceField) => {
+    if (this.answeredRight || this.tried.includes(choice)) return;
+    if (this.hasAnswer && !choice.isCorrect) {
+      this.tried = [...this.tried, choice];
+      this.status = `Not ${choiceText(choice)}. Try again!`;
+      this.sayAfter(playWrong, 'Try again!');
       return;
     }
-    this.picked = symbol;
-    this.sayResult(symbolSpeech(symbol));
-  };
-
-  pickText = (text: string) => {
-    if (this.answeredRight) return;
-    if (this.correctText && text.toLowerCase() !== this.correctText) {
-      if (!this.tried.includes(text)) this.tried = [...this.tried, text];
-      this.sayTryAgain();
-      return;
-    }
-    this.pickedText = text;
-    this.sayResult(text);
+    this.picked = choice;
+    this.status = '';
+    this.sayAfter(
+      playDing,
+      `${this.answeredRight ? 'Yes! ' : ''}${this.finishedSentence}`,
+    );
   };
 
   onWrite = (value: string) => {
     this.written = value;
+    this.status = '';
   };
 
+  // A child's own words are only ever read by a voice on this device.
   readWriting = () => {
-    speak(this.board?.sentenceFrame ? this.finishedSentence : this.written);
+    this.newTurn();
+    if (!canSpeakPrivately()) {
+      this.status =
+        'This device has no built-in voice, so ask a grown-up to read it with you.';
+      return;
+    }
+    speak(this.finishedSentence, { onDeviceOnly: true });
   };
 
-  stateFor = (symbol: AacSymbol) => {
-    if (this.tried.includes(symbol.id)) return 'dimmed';
+  isTried = (choice: AacChoiceField) => this.tried.includes(choice);
+
+  isPicked = (choice: AacChoiceField) => this.picked === choice;
+
+  stateFor = (choice: AacChoiceField) => {
+    if (this.isTried(choice)) return 'dimmed';
     if (!this.picked) return undefined;
-    if (this.picked !== symbol) return 'dimmed';
+    if (!this.isPicked(choice)) return 'dimmed';
     return this.answeredRight ? 'correct' : 'selected';
   };
 
-  textTried = (text: string) => this.tried.includes(text);
-
-  textAppearance = (text: string) =>
-    this.pickedText === text ? 'accent' : 'outlined';
-
-  textTone = (text: string) => {
-    if (this.pickedText !== text) return 'neutral';
+  toneFor = (choice: AacChoiceField) => {
+    if (!this.isPicked(choice)) return 'neutral';
     return this.answeredRight ? 'success' : 'primary';
   };
 
-  // The chosen word paints itself (green when right, pumpkin for an
-  // opinion) so it's obvious which one was picked.
-  textClass = (text: string) => {
-    if (this.pickedText !== text) return 'word-choice';
-    return this.answeredRight
-      ? 'word-choice is-right'
-      : 'word-choice is-picked';
-  };
-
-  isRightText = (text: string) =>
-    this.answeredRight && this.pickedText === text;
-
-  get levelClass() {
-    return `level-badge level-${this.board?.level ?? 'all'}`;
-  }
-
   <template>
-    <section class='board'>
+    <section class='board' data-test-choice-board>
       <header class='question'>
         <IconButton
           @label='Read the question'
           @tone='primary'
-          @appearance='filled'
-          @size='l'
+          @appearance='accent'
           @shape='pill'
+          class='ask'
           {{on 'click' this.askQuestion}}
         >
           <Volume2Icon width='22' height='22' aria-hidden='true' />
@@ -238,56 +271,65 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
         <h3>{{@board.question}}</h3>
         {{#if @board.level}}
           {{#unless @hideLevel}}
-            <span class={{this.levelClass}}>{{this.levelText}}</span>
+            <span class='level-badge'>{{this.levelText}}</span>
           {{/unless}}
         {{/if}}
       </header>
 
       {{#if @board.sentenceFrame}}
-        <p class='sentence' aria-live='polite'>
-          <span>{{this.frameParts.before}}</span>
-          <span class='blank {{if this.answerWord "filled"}}'>
-            {{#if this.pickedImage}}
-              <img src={{this.pickedImage}} alt='' />
+        <p class='sentence' aria-live='polite' data-test-sentence>
+          {{#each this.frameParts as |part i|}}
+            {{#if i}}
+              <span
+                class='blank
+                  {{if this.fillsFrame (if this.answerWord "filled")}}'
+              >
+                {{#if this.fillsFrame}}
+                  {{#if this.pickedImage}}
+                    <img src={{this.pickedImage}} alt='' />
+                  {{/if}}
+                  <span class='blank-word'>{{this.answerWord}}</span>
+                {{/if}}
+              </span>
             {{/if}}
-            <span class='blank-word'>{{if
-                this.answerWord
-                this.answerWord
-                ' '
-              }}</span>
-          </span>
-          <span>{{this.frameParts.after}}</span>
+            <span>{{part}}</span>
+          {{/each}}
         </p>
       {{/if}}
 
-      {{#if this.choices.length}}
+      {{#if this.pictureChoices.length}}
         <div class='choices' role='group' aria-label={{@board.question}}>
-          {{#each this.choices as |choice|}}
+          {{#each this.pictureChoices as |choice|}}
             <SymbolTile
-              @symbol={{choice}}
+              @symbol={{choice.symbol}}
               @size='l'
               @state={{this.stateFor choice}}
-              @onActivate={{this.pick}}
+              @onActivate={{fn this.pick choice}}
+              aria-disabled={{if (this.isTried choice) 'true'}}
+              data-test-choice={{choice.symbol.label}}
             />
           {{/each}}
         </div>
       {{/if}}
 
-      {{#if this.textChoices.length}}
-        <div class='word-choices' role='group' aria-label={{@board.question}}>
-          {{#each this.textChoices as |text|}}
+      {{#if this.wordChoices.length}}
+        <div class='choices' role='group' aria-label={{@board.question}}>
+          {{#each this.wordChoices as |choice|}}
             <Button
-              @size='xl'
-              @appearance={{this.textAppearance text}}
-              @tone={{this.textTone text}}
-              @disabled={{this.textTried text}}
-              class={{this.textClass text}}
-              {{on 'click' (fn this.pickText text)}}
+              @appearance={{if (this.isPicked choice) 'accent' 'outlined'}}
+              @tone={{this.toneFor choice}}
+              @disabled={{this.isTried choice}}
+              aria-pressed={{if (this.isPicked choice) 'true'}}
+              class='word-choice'
+              {{on 'click' (fn this.pick choice)}}
+              data-test-choice={{choice.label}}
             >
-              {{#if (this.isRightText text)}}
-                <CheckIcon width='22' height='22' aria-hidden='true' />
+              {{#if (this.isPicked choice)}}
+                {{#if this.answeredRight}}
+                  <CheckIcon width='22' height='22' aria-hidden='true' />
+                {{/if}}
               {{/if}}
-              {{text}}
+              {{choice.label}}
             </Button>
           {{/each}}
         </div>
@@ -305,8 +347,9 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
           <Button
             @tone='primary'
             @appearance='outlined'
-            @size='l'
+            class='read-back'
             {{on 'click' this.readWriting}}
+            data-test-read-back
           >
             <Volume2Icon width='18' height='18' aria-hidden='true' />
             Read my answer
@@ -315,56 +358,54 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
         </div>
       {{/if}}
 
-      {{#if this.answeredRight}}
-        <p class='right' role='status'>
-          <CheckIcon width='26' height='26' aria-hidden='true' />
-          Yes! That's right.
-        </p>
-      {{/if}}
+      <div role='status' data-test-answer-status>
+        {{#if this.answeredRight}}
+          <p class='right'>
+            <CheckIcon width='26' height='26' aria-hidden='true' />
+            Yes! That's right.
+          </p>
+        {{else if this.status}}
+          <p class='status'>{{this.status}}</p>
+        {{/if}}
+      </div>
 
       {{#unless this.choices.length}}
-        {{#unless this.textChoices.length}}
-          {{#unless this.isOpen}}
-            <p class='empty'>Add picture choices, word choices, or make this an
-              open question.</p>
-          {{/unless}}
+        {{#unless this.isOpen}}
+          <p class='note'>Add picture or word choices, or make this an open
+            question.</p>
         {{/unless}}
       {{/unless}}
     </section>
     <style scoped>
       .board {
-        --primary: #f28c28;
-        --primary-foreground: #2b1406;
-        --success: #2f7d3a;
-        --success-foreground: #ffffff;
-        --ring: #9a3412;
         display: grid;
-        gap: 1rem;
-        padding: 1.25rem;
-        border-radius: 1.25rem;
-        background: var(--card, #fff);
-        color: var(--card-foreground, #1d1d1b);
+        gap: var(--boxel-sp);
+        padding: var(--boxel-sp-lg);
+        border-radius: var(--boxel-border-radius-2xl);
+        background-color: var(--card);
+        color: var(--card-foreground);
       }
       .question {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: var(--boxel-sp-sm);
+      }
+      .ask {
+        --pretui-button-h: 3rem;
+        flex: none;
       }
       h3 {
-        margin: 0;
         flex: 1;
+        min-width: 0;
         font-size: 1.6rem;
+        font-weight: 700;
         line-height: 1.2;
-      }
-      .level-chip {
-        flex: none;
       }
       .sentence {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.4rem;
-        margin: 0;
+        gap: var(--boxel-sp-2xs);
         font-size: 1.8rem;
         font-weight: 800;
       }
@@ -372,13 +413,14 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
         display: inline-grid;
         justify-items: center;
         min-width: 5.5rem;
-        padding: 0.25rem 0.5rem;
-        border: 3px dashed var(--border, #c9c2b3);
-        border-radius: 0.75rem;
+        min-height: 1.3em;
+        padding: var(--boxel-sp-4xs) var(--boxel-sp-2xs);
+        border: 3px dashed var(--muted-foreground);
+        border-radius: var(--boxel-border-radius-lg);
       }
       .blank.filled {
         border-style: solid;
-        border-color: var(--primary, #2b59c3);
+        border-color: var(--primary-ink);
       }
       .blank img {
         height: 3.5rem;
@@ -387,74 +429,51 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
       .blank-word {
         min-height: 1.3em;
       }
-      .choices,
-      .word-choices {
+      .choices {
         display: flex;
         flex-wrap: wrap;
-        gap: 1rem;
-      }
-      .word-choices {
-        --pretui-size-xl: 1.5rem;
+        gap: var(--boxel-sp);
       }
       .level-badge {
         flex: none;
-        padding: 0.3rem 0.8rem;
+        padding: var(--boxel-sp-4xs) var(--boxel-sp-sm);
         border-radius: 999px;
-        font-size: 0.95rem;
+        background-color: var(--muted);
+        color: var(--foreground);
+        font-size: var(--boxel-font-size-sm);
         font-weight: 700;
-      }
-      .level-aac {
-        background: #fde7c8;
-        color: #7a3a06;
-      }
-      .level-regular {
-        background: #dcebff;
-        color: #1d4a85;
-      }
-      .level-advanced {
-        background: #e9ddff;
-        color: #4b2a8a;
-      }
-      .word-choice.is-right {
-        --pretui-button-bg: #2f7d3a;
-        --pretui-button-fg: #ffffff;
-        background: #2f7d3a;
-        color: #ffffff;
-        border-color: #2f7d3a;
-      }
-      .word-choice.is-picked {
-        --pretui-button-bg: #f28c28;
-        --pretui-button-fg: #2b1406;
-        background: #f28c28;
-        color: #2b1406;
-        border-color: #f28c28;
       }
       .word-choice {
+        font-size: 1.5rem;
         --pretui-button-min-w: 8rem;
-        font-weight: 700;
       }
       .writing {
         display: grid;
-        gap: 0.75rem;
+        gap: var(--boxel-sp-sm);
         justify-items: start;
       }
       .writing-box {
         width: 100%;
-        font-size: 1.25rem;
+        font-size: var(--boxel-font-size-md);
       }
-      .note,
-      .empty {
-        margin: 0;
-        color: var(--muted-foreground, #6b6b6b);
+      .read-back {
+        font-size: 1.1rem;
+        --pretui-button-h: 2.75rem;
+      }
+      .note {
+        color: var(--muted-foreground);
+      }
+      .status {
+        font-size: var(--boxel-font-size-md);
+        font-weight: 700;
       }
       .right {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        margin: 0;
-        font-size: 1.4rem;
+        gap: var(--boxel-sp-2xs);
+        font-size: var(--boxel-font-size-lg);
         font-weight: 800;
-        color: var(--success, #2e9d4f);
+        color: var(--success-ink);
       }
     </style>
   </template>
@@ -469,14 +488,8 @@ export class AacChoiceBoard extends CardDef {
   @field level = contains(LevelField);
   // Use ___ where the chosen word goes: "Pick a ___ pumpkin!"
   @field sentenceFrame = contains(StringField);
-  // Picture choices (best for AAC and Regular).
-  @field choices = linksToMany(() => AacSymbol);
-  // Word choices with no pictures (best for Regular and Advanced).
-  @field textChoices = containsMany(StringField);
-  // Set one of these for a question with a right answer; leave both empty
-  // for an opinion question ("What color is your pumpkin?").
-  @field correctChoice = linksTo(() => AacSymbol);
-  @field correctText = contains(StringField);
+  // Pictures suit AAC and Regular; words suit Regular and Advanced.
+  @field choices = containsMany(AacChoiceField);
   // A writing box instead of choices, for open-ended thinking questions.
   @field openEnded = contains(BooleanField);
 
@@ -494,15 +507,23 @@ export class AacChoiceBoard extends CardDef {
     get board() {
       return this.args.model as AacChoiceBoard;
     }
+    get symbols() {
+      return boardChoices(this.board).map((c) => c.symbol);
+    }
     <template>
       <div class='page'>
         <ChoiceBoardPlayer @board={{this.board}} />
+        <footer><PictureCredit @symbols={{this.symbols}} /></footer>
       </div>
       <style scoped>
         .page {
-          min-height: 100%;
-          padding: 1.5rem;
-          background: var(--background, #fffaf0);
+          display: grid;
+          align-content: start;
+          height: 100%;
+          overflow-y: auto;
+        }
+        footer {
+          padding: 0 var(--boxel-sp-lg) var(--boxel-sp-lg);
         }
       </style>
     </template>
@@ -516,15 +537,14 @@ export class AacChoiceBoard extends CardDef {
   };
 
   static fitted = class Fitted extends Component<typeof AacChoiceBoard> {
+    get choices() {
+      return boardChoices(this.args.model as AacChoiceBoard).slice(0, 3);
+    }
     get images() {
-      return (this.args.model?.choices ?? [])
-        .filter(Boolean)
-        .slice(0, 3)
-        .map((c) => symbolImage(c as AacSymbol))
-        .filter(Boolean);
+      return this.choices.map((c) => symbolImage(c.symbol)).filter(Boolean);
     }
     get words() {
-      return (this.args.model?.textChoices ?? []).slice(0, 3).join(' · ');
+      return this.choices.map(choiceText).join(' · ');
     }
     get levelText() {
       return levelLabel(this.args.model?.level);
@@ -545,23 +565,26 @@ export class AacChoiceBoard extends CardDef {
           height: 100%;
           display: grid;
           grid-template-rows: minmax(0, 1fr) auto auto;
-          gap: 0.3rem;
-          padding: 0.6rem;
-          background: var(--card, #fff);
-          color: var(--card-foreground, #1d1d1b);
+          gap: var(--boxel-sp-4xs);
+          padding: var(--boxel-sp-xs);
+          background-color: var(--card);
+          color: var(--card-foreground);
           overflow: hidden;
         }
         .pics {
           display: flex;
-          gap: 0.35rem;
+          gap: var(--boxel-sp-3xs);
           min-height: 0;
           align-items: center;
           justify-content: center;
           overflow: hidden;
         }
+        /* Pictograms are black line art, so they always sit on white. */
         .pics img {
           min-width: 0;
           height: 100%;
+          border-radius: var(--boxel-border-radius-sm);
+          background-color: white;
           object-fit: contain;
         }
         .words {
@@ -577,9 +600,9 @@ export class AacChoiceBoard extends CardDef {
           -webkit-box-orient: vertical;
         }
         .lvl {
-          font-size: 0.75rem;
+          font-size: var(--boxel-font-size-xs);
           font-weight: 700;
-          color: var(--muted-foreground, #6b6b6b);
+          color: var(--muted-foreground);
         }
         @container fitted-card (height <= 80px) {
           .fit {

@@ -8,26 +8,25 @@
       "question": "Which word rhymes with spout?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [
-        "out",
-        "rain",
-        "sun",
-        "up"
-      ],
       "openEnded": false,
-      "correctText": "out"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "out",
+          "isCorrect": true
+        },
+        {
+          "label": "rain",
+          "isCorrect": false
+        },
+        {
+          "label": "sun",
+          "isCorrect": false
+        },
+        {
+          "label": "up",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

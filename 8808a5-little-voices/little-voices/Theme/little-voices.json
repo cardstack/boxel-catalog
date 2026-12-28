@@ -1,0 +1,79 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Little Voices",
+        "summary": "Warm paper, pumpkin orange and leaf green, with a typeface made for easy reading. The look of the Little Voices songs.",
+        "notes": null
+      },
+      "rootVariables": {
+        "background": "#fff6e5",
+        "foreground": "#1d1d1b",
+        "card": "#ffffff",
+        "cardForeground": "#1d1d1b",
+        "popover": "#ffffff",
+        "popoverForeground": "#1d1d1b",
+        "primary": "#f28c28",
+        "primaryForeground": "#2b1406",
+        "primaryInk": "#9a3412",
+        "secondary": "#fff1de",
+        "secondaryForeground": "#4a2e12",
+        "muted": "#fdebd3",
+        "mutedForeground": "#6b4a2b",
+        "accent": "#f6ead6",
+        "accentForeground": "#4a2e12",
+        "destructive": "#b42318",
+        "destructiveForeground": "#ffffff",
+        "success": "#2f7d3a",
+        "successForeground": "#ffffff",
+        "successInk": "#1e6b2c",
+        "border": "#e2cfae",
+        "input": "#8a7553",
+        "ring": "#9a3412",
+        "inset": "#f6ead6",
+        "tooltip": "#1d1d1b",
+        "tooltipForeground": "#ffffff",
+        "radius": "0.75rem",
+        "fontSans": "'Atkinson Hyperlegible', system-ui, sans-serif"
+      },
+      "darkModeVariables": {
+        "background": "#1f1710",
+        "foreground": "#fbf1e1",
+        "card": "#2b2018",
+        "cardForeground": "#fbf1e1",
+        "popover": "#2b2018",
+        "popoverForeground": "#fbf1e1",
+        "primary": "#f59b42",
+        "primaryForeground": "#2b1406",
+        "primaryInk": "#f7b267",
+        "secondary": "#3a2c20",
+        "secondaryForeground": "#fbf1e1",
+        "muted": "#36291d",
+        "mutedForeground": "#d6bf9f",
+        "accent": "#443425",
+        "accentForeground": "#fbf1e1",
+        "destructive": "#f0857b",
+        "destructiveForeground": "#2b0906",
+        "success": "#6fc27c",
+        "successForeground": "#0c2410",
+        "successInk": "#8fd69a",
+        "border": "#54412f",
+        "input": "#a38b6d",
+        "ring": "#f7b267",
+        "inset": "#16100b",
+        "tooltip": "#fbf1e1",
+        "tooltipForeground": "#1d1d1b"
+      },
+      "customCssImports": [
+        "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/structured-theme",
+        "name": "default"
+      }
+    }
+  }
+}

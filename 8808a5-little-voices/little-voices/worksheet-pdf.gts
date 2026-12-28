@@ -3,6 +3,9 @@
 
 const JSPDF_URL =
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+// The published hash of that exact file: the browser refuses anything else.
+const JSPDF_INTEGRITY =
+  'sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==';
 
 export interface WorksheetChoice {
   label: string;
@@ -69,11 +72,7 @@ function loadJsPdf(): Promise<any> {
   const existing = (window as any).jspdf?.jsPDF;
   if (existing) return Promise.resolve(existing);
   loading ??= new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = JSPDF_URL;
-    script.async = true;
-    script.onload = () => resolve((window as any).jspdf.jsPDF);
-    script.onerror = () => {
+    const fail = () => {
       loading = undefined;
       reject(
         new Error(
@@ -81,6 +80,17 @@ function loadJsPdf(): Promise<any> {
         ),
       );
     };
+    const script = document.createElement('script');
+    script.src = JSPDF_URL;
+    script.integrity = JSPDF_INTEGRITY;
+    script.crossOrigin = 'anonymous';
+    script.async = true;
+    script.onload = () => {
+      const JsPdf = (window as any).jspdf?.jsPDF;
+      if (JsPdf) resolve(JsPdf);
+      else fail();
+    };
+    script.onerror = fail;
     document.head.appendChild(script);
   });
   return loading;
@@ -347,7 +357,14 @@ function fileName(title: string, level: string) {
   return `${slug || 'questions'}.pdf`;
 }
 
-export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
+export interface WorksheetResult {
+  // Pictures that could not be loaded, so their boxes print empty.
+  missingPictures: number;
+}
+
+export async function downloadWorksheet(
+  sheet: Worksheet,
+): Promise<WorksheetResult> {
   const JsPdf = await loadJsPdf();
 
   // Fetch every picture once, up front.
@@ -505,7 +522,7 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
     text(`${i + 1}.  ${q.question}`, 16, 'bold');
     y += 4;
     if (q.frame) {
-      text(q.frame.replace('___', '______________'), 15, 'normal', 22);
+      text(q.frame.replaceAll('___', '______________'), 15, 'normal', 22);
       y += 4;
     }
     if (q.choices.length) {
@@ -814,4 +831,5 @@ export async function downloadWorksheet(sheet: Worksheet): Promise<void> {
   }
 
   doc.save(fileName(sheet.title, sheet.levelLabel));
+  return { missingPictures: urls.length - images.size };
 }

@@ -8,38 +8,51 @@ import {
 import StringField from '@cardstack/base/string';
 import ImageDef from '@cardstack/base/image-file-def';
 import { tracked } from '@glimmer/tracking';
+import { guidFor } from '@ember/object/internals';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { eq } from '@cardstack/boxel-ui/helpers';
+import { Button } from '@cardstack/pretui/components/button';
+import { FilterChips } from '@cardstack/pretui/components/filter-chips';
+import { SearchInput } from '@cardstack/pretui/components/search-input';
+import { SegmentedControl } from '@cardstack/pretui/components/segmented-control';
 import {
   codeRef,
   realmURL,
   searchEntryWireQueryFromQuery,
   type Query,
+  type RealmResourceIdentifier,
   type SearchEntryWireQuery,
 } from '@cardstack/runtime-common';
 import LibraryIcon from '@cardstack/boxel-icons/library';
-import SearchIcon from '@cardstack/boxel-icons/search';
 import { MONTHS, CATEGORIES } from './aac-activity';
+import { ARASAAC_CREDIT } from './aac-symbol';
 
 // @ts-ignore import.meta is supported by the Boxel host
 const here: string = import.meta.url;
 
-type GroupBy = 'month' | 'category';
+const GROUPINGS = [
+  { value: 'category', label: 'By category' },
+  { value: 'month', label: 'By month' },
+];
 
 function currentMonth() {
   return String(new Date().getMonth() + 1).padStart(2, '0');
 }
 
-// Every activity in the workspace in one live grid, narrowed by month or
-// category and a title search. New activities appear on their own once they
-// have a month or category, so the page never needs updating by hand.
+// Every activity in the workspace in one live grid, narrowed by category or
+// month and a title search. A new activity appears under All on its own; it
+// also needs a category or a month to show up under that filter. Categories
+// come first because only seasonal songs have a month.
 class LibraryIsolated extends Component<typeof ActivityLibrary> {
-  @tracked groupBy: GroupBy = 'month';
+  @tracked groupBy = 'category';
   @tracked selected = '';
   @tracked search = '';
 
-  thisMonth = currentMonth();
+  // Prefix for the ids that let each tile's link take the tile's own text as
+  // its name.
+  uid = guidFor(this);
+  tileId = (index: number) => `${this.uid}-${index}`;
 
   get activityRef() {
     return codeRef(here, './aac-activity', 'AacActivity');
@@ -52,6 +65,17 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
 
   get options() {
     return this.groupBy === 'month' ? MONTHS : CATEGORIES;
+  }
+
+  // The chips, with a dot on the month we are in.
+  get chips() {
+    const now = this.groupBy === 'month' ? currentMonth() : undefined;
+    return [
+      { value: '', label: 'All' },
+      ...this.options.map((o) =>
+        o.value === now ? { ...o, hue: 'var(--primary)' } : o,
+      ),
+    ];
   }
 
   get selectedLabel() {
@@ -88,17 +112,17 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
     };
   }
 
-  setGroupBy = (groupBy: GroupBy) => {
+  setGroupBy = (groupBy: string) => {
     this.groupBy = groupBy;
     this.selected = '';
   };
 
   select = (value: string) => {
-    this.selected = this.selected === value ? '' : value;
+    this.selected = value;
   };
 
-  updateSearch = (event: Event) => {
-    this.search = (event.target as HTMLInputElement).value;
+  updateSearch = (value: string) => {
+    this.search = value;
   };
 
   // In Boxel, open the activity in the card stack; on the published site
@@ -110,7 +134,9 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
     const { metaKey, ctrlKey, shiftKey } = event as MouseEvent;
     if (metaKey || ctrlKey || shiftKey) return;
     event.preventDefault();
-    this.args.viewCard(new URL(id), 'isolated');
+    // The id may be a catalog address (@cardstack/catalog/…), not a full URL,
+    // so it goes through as it is.
+    this.args.viewCard(id as RealmResourceIdentifier, 'isolated');
   };
 
   clearFilters = () => {
@@ -129,53 +155,29 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
           {{/if}}
         </div>
         <div class='search'>
-          <SearchIcon width='20' height='20' aria-hidden='true' />
-          <input
-            type='search'
-            placeholder='Find an activity'
-            aria-label='Find an activity by name'
-            value={{this.search}}
-            {{on 'input' this.updateSearch}}
+          <SearchInput
+            @value={{this.search}}
+            @placeholder='Find an activity'
+            @onInput={{this.updateSearch}}
           />
         </div>
       </header>
 
       <nav class='filters' aria-label='Browse activities'>
-        <div class='switch' role='group' aria-label='Browse by'>
-          <button
-            type='button'
-            class='switch-btn {{if (eq this.groupBy "month") "on"}}'
-            aria-pressed={{if (eq this.groupBy 'month') 'true' 'false'}}
-            {{on 'click' (fn this.setGroupBy 'month')}}
-          >By month</button>
-          <button
-            type='button'
-            class='switch-btn {{if (eq this.groupBy "category") "on"}}'
-            aria-pressed={{if (eq this.groupBy 'category') 'true' 'false'}}
-            {{on 'click' (fn this.setGroupBy 'category')}}
-          >By category</button>
-        </div>
-        <div class='chips'>
-          <button
-            type='button'
-            class='chip {{if (eq this.selected "") "on"}}'
-            aria-pressed={{if (eq this.selected '') 'true' 'false'}}
-            {{on 'click' (fn this.select '')}}
-          >All</button>
-          {{#each this.options as |option|}}
-            <button
-              type='button'
-              class='chip
-                {{if (eq this.selected option.value) "on"}}
-                {{if
-                  (eq this.groupBy "month")
-                  (if (eq option.value this.thisMonth) "now")
-                }}'
-              aria-pressed={{if (eq this.selected option.value) 'true' 'false'}}
-              {{on 'click' (fn this.select option.value)}}
-            >{{option.label}}</button>
-          {{/each}}
-        </div>
+        <SegmentedControl
+          @options={{GROUPINGS}}
+          @value={{this.groupBy}}
+          @onValueChange={{this.setGroupBy}}
+          @label='Browse by'
+          class='switch'
+        />
+        <FilterChips
+          @options={{this.chips}}
+          @value={{this.selected}}
+          @onValueChange={{this.select}}
+          @label='Show'
+          @appearance='outlined'
+        />
       </nav>
 
       <@context.searchResultsComponent
@@ -194,13 +196,18 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
           {{/unless}}
         </div>
         <ul class='grid'>
-          {{#each results.entries key='id' as |entry|}}
+          {{#each results.entries key='id' as |entry i|}}
             <li class='cell'>
-              <entry.component />
+              {{! The tile names the link. The rule crashes on an aria-labelledby
+                  that isn't a plain string. }}
+              {{! template-lint-disable no-invalid-link-text }}
+              <div class='tile' id={{this.tileId i}}>
+                <entry.component />
+              </div>
               <a
                 class='open'
                 href={{entry.id}}
-                aria-label='Open activity'
+                aria-labelledby={{this.tileId i}}
                 {{on 'click' (fn this.openActivity entry.id)}}
               ></a>
             </li>
@@ -210,33 +217,31 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
                 Loading activities…
               {{else}}
                 <p>No activities here yet.</p>
-                <button
-                  type='button'
-                  class='chip'
+                <Button
+                  @tone='neutral'
+                  @appearance='outlined'
                   {{on 'click' this.clearFilters}}
                 >
                   Show all activities
-                </button>
+                </Button>
               {{/if}}
             </li>
           {{/each}}
         </ul>
       </@context.searchResultsComponent>
+
+      <footer><small class='credit'>{{ARASAAC_CREDIT}}</small></footer>
     </article>
 
     <style scoped>
       .library {
-        --harvest: #f28c28;
-        --harvest-deep: #9a3412;
-        --paper: #fffaf0;
-        --line: #ecdcc0;
         min-height: 100%;
-        padding: clamp(16px, 3cqi, 40px);
-        background: var(--paper);
-        color: #1d1d1b;
+        padding: clamp(1rem, 3cqi, 2.5rem);
+        background-color: var(--background);
+        color: var(--foreground);
         display: grid;
         align-content: start;
-        gap: 20px;
+        gap: var(--boxel-sp-lg);
         container-type: inline-size;
       }
       .mast {
@@ -244,152 +249,79 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
         flex-wrap: wrap;
         align-items: flex-end;
         justify-content: space-between;
-        gap: 16px;
-        padding: clamp(16px, 3cqi, 28px);
-        border-radius: 20px;
-        background: #fdebd3;
+        gap: var(--boxel-sp);
+        padding: clamp(1rem, 3cqi, 1.75rem);
+        border-radius: var(--boxel-border-radius-2xl);
+        background-color: var(--muted);
       }
       .kicker {
-        margin: 0;
-        font-size: 12px;
+        font-size: var(--boxel-font-size-xs);
         font-weight: 800;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: var(--harvest-deep);
       }
       h1 {
-        margin: 4px 0 0;
-        font-size: clamp(28px, 5cqi, 44px);
+        font-size: clamp(1.75rem, 5cqi, 2.75rem);
         line-height: 1.05;
       }
       .tagline {
-        margin: 8px 0 0;
         max-width: 36rem;
-        color: #5d4a35;
       }
       .search {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: min(100%, 18rem);
-        padding: 10px 14px;
-        border: 2px solid var(--line);
-        border-radius: 999px;
-        background: #ffffff;
-        color: #6b4a2b;
-      }
-      .search:focus-within {
-        border-color: var(--harvest);
-      }
-      .search input {
-        flex: 1;
-        min-width: 0;
-        border: none;
-        outline: none;
-        background: transparent;
-        font: inherit;
-        font-size: 16px;
+        flex: 0 1 18rem;
       }
       .filters {
         display: grid;
-        gap: 12px;
+        gap: var(--boxel-sp-sm);
       }
       .switch {
-        display: inline-flex;
+        --pretui-seg-h: 2.75rem;
+        --boxel-ui-label-font-size: var(--boxel-font-size);
         justify-self: start;
-        padding: 4px;
-        border-radius: 999px;
-        background: #f3e3c8;
-      }
-      .switch-btn {
-        padding: 8px 18px;
-        border: none;
-        border-radius: 999px;
-        background: transparent;
-        color: #6b4a2b;
-        font: inherit;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .switch-btn.on {
-        background: #ffffff;
-        color: var(--harvest-deep);
-        box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
-      }
-      .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .chip {
-        padding: 7px 14px;
-        border: 2px solid var(--line);
-        border-radius: 999px;
-        background: #ffffff;
-        color: #4a3826;
-        font: inherit;
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .chip:hover {
-        border-color: var(--harvest);
-      }
-      .chip.now {
-        border-color: var(--harvest);
-      }
-      .chip.on {
-        border-color: var(--harvest-deep);
-        background: var(--harvest);
-        color: #2b1406;
-      }
-      .chip:focus-visible,
-      .switch-btn:focus-visible {
-        outline: 3px solid var(--harvest-deep);
-        outline-offset: 2px;
       }
       .results-head {
         display: flex;
         align-items: baseline;
-        gap: 12px;
-        margin-top: 4px;
+        gap: var(--boxel-sp-sm);
       }
       h2 {
-        margin: 0;
-        font-size: 22px;
+        font-weight: 700;
+        font-size: var(--boxel-font-size-lg);
       }
-      .count {
-        color: #6b5a45;
-        font-weight: 600;
+      .count,
+      .credit {
+        color: var(--muted-foreground);
       }
       .grid {
         list-style: none;
-        margin: 12px 0 0;
+        margin: var(--boxel-sp-sm) 0 0;
         padding: 0;
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-        gap: 16px;
+        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+        gap: var(--boxel-sp);
       }
       .cell {
         position: relative;
         height: 15rem;
-        border-radius: 16px;
+        border-radius: var(--boxel-border-radius);
         transition:
           transform 140ms ease,
           box-shadow 140ms ease;
       }
       .cell:hover {
         transform: translateY(-3px);
-        box-shadow: 0 10px 22px rgb(0 0 0 / 14%);
+        box-shadow: var(--shadow-lg);
+      }
+      .tile {
+        height: 100%;
       }
       .open {
         position: absolute;
         inset: 0;
-        border-radius: 16px;
-        cursor: pointer;
+        border-radius: var(--boxel-border-radius);
       }
       .open:focus-visible {
-        outline: 3px solid var(--harvest-deep);
+        outline: 3px solid var(--ring);
         outline-offset: 3px;
       }
       @media (prefers-reduced-motion: reduce) {
@@ -401,14 +333,11 @@ class LibraryIsolated extends Component<typeof ActivityLibrary> {
         grid-column: 1 / -1;
         display: grid;
         justify-items: start;
-        gap: 8px;
-        padding: 24px;
-        border: 2px dashed var(--line);
-        border-radius: 16px;
-        color: #6b5a45;
-      }
-      .empty p {
-        margin: 0;
+        gap: var(--boxel-sp-xs);
+        padding: var(--boxel-sp-lg);
+        border: 2px dashed var(--border);
+        border-radius: var(--boxel-border-radius);
+        color: var(--muted-foreground);
       }
     </style>
   </template>
@@ -497,17 +426,16 @@ export class ActivityLibrary extends CardDef {
         .row {
           display: flex;
           align-items: center;
-          gap: 12px;
-          padding: 12px 16px;
-          background: #fdebd3;
-          color: #1d1d1b;
+          gap: 0.75rem;
+          padding: 0.75rem 1rem;
+          background-color: var(--card);
+          color: var(--card-foreground);
         }
         strong {
           font-size: 1.15rem;
         }
         p {
-          margin: 2px 0 0;
-          color: #5d4a35;
+          color: var(--muted-foreground);
         }
       </style>
     </template>
@@ -527,19 +455,18 @@ export class ActivityLibrary extends CardDef {
           grid-template-rows: minmax(0, 1fr) auto;
           justify-items: center;
           align-items: center;
-          gap: 6px;
-          padding: 12px;
-          background: #fdebd3;
-          color: #9a3412;
+          gap: 0.375rem;
+          padding: 0.75rem;
+          background-color: var(--card);
+          color: var(--card-foreground);
           overflow: hidden;
         }
         .icon {
-          width: min(48px, 60%);
-          height: min(48px, 100%);
+          width: min(3rem, 60%);
+          height: min(3rem, 100%);
         }
         .name {
           font-weight: 800;
-          color: #1d1d1b;
           text-align: center;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -551,11 +478,11 @@ export class ActivityLibrary extends CardDef {
             grid-template-rows: none;
             grid-template-columns: auto minmax(0, 1fr);
             justify-items: start;
-            padding: 8px 12px;
+            padding: 0.5rem 0.75rem;
           }
           .icon {
-            width: 28px;
-            height: 28px;
+            width: 1.75rem;
+            height: 1.75rem;
           }
         }
       </style>

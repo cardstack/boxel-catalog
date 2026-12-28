@@ -13,7 +13,7 @@
         "Out came the *sun* and *dried* up all the rain,",
         "And the itsy bitsy *spider* *climbed* up the spout *again*."
       ],
-      "teacherNotes": "**Use the finger actions** — touch thumbs to pointer fingers and twist upward for the spider climbing, wiggle your fingers down for the rain, make a big circle over your head for the sun, then climb again. For a learner who can't do the finger play, a big arm version works just as well.\n\n**Levels** — pick one at the top of the activity; you can switch any time.\n\n- **AAC** — for learners who use a communication device. Big pictures on every page, and in *Your turn* they drag the pictures back. Questions use 2–3 picture choices.\n- **Regular** — for early readers. Small picture cues; in *Your turn* they drag **word cards** into the blanks under the pictures, with one extra word that doesn't belong. Questions have 3 choices and a right answer.\n- **Advanced** — for fluent readers. Words only, two extra word cards per page, and questions about rhyme, meaning and reasons, plus open writing prompts.\n\nA wrong choice never gets a red X — it just fades so the learner can try again.\n\n**How to run it**\n\n1. **Listen** — tap *Sing along* (the tune plays and the pages turn themselves) or *Read to me*. Swipe or use the arrows to turn pages yourself.\n2. **Your turn** — one page at a time, the learner drags that page's pictures back up into their spots. Can't drag yet? Tap a picture, then tap its spot. Turn on *Show hints* for faint outlines.\n3. **Choose** — *What came down?* and *What came out?* — the rain and the sun are the AAC learner's big moments.\n4. **Talk** — open board for comments: *again*, *more*, *spider*, *my turn*, *all done*.\n\nModel on the device first: tap the symbols yourself as you talk, without expecting the learner to copy you.\n\n**Big idea** — the spider keeps trying. Praise the learner for trying again, too.\n\n**Worksheet** — the side panel's *Worksheet* button prints the questions for the chosen level, plus a find-the-words puzzle (and a crossword for Regular and Advanced).",
+      "teacherNotes": "**Use the finger actions** — touch thumbs to pointer fingers and twist upward for the spider climbing, wiggle your fingers down for the rain, make a big circle over your head for the sun, then climb again. For a learner who can't do the finger play, a big arm version works just as well.\n\n**Ask** — *What came down?* and *What came out?* — the rain and the sun are the AAC learner's big moments.\n\n**Talk** — open board for comments: *again*, *more*, *spider*, *my turn*, *all done*.\n\n**Big idea** — the spider keeps trying. Praise the learner for trying again, too.",
       "defaultLevel": "aac",
       "tune": "itsy-bitsy-spider",
       "categories": [
@@ -226,6 +226,11 @@
       "shareImage": {
         "links": {
           "self": "../covers/share/the-itsy-bitsy-spider.png"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/little-voices"
         }
       }
     },

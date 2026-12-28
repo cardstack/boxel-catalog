@@ -8,25 +8,21 @@
       "question": "Which word is NOT in the song?",
       "level": "regular",
       "sentenceFrame": "",
-      "textChoices": [
-        "elbows",
-        "nose",
-        "knees"
-      ],
       "openEnded": false,
-      "correctText": "elbows"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "elbows",
+          "isCorrect": true
+        },
+        {
+          "label": "nose",
+          "isCorrect": false
+        },
+        {
+          "label": "knees",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

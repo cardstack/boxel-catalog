@@ -1,9 +1,14 @@
-// Text-to-speech helpers shared by the AAC cards. Uses the browser's built-in
-// speechSynthesis, so it works offline on iPads and Chromebooks with no keys.
+// Text-to-speech helpers shared by the AAC cards, built on the browser's own
+// speechSynthesis, so there are no keys to set up. Voices that run on the
+// device come first: they work offline, and what they say never leaves it.
 
 export interface SpeakOptions {
   rate?: number;
   pitch?: number;
+  // For words a child typed: speak only with a voice on this device. With no
+  // such voice nothing is said, because an online voice would send the text
+  // to the company that runs it.
+  onDeviceOnly?: boolean;
 }
 
 // A bright, friendly default: a little higher and a little slower than an
@@ -12,17 +17,26 @@ const DEFAULT_PITCH = 1.3;
 const DEFAULT_RATE = 0.88;
 
 // Warm, natural-sounding voices, best first. The first one installed wins.
-const PREFERRED_VOICES = [
-  'Samantha',
-  'Google US English',
-  'Microsoft Aria Online',
-  'Microsoft Jenny Online',
-  'Microsoft Ana Online',
-  'Karen',
-  'Moira',
-  'Tessa',
-  'Google UK English Female',
-];
+const PREFERRED_VOICES = ['Samantha', 'Karen', 'Moira', 'Tessa'];
+
+type Voice = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService'>;
+
+// The best English voice on the device. An online voice is only ever the last
+// resort, and never for `onDeviceOnly` speech.
+export function pickVoice<V extends Voice>(
+  voices: V[],
+  onDeviceOnly = false,
+): V | undefined {
+  const english = voices.filter((v) => /^en/i.test(v.lang));
+  const local = english.filter((v) => v.localService);
+  for (const name of PREFERRED_VOICES) {
+    const match = local.find((v) => v.name.startsWith(name));
+    if (match) return match;
+  }
+  const best = (list: V[]) =>
+    list.find((v) => /^en[-_]US/i.test(v.lang)) ?? list[0];
+  return best(local) ?? (onDeviceOnly ? undefined : best(english));
+}
 
 function synth(): SpeechSynthesis | undefined {
   try {
@@ -32,30 +46,20 @@ function synth(): SpeechSynthesis | undefined {
   }
 }
 
-let chosenVoice: SpeechSynthesisVoice | undefined;
+function installedVoices(): SpeechSynthesisVoice[] {
+  return synth()?.getVoices() ?? [];
+}
 
-function friendlyVoice(): SpeechSynthesisVoice | undefined {
-  const s = synth();
-  if (!s) return undefined;
-  if (chosenVoice) return chosenVoice;
-  const voices = s.getVoices();
-  if (!voices.length) return undefined; // still loading; try again next time
-  for (const name of PREFERRED_VOICES) {
-    const match = voices.find((v) => v.name.startsWith(name));
-    if (match) return (chosenVoice = match);
-  }
-  chosenVoice =
-    voices.find((v) => /^en/i.test(v.lang) && /natural|online/i.test(v.name)) ??
-    voices.find((v) => /^en-US/i.test(v.lang)) ??
-    voices.find((v) => /^en/i.test(v.lang));
-  return chosenVoice;
+// Whether a child's own words can be read aloud without leaving the device.
+export function canSpeakPrivately(): boolean {
+  return Boolean(pickVoice(installedVoices(), true));
 }
 
 function makeUtterance(text: string, options: SpeakOptions) {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = options.rate ?? DEFAULT_RATE;
   utterance.pitch = options.pitch ?? DEFAULT_PITCH;
-  const voice = friendlyVoice();
+  const voice = pickVoice(installedVoices(), options.onDeviceOnly);
   if (voice) {
     utterance.voice = voice;
     utterance.lang = voice.lang;
@@ -76,6 +80,7 @@ export function speak(text: string, options: SpeakOptions = {}): Promise<void> {
     return Promise.resolve();
   }
   s.cancel();
+  if (options.onDeviceOnly && !canSpeakPrivately()) return Promise.resolve();
   return new Promise((resolve) => {
     const utterance = makeUtterance(phrase, options);
     // Some engines never fire `end`; fall back to a length-based timer.
@@ -151,14 +156,9 @@ export function speakLine(
   });
 }
 
-// Voices load asynchronously in Chrome; warm the list up early.
+// Voices load asynchronously in Chrome; ask early so the list is ready.
 try {
-  const s = synth();
-  s?.getVoices();
-  s?.addEventListener?.('voiceschanged', () => {
-    chosenVoice = undefined;
-    friendlyVoice();
-  });
+  synth()?.getVoices();
 } catch {
   // speech not available; speak() quietly does nothing
 }

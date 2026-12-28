@@ -8,20 +8,8 @@
       "question": "Pick one body part. What can it help you do?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [],
-      "openEnded": true
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      "openEnded": true,
+      "choices": []
     },
     "meta": {
       "adoptsFrom": {

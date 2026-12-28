@@ -8,28 +8,33 @@
       "question": "What is at the bottom of your body?",
       "level": "regular",
       "sentenceFrame": "",
-      "textChoices": [],
-      "openEnded": false
+      "openEnded": false,
+      "choices": [
+        {
+          "isCorrect": true
+        },
+        {
+          "isCorrect": false
+        },
+        {
+          "isCorrect": false
+        }
+      ]
     },
     "relationships": {
-      "choices.0": {
+      "choices.0.symbol": {
         "links": {
           "self": "../AacSymbol/toes"
         }
       },
-      "choices.1": {
+      "choices.1.symbol": {
         "links": {
           "self": "../AacSymbol/head"
         }
       },
-      "choices.2": {
+      "choices.2.symbol": {
         "links": {
           "self": "../AacSymbol/ear"
-        }
-      },
-      "correctChoice": {
-        "links": {
-          "self": "../AacSymbol/toes"
         }
       }
     },

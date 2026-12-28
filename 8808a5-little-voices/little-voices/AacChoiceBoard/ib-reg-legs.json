@@ -8,25 +8,21 @@
       "question": "How many legs does a spider have?",
       "level": "regular",
       "sentenceFrame": "",
-      "textChoices": [
-        "8",
-        "4",
-        "2"
-      ],
       "openEnded": false,
-      "correctText": "8"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "8",
+          "isCorrect": true
+        },
+        {
+          "label": "4",
+          "isCorrect": false
+        },
+        {
+          "label": "2",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

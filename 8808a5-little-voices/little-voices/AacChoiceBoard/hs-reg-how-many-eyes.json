@@ -8,25 +8,21 @@
       "question": "How many eyes do you have?",
       "level": "regular",
       "sentenceFrame": "I have ___ eyes.",
-      "textChoices": [
-        "two",
-        "one",
-        "five"
-      ],
       "openEnded": false,
-      "correctText": "two"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "two",
+          "isCorrect": true
+        },
+        {
+          "label": "one",
+          "isCorrect": false
+        },
+        {
+          "label": "five",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

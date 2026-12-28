@@ -1549,7 +1549,8 @@ function clap(ctx: AudioContext, out: AudioNode, at: number, volume: number) {
 
 export interface SingAlongHandle {
   stop: () => void;
-  done: Promise<void>;
+  // true when the song played to the end, false when it was stopped.
+  done: Promise<boolean>;
 }
 
 // `lines` are the lyric lines, each a list of words. Calls `onWord(i, j)`
@@ -1568,7 +1569,7 @@ export function playSingAlong(
           .webkitAudioContext)
       : undefined;
   if (!AudioCtor) {
-    return { stop: () => {}, done: Promise.resolve() };
+    return { stop: () => {}, done: Promise.resolve(true) };
   }
   const ctx = new AudioCtor();
   const master = ctx.createGain();
@@ -1637,14 +1638,14 @@ export function playSingAlong(
     }
   });
 
-  let finish: () => void = () => {};
-  const done = new Promise<void>((resolve) => {
+  let finish: (completed: boolean) => void = () => {};
+  const done = new Promise<boolean>((resolve) => {
     finish = resolve;
   });
   timers.push(
     setTimeout(
       () => {
-        finish();
+        finish(true);
         ctx.close().catch(() => {});
       },
       (leadIn + t * beat + 0.3) * 1000,
@@ -1657,7 +1658,7 @@ export function playSingAlong(
       timers.forEach((x) => clearTimeout(x));
       master.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
       setTimeout(() => ctx.close().catch(() => {}), 200);
-      finish();
+      finish(false);
     },
   };
 }

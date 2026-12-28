@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "# Activity Library\n\nEvery song in the workspace in one live grid, grouped by month or category with a title search. New activities appear on their own.\n\nPart of [Little Voices](../little-voices/ActivityLibrary/little-voices), AAC sing-along songs and nursery rhymes by @ctse.\n",
+      "readMe": "# Activity Library\n\nEvery song in the workspace in one live grid, grouped by category or month with a title search. New activities appear on their own.\n\nPart of [Little Voices](../little-voices/ActivityLibrary/little-voices), AAC sing-along songs and nursery rhymes by @ctse.\n",
       "ref": {
         "module": "../little-voices/activity-library",
         "name": "ActivityLibrary"
@@ -10,10 +10,10 @@
       "specType": "card",
       "containedExamples": [],
       "cardTitle": "Activity Library",
-      "cardDescription": "Every song in the workspace in one live grid, grouped by month or category with a title search. New activities appear on their own.",
+      "cardDescription": "Every song in the workspace in one live grid, grouped by category or month with a title search. New activities appear on their own.",
       "cardInfo": {
         "name": "Activity Library",
-        "summary": "Every song in the workspace in one live grid, grouped by month or category with a title search. New activities appear on their own."
+        "summary": "Every song in the workspace in one live grid, grouped by category or month with a title search. New activities appear on their own."
       }
     },
     "relationships": {

@@ -8,25 +8,21 @@
       "question": "Why do we sing it faster each time?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [
-        "To make it a fun challenge",
-        "Because the song is too long",
-        "To make it quieter"
-      ],
       "openEnded": false,
-      "correctText": "To make it a fun challenge"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "To make it a fun challenge",
+          "isCorrect": true
+        },
+        {
+          "label": "Because the song is too long",
+          "isCorrect": false
+        },
+        {
+          "label": "To make it quieter",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {

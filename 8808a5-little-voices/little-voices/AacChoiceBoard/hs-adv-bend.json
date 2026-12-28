@@ -8,25 +8,21 @@
       "question": "Which body part helps you bend your leg?",
       "level": "advanced",
       "sentenceFrame": "",
-      "textChoices": [
-        "knees",
-        "ears",
-        "shoulders"
-      ],
       "openEnded": false,
-      "correctText": "knees"
-    },
-    "relationships": {
-      "choices": {
-        "links": {
-          "self": null
+      "choices": [
+        {
+          "label": "knees",
+          "isCorrect": true
+        },
+        {
+          "label": "ears",
+          "isCorrect": false
+        },
+        {
+          "label": "shoulders",
+          "isCorrect": false
         }
-      },
-      "correctChoice": {
-        "links": {
-          "self": null
-        }
-      }
+      ]
     },
     "meta": {
       "adoptsFrom": {
