@@ -1747,13 +1747,6 @@ export class AssetMaintenanceDesk extends Component<
         display: grid;
         gap: var(--boxel-sp-4xs);
       }
-      .am-h1 {
-        font-family: var(--boxel-heading-font-family);
-        font-weight: 400;
-        font-size: var(--boxel-font-size-2xl);
-        line-height: 1;
-        text-transform: uppercase;
-      }
       .am-sub {
         color: var(--muted-foreground);
       }
