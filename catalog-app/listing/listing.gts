@@ -64,6 +64,13 @@ import { Category } from './category';
 import { License } from './license';
 import { Tag } from './tag';
 
+// A listing video is a short loop, not a walkthrough: a longer file is a large
+// download for every visitor, so it is not shown at all.
+const MAX_VIDEO_SECONDS = 30;
+// How long an autoplaying video may take to have something to show before the
+// page stops loading it and goes back to the screenshot.
+const VIDEO_START_TIMEOUT_MS = 5000;
+
 const DETAIL_TABS = ['Summary', 'Includes', 'Examples', 'License'];
 
 // Temporary alongside push-to-submissions.yml, so reviewers can remix a PR preview.
@@ -202,8 +209,14 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     return this.images.length > 1;
   }
 
+  // A file whose length could not be read at indexing has no `duration` and is
+  // let through; the start timeout still bounds what it costs a visitor.
   get videoURL(): string | undefined {
-    return this.args.model.video?.url ?? undefined;
+    let video = this.args.model.video;
+    if ((video?.duration ?? 0) > MAX_VIDEO_SECONDS) {
+      return undefined;
+    }
+    return video?.url ?? undefined;
   }
 
   get hasPreview() {
@@ -296,6 +309,23 @@ class EmbeddedTemplate extends Component<typeof Listing> {
   selectVideo = () => {
     this.showVideo = true;
   };
+
+  // Only an autoplaying video is timed: one the visitor started themselves is
+  // theirs to wait for. Dropping `src` is what makes the browser stop the
+  // download.
+  giveUpOnSlowVideo = modifier((el: HTMLVideoElement) => {
+    if (!el.autoplay) {
+      return undefined;
+    }
+    let timer = setTimeout(() => {
+      if (el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+        el.removeAttribute('src');
+        el.load();
+        this.showVideo = false;
+      }
+    }, VIDEO_START_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  });
 
   isActiveShot = (index: number) =>
     !this.playsVideo && index === this.selectedShot;
@@ -438,6 +468,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                   @preload='none'
                   aria-label='Video of {{@model.name}}'
                   data-test-listing-video
+                  {{this.giveUpOnSlowVideo}}
                 />
               {{else if this.previewImage}}
                 <img
