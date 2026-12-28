@@ -73,9 +73,9 @@
             "conditions": null
           },
           {
-            "decision": "pending",
-            "decidedAt": null,
-            "comment": null,
+            "decision": "approved",
+            "decidedAt": "2026-07-09T10:30:00.000Z",
+            "comment": "Commercial terms approved.",
             "openedAt": "2026-07-08T15:20:00.000Z",
             "holdReason": null,
             "conditions": null
