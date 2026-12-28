@@ -418,6 +418,10 @@ class Isolated extends Component<typeof SecretSanta> {
       .add {
         justify-items: stretch;
       }
+      /* the name field grows an error line; the buttons stay level with the field */
+      .add .row {
+        align-items: flex-start;
+      }
       h2 {
         margin-bottom: var(--boxel-sp-xxs);
       }
