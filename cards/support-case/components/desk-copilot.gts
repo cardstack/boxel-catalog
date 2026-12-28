@@ -105,7 +105,7 @@ export class DeskCopilot extends GlimmerComponent<Signature> {
           <span class='copilot-tag'>DRAFT{{#if this.citations.length}}
               · cites
               {{this.citationList}}{{/if}}</span>
-          <p class='copilot-text'>{{this.draft}}</p>
+          <p class='copilot-text' data-test-copilot-draft>{{this.draft}}</p>
           <div class='copilot-actions'>
             <Button
               @tone='primary'
@@ -127,6 +127,7 @@ export class DeskCopilot extends GlimmerComponent<Signature> {
             <li><button
                 type='button'
                 class='copilot-row'
+                data-test-draft-for={{r.card.id}}
                 {{on 'click' (fn this.draftFor r.card)}}
               ><SparklesIcon
                   class='copilot-icon'
@@ -164,7 +165,6 @@ export class DeskCopilot extends GlimmerComponent<Signature> {
         color: var(--muted-foreground);
       }
       .copilot-notice {
-        margin: 0;
         padding: var(--boxel-sp-4xs) var(--boxel-sp-sm);
         border-block-end: 1px solid var(--border);
         font-size: var(--boxel-font-size-2xs);

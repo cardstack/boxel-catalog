@@ -1501,6 +1501,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
               @active={{eq this.currentTab item.id}}
               @collapsed={{bar.collapsed}}
               @onClick={{fn this.goTab item.id}}
+              data-test-tab={{item.id}}
             />
           {{/each}}
         </SidebarGroup>
@@ -1531,7 +1532,10 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
               <p class='desk-eyebrow'>{{this.appTitle}} · Desk</p>
               <h2 class='desk-h1'>{{this.pageTitle}}</h2>
               {{#if this.pageSubtitle}}
-                <p class='desk-sub'>{{this.pageSubtitle}}</p>
+                <p
+                  class='desk-sub'
+                  data-test-desk-subtitle
+                >{{this.pageSubtitle}}</p>
               {{/if}}
             </header>
 
@@ -1548,7 +1552,11 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
                 >Continue setup</Button>
               </Alert>
             {{/if}}
-            <p class='desk-note' role='status'>{{this.actionNote}}</p>
+            <p
+              class='desk-note'
+              role='status'
+              data-test-desk-note
+            >{{this.actionNote}}</p>
 
             {{#if (eq this.currentTab 'wall')}}
               <section class='desk-stats' aria-label='Desk totals'>
@@ -2492,6 +2500,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
                               @tone='neutral'
                               @appearance='plain'
                               @size='s'
+                              data-test-acknowledge={{e.id}}
                               {{on 'click' (fn this.acknowledge e)}}
                             >Acknowledge</Button></:actions>
                         </Item>
