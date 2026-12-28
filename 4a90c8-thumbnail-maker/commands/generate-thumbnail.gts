@@ -15,7 +15,10 @@ import CaptureCardCommand from '@cardstack/boxel-host/tools/capture-card';
 import DownloadFileToRealmCommand from '@cardstack/boxel-host/tools/download-file-to-realm';
 import { renderHtml } from './html-to-thumbnail';
 
-const SKILL = new URL('../Skill/design-thumbnail.json', import.meta.url).href;
+/* @ts-expect-error import.meta is valid ESM */
+const here: string = import.meta.url;
+
+const SKILL = new URL('../Skill/design-thumbnail.json', here).href;
 
 // brief.format -> canvas size, ThumbnailExperiment.style, Thumbnail Editor format key
 // ponytail: a 1:1 tile is stored as style 'youtube' (ThumbnailExperiment has no square style yet)
@@ -220,8 +223,7 @@ export default class GenerateThumbnailCommand extends Command<
             },
             meta: {
               adoptsFrom: {
-                module: new URL('../thumbnail-experiment', import.meta.url)
-                  .href,
+                module: new URL('../thumbnail-experiment', here).href,
                 name: 'ThumbnailExperiment',
               },
             },

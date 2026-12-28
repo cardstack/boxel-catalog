@@ -5,6 +5,9 @@ import NumberField from '@cardstack/base/number';
 import ReadBinaryFileCommand from '@cardstack/boxel-host/tools/read-binary-file';
 import WriteBinaryFileCommand from '@cardstack/boxel-host/tools/write-binary-file';
 
+/* @ts-expect-error import.meta is valid ESM */
+const here: string = import.meta.url;
+
 export class HtmlToThumbnailInput extends CardDef {
   // The thumbnail HTML: a realm file URL (or any URL), or the source itself.
   @field htmlUrl = contains(StringField);
@@ -66,7 +69,7 @@ const FORMAT_BY_SIZE: Record<string, string> = {
 };
 // the Editor's own blend modes; any other mix-blend-mode is baked into the layers beneath
 const BLENDS = ['multiply', 'overlay', 'screen'];
-const GRAIN = new URL('../textures/grain.png', import.meta.url).href;
+const GRAIN = new URL('../textures/grain.png', here).href;
 const COLOR = /rgba?\([^)]*\)/g;
 const alphaOf = (c: string) => Number(c.match(/[\d.]+/g)?.[3] ?? 1);
 
@@ -760,7 +763,7 @@ export default class HtmlToThumbnailCommand extends Command<
           relationships: { ...links, output: { links: { self: output } } },
           meta: {
             adoptsFrom: {
-              module: new URL('../thumbnail-editor', import.meta.url).href,
+              module: new URL('../thumbnail-editor', here).href,
               name: 'ThumbnailEditor',
             },
           },

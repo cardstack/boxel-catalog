@@ -26,8 +26,11 @@ import { ThumbnailEditor, composeThumbnail } from './thumbnail-editor';
 import GenerateThumbnailForCardCommand from './commands/generate-thumbnail-for-card';
 import PatchCardInstanceCommand from '@cardstack/boxel-host/tools/patch-card-instance';
 
+/* @ts-expect-error import.meta is valid ESM */
+const here: string = import.meta.url;
+
 const EXPERIMENT = {
-  module: new URL('./thumbnail-experiment', import.meta.url).href,
+  module: new URL('./thumbnail-experiment', here).href,
   name: 'ThumbnailExperiment',
 };
 

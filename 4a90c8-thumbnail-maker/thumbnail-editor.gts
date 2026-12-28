@@ -35,6 +35,9 @@ import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { modifier } from 'ember-modifier';
 
+/* @ts-expect-error import.meta is valid ESM */
+const here: string = import.meta.url;
+
 // — formats ————————————————————————————————————————————————————————————
 
 // Keys are stored on the card; the four ratio keys predate the named ones.
@@ -322,7 +325,7 @@ function loadFont(f: (typeof FONTS)[number]): Promise<void> {
       new FontFace(f.family, `url(${src})`, {
         weight: String(f.weight),
       }).load();
-    p = load(new URL(`./fonts/${f.value}.woff2`, import.meta.url).href)
+    p = load(new URL(`./fonts/${f.value}.woff2`, here).href)
       .catch(() =>
         load(
           `https://cdn.jsdelivr.net/npm/@fontsource/${pkg}@5.1.0/files/${pkg}-latin-${f.weight}-normal.woff2`,
@@ -879,8 +882,6 @@ async function cutOut(blob: Blob): Promise<Blob> {
 
 // In-memory cut-outs, one per person URL, for the life of the page.
 const CUTOUTS = new Map<string, Promise<string>>();
-// In-memory layer renders (texts, crops), one per render key.
-const RENDERS = new Map<string, Promise<string>>();
 
 // The overlay's insets: how far the layer runs past the stage, plus a
 // margin so a handle on the stage edge is not half clipped.
@@ -1018,7 +1019,7 @@ async function composeStudio(
 }
 
 const realmOfCard = (m: any): string =>
-  (m[realmURL] as URL | undefined)?.href ?? new URL('./', import.meta.url).href;
+  (m[realmURL] as URL | undefined)?.href ?? new URL('./', here).href;
 const studioSlug = (m: any) =>
   slug(lastSegment(m.id) || m.cardTitle || 'thumbnail');
 
@@ -1393,7 +1394,6 @@ class Frame extends GlimmerComponent<FrameSig> {
 // — the studio (isolated + edit) ——————————————————————————————————————————
 
 const eqCustom = (v: string) => v === 'custom';
-const isEdit = (f: string) => f === 'edit';
 const eq = (a: unknown, b: unknown) => a === b;
 // the Boxel colour field's own editor (palette, recent colours), for a layer's colour
 const ColorEdit = (ColorField as any).edit;
@@ -1951,7 +1951,8 @@ class Studio extends Component<typeof ThumbnailEditor> {
 
   // — drag: pan the media, or move a layer (mouse, pen and touch alike) ——
 
-  @action down(e: PointerEvent) {
+  @action down(ev: Event) {
+    let e = ev as PointerEvent;
     if (this.cropping) return;
     if (!this.canEdit || (e.pointerType === 'mouse' && e.button !== 0)) return;
     let frame = (e.currentTarget as HTMLElement).querySelector(
@@ -1998,7 +1999,8 @@ class Studio extends Component<typeof ThumbnailEditor> {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     e.preventDefault();
   }
-  @action move(e: PointerEvent) {
+  @action move(ev: Event) {
+    let e = ev as PointerEvent;
     let d = this.drag;
     if (d?.kind === 'resize') {
       let l = this.layers[d.i];
@@ -2037,7 +2039,8 @@ class Studio extends Component<typeof ThumbnailEditor> {
     if (rx > 0.5) this.m.focusX = r1(clamp(d.ox - (dx / rx) * 100, 0, 100));
     if (ry > 0.5) this.m.focusY = r1(clamp(d.oy - (dy / ry) * 100, 0, 100));
   }
-  @action key(e: KeyboardEvent) {
+  @action key(ev: Event) {
+    let e = ev as KeyboardEvent;
     if (this.sel?.fill) return;
     if (['+', '=', '-'].includes(e.key) && this.sel && this.canEdit) {
       e.preventDefault();
@@ -2183,11 +2186,40 @@ class Studio extends Component<typeof ThumbnailEditor> {
 
   // — layer renders: a text or a cropped image becomes a PNG in this realm —
 
+  get isEditFormat() {
+    return (this.args as { format?: string }).format === 'edit';
+  }
+  // This editor's own previews, by render key; each holds a blob URL until dropped.
+  renders = new Map<string, Promise<string>>();
+  // The delay lets a save or compose that already holds the URL finish reading it.
+  dropRender(key: string) {
+    this.renders.get(key)?.then(
+      (url) => setTimeout(() => URL.revokeObjectURL(url), 60_000),
+      () => undefined,
+    );
+    this.renders.delete(key);
+  }
+  // Previews of looks no layer has any more
+  pruneRenders() {
+    let live = new Set(this.layers.map((l) => renderKey(l)));
+    let gone = [...this.renders.keys()].filter((key) => !live.has(key));
+    if (!gone.length) return;
+    gone.forEach((key) => this.dropRender(key));
+    this.ren = Object.fromEntries(
+      Object.entries(this.ren).filter(([key]) => live.has(key)),
+    );
+  }
+  willDestroy() {
+    super.willDestroy();
+    [...this.renders.keys()].forEach((key) => this.dropRender(key));
+  }
   setRen(key: string, c: CutState) {
     this.ren = { ...this.ren, [key]: c };
   }
   async syncRenders() {
     await Promise.resolve(); // never write tracked state inside the render
+    if (this.isDestroying) return;
+    this.pruneRenders();
     for (let l of this.layers) {
       let key = renderKey(l);
       if (!key || this.ren[key] || l.fileOf === key) continue;
@@ -2196,17 +2228,20 @@ class Studio extends Component<typeof ThumbnailEditor> {
     }
   }
   async ensureRender(l: any, key: string) {
-    let cached = RENDERS.get(key);
+    let cached = this.renders.get(key);
     if (!cached) {
       cached = (async () => URL.createObjectURL(await this.renderLayer(l)))();
-      cached.catch(() => RENDERS.delete(key));
-      RENDERS.set(key, cached);
+      cached.catch(() => this.renders.delete(key));
+      this.renders.set(key, cached);
     }
     this.setRen(key, { state: 'working', note: 'Drawing…' });
     try {
-      this.setRen(key, { state: 'ready', src: await cached });
+      let src = await cached;
+      if (this.renders.get(key) !== cached) return; // dropped while drawing
+      this.setRen(key, { state: 'ready', src });
       this.schedulePersist();
     } catch (e: any) {
+      if (this.isDestroying) return;
       this.setRen(key, {
         state: 'error',
         note: `Couldn't draw this layer: ${e?.message ?? e}`,
@@ -3026,7 +3061,7 @@ class Studio extends Component<typeof ThumbnailEditor> {
             </figure>
           </section>
 
-          {{#if (isEdit @format)}}
+          {{#if this.isEditFormat}}
             <section class='group'>
               <h2>Links</h2>
               <@fields.media @format='edit' />

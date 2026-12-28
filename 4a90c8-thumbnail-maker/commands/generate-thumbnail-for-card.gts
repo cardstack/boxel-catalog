@@ -12,7 +12,10 @@ import WriteBinaryFileCommand from '@cardstack/boxel-host/tools/write-binary-fil
 import PatchCardInstanceCommand from '@cardstack/boxel-host/tools/patch-card-instance';
 import GenerateThumbnailCommand from './generate-thumbnail';
 
-const HERE = new URL('../', import.meta.url).href; // where this app's code lives
+/* @ts-expect-error import.meta is valid ESM */
+const here: string = import.meta.url;
+
+const HERE = new URL('../', here).href; // where this app's code lives
 
 export class GenerateThumbnailForCardInput extends CardDef {
   @field card = linksTo(CardDef); // any saved card; a catalog listing is one case
