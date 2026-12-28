@@ -1,0 +1,37 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "firstName": "Sara",
+      "lastName": "Okafor",
+      "email": "sara@okafor-foods.example",
+      "phone": "+2347012345678",
+      "jobTitle": null,
+      "role": null,
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../contact",
+        "name": "Contact"
+      }
+    },
+    "relationships": {
+      "account": {
+        "links": {
+          "self": "../Account/okafor-daughters-foods"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-revenue"
+        }
+      }
+    }
+  }
+}
