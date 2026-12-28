@@ -2,6 +2,7 @@
 // the board and the image's own page so both teach Reverie the same way.
 import { BoardGroup } from '../fields/board-group';
 import {
+  BOARD_IMAGE_PAGE,
   learnFromMove,
   learnFromNote,
   placeImage,

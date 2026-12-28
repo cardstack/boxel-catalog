@@ -14,7 +14,7 @@ import { Choreo } from '@cardstack/choreo';
 import { motion } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
 import { PlayHead, ScoreStage, fitStage, type ScoreClock } from './score';
-import { and, eq, not } from '@cardstack/boxel-ui/helpers';
+import { eq } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/pretui/components/button';
 import { Input } from '@cardstack/pretui/components/input';
 import { Slider } from '@cardstack/pretui/components/slider';
@@ -651,6 +651,10 @@ export class Tutorial extends Component<TutorialSignature> {
     let pics = this.data?.pics ?? {};
     return STAGED_IMAGES.every((slug) => pics[slug]);
   }
+  /** A film is linked, but not the one the chapters are staged on. */
+  get wrongFilm() {
+    return Boolean(this.data) && !this.fitsTutorial;
+  }
 
   @cached
   get scripts(): Script[] {
@@ -736,7 +740,7 @@ export class Tutorial extends Component<TutorialSignature> {
         </div>
 
         <div class='tut__screen'>
-          {{#if (and this.data (not this.fitsTutorial))}}
+          {{#if this.wrongFilm}}
             <p class='tut__line'>The tutorial is staged around the sample
               Glasshouse Wedding film, “Our day”. Link that film in this card's
               Tutorial film field to watch it.</p>
