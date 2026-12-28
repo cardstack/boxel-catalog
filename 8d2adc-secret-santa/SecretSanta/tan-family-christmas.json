@@ -1,0 +1,98 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Tan family Christmas",
+      "people": [
+        {
+          "name": "Grandma Tan",
+          "household": "The Tans",
+          "wishlist": "Orchids for the balcony"
+        },
+        {
+          "name": "Grandpa Tan",
+          "household": "The Tans",
+          "wishlist": "A new chessboard"
+        },
+        {
+          "name": "Auntie Lee",
+          "household": "The Tans",
+          "wishlist": "Pandan kaya, the good one"
+        },
+        {
+          "name": "Wei",
+          "household": "The Tans",
+          "wishlist": "Mechanical keyboard"
+        },
+        {
+          "name": "Mei",
+          "household": "Mei & Josh",
+          "wishlist": "Hiking socks"
+        },
+        {
+          "name": "Josh",
+          "household": "Mei & Josh",
+          "wishlist": "Anything with chilli"
+        },
+        {
+          "name": "Priya",
+          "household": "Priya & Sam",
+          "wishlist": "Paperbacks, any crime novel"
+        },
+        {
+          "name": "Sam",
+          "household": "Priya & Sam",
+          "wishlist": "Coffee beans"
+        }
+      ],
+      "pairs": [
+        {
+          "giver": "Sam",
+          "receiver": "Grandpa Tan"
+        },
+        {
+          "giver": "Priya",
+          "receiver": "Grandma Tan"
+        },
+        {
+          "giver": "Mei",
+          "receiver": "Wei"
+        },
+        {
+          "giver": "Josh",
+          "receiver": "Auntie Lee"
+        },
+        {
+          "giver": "Grandpa Tan",
+          "receiver": "Sam"
+        },
+        {
+          "giver": "Grandma Tan",
+          "receiver": "Priya"
+        },
+        {
+          "giver": "Wei",
+          "receiver": "Mei"
+        },
+        {
+          "giver": "Auntie Lee",
+          "receiver": "Josh"
+        }
+      ],
+      "allowFamilyMatches": false
+    },
+    "relationships": {
+      "passCard": {
+        "links": {
+          "self": "../SantaPass/tan-family-christmas"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../secret-santa",
+        "name": "SecretSanta"
+      }
+    }
+  }
+}

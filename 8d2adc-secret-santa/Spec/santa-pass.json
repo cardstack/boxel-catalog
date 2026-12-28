@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Secret Santa: Pass the Phone\n\nShows a group's draw to one person at a time, in order, on one phone.\n\n## Fields\n- `group`: the Secret Santa group whose draw it reveals.\n- `turn`: whose turn it is, counted from 0. It is saved, so a locked phone picks up where it was.\n\n## Using it\nOpen it with **Pass the phone** on the group once names are drawn. Each person taps **I'm <name>**, then **Reveal**, then **Hide and pass to <next>**. The side list shows who has looked, never who they got.\n",
+      "ref": {
+        "module": "../secret-santa",
+        "name": "SantaPass"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Secret Santa: Pass the Phone",
+      "cardDescription": "Reveals a Secret Santa draw one person at a time on a single phone passed round the table.",
+      "cardInfo": {
+        "name": "Secret Santa: Pass the Phone",
+        "summary": "Reveals a Secret Santa draw one person at a time on a single phone passed round the table."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../SantaPass/tan-family-christmas"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

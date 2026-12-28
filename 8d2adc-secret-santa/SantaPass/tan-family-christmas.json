@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "turn": 0
+    },
+    "relationships": {
+      "group": {
+        "links": {
+          "self": "../SecretSanta/tan-family-christmas"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../secret-santa",
+        "name": "SantaPass"
+      }
+    }
+  }
+}
