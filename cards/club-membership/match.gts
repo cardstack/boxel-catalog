@@ -88,8 +88,14 @@ function statusTone(status?: string | null): string {
   }
 }
 
+/** A booking with no payment status yet owes money, like an Unpaid one. */
+export function paymentLabel(status?: string | null): string {
+  return status || 'Unpaid';
+}
+
 function payTone(status?: string | null): string {
-  return status === 'Paid' ? 'success' : status === 'Unpaid' ? 'warning' : '';
+  let label = paymentLabel(status);
+  return label === 'Paid' ? 'success' : label === 'Unpaid' ? 'warning' : '';
 }
 
 function nameOf(m?: Match): string {
@@ -459,7 +465,7 @@ export class Match extends Event {
     get bookingHint(): string {
       let tickets = this.bookings.reduce((a, b) => a + (b.quantity ?? 0), 0);
       let unpaid = this.bookings.filter(
-        (b) => b.paymentStatus === 'Unpaid',
+        (b) => paymentLabel(b.paymentStatus) === 'Unpaid',
       ).length;
       return `${tickets} tickets · ${unpaid} unpaid`;
     }
@@ -491,7 +497,7 @@ export class Match extends Event {
             <div class='stat'>
               <dt class='label'>Club bookings</dt>
               <dd class='value'>{{this.bookings.length}}</dd>
-              <dd class='sub'>{{this.bookingHint}}</dd>
+              <dd class='sub' data-test-booking-hint>{{this.bookingHint}}</dd>
             </div>
             <div class='stat'>
               <dt class='label'>Kick-off</dt>
@@ -541,7 +547,7 @@ export class Match extends Event {
                               ·
                               {{b.rsvp}}{{/if}}</span></span>
                         <DotText
-                          @label={{b.paymentStatus}}
+                          @label={{paymentLabel b.paymentStatus}}
                           @tone={{payTone b.paymentStatus}}
                         />
                       </li>
