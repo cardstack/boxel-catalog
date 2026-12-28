@@ -7,7 +7,7 @@
         "name": "DashboardExample"
       },
       "specType": "card",
-      "readMe": "# Dashboard Example\n\n## Summary\nA support desk's day as metric tiles, each with its own intent colour.\n\n## Usage\nOpen `components/example/DashboardExample/support-today` or `components/example/DashboardExample/bakery-morning` to see Dashboard with real data. Both are worked examples the Dashboard listing installs; copy the card's template to see how the component is wired.",
+      "readMe": "# Dashboard Example\n\n## Summary\nA support desk's day as metric tiles, each with its own intent colour.\n\n## Usage\nOpen `components/example/DashboardExample/support-today` or `components/example/DashboardExample/bakery-morning` to see Dashboard with real data. Both are worked examples the Status Tiles listing installs; copy the card's template to see how the component is wired.",
       "cardTitle": "Dashboard Example",
       "cardDescription": "A support desk's day as metric tiles, each with its own intent colour.",
       "containedExamples": [],
