@@ -99,13 +99,18 @@ export default class DispatchShipmentCommand extends Command<
     })) as Carrier;
 
     let serviceCode = input.serviceCode?.trim();
-    let service =
-      (carrier.services ?? []).find((s) => s?.code === serviceCode) ??
-      carrier.cheapestService;
+    // A named service is that service or nothing: billing another one would
+    // record a price nobody chose. Cheapest is only for a call that names none.
+    let service = serviceCode
+      ? (carrier.services ?? []).find((s) => s?.code?.trim() === serviceCode)
+      : carrier.cheapestService;
 
     if (!service) {
+      let name = carrier.carrierName ?? 'This carrier';
       throw new Error(
-        `${carrier.carrierName ?? 'This carrier'} has no priced services configured, so no rate can be quoted.`,
+        serviceCode
+          ? `${name} no longer offers the service ${serviceCode}. Choose another rate and dispatch again.`
+          : `${name} has no priced services configured, so no rate can be quoted.`,
       );
     }
 
