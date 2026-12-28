@@ -517,6 +517,7 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
                   @collapsed={{bar.collapsed}}
                   @onClick={{fn this.navTo bar sec.id p.id}}
                   @icon={{p.icon}}
+                  data-test-tab={{p.id}}
                 />
               {{/each}}
             </SidebarGroup>
