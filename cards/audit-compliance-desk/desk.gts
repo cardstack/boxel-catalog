@@ -151,18 +151,19 @@ const VOCABULARIES: Vocab[] = [
   ),
 ];
 
-const ROADMAP = [
+// What the side panel says about the audit surfaces this desk leaves out.
+const NOT_INCLUDED = [
   {
     title: 'Programme',
-    text: 'Regimes, rules and the auditor arrive with Validation Rule and Auditor Bot.',
+    text: 'Not part of this desk. Regimes, rules and the auditor are separate catalog cards: Validation Rule and Auditor Bot.',
   },
   {
     title: 'Fieldwork',
-    text: 'Findings and their proof arrive with Finding and the Audit command.',
+    text: 'Not part of this desk. Findings and their proof are separate in the catalog: the Finding card and the Audit command.',
   },
   {
     title: 'Report',
-    text: 'Results, coverage and sign-off arrive with Audit Result and Standard Evaluation Report.',
+    text: 'Not part of this desk. Results, coverage and sign-off are separate catalog cards: Audit Result and Standard Evaluation Report.',
   },
 ];
 
@@ -474,6 +475,7 @@ export class AuditComplianceDeskIsolated extends Component<
                       @value={{this.docKind}}
                       @onValueChange={{this.setDocKind}}
                       @label='Kind'
+                      data-test-kind-filter
                     />
                   </lc.Slot>
                   <lc.Slot
@@ -519,7 +521,7 @@ export class AuditComplianceDeskIsolated extends Component<
                     </:head>
                     <:body>
                       {{#each this.rows as |row|}}
-                        <tr class='reg-row'>
+                        <tr class='reg-row' data-test-document-row>
                           <td><span class='name-cell'>
                               <span
                                 class='doc-mark'
@@ -661,7 +663,7 @@ export class AuditComplianceDeskIsolated extends Component<
                 </dl>
               </section>
             {{/if}}
-            {{#each ROADMAP as |r|}}
+            {{#each NOT_INCLUDED as |r|}}
               <section class='aside-block'>
                 <h2>{{r.title}}</h2>
                 <p class='muted'>{{r.text}}</p>

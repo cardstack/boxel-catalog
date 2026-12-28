@@ -27,8 +27,8 @@ function initials(name?: string | null) {
 /**
  * The compliance manager's desk: the live evidence register and the shared
  * audit vocabularies. It composes the audit blocks and owns only its chrome.
- * Programme, fieldwork and report arrive with their blocks; the side panel
- * says so rather than showing empty tabs.
+ * Programme, fieldwork and report are separate audit blocks it does not list;
+ * the side panel says so rather than showing empty tabs.
  */
 function counts(docs?: Document[] | null) {
   return registerCounts((docs ?? []).filter(Boolean));
