@@ -3,6 +3,8 @@ import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
 import TextAreaField from '@cardstack/base/text-area';
 import DateTimeField from '@cardstack/base/datetime';
+import UrlField from '@cardstack/base/url';
+import enumField from '@cardstack/base/enum';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { FittedCard } from '@cardstack/boxel-ui/components';
@@ -300,6 +302,15 @@ const ACCEPT_OPTIONS = [
   { value: '*/*', label: '*/*' },
 ];
 
+const ModeField = enumField(StringField, {
+  displayName: 'Source',
+  options: MODE_OPTIONS,
+});
+const AcceptField = enumField(StringField, {
+  displayName: 'Accept header',
+  options: ACCEPT_OPTIONS,
+});
+
 const eq = (a: unknown, b: unknown) => a === b;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -342,10 +353,8 @@ class Isolated extends Component<typeof MetaTagViewer> {
     return !this.isPaste && Boolean(this.args.model?.fetchError);
   }
   get contentLength() {
-    let raw = this.args.model?.fetchedContentLength;
-    if (!raw) return 'not sent';
-    let n = Number(raw);
-    if (!Number.isFinite(n)) return raw;
+    let n = this.args.model?.fetchedContentLength;
+    if (n == null) return 'not sent';
     if (n < 1024) return `${n} B`;
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB (${n} B)`;
     return `${(n / 1024 / 1024).toFixed(1)} MB (${n} B)`;
@@ -355,7 +364,7 @@ class Isolated extends Component<typeof MetaTagViewer> {
     return d ? new Date(d).toLocaleString() : '';
   }
   // The host autosaves edits to a card it is showing; saveCard (when the
-  // context offers it) only makes the write immediate. What cannot save is a
+  // host passes it) only makes the write immediate. What cannot save is a
   // read-only view — a published site or a realm without write access.
   get canSave() {
     return this.args.canEdit !== false;
@@ -367,13 +376,8 @@ class Isolated extends Component<typeof MetaTagViewer> {
   }
 
   save() {
-    // saveCard is not part of the typed CardContext; use it only if present.
-    let save = (
-      this.args.context as
-        | { actions?: { saveCard?: (card: CardDef) => void } }
-        | undefined
-    )?.actions?.saveCard;
-    if (save) save(this.args.model as CardDef);
+    let id = this.args.model.id;
+    if (id) this.args.saveCard?.(id);
   }
 
   setMode = (value: string) => {
@@ -414,7 +418,8 @@ class Isolated extends Component<typeof MetaTagViewer> {
       m.fetchedUrl = res.url || url;
       m.fetchedStatus = res.status;
       m.fetchedContentType = type;
-      m.fetchedContentLength = res.headers.get('content-length') ?? '';
+      let length = res.headers.get('content-length');
+      m.fetchedContentLength = length ? Number(length) : undefined;
       if (/html|xml/i.test(type)) {
         m.fetchedHead = extractHead(await res.text());
       } else {
@@ -426,7 +431,7 @@ class Isolated extends Component<typeof MetaTagViewer> {
       m.fetchedUrl = url;
       m.fetchedStatus = 0;
       m.fetchedContentType = '';
-      m.fetchedContentLength = '';
+      m.fetchedContentLength = undefined;
       m.fetchedHead = '';
       m.fetchError = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
     } finally {
@@ -1153,16 +1158,16 @@ class Fitted extends Component<typeof MetaTagViewer> {
 export class MetaTagViewer extends CardDef {
   static displayName = 'Meta Tag Viewer';
 
-  @field url = contains(StringField);
-  @field mode = contains(StringField); // 'fetch' | 'paste'
-  @field accept = contains(StringField); // 'text/html' | '*/*'
+  @field url = contains(UrlField);
+  @field mode = contains(ModeField);
+  @field accept = contains(AcceptField);
   @field pastedHtml = contains(TextAreaField);
 
   // Last fetch result
-  @field fetchedUrl = contains(StringField);
+  @field fetchedUrl = contains(UrlField);
   @field fetchedStatus = contains(NumberField);
   @field fetchedContentType = contains(StringField);
-  @field fetchedContentLength = contains(StringField);
+  @field fetchedContentLength = contains(NumberField); // bytes; unset when the header was not sent
   @field fetchedHead = contains(TextAreaField);
   @field fetchedAccept = contains(StringField); // the Accept header the stored result was fetched with
   @field fetchedAt = contains(DateTimeField);

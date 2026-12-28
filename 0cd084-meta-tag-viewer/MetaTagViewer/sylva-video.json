@@ -9,7 +9,7 @@
       "fetchedUrl": "https://community.boxel.site/sylva-demo.mp4",
       "fetchedStatus": 200,
       "fetchedContentType": "text/html; charset=utf-8",
-      "fetchedContentLength": "111099",
+      "fetchedContentLength": 111099,
       "fetchedHead": "<meta name=\"description\" content=\"\">\n<title>Boxel</title>\n<link href=\"https://boxel-host.boxel.ai/boxel-favicon.png\" rel=\"icon\">\n<link href=\"https://boxel-host.boxel.ai/boxel-webclip.png\" rel=\"apple-touch-icon\">",
       "fetchedAccept": "text/html",
       "fetchedAt": "2026-11-05T15:01:54.377Z",
