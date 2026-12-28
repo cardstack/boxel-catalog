@@ -15,7 +15,8 @@
       "cardInfo": {
         "name": "Meter",
         "summary": "A per-asset counter or gauge with append-only readings — running hours, km, cycles, °C — driving usage-based maintenance."
-      }
+      },
+      "cardDescription": "A per-asset counter or gauge with append-only readings — running hours, km, cycles, °C — driving usage-based maintenance."
     },
     "relationships": {
       "linkedExamples.0": {

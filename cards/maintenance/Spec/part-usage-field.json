@@ -28,7 +28,9 @@
           },
           "fromStock": true
         }
-      ]
+      ],
+      "cardDescription": "A spare part consumed by one job — part, quantity, unit cost snapshot, from stock or bought.",
+      "cardTitle": "Part Usage"
     },
     "relationships": {
       "cardInfo.theme": {

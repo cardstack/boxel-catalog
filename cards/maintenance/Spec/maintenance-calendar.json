@@ -15,7 +15,9 @@
         "name": "Maintenance Calendar",
         "summary": "Work Orders as draggable chips, Maintenance Plans as projected due dates, on the shared Calendar."
       },
-      "containedExamples": []
+      "containedExamples": [],
+      "cardDescription": "Work Orders as draggable chips, Maintenance Plans as projected due dates, on the shared Calendar.",
+      "cardTitle": "Maintenance Calendar"
     },
     "meta": {
       "adoptsFrom": {

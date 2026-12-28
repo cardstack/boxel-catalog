@@ -22,7 +22,9 @@
         {
           "level": "critical"
         }
-      ]
+      ],
+      "cardDescription": "How much it hurts when this thing fails — low / medium / high / critical, with rank, hue and response target.",
+      "cardTitle": "Criticality"
     },
     "relationships": {
       "cardInfo.theme": {

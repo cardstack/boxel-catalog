@@ -70,7 +70,9 @@
             }
           ]
         }
-      ]
+      ],
+      "cardDescription": "The steps that define “done” — check / measure / photo / text / signature items with results; template on a plan, deep copy on each work order.",
+      "cardTitle": "Checklist"
     },
     "relationships": {
       "cardInfo.theme": {
