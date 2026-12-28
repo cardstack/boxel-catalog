@@ -1,0 +1,58 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Is My Listing Ready?",
+      "summary": "Find out what is wrong with your listing before you submit it to the catalog. Point it at the listing, and it opens everything the listing links to, looks at each example, and checks that what you wrote about it is true. You get a plain answer, ready or not ready, with what to fix first. If you say yes, it also does a trial install in an empty workspace, so you see what the next person gets. It changes your listing only when you say so.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills.0": {
+        "links": {
+          "self": "../Skill/listing-ready"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/skill"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/quality-assurance"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../Category/developer-tools-code"
+        }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./ListingThumbnails/listing-ready.webp"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/listing-ready.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "SkillListing"
+      }
+    }
+  }
+}

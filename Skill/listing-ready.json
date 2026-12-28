@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "Is My Listing Ready?",
+      "cardDescription": "Checks a catalog listing before it is submitted: that everything it needs installs with it, its examples open, its summary is true and nothing private is in it. Use when the user asks if a listing is ready, complete or good enough to submit, what a listing is missing, or whether someone else could install it.",
+      "instructions": "# Is My Listing Ready?\n\nCheck a catalog listing before its author submits it, and answer one question: **ready or not ready**. A listing is ready when a stranger can find it, install it, and use it without asking the author anything.\n\nUse this on a listing in the author's own workspace. You report; you do not edit the listing, its code or its examples until the person picks what to fix. You never submit it.\n\n## Rules\n\n1. **Evidence for every result.** Each check ends as **pass**, **fail** or **not checked**. Name the file or the picture that shows it. If you could not open or see something, it is \"not checked\", never \"pass\".\n2. **Read, do not guess.** A file name does not tell you what the file imports. Open it.\n3. **Short report.** Group the passes in one line. Spend the words on what fails.\n\n## 1. Open everything it links to\n\nUse the listing the person linked or has open. If they have none yet, say that a listing comes first and stop.\n\nRead the listing's `.json`. Then open every card under `specs`, `examples`, `supportingCards` and `skills`, and the `.gts` file that each spec's `ref` and each example's `adoptsFrom` points to. Follow the examples' own links to other cards too: those get installed as well.\n\n**Fail** if a link does not open or a `.gts` file does not export the name its spec gives.\n\nWhat a listing needs depends on its kind:\n\n| Kind | Needs |\n|---|---|\n| App, Card | A spec for the app or card, and examples |\n| Field, Component | A spec for the field or component, and examples that show it in use |\n| Theme | The theme linked as an example, and Boxel's own theme spec |\n| Skill | The skill under `skills`. No specs, and no examples: a skill linked as its own example makes Remix open the wrong file |\n\n## 2. Will it arrive whole?\n\nInstalling copies the `.gts` file of each linked spec, the examples and supporting cards, the cards those link to, and the `.gts` files all of them adopt from. **It copies nothing else, and it does not follow imports.**\n\nMake the list of `.gts` files that get copied. Read the imports of each one, including `import('…')` inside code. Ignore `import type`.\n\n| The import | Result |\n|---|---|\n| A file on the list | Pass |\n| A file in the same workspace that is not on the list | **Fail.** It is missing after the install. Link a spec for it |\n| A file in another workspace that is not on the list and not in the catalog | **Fail.** The listing stops working if that workspace changes or closes |\n| `@cardstack/catalog/…` | Works, but keeps running the catalog's code, so the person who installs it cannot change that part. Tell the author |\n| `@cardstack/base/…`, `@cardstack/pretui/…`, `@cardstack/boxel-ui/…`, `@cardstack/boxel-icons/…`, `@cardstack/boxel-host/…` | Pass. Boxel provides these |\n| Any other package, or a web address the code calls | Tell the author to name it in the summary if the person must have an account, a key or credits for it |\n\n**Update Specs**, in the listing's menu, links the missing specs. It works from the **first example only** and replaces the whole list, so check the list again afterwards if the other examples use other files.\n\n## 3. Does it work?\n\nView the listing's own page, then each example, isolated at 1280×800 and at phone width, 390×844, full page. The view tool cannot show the fitted sizes used for tiles; ask the person to look at those, and report them as \"not checked\".\n\n**Fail** on an error card, a blank area, cut-off content, or an image that does not load.\n\nThen judge the examples:\n\n- **The first one is the one people land on** after a remix. It should be the best one, not the first one made.\n- **At least two**, different enough to show range.\n- **Believable content.** No \"test\", \"asdf\" or lorem ipsum.\n- **Nothing private.** No real person's email, phone or address, no client's name, no private workspace address. Everything in a listing becomes public. This one is always a **fail**.\n\n## 4. Will the right person stop at it?\n\n- **Name:** says what the person does with it. Not a class name, and not \"card\" or \"component\".\n- **Summary:** the first sentence says what job it does and for whom. Only about 90 characters show on the tile.\n- **True:** take each claim in the summary and find it in the code. \"Exports to PDF\" with no export in the code is a **fail**.\n- **Thumbnail and images:** both are set (a theme needs only the thumbnail), and they show this listing in use. Look at them. The thumbnail must be readable when it is small, and show nothing private.\n- **Categories and tags:** at least one of each, or it does not show up when people filter.\n- **Specs:** each one that people would import has a description in one plain sentence and a short readme with a working example.\n\n## 5. Offer a trial install\n\nThe checks above predict; an install proves. Offer it once, in one line. If the person agrees, ask which **empty** workspace to use, then run the install tool with that workspace and this listing. Never pick a workspace that has their work in it.\n\nThen, in the new folder:\n\n1. Compare the files that landed with the list from step 2.\n2. View the installed copy of the first example.\n3. Search the copied `.gts` files for the original workspace's address. If the address is of a file on your list, Submit to Catalog rewrites it. If it is of anything else, it works for the author and may break for everyone else: **fail**.\n\nIf they say no, the trial install is \"not checked\".\n\n## 6. Report\n\nStart with one of these:\n\n- **Not ready:** at least one fail.\n- **Ready, with things not checked:** no fails. List what was not checked and how to check it.\n- **Ready:** everything passed, and the trial install worked.\n\n| # | What is wrong | Where | Fix |\n|---|---|---|---|\n\nOrder: private content, then what breaks after an install, then claims that are not true, then what makes people scroll past. Put suggestions in a separate list, so they do not look like blockers.\n\nEnd with: \"Say `fix all`, or give me the numbers.\" When it is ready, say instead that **Submit to Catalog** is in the listing's menu.\n\n## 7. Fix, when asked\n\nFix only what they picked. Then run the checks those fixes touch again: a new spec adds a file to the list in step 2, and that file has imports of its own.\n",
+      "commands": [
+        {
+          "codeRef": {
+            "name": "default",
+            "module": "@cardstack/boxel-host/tools/read-file-for-ai-assistant"
+          },
+          "requiresApproval": false
+        },
+        {
+          "codeRef": {
+            "name": "default",
+            "module": "@cardstack/boxel-host/tools/view-visually"
+          },
+          "requiresApproval": false
+        },
+        {
+          "codeRef": {
+            "name": "default",
+            "module": "@cardstack/catalog/commands/listing-install"
+          },
+          "requiresApproval": true
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/skill",
+        "name": "Skill"
+      }
+    }
+  }
+}
