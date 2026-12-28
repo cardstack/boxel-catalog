@@ -306,6 +306,16 @@
         "links": {
           "self": "../../../Category/legal-compliance"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/vendor-onboarding.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/vendor-onboarding.webp"
+        }
       }
     },
     "meta": {
