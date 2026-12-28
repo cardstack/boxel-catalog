@@ -1,0 +1,78 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "POV",
+      "useFor": "A relatable moment told from the card's side, ending on a twist it can really do.",
+      "status": "in-use",
+      "minSeconds": 6,
+      "maxSeconds": 15,
+      "hookRule": "Text over the first ~2 s, readable with sound off. Worked example: “POV: your homework grader admits it was wrong” On X the video autoplays muted in the feed: the POV line must be on screen in frame 1, and the post text repeats it.",
+      "beats": [
+        {
+          "role": "hook",
+          "rule": "'POV: <the card does something surprising>', text over the first frame, the card as the narrator",
+          "feeling": "curious: 'wait, what?'"
+        },
+        {
+          "role": "setup",
+          "rule": "the familiar moment it happens, first-person captions narrate what the card sees",
+          "feeling": "recognition: they have been the user in this exact scene"
+        },
+        {
+          "role": "payoff",
+          "rule": "the reveal, the line that lands the joke or the surprise, held a beat",
+          "feeling": "delight: a laugh or a 'no way'"
+        },
+        {
+          "role": "cta",
+          "rule": "end card: card name + an ending that fits this video (a question, the payoff restated, or a loop back to the hook), not the same sign-off every time (<= 5 words), held ~1.5 s",
+          "feeling": "want: 'I could make that mine'"
+        }
+      ],
+      "captionStyle": "Word pop",
+      "references": [
+        {
+          "url": "https://www.tiktok.com/@kazsawyer/video/7431357248615583006",
+          "note": "Creator TikTok · 'POV: your friend is addicted to Duolingo' (paid partner)"
+        },
+        {
+          "url": "https://www.tiktok.com/@jvn_official/video/7328063079273549102",
+          "note": "JVN on TikTok · 'POV: Duolingo hired me to throw a surprise party with Duo'"
+        },
+        {
+          "url": "https://www.tiktok.com/@notionhq/video/7133276202944515371",
+          "note": "Notion on TikTok · 'Who can relate?': relatable office skit"
+        },
+        {
+          "url": "https://www.tiktok.com/@duolingo/video/7361475848450362670",
+          "note": "Duolingo on TikTok · 'Duo on the shelf': the mascot as the character"
+        }
+      ],
+      "referenceNote": "Found through web search and a published study of launch videos (November 2026). Matched to this style from their titles and descriptions; not watched end to end."
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/instagram-reel-9x16"
+        }
+      },
+      "formats.1": {
+        "links": {
+          "self": "../VisualFormat/tiktok-video-9x16"
+        }
+      },
+      "formats.2": {
+        "links": {
+          "self": "../VisualFormat/x-video-9x16"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

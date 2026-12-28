@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "meta": {
+      "adoptsFrom": {
+        "name": "Spec",
+        "module": "https://cardstack.com/base/spec"
+      }
+    },
+    "attributes": {
+      "ref": {
+        "name": "StoryBeat",
+        "module": "../content-style"
+      },
+      "readMe": "## Summary\n\nOne beat of a content style's story arc: its `role` (hook, demo, payoff…), the `rule` for what is on screen, and the `feeling` the viewer should have.\n\n## Usage\n\n```ts\n@field beats = containsMany(StoryBeat);\n```\n",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      },
+      "specType": "field",
+      "cardTitle": "Story Beat",
+      "cardDescription": null,
+      "containedExamples": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    }
+  }
+}

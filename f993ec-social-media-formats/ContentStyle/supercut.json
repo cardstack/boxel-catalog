@@ -1,0 +1,83 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "Supercut",
+      "useFor": "Several cards' best moments under one claim.",
+      "status": "in-use",
+      "minSeconds": 10,
+      "maxSeconds": 20,
+      "hookRule": "Text over the first ~2 s, readable with sound off. Worked example: “Three apps. The AI does the work.”",
+      "beats": [
+        {
+          "role": "hook",
+          "rule": "the umbrella claim: 'N apps. One platform.'",
+          "feeling": "sceptical: 'prove it'"
+        },
+        {
+          "role": "build",
+          "rule": "2-4 s per card, its single best action; the caption names the card",
+          "feeling": "evidence piling up: this keeps going"
+        },
+        {
+          "role": "payoff",
+          "rule": "the last card lands, or all of them at once, and the claim is restated",
+          "feeling": "convinced: 'it's real'"
+        },
+        {
+          "role": "cta",
+          "rule": "end card: card name + an ending that fits this video (a question, the payoff restated, or a loop back to the hook), not the same sign-off every time (<= 5 words), held ~1.5 s",
+          "feeling": "want: 'I could make that mine'"
+        }
+      ],
+      "captionStyle": "Word pop",
+      "references": [
+        {
+          "url": "https://x.com/cursor_ai/status/1983567619946147967",
+          "note": "Cursor on X · Introducing Cursor 2.0: one clip per capability in the thread"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=Sdh_I7PSuew",
+          "note": "Figma · All our announcements from Config India, 50s: features in quick UI moments, tied by the same canvas"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=EOxxULOG8SI",
+          "note": "Lovable · Growth Tools, 51s: channel logos → dock click → listing → ads on phones"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=0kWdDru5Ckk",
+          "note": "Linear · Project Updates, 68s: title card promises the feature in 60 seconds, then screens"
+        }
+      ],
+      "referenceNote": "Found through web search and a published study of launch videos (November 2026). Matched to this style from their titles and descriptions; not watched end to end."
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/x-video-16x9"
+        }
+      },
+      "formats.1": {
+        "links": {
+          "self": "../VisualFormat/instagram-video-4x5"
+        }
+      },
+      "formats.2": {
+        "links": {
+          "self": "../VisualFormat/linkedin-video-16x9"
+        }
+      },
+      "formats.3": {
+        "links": {
+          "self": "../VisualFormat/youtube-short-9x16"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

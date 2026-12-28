@@ -1,0 +1,203 @@
+{
+  "data": {
+    "type": "card",
+    "meta": {
+      "adoptsFrom": {
+        "name": "CardListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "attributes": {
+      "name": "Social Media Formats",
+      "summary": "A library of short-form video styles and the visual formats they are cut for. A Content Style is the shape of the story: the opening line, the beats with what is on screen and what the viewer should feel, the caption style, the length in seconds, real reference posts, and a status from planned to in use, with research notes for styles still being tried. A Visual Format is what gets posted: channel, medium and aspect ratio, with the export size computed from the ratio. Each style links to the formats it suits, so one style serves every channel. Ships with eight styles in use (hook → demo → payoff, POV, N things it does, problem → fix, supercut, long-form walkthrough, listing intro, why it works), one planned style with research, and eleven formats across X, Instagram, LinkedIn, TikTok and YouTube.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../Category/marketing-growth"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../Category/content-creation"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/content-style-supercut.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/content-style-research.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../Screenshots/visual-format-youtube-short.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/social-media-formats.webp"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/content-style"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/visual-format"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/story-beat"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/reference-post"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/research-notes"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../ContentStyle/before-after"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../ContentStyle/hook-demo-payoff"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../ContentStyle/listing-intro"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../ContentStyle/long-walkthrough"
+        }
+      },
+      "examples.4": {
+        "links": {
+          "self": "../ContentStyle/pov"
+        }
+      },
+      "examples.5": {
+        "links": {
+          "self": "../ContentStyle/supercut"
+        }
+      },
+      "examples.6": {
+        "links": {
+          "self": "../ContentStyle/three-things"
+        }
+      },
+      "examples.7": {
+        "links": {
+          "self": "../ContentStyle/why-it-works"
+        }
+      },
+      "examples.8": {
+        "links": {
+          "self": "../ContentStyle/x-article-case-study"
+        }
+      },
+      "examples.9": {
+        "links": {
+          "self": "../VisualFormat/instagram-reel-9x16"
+        }
+      },
+      "examples.10": {
+        "links": {
+          "self": "../VisualFormat/instagram-video-4x5"
+        }
+      },
+      "examples.11": {
+        "links": {
+          "self": "../VisualFormat/linkedin-video-16x9"
+        }
+      },
+      "examples.12": {
+        "links": {
+          "self": "../VisualFormat/linkedin-video-4x5"
+        }
+      },
+      "examples.13": {
+        "links": {
+          "self": "../VisualFormat/tiktok-video-9x16"
+        }
+      },
+      "examples.14": {
+        "links": {
+          "self": "../VisualFormat/x-article"
+        }
+      },
+      "examples.15": {
+        "links": {
+          "self": "../VisualFormat/x-video-16x9"
+        }
+      },
+      "examples.16": {
+        "links": {
+          "self": "../VisualFormat/x-video-4x5"
+        }
+      },
+      "examples.17": {
+        "links": {
+          "self": "../VisualFormat/x-video-9x16"
+        }
+      },
+      "examples.18": {
+        "links": {
+          "self": "../VisualFormat/youtube-short-9x16"
+        }
+      },
+      "examples.19": {
+        "links": {
+          "self": "../VisualFormat/youtube-video-16x9"
+        }
+      }
+    }
+  }
+}

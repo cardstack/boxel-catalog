@@ -1,0 +1,16 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "channel": "X",
+      "medium": "Video post",
+      "aspect": "4:5"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../visual-format",
+        "name": "VisualFormat"
+      }
+    }
+  }
+}
