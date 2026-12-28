@@ -2,6 +2,7 @@ import { getService } from '@universal-ember/test-support';
 import { module, test } from 'qunit';
 
 import CheckListingCommand, {
+  exportsName,
   importsOf,
 } from '../../../bb0195-listing-ready/commands/check-listing';
 
@@ -163,7 +164,7 @@ const contents = {
 };
 
 export function runTests() {
-  module('Unit | Catalog | check listing - importsOf', function () {
+  module('Unit | Catalog | check listing - reading code', function () {
     test('finds what runs, and leaves out types and comments', function (assert) {
       assert.deepEqual(
         importsOf(`
@@ -184,6 +185,22 @@ export function runTests() {
         `),
         ['./one', './two', './three', './four', './five', './six.png'],
       );
+    });
+
+    test('knows what a module exports', function (assert) {
+      let source = `
+        export class Trip {}
+        class Plan {}
+        class Hidden {}
+        export { Plan as Itinerary, Hidden as default };
+        // export class Commented {}
+      `;
+      assert.true(exportsName(source, 'Trip'));
+      assert.true(exportsName(source, 'Itinerary'));
+      assert.true(exportsName(source, 'default'));
+      assert.false(exportsName(source, 'Tri'));
+      assert.false(exportsName(source, 'Plan'));
+      assert.false(exportsName(source, 'Commented'));
     });
   });
 

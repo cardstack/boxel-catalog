@@ -52,15 +52,34 @@ export class CheckListingResult extends CardDef {
   @field packages = containsMany(StringField);
 }
 
+const withoutComments = (source: string) =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+
+// Whether a module exports `name`. It reads the text, so checking a listing
+// never runs its code. `export *` could export anything, so it counts.
+export function exportsName(source: string, name: string): boolean {
+  let code = withoutComments(source);
+  let word = name.replace(/[^\w$]/g, '').replace(/\$/g, '\\$&');
+  let declared =
+    name === 'default'
+      ? /\bexport\s+default\b/
+      : new RegExp(
+          `\\bexport\\s+(?:abstract\\s+|async\\s+)?(?:class|function\\*?|const|let|var|enum)\\s+${word}(?![\\w$])`,
+        );
+  return (
+    declared.test(code) ||
+    new RegExp(`\\bexport\\s*\\{[^}]*(?<![\\w$])${word}\\s*[,}]`).test(code) ||
+    /\bexport\s+\*\s+from\b/.test(code)
+  );
+}
+
 // Every address a module needs at run time: static imports and re-exports,
 // lazy imports, and files named with `new URL('./x', import.meta.url)`.
 // Imports of types alone are left out, since they are gone once it runs.
 // ponytail: a text match, so it misses an address built from variables; use a
 // real parser if that ever matters.
 export function importsOf(source: string): string[] {
-  let code = source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^[ \t]*\/\/.*$/gm, '');
+  let code = withoutComments(source);
   let found = new Set<string>();
   let statics =
     /^[ \t]*(?:import|export)\s+(?!type\s)(?:([^'";]*?)\sfrom\s+)?['"]([^'"]+)['"]/gm;
@@ -318,9 +337,12 @@ export default class CheckListingCommand extends Command<
       }
     };
 
+    let sources = new Map<string, string>();
     for (let module of modules) {
       try {
-        for (let address of importsOf(await readText(module))) {
+        let source = await readText(module);
+        sources.set(keyOf(module), source);
+        for (let address of importsOf(source)) {
           checkArrives(address, module, 'imports');
         }
       } catch (e) {
@@ -348,15 +370,11 @@ export default class CheckListingCommand extends Command<
       if (!copied.has(keyOf(module))) {
         continue;
       }
-      try {
-        let exported = await loader.import<Record<string, unknown>>(module);
-        if (!(ref.name in exported)) {
-          problems.add(
-            `${nameOf(id)} is for ${ref.name}, which ${nameOf(module)} does not export`,
-          );
-        }
-      } catch (e) {
-        problems.add(`${nameOf(module)} does not load: ${messageOf(e)}`);
+      let source = sources.get(keyOf(module));
+      if (source !== undefined && !exportsName(source, ref.name)) {
+        problems.add(
+          `${nameOf(id)} is for ${ref.name}, which ${nameOf(module)} does not export`,
+        );
       }
       if (!cardDescription?.trim()) {
         warnings.add(`${nameOf(id)} has no description`);
