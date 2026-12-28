@@ -1,0 +1,73 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Meta Tag Viewer",
+      "summary": "For checking a link before you post it on X, LinkedIn, Facebook, Slack or Discord, so you find out the preview is missing its image or title before your audience does. Paste a URL, or the HTML behind it, and see every title, og: and twitter: tag a crawler reads, mock previews for each service, and a findings list that flags anything missing, such as an image or video tag. Fetch mode switches between Accept `text/html` and `*/*` to show both answers a published Boxel realm gives a crawler.",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/meta-tag-viewer"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../MetaTagViewer/sylva-video"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../MetaTagViewer/sylva-card"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../MetaTagViewer/paste-sample"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/community"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/user-contributed"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/web-development"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/marketing-growth"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/meta-tag-viewer.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingImages/meta-tag-viewer.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}
