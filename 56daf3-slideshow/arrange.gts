@@ -233,10 +233,21 @@ export class ArrangeLayer extends GlimmerComponent<{
 }> {
   // `sides` are the ones being pulled, or none when the tile is being moved
   grab:
-    | { pointer: number; sides: string; px: number; py: number; box: Box }
+    | {
+        tile: HTMLElement;
+        pointer: number;
+        sides: string;
+        px: number;
+        py: number;
+        box: Box;
+      }
     | undefined;
 
-  // one finger drags at a time; what a second one does is not this drag's
+  // One finger, pen or mouse drags at a time; what another does meanwhile is
+  // not this drag's. A tile taken off mid-drag lets go of its pointer.
+  get dragging() {
+    return this.grab?.tile.hasPointerCapture(this.grab.pointer);
+  }
   holds = (event: Event) =>
     this.grab?.pointer === (event as PointerEvent).pointerId;
 
@@ -274,23 +285,28 @@ export class ArrangeLayer extends GlimmerComponent<{
   };
 
   deselect = (event: Event) => {
-    if (event.target === event.currentTarget) this.args.editor.select(null);
+    if (event.target === event.currentTarget && !this.dragging) {
+      this.args.editor.select(null);
+    }
   };
   start = (i: number, sides: string, event: Event) => {
     let e = event as PointerEvent;
-    if (e.button !== 0 || !e.isPrimary) return;
+    if (e.button !== 0) return;
     e.stopPropagation();
+    if (this.dragging) return;
+    let tile = e.currentTarget as HTMLElement;
     let { editor } = this.args;
     if (editor.selected !== i) editor.select(i);
     let at = this.toSlide(this.areaOf(e.currentTarget), e);
     this.grab = {
+      tile,
       pointer: e.pointerId,
       sides,
       px: at.x,
       py: at.y,
       box: editor.boxAt(i),
     };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    tile.setPointerCapture(e.pointerId);
   };
   drag = (event: Event) => {
     if (!this.grab || !this.holds(event)) return;
