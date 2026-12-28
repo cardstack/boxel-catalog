@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Odds Check\n\nLink it to a closed Lucky Draw with `draw`. It shows how many entries are still in the draw and the chance each has on the next spin. **Run 10,000 practice draws** picks with the same function the real draw uses and charts how often each entry came up against an equal share. Practice draws change nothing.\n",
+      "ref": {
+        "module": "../odds-check",
+        "name": "OddsCheck"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Odds Check",
+      "cardDescription": "Shows each remaining entry\\'s chance and runs 10,000 practice draws to show the picker is even.",
+      "cardInfo": {
+        "name": "Odds Check",
+        "summary": "Shows each remaining entry\\'s chance and runs 10,000 practice draws to show the picker is even."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../OddsCheck/school-carnival-raffle"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

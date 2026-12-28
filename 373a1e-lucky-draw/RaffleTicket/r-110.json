@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ticketNumber": "R-110",
+      "buyer": "Nurul",
+      "className": "5 Melur"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../raffle-ticket",
+        "name": "RaffleTicket"
+      }
+    }
+  }
+}

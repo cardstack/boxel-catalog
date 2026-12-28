@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "prize": "A new driver",
+      "winnerCount": 3,
+      "entryType": {
+        "module": "../golf-entry",
+        "name": "GolfEntry"
+      },
+      "keyField": "playerName",
+      "keys": [],
+      "winners": [],
+      "voided": [],
+      "cardInfo": {
+        "name": "Charity Golf Day: grand prize",
+        "summary": "Open. Close it to gather the players, then spin."
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/fairway"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../lucky-draw",
+        "name": "LuckyDraw"
+      }
+    }
+  }
+}

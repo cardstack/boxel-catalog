@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "playerName": "Lucas Meyer",
+      "flight": "Flight D",
+      "club": "Templer Park Golf Club"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../golf-entry",
+        "name": "GolfEntry"
+      }
+    }
+  }
+}
