@@ -14,6 +14,8 @@ import {
 import { setupMockMatrix } from '@cardstack/host/tests/helpers/mock-matrix';
 import { setupApplicationTest } from '@cardstack/host/tests/helpers/setup';
 
+import { rri } from '@cardstack/runtime-common';
+
 import type { Member } from '../../../cards/club-membership/member';
 import type { Booking } from '../../../cards/events/booking';
 
@@ -27,7 +29,7 @@ const bookingModule = `${catalogRealmURL}cards/events/booking`;
 const contactModule = `${catalogRealmURL}cards/crm/contact`;
 const attendanceModule = `${catalogRealmURL}cards/club-membership/commands/record-attendance-command`;
 const ledgerRef = {
-  module: `${catalogRealmURL}cards/loyalty/loyalty-account`,
+  module: rri(`${catalogRealmURL}cards/loyalty/loyalty-account`),
   name: 'PointsTransaction',
 };
 
