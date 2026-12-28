@@ -41,7 +41,7 @@ interface Signature {
   Element: HTMLElement;
 }
 
-const AUTO_SYNCED = ['zillow', 'realtor', 'redfin'];
+const PORTALS = ['zillow', 'realtor', 'redfin'];
 
 interface ChannelRow {
   channel: string;
@@ -63,10 +63,7 @@ export class ChannelSelector extends GlimmerComponent<Signature> {
     return this.channels.map((channel) => {
       let tagId = `${this.idPrefix}-${channel}-tag`;
       let sublineId = `${this.idPrefix}-${channel}-subline`;
-      let subline =
-        channel === 'mls'
-          ? 'Triggers automatic syndication to major portals'
-          : undefined;
+      let subline = channel === 'mls' ? 'Included in every publish' : undefined;
       return {
         channel,
         label: PUBLISH_CHANNEL_LABELS[channel] ?? channel,
@@ -74,8 +71,8 @@ export class ChannelSelector extends GlimmerComponent<Signature> {
         tag:
           channel === 'mls'
             ? 'Required'
-            : AUTO_SYNCED.includes(channel)
-              ? 'Auto-synced'
+            : PORTALS.includes(channel)
+              ? 'Portal'
               : 'Optional',
         subline,
         tagId,
