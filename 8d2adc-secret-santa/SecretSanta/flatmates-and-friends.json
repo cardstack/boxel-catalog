@@ -1,0 +1,82 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Flatmates and friends",
+      "people": [
+        {
+          "name": "Aisha",
+          "household": "Flat 3B",
+          "wishlist": "A plant that is hard to kill"
+        },
+        {
+          "name": "Tom",
+          "household": "Flat 3B",
+          "wishlist": "Board games for two"
+        },
+        {
+          "name": "Nadia",
+          "household": "Nadia & Ravi",
+          "wishlist": "Running gloves"
+        },
+        {
+          "name": "Ravi",
+          "household": "Nadia & Ravi",
+          "wishlist": "Hot sauce"
+        },
+        {
+          "name": "Hana",
+          "household": "",
+          "wishlist": "Film for a 35mm camera"
+        },
+        {
+          "name": "Ben",
+          "household": "",
+          "wishlist": "A good notebook"
+        },
+        {
+          "name": "Chloe",
+          "household": "",
+          "wishlist": "Tea, nothing fruity"
+        }
+      ],
+      "pairs": [
+        {
+          "giver": "Hana",
+          "receiver": "Tom"
+        },
+        {
+          "giver": "Tom",
+          "receiver": "Nadia"
+        },
+        {
+          "giver": "Nadia",
+          "receiver": "Chloe"
+        },
+        {
+          "giver": "Chloe",
+          "receiver": "Aisha"
+        },
+        {
+          "giver": "Aisha",
+          "receiver": "Ravi"
+        },
+        {
+          "giver": "Ravi",
+          "receiver": "Ben"
+        },
+        {
+          "giver": "Ben",
+          "receiver": "Hana"
+        }
+      ],
+      "allowFamilyMatches": false
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../secret-santa",
+        "name": "SecretSanta"
+      }
+    }
+  }
+}
