@@ -1,0 +1,78 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Riverside Yoga, January",
+      "sessions": [
+        {
+          "title": "Morning flow",
+          "date": "2027-01-05",
+          "kind": "class",
+          "capacity": 20,
+          "booked": 18
+        },
+        {
+          "title": "Yin and rest",
+          "date": "2027-01-07",
+          "kind": "class",
+          "capacity": 16,
+          "booked": 5
+        },
+        {
+          "title": "Handstand lab",
+          "date": "2027-01-09",
+          "kind": "workshop",
+          "capacity": 12,
+          "booked": 12
+        },
+        {
+          "title": "Morning flow",
+          "date": "2027-01-12",
+          "kind": "class",
+          "capacity": 20,
+          "booked": 9
+        },
+        {
+          "title": "Breathwork",
+          "date": "2027-01-16",
+          "kind": "workshop",
+          "capacity": 14,
+          "booked": 13
+        },
+        {
+          "title": "Yin and rest",
+          "date": "2027-01-21",
+          "kind": "class",
+          "capacity": 16,
+          "booked": 0
+        },
+        {
+          "title": "Community open day",
+          "date": "2027-01-30",
+          "kind": "class",
+          "capacity": null,
+          "booked": null
+        }
+      ],
+      "cardInfo": {
+        "name": "Riverside Yoga, January",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../booking-calendar-example",
+        "name": "BookingCalendarExample"
+      }
+    }
+  }
+}
