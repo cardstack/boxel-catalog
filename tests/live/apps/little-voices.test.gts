@@ -195,7 +195,7 @@ export function runTests() {
       }
 
       test('a wrong answer can be followed by the right one', async function (assert) {
-        let board = twoOrFive();
+        const board = twoOrFive();
         await render(
           <template><ChoiceBoardPlayer @board={{board}} /></template>,
         );
@@ -213,7 +213,7 @@ export function runTests() {
       });
 
       test('a question with no right answer takes any choice', async function (assert) {
-        let board = new AacChoiceBoard({
+        const board = new AacChoiceBoard({
           question: 'What size?',
           sentenceFrame: 'A ___ pumpkin',
           choices: [
@@ -231,7 +231,7 @@ export function runTests() {
       });
 
       test('a frame with several blanks keeps them all open', async function (assert) {
-        let board = new AacChoiceBoard({
+        const board = new AacChoiceBoard({
           question: 'Write a new verse.',
           sentenceFrame: 'If you see a ___, don’t forget to ___!',
           openEnded: true,
