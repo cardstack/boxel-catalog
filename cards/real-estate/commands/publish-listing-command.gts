@@ -214,7 +214,9 @@ export default class PublishListingCommand extends Command<
     });
 
     return new PublishListingResult({
-      message: `"${listing.cardTitle}" is live on ${channels.length} channel${channels.length === 1 ? '' : 's'} with ${photoCount} photo${photoCount === 1 ? '' : 's'}. ${mlsNumber}.`,
+      // Say what happened: the listing is marked published; no channel was
+      // contacted and the MLS number is a sample.
+      message: `"${listing.cardTitle}" is marked published for ${channels.length} channel${channels.length === 1 ? '' : 's'} with ${photoCount} photo${photoCount === 1 ? '' : 's'}. Publishing is simulated: no channel was contacted, and ${mlsNumber} is a sample number.`,
       publishedAtIso,
       mlsNumber,
       scheduled: false,
