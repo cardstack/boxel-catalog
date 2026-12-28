@@ -36,6 +36,11 @@
         "links": {
           "self": "./ListingThumbnails/nature.webp"
         }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
       }
     },
     "meta": {
