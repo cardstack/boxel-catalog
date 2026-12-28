@@ -1535,13 +1535,6 @@ export class ClubConsole extends Component<typeof ClubMembership> {
         display: grid;
         gap: var(--boxel-sp-5xs);
       }
-      h1 {
-        font-family: var(--font-heading);
-        font-weight: 400;
-        font-size: 2.5rem; /* ladder 40px page title: no Boxel display token */
-        line-height: 1;
-        text-transform: uppercase;
-      }
       h2 {
         font-size: var(--boxel-font-size-xs);
         font-weight: 700;
