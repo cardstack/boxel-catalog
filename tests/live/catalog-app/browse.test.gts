@@ -584,7 +584,7 @@ export function runTests() {
           });
 
           test('type pill filters the gallery to that listing type', async function (assert) {
-            await click('[data-test-type-pill="skill"]');
+            await click('[data-test-type-pills] input[value="skill"]');
             await waitUntil(
               () =>
                 document.querySelectorAll(
@@ -604,7 +604,7 @@ export function runTests() {
           });
 
           test('a type pill and a search combine', async function (assert) {
-            await click('[data-test-type-pill="skill"]');
+            await click('[data-test-type-pills] input[value="skill"]');
             await fillIn('[data-test-storefront-search]', 'Pirate');
             await waitUntil(
               () =>
@@ -616,6 +616,44 @@ export function runTests() {
             assert
               .dom(`[data-test-cards-grid-item="${pirateSkillListingId}"]`)
               .exists('only the skill matching the search remains');
+          });
+
+          test('the sort menu orders the gallery by title in either direction', async function (assert) {
+            let tileIds = () =>
+              [...document.querySelectorAll('[data-test-cards-grid-item]')].map(
+                (tile) => tile.getAttribute('data-test-cards-grid-item'),
+              );
+            let authorIsBeforePerson = () => {
+              let ids = tileIds();
+              let author = ids.indexOf(authorListingId);
+              let person = ids.indexOf(personListingId);
+              return author === -1 || person === -1
+                ? undefined
+                : author < person;
+            };
+            let chooseSort = async (label: string) => {
+              await click('[data-test-catalog-sort]');
+              let option = [
+                ...document.querySelectorAll('[role="menuitemradio"]'),
+              ].find((item) => item.textContent?.trim() === label);
+              await click(option!);
+            };
+
+            assert
+              .dom('[data-test-catalog-sort]')
+              .hasText('Newest first', 'the newest listings lead by default');
+
+            await chooseSort('Z-A');
+            await waitUntil(() => authorIsBeforePerson() === false, {
+              timeout: 10_000,
+            });
+            assert.dom('[data-test-catalog-sort]').hasText('Z-A');
+
+            await chooseSort('A-Z');
+            await waitUntil(() => authorIsBeforePerson() === true, {
+              timeout: 10_000,
+            });
+            assert.dom('[data-test-catalog-sort]').hasText('A-Z');
           });
 
           test('a non-matching search shows no results and "Show everything" resets', async function (assert) {

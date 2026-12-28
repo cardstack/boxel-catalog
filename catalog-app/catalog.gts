@@ -23,7 +23,9 @@ import StorefrontHeader from './components/storefront-header';
 import StorefrontHero from './components/storefront-hero';
 import StorefrontHowItWorks from './components/storefront-how-it-works';
 import StorefrontFooter from './components/storefront-footer';
-import TypeFilterPills from './components/type-filter-pills';
+import GalleryToolbar, {
+  GALLERY_SORT_OPTIONS,
+} from './components/gallery-toolbar';
 import { CardsGrid } from './components/grid';
 
 import { Listing } from './listing/listing';
@@ -44,6 +46,7 @@ class Isolated extends Component<typeof Catalog> {
 
   @tracked activeTabId = 'showcase';
   @tracked searchValue: string | undefined = undefined;
+  @tracked activeSort = GALLERY_SORT_OPTIONS[0];
 
   @action setActiveTab(tabId: string) {
     this.activeTabId = tabId;
@@ -56,6 +59,10 @@ class Isolated extends Component<typeof Catalog> {
 
   @action selectPill(key: string) {
     this.activeTabId = key === 'all' ? 'showcase' : key;
+  }
+
+  @action setSort(option: (typeof GALLERY_SORT_OPTIONS)[number]) {
+    this.activeSort = option;
   }
 
   private debouncedSetSearchKey = debounce((value: string) => {
@@ -89,6 +96,7 @@ class Isolated extends Component<typeof Catalog> {
         },
         every: [this.searchFilter].filter(Boolean) as Filter[],
       },
+      sort: this.activeSort.sort,
     };
   }
 
@@ -183,10 +191,13 @@ class Isolated extends Component<typeof Catalog> {
                 <p class='gallery-sub'>Hand-built, fork-ready. Hover any card to
                   preview it live — then remix.</p>
               </div>
-              <TypeFilterPills
+              <GalleryToolbar
+                class='gallery-toolbar'
                 @listingModule={{this.listingModule}}
-                @activeKey={{this.activePillKey}}
-                @onSelect={{this.selectPill}}
+                @activeType={{this.activePillKey}}
+                @onSelectType={{this.selectPill}}
+                @activeSort={{this.activeSort}}
+                @onSelectSort={{this.setSort}}
                 @realms={{this.realmHrefs}}
                 @context={{@context}}
               />
@@ -229,8 +240,6 @@ class Isolated extends Component<typeof Catalog> {
         min-height: 100%;
       }
       .gallery {
-        max-width: 80rem;
-        margin: 0 auto;
         padding: 3rem 2rem 5.625rem;
         scroll-margin-top: 0;
       }
@@ -241,6 +250,12 @@ class Isolated extends Component<typeof Catalog> {
         gap: 1.25rem;
         flex-wrap: wrap;
         margin-bottom: 1.625rem;
+      }
+      /* Beside the title when there is room for the full toolbar, otherwise on
+         a row of its own, where it fits its controls to the width. */
+      .gallery-toolbar {
+        flex: 0 1 47.5rem;
+        min-width: 0;
       }
       .gallery-title {
         margin: 0;

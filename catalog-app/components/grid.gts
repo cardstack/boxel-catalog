@@ -127,22 +127,12 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
         transition:
           transform 160ms ease,
           box-shadow 160ms ease;
-        /* Masonry packing (multicol): keep each card whole, space vertically. */
-        break-inside: avoid;
-        margin-bottom: 1.375rem;
       }
       @media (hover: hover) {
         .cards.grid-view .grid-view-container:hover {
           transform: translateY(-4px);
           box-shadow: var(--shadow-lg, 0 26px 44px -22px rgba(0, 0, 0, 0.45));
         }
-      }
-      /* No-screenshot (monogram) cards are shorter than screenshot ones.
-         Mirror the codebase's proven `.parent :deep(descendant:has(x))` shape
-         so the child-component marker stays unscoped and :has matches. Placed
-         after the base rule; equal specificity, so source order wins. */
-      .cards.grid-view :deep(.grid-view-container:has([data-no-image='true'])) {
-        aspect-ratio: 16 / 9;
       }
 
       .cards.strip-view {
@@ -159,14 +149,18 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
         );
       }
 
-      /* Masonry via multi-column so short (16:9) cards don't leave gaps. */
+      /* min() keeps a tile inside a screen narrower than one column. */
       .cards.grid-view {
-        display: block;
-        column-width: var(
-          --grid-view-min-width,
-          var(--default-grid-view-min-width)
+        grid-template-columns: repeat(
+          auto-fill,
+          minmax(
+            min(
+              100%,
+              var(--grid-view-min-width, var(--default-grid-view-min-width))
+            ),
+            1fr
+          )
         );
-        column-gap: 1.375rem;
       }
 
       .cards li {
