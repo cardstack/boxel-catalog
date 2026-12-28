@@ -1,0 +1,59 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0028",
+      "network": "main",
+      "authorHandle": "otism",
+      "authorName": "Otis Marsh",
+      "authorHue": 150,
+      "body": "Tried rye for the first time and it humbled me #sourdough",
+      "createdAt": "2026-11-01T17:18:40Z",
+      "reactions": [
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "love",
+          "at": "2026-11-01T20:16:31Z"
+        },
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "kind": "wow",
+          "at": "2026-11-01T21:31:28Z"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "like",
+          "at": "2026-11-01T22:44:57Z"
+        },
+        {
+          "actor": "junoo",
+          "actorName": "Juno Orsini",
+          "actorHue": 131,
+          "kind": "like",
+          "at": "2026-11-02T00:51:17Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

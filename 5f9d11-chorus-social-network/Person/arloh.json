@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "arloh",
+      "name": "Arlo Haddad",
+      "bio": "Route setter on weekends.",
+      "location": "Fontainebleau",
+      "hue": 51,
+      "community": "climbers",
+      "joinedAt": "2025-03-29T18:39:00Z",
+      "network": "main",
+      "followingHandles": [
+        "junoo",
+        "lion",
+        "piau",
+        "robin",
+        "taliar"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

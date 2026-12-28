@@ -1,0 +1,37 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "robin",
+      "name": "Robin Vale",
+      "bio": "Chalk on everything.",
+      "location": "Kalymnos",
+      "hue": 11,
+      "community": "climbers",
+      "joinedAt": "2025-08-10T01:59:12Z",
+      "network": "main",
+      "followingHandles": [
+        "arloh",
+        "delphinev",
+        "irisi",
+        "junoo",
+        "taliar",
+        "viky"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

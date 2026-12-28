@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0017",
+      "network": "main",
+      "authorHandle": "delphinev",
+      "authorName": "Delphine Vale",
+      "authorHue": 115,
+      "body": "Tried rye for the first time and it humbled me #sourdough",
+      "createdAt": "2026-10-31T21:58:27Z",
+      "reactions": [],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

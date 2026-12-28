@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Person\n\nOne member. A source card: nothing here is computed except the list of their posts.\n\n```ts\nimport { Person } from './social';\n```\n\n## Fields\n`handle`, `name`, `bio`, `location`, `hue` (0 to 360, tints the avatar), `community`, `joinedAt`, `network`, `followingHandles`. `posts` fills itself with the Post cards whose `authorHandle` matches.\n",
+      "ref": {
+        "module": "../social",
+        "name": "Person"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Person",
+      "cardDescription": "A member of the network: handle, name, bio, location, avatar hue and who they follow.",
+      "cardInfo": {
+        "name": "Person",
+        "summary": "A member of the network: handle, name, bio, location, avatar hue and who they follow."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Person/robin"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Person/junoo"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

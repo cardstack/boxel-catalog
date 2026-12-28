@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0029",
+      "network": "main",
+      "authorHandle": "otism",
+      "authorName": "Otis Marsh",
+      "authorHue": 150,
+      "body": "Starter doubled in four hours, it is alive #levain",
+      "createdAt": "2026-11-01T07:52:17Z",
+      "reactions": [
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "like",
+          "at": "2026-11-01T11:24:39Z"
+        },
+        {
+          "actor": "lion",
+          "actorName": "Lio Novak",
+          "actorHue": 326,
+          "kind": "love",
+          "at": "2026-11-01T15:24:23Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "text": "Absolutely yes",
+          "at": "2026-11-01T13:47:48Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

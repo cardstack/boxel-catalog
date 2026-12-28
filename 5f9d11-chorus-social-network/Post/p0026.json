@@ -1,0 +1,74 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0026",
+      "network": "main",
+      "authorHandle": "arloh",
+      "authorName": "Arlo Haddad",
+      "authorHue": 51,
+      "body": "New problems at the gym tonight, the purple one is sneaky #chalkup",
+      "createdAt": "2026-10-31T04:41:46Z",
+      "reactions": [
+        {
+          "actor": "junoo",
+          "actorName": "Juno Orsini",
+          "actorHue": 131,
+          "kind": "laugh",
+          "at": "2026-10-31T04:50:39Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "love",
+          "at": "2026-10-31T05:35:16Z"
+        },
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "kind": "like",
+          "at": "2026-10-31T10:00:56Z"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "like",
+          "at": "2026-10-31T11:18:10Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "text": "Teach me your ways",
+          "at": "2026-10-31T06:47:44Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "text": "This is so good",
+          "at": "2026-10-31T12:03:14Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

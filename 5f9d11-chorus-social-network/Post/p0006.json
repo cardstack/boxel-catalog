@@ -1,0 +1,59 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0006",
+      "network": "main",
+      "authorHandle": "felixa",
+      "authorName": "Felix Abara",
+      "authorHue": 223,
+      "body": "Soldered my first filter kit and it works #synthdiy",
+      "createdAt": "2026-10-30T20:36:42Z",
+      "reactions": [
+        {
+          "actor": "otism",
+          "actorName": "Otis Marsh",
+          "actorHue": 150,
+          "kind": "wow",
+          "at": "2026-10-30T22:47:39Z"
+        },
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "kind": "love",
+          "at": "2026-10-30T23:34:30Z"
+        },
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "kind": "love",
+          "at": "2026-10-31T02:23:01Z"
+        },
+        {
+          "actor": "viky",
+          "actorName": "Vik Yilmaz",
+          "actorHue": 216,
+          "kind": "like",
+          "at": "2026-10-31T04:08:02Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Bounty\n\n```ts\nimport { Bounty } from './social';\n```\n\n## Fields you fill\n`network`, `authorHandle`, `authorName`, `authorHue`, `body`, `reward`, `createdAt`.\n\n## Operations\n- `answer(...)`: appends an answer.\n- `award(...)`: appends an award. The first award stands, so two awards made at once cannot overwrite each other.\n\n`status` is `open` until an award exists; `winner` and `winnerName` come from the first award.\n",
+      "ref": {
+        "module": "../social",
+        "name": "Bounty"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Bounty",
+      "cardDescription": "A question with points on it: people answer, the asker awards the points to one answer.",
+      "cardInfo": {
+        "name": "Bounty",
+        "summary": "A question with points on it: people answer, the asker awards the points to one answer."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Bounty/b001"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Bounty/b002"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

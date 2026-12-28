@@ -1,0 +1,47 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main"
+    },
+    "relationships": {
+      "person": {
+        "links": {
+          "self": "../Person/viky"
+        }
+      },
+      "posts.0": {
+        "links": {
+          "self": "../Post/p0031"
+        }
+      },
+      "posts.1": {
+        "links": {
+          "self": "../Post/p0033"
+        }
+      },
+      "posts.2": {
+        "links": {
+          "self": "../Post/p0030"
+        }
+      },
+      "posts.3": {
+        "links": {
+          "self": "../Post/p0032"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Profile"
+      }
+    }
+  }
+}

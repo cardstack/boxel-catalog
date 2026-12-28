@@ -1,0 +1,47 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main"
+    },
+    "relationships": {
+      "person": {
+        "links": {
+          "self": "../Person/irisi"
+        }
+      },
+      "posts.0": {
+        "links": {
+          "self": "../Post/p0021"
+        }
+      },
+      "posts.1": {
+        "links": {
+          "self": "../Post/p0018"
+        }
+      },
+      "posts.2": {
+        "links": {
+          "self": "../Post/p0019"
+        }
+      },
+      "posts.3": {
+        "links": {
+          "self": "../Post/p0020"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Profile"
+      }
+    }
+  }
+}

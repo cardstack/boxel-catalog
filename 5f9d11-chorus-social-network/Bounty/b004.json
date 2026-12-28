@@ -1,0 +1,51 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main",
+      "authorHandle": "adab",
+      "authorName": "Ada Brennan",
+      "authorHue": 302,
+      "body": "Something is eating my kale overnight but there is no trail. Ideas? #growyourown",
+      "reward": 30,
+      "createdAt": "2026-11-02T18:20:00Z",
+      "answers": [
+        {
+          "actor": "lion",
+          "actorName": "Lio Novak",
+          "actorHue": 326,
+          "text": "Cabbage white caterpillars. Check under the leaves at dusk and net the bed.",
+          "at": "2026-11-02T19:10:00Z"
+        },
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "text": "Could be pigeons if it is torn rather than chewed.",
+          "at": "2026-11-02T21:33:00Z"
+        }
+      ],
+      "awards": [
+        {
+          "winner": "lion",
+          "winnerName": "Lio Novak",
+          "at": "2026-11-03T08:00:00Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Bounty"
+      }
+    }
+  }
+}

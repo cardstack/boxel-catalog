@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Chorus Home\n\nThe page people open. It lays out four linked cards and computes nothing itself.\n\n```ts\nimport { SocialHome } from './social';\n```\n\n## Fields\n- `viewer`: the Person using the page\n- `viewerProfile`: that person's Profile\n- `feed`: their Feed (newsfeed, top posts, top people, bounties)\n- `analytics`: the network's Analytics card (the pulse panel)\n- `network`, `viewerHandle`, `followingHandles`: plain values kept beside the links\n\n## Start your own\nMake Person cards, a Profile for each, one Analytics card linking every Profile, a Feed for the viewer, then link all four here. Link the Chorus theme in Card Info to get the look.\n\n## The viewer is a demo person\nReactions, comments and answers made from the page are written as Robin Vale, the `VIEWER` constant in `social.gts`. Change that constant, or replace it with the signed-in account, before more than one person uses it.\n",
+      "ref": {
+        "module": "../social",
+        "name": "SocialHome"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Chorus Home",
+      "cardDescription": "The front page of a small social network: the viewer, their newsfeed, bounties and the network pulse on one page.",
+      "cardInfo": {
+        "name": "Chorus Home",
+        "summary": "The front page of a small social network: the viewer, their newsfeed, bounties and the network pulse on one page."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../SocialHome/home"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

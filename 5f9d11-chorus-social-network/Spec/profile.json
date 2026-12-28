@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Profile\n\nLink a `person` and their `posts`; every number is computed from those posts.\n\n```ts\nimport { Profile } from './social';\n```\n\n## Computed\n`postCount`, `reactionsReceived`, `commentsReceived`, `engagement`, `reach`, `influence` (engagement + 5 x reach), `avgEngagement`, `momentum` (trend over the last eight posts), `topFriends`, `tagCounts`, `topTags`, `hours`, `reactionKinds`, `bestPost`.\n\nA reaction saved on a post updates its author's profile, then the network pulse.\n",
+      "ref": {
+        "module": "../social",
+        "name": "Profile"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Profile",
+      "cardDescription": "A member's stats page, added up from their posts: reach, influence, momentum, top friends, tags and active hours.",
+      "cardInfo": {
+        "name": "Profile",
+        "summary": "A member's stats page, added up from their posts: reach, influence, momentum, top friends, tags and active hours."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Profile/robin"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Profile/junoo"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

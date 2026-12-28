@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "delphinev",
+      "name": "Delphine Vale",
+      "bio": "Pastry at 4am, naps at 2pm.",
+      "location": "Lyon",
+      "hue": 115,
+      "community": "bakers",
+      "joinedAt": "2026-07-09T07:20:01Z",
+      "network": "main",
+      "followingHandles": [
+        "irisi",
+        "junoo",
+        "otism"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

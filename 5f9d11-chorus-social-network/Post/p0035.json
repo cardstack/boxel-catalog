@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0035",
+      "network": "main",
+      "authorHandle": "adab",
+      "authorName": "Ada Brennan",
+      "authorHue": 302,
+      "body": "Beans are climbing faster than I can build trellises #growyourown",
+      "createdAt": "2026-11-02T04:35:36Z",
+      "reactions": [
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "kind": "laugh",
+          "at": "2026-11-02T06:49:03Z"
+        },
+        {
+          "actor": "lion",
+          "actorName": "Lio Novak",
+          "actorHue": 326,
+          "kind": "love",
+          "at": "2026-11-02T10:57:07Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "text": "Love this energy",
+          "at": "2026-11-02T05:54:08Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

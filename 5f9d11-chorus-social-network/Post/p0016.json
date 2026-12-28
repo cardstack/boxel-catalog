@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0016",
+      "network": "main",
+      "authorHandle": "delphinev",
+      "authorName": "Delphine Vale",
+      "authorHue": 115,
+      "body": "Scoring pattern experiment, the wheat ear came out #bakeday",
+      "createdAt": "2026-10-31T12:15:49Z",
+      "reactions": [
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "like",
+          "at": "2026-10-31T15:28:53Z"
+        },
+        {
+          "actor": "junoo",
+          "actorName": "Juno Orsini",
+          "actorHue": 131,
+          "kind": "love",
+          "at": "2026-10-31T16:06:30Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

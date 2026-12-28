@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0021",
+      "network": "main",
+      "authorHandle": "irisi",
+      "authorName": "Iris Ibarra",
+      "authorHue": 199,
+      "body": "Swapped the clock divider and everything grooves now #modular",
+      "createdAt": "2026-10-30T20:31:39Z",
+      "reactions": [
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "love",
+          "at": "2026-10-31T02:06:45Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "like",
+          "at": "2026-10-31T03:00:02Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "text": "Okay I need to try this",
+          "at": "2026-10-31T04:26:36Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

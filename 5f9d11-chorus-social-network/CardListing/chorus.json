@@ -1,0 +1,438 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Chorus Social Network",
+      "summary": "Start a social network for your club, class or team. Add your people and their posts, and everyone gets a newsfeed where they can react, comment and put points on a question for the best answer. Each person gets a profile that adds itself up from their posts (reach, influence, closest friends, busiest hours), and a pulse panel shows what the whole network is talking about right now. Counts move the moment you click. Shown here with twelve made-up people and their posts; reactions and comments are made as the demo person Robin Vale until you put your own sign-in in her place.",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/social-home"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/post"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/person"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/profile"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/feed"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/analytics"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/bounty"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../SocialHome/home"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../Feed/robin"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../Analytics/network"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../Profile/adab"
+        }
+      },
+      "examples.4": {
+        "links": {
+          "self": "../Profile/arloh"
+        }
+      },
+      "examples.5": {
+        "links": {
+          "self": "../Profile/delphinev"
+        }
+      },
+      "examples.6": {
+        "links": {
+          "self": "../Profile/felixa"
+        }
+      },
+      "examples.7": {
+        "links": {
+          "self": "../Profile/irisi"
+        }
+      },
+      "examples.8": {
+        "links": {
+          "self": "../Profile/junoo"
+        }
+      },
+      "examples.9": {
+        "links": {
+          "self": "../Profile/lion"
+        }
+      },
+      "examples.10": {
+        "links": {
+          "self": "../Profile/otism"
+        }
+      },
+      "examples.11": {
+        "links": {
+          "self": "../Profile/piau"
+        }
+      },
+      "examples.12": {
+        "links": {
+          "self": "../Profile/robin"
+        }
+      },
+      "examples.13": {
+        "links": {
+          "self": "../Profile/taliar"
+        }
+      },
+      "examples.14": {
+        "links": {
+          "self": "../Profile/viky"
+        }
+      },
+      "examples.15": {
+        "links": {
+          "self": "../Person/adab"
+        }
+      },
+      "examples.16": {
+        "links": {
+          "self": "../Person/arloh"
+        }
+      },
+      "examples.17": {
+        "links": {
+          "self": "../Person/delphinev"
+        }
+      },
+      "examples.18": {
+        "links": {
+          "self": "../Person/felixa"
+        }
+      },
+      "examples.19": {
+        "links": {
+          "self": "../Person/irisi"
+        }
+      },
+      "examples.20": {
+        "links": {
+          "self": "../Person/junoo"
+        }
+      },
+      "examples.21": {
+        "links": {
+          "self": "../Person/lion"
+        }
+      },
+      "examples.22": {
+        "links": {
+          "self": "../Person/otism"
+        }
+      },
+      "examples.23": {
+        "links": {
+          "self": "../Person/piau"
+        }
+      },
+      "examples.24": {
+        "links": {
+          "self": "../Person/robin"
+        }
+      },
+      "examples.25": {
+        "links": {
+          "self": "../Person/taliar"
+        }
+      },
+      "examples.26": {
+        "links": {
+          "self": "../Person/viky"
+        }
+      },
+      "examples.27": {
+        "links": {
+          "self": "../Post/p0001"
+        }
+      },
+      "examples.28": {
+        "links": {
+          "self": "../Post/p0002"
+        }
+      },
+      "examples.29": {
+        "links": {
+          "self": "../Post/p0003"
+        }
+      },
+      "examples.30": {
+        "links": {
+          "self": "../Post/p0004"
+        }
+      },
+      "examples.31": {
+        "links": {
+          "self": "../Post/p0005"
+        }
+      },
+      "examples.32": {
+        "links": {
+          "self": "../Post/p0006"
+        }
+      },
+      "examples.33": {
+        "links": {
+          "self": "../Post/p0007"
+        }
+      },
+      "examples.34": {
+        "links": {
+          "self": "../Post/p0008"
+        }
+      },
+      "examples.35": {
+        "links": {
+          "self": "../Post/p0009"
+        }
+      },
+      "examples.36": {
+        "links": {
+          "self": "../Post/p0010"
+        }
+      },
+      "examples.37": {
+        "links": {
+          "self": "../Post/p0011"
+        }
+      },
+      "examples.38": {
+        "links": {
+          "self": "../Post/p0012"
+        }
+      },
+      "examples.39": {
+        "links": {
+          "self": "../Post/p0013"
+        }
+      },
+      "examples.40": {
+        "links": {
+          "self": "../Post/p0014"
+        }
+      },
+      "examples.41": {
+        "links": {
+          "self": "../Post/p0015"
+        }
+      },
+      "examples.42": {
+        "links": {
+          "self": "../Post/p0016"
+        }
+      },
+      "examples.43": {
+        "links": {
+          "self": "../Post/p0017"
+        }
+      },
+      "examples.44": {
+        "links": {
+          "self": "../Post/p0018"
+        }
+      },
+      "examples.45": {
+        "links": {
+          "self": "../Post/p0019"
+        }
+      },
+      "examples.46": {
+        "links": {
+          "self": "../Post/p0020"
+        }
+      },
+      "examples.47": {
+        "links": {
+          "self": "../Post/p0021"
+        }
+      },
+      "examples.48": {
+        "links": {
+          "self": "../Post/p0022"
+        }
+      },
+      "examples.49": {
+        "links": {
+          "self": "../Post/p0023"
+        }
+      },
+      "examples.50": {
+        "links": {
+          "self": "../Post/p0024"
+        }
+      },
+      "examples.51": {
+        "links": {
+          "self": "../Post/p0025"
+        }
+      },
+      "examples.52": {
+        "links": {
+          "self": "../Post/p0026"
+        }
+      },
+      "examples.53": {
+        "links": {
+          "self": "../Post/p0027"
+        }
+      },
+      "examples.54": {
+        "links": {
+          "self": "../Post/p0028"
+        }
+      },
+      "examples.55": {
+        "links": {
+          "self": "../Post/p0029"
+        }
+      },
+      "examples.56": {
+        "links": {
+          "self": "../Post/p0030"
+        }
+      },
+      "examples.57": {
+        "links": {
+          "self": "../Post/p0031"
+        }
+      },
+      "examples.58": {
+        "links": {
+          "self": "../Post/p0032"
+        }
+      },
+      "examples.59": {
+        "links": {
+          "self": "../Post/p0033"
+        }
+      },
+      "examples.60": {
+        "links": {
+          "self": "../Post/p0034"
+        }
+      },
+      "examples.61": {
+        "links": {
+          "self": "../Post/p0035"
+        }
+      },
+      "examples.62": {
+        "links": {
+          "self": "../Post/p0036"
+        }
+      },
+      "examples.63": {
+        "links": {
+          "self": "../Post/p0037"
+        }
+      },
+      "examples.64": {
+        "links": {
+          "self": "../Bounty/b001"
+        }
+      },
+      "examples.65": {
+        "links": {
+          "self": "../Bounty/b002"
+        }
+      },
+      "examples.66": {
+        "links": {
+          "self": "../Bounty/b003"
+        }
+      },
+      "examples.67": {
+        "links": {
+          "self": "../Bounty/b004"
+        }
+      },
+      "examples.68": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/community"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/user-contributed"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/social-networking"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/communication"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/chorus-home.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../ListingImages/chorus-profile.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingImages/chorus-home.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

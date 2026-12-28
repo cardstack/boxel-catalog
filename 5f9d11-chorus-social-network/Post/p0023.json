@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0023",
+      "network": "main",
+      "authorHandle": "piau",
+      "authorName": "Pia Underhill",
+      "authorHue": 284,
+      "body": "Slugs won this round #growyourown",
+      "createdAt": "2026-10-30T17:20:06Z",
+      "reactions": [
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "kind": "like",
+          "at": "2026-10-30T20:46:42Z"
+        },
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "like",
+          "at": "2026-10-30T23:34:45Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

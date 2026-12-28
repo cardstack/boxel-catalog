@@ -1,0 +1,52 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0014",
+      "network": "main",
+      "authorHandle": "delphinev",
+      "authorName": "Delphine Vale",
+      "authorHue": 115,
+      "body": "Scoring pattern experiment, the wheat ear came out #bakeday",
+      "createdAt": "2026-11-02T10:52:52Z",
+      "reactions": [
+        {
+          "at": "2026-11-02T12:00:00Z",
+          "kind": "like",
+          "actor": "taliar",
+          "actorHue": 28,
+          "actorName": "Talia Rasmussen"
+        },
+        {
+          "at": "2026-11-02T12:00:00Z",
+          "kind": "like",
+          "actor": "arloh",
+          "actorHue": 51,
+          "actorName": "Arlo Haddad"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "love",
+          "at": "2026-11-04T12:55:59Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}
