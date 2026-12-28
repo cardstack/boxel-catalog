@@ -232,7 +232,13 @@ export class ArrangeLayer extends GlimmerComponent<{
   Args: { editor: TileEditor };
 }> {
   // `sides` are the ones being pulled, or none when the tile is being moved
-  grab: { sides: string; px: number; py: number; box: Box } | undefined;
+  grab:
+    | { pointer: number; sides: string; px: number; py: number; box: Box }
+    | undefined;
+
+  // one finger drags at a time; what a second one does is not this drag's
+  holds = (event: Event) =>
+    this.grab?.pointer === (event as PointerEvent).pointerId;
 
   // a pointer position in slide units
   toSlide = (area: HTMLElement, e: MouseEvent) => {
@@ -272,16 +278,22 @@ export class ArrangeLayer extends GlimmerComponent<{
   };
   start = (i: number, sides: string, event: Event) => {
     let e = event as PointerEvent;
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !e.isPrimary) return;
     e.stopPropagation();
     let { editor } = this.args;
     if (editor.selected !== i) editor.select(i);
     let at = this.toSlide(this.areaOf(e.currentTarget), e);
-    this.grab = { sides, px: at.x, py: at.y, box: editor.boxAt(i) };
+    this.grab = {
+      pointer: e.pointerId,
+      sides,
+      px: at.x,
+      py: at.y,
+      box: editor.boxAt(i),
+    };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   drag = (event: Event) => {
-    if (!this.grab) return;
+    if (!this.grab || !this.holds(event)) return;
     event.stopPropagation();
     let { sides, px, py, box } = this.grab;
     let at = this.toSlide(
@@ -295,13 +307,14 @@ export class ArrangeLayer extends GlimmerComponent<{
       : settle({ ...box, x: box.x + dx, y: box.y + dy });
   };
   drop = (i: number, event: Event) => {
-    if (!this.grab) return;
+    if (!this.holds(event)) return;
     event.stopPropagation();
     this.grab = undefined;
     let { editor } = this.args;
     if (editor.draft) editor.place(i, editor.draft);
   };
-  cancel = () => {
+  cancel = (event: Event) => {
+    if (!this.holds(event)) return;
     this.grab = undefined;
     this.args.editor.draft = null;
   };
