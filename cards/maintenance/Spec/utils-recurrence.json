@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Recurrence\n\nA shared module of the catalog's `cards/maintenance` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: toDay, addDays, daysBetweenDays, dayKey, nextCalendarOccurrence, nextOccurrence, occurrencesBetween, triggerSummary.",
+      "ref": {
+        "module": "../utils/recurrence",
+        "name": "toDay"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Recurrence",
+      "cardDescription": "Recurrence: a shared module in cards/maintenance that exports toDay, addDays, daysBetweenDays, dayKey, nextCalendarOccurrence, nextOccurrence, occurrencesBetween, triggerSummary.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

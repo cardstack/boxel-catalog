@@ -1,0 +1,683 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Asset & Maintenance Desk",
+      "summary": "Keep a site's equipment maintained and see what is late. Bring your list of assets, the service each one needs and how often, and the spare parts you stock. You get one desk with a register of every asset, a calendar and a status board of work orders, and a list of what needs attention today: late jobs, jobs over your cost threshold, parts below their reorder point, meters past a warning level and assets out of service. Completing a job checks its checklist and logged labour first, then moves its maintenance plan on to the next date.\n\nShown here with Northwind Plant, a made-up estate of ten assets. Its sample dates are fixed, so its open jobs read as late.\n\n**What you need:** your asset list, your service routines, your parts list. No outside service or account is used.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/asset-maintenance-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/asset-maintenance-desk"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/desk-helpers"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../audit/Spec/annotation-field"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../audit/Spec/attribution-field"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../audit/Spec/certification-authority"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../audit/Spec/document-preview"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../audit/Spec/document"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../audit/Spec/evidence-hash"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../audit/Spec/finding-closure"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../audit/Spec/finding-field"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../audit/Spec/inspection-finding-field"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../audit/Spec/proof-field"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../audit/Spec/regime-metadata-field"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../audit/Spec/rule-evaluation"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../audit/Spec/severity-badge"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../audit/Spec/severity-field"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../audit/Spec/severity-vocabulary"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../audit/Spec/validation-rule-field"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../commerce/Spec/line-item-totals"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../commerce/Spec/product"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../crm/Spec/user"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../crm/Spec/utils"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../events/Spec/location"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-format"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-product"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-ui"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-vendor"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../fulfilment/Spec/inventory-stock"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../fulfilment/Spec/parcel-dimensions"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../fulfilment/Spec/warehouse"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../hr/Spec/approval-chain-field"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../hr/Spec/approval-step-field"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../hr/Spec/file-download-link"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../hr/Spec/hr-ui"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../../maintenance/Spec/asset-category"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../../maintenance/Spec/asset-status-field"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../../maintenance/Spec/asset"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../../maintenance/Spec/card-ui"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../../maintenance/Spec/checklist-field"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../../maintenance/Spec/complete-work-order-command"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../../maintenance/Spec/components-status-dot"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../../maintenance/Spec/criticality-field"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../../maintenance/Spec/custody-transfer-field"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../../maintenance/Spec/downtime-field"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../../maintenance/Spec/failure-report-field"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../../maintenance/Spec/labour-entry-field"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../../maintenance/Spec/maintenance-calendar"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../../maintenance/Spec/maintenance-plan"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../../maintenance/Spec/maintenance-trigger-field"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../../maintenance/Spec/meter-reading-field"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../../maintenance/Spec/meter"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../../maintenance/Spec/part-usage-field"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../../maintenance/Spec/record-meter-reading-command"
+        }
+      },
+      "specs.58": {
+        "links": {
+          "self": "../../maintenance/Spec/spare-part"
+        }
+      },
+      "specs.59": {
+        "links": {
+          "self": "../../maintenance/Spec/utils-display"
+        }
+      },
+      "specs.60": {
+        "links": {
+          "self": "../../maintenance/Spec/utils-maintenance"
+        }
+      },
+      "specs.61": {
+        "links": {
+          "self": "../../maintenance/Spec/utils-recurrence"
+        }
+      },
+      "specs.62": {
+        "links": {
+          "self": "../../maintenance/Spec/utils-relative-time"
+        }
+      },
+      "specs.63": {
+        "links": {
+          "self": "../../maintenance/Spec/warranty-field"
+        }
+      },
+      "specs.64": {
+        "links": {
+          "self": "../../maintenance/Spec/work-order-board"
+        }
+      },
+      "specs.65": {
+        "links": {
+          "self": "../../maintenance/Spec/work-order"
+        }
+      },
+      "specs.66": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.67": {
+        "links": {
+          "self": "../../procurement/Spec/vendor"
+        }
+      },
+      "specs.68": {
+        "links": {
+          "self": "../../service-desk/Spec/components-record"
+        }
+      },
+      "specs.69": {
+        "links": {
+          "self": "../../service-desk/Spec/schedule"
+        }
+      },
+      "specs.70": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.71": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "specs.72": {
+        "links": {
+          "self": "../../sneakers/Spec/acquisition"
+        }
+      },
+      "specs.73": {
+        "links": {
+          "self": "../../sneakers/Spec/money-format"
+        }
+      },
+      "specs.74": {
+        "links": {
+          "self": "../../tasks/Spec/task"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../AssetMaintenanceApp/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0870"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0041"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0042"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0090"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0113"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0210"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0211"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0301"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0330"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0502"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../maintenance/Asset/ast-2026-0503"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0862"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0866"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0868"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0871"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0874"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0876"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0877"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0878"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../../maintenance/WorkOrder/wo-0879"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/ast-0041-annual"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/ast-0041-quarterly"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/ast-0090-filter"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/ast-0210-500h"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/ast-0211-500h"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/ast-0330-annual"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/ast-0330-monthly-test"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/floor2-extinguisher-round"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../../maintenance/MaintenancePlan/it-laptop-refresh-check"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../../maintenance/SparePart/ahu-filt-g4"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../../maintenance/SparePart/ext-6kg-abc"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../../maintenance/SparePart/fl-brake-union"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../../maintenance/SparePart/kf-4410"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../../maintenance/SparePart/oil-sig-8000"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../../maintenance/Meter/ast-2026-0041-running-hours"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../../maintenance/Meter/ast-2026-0090-supply-temp"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../../maintenance/Meter/ast-2026-0210-operating-hours"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../../maintenance/Meter/ast-2026-0330-run-hours"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../../maintenance/AssetCategory/fire-safety"
+        }
+      },
+      "supportingCards.38": {
+        "links": {
+          "self": "../../maintenance/AssetCategory/hvac-compressed-air"
+        }
+      },
+      "supportingCards.39": {
+        "links": {
+          "self": "../../maintenance/AssetCategory/it-hardware"
+        }
+      },
+      "supportingCards.40": {
+        "links": {
+          "self": "../../maintenance/AssetCategory/material-handling"
+        }
+      },
+      "supportingCards.41": {
+        "links": {
+          "self": "../../maintenance/AssetCategory/power-electrical"
+        }
+      },
+      "supportingCards.42": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-a-it-store"
+        }
+      },
+      "supportingCards.43": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-a-office-2"
+        }
+      },
+      "supportingCards.44": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-b-f1-dock"
+        }
+      },
+      "supportingCards.45": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-b-f2-r214"
+        }
+      },
+      "supportingCards.46": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-b-f2-r220"
+        }
+      },
+      "supportingCards.47": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-b-floor-1"
+        }
+      },
+      "supportingCards.48": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-b-floor-2"
+        }
+      },
+      "supportingCards.49": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-building-a"
+        }
+      },
+      "supportingCards.50": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-building-b"
+        }
+      },
+      "supportingCards.51": {
+        "links": {
+          "self": "../../maintenance/Location/northwind-plant"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/operations-supply-chain"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}
