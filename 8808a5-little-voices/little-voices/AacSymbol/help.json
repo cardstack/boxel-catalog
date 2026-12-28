@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "label": "help",
+      "wordClass": "social",
+      "alsoMatches": [],
+      "pictogramURL": "https://static.arasaac.org/pictograms/32648/32648_500.png",
+      "attribution": "Pictogram by Sergio Palao · ARASAAC (arasaac.org), CC BY-NC-SA 4.0",
+      "speakAs": "help me"
+    },
+    "relationships": {
+      "picture": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-symbol",
+        "name": "AacSymbol"
+      }
+    }
+  }
+}

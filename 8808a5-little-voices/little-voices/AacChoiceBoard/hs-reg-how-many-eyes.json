@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "How many eyes do you have?",
+      "level": "regular",
+      "sentenceFrame": "I have ___ eyes.",
+      "textChoices": [
+        "two",
+        "one",
+        "five"
+      ],
+      "openEnded": false,
+      "correctText": "two"
+    },
+    "relationships": {
+      "choices": {
+        "links": {
+          "self": null
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

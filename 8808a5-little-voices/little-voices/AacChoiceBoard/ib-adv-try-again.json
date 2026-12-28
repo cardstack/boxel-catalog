@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Tell about a time you kept trying, like the spider. What happened?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "textChoices": [],
+      "openEnded": true
+    },
+    "relationships": {
+      "choices": {
+        "links": {
+          "self": null
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

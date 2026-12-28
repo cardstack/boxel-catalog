@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Sing it again?",
+      "level": "aac",
+      "sentenceFrame": "",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/again"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/all-done"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

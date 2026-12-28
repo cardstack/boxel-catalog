@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Which word rhymes with nose?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "textChoices": [
+        "toes",
+        "ears",
+        "head",
+        "mouth"
+      ],
+      "openEnded": false,
+      "correctText": "toes"
+    },
+    "relationships": {
+      "choices": {
+        "links": {
+          "self": null
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "title": "The Itsy Bitsy Spider",
+      "occasion": "Nursery rhyme · Finger play",
+      "lines": [
+        "The itsy bitsy *spider* *climbed* up the water *spout*.",
+        "Down came the *rain* and *washed* the spider out.",
+        "Out came the *sun* and *dried* up all the rain,",
+        "And the itsy bitsy *spider* *climbed* up the spout *again*."
+      ],
+      "teacherNotes": "**Use the finger actions** — touch thumbs to pointer fingers and twist upward for the spider climbing, wiggle your fingers down for the rain, make a big circle over your head for the sun, then climb again. For a learner who can't do the finger play, a big arm version works just as well.\n\n**Levels** — pick one at the top of the activity; you can switch any time.\n\n- **AAC** — for learners who use a communication device. Big pictures on every page, and in *Your turn* they drag the pictures back. Questions use 2–3 picture choices.\n- **Regular** — for early readers. Small picture cues; in *Your turn* they drag **word cards** into the blanks under the pictures, with one extra word that doesn't belong. Questions have 3 choices and a right answer.\n- **Advanced** — for fluent readers. Words only, two extra word cards per page, and questions about rhyme, meaning and reasons, plus open writing prompts.\n\nA wrong choice never gets a red X — it just fades so the learner can try again.\n\n**How to run it**\n\n1. **Listen** — tap *Sing along* (the tune plays and the pages turn themselves) or *Read to me*. Swipe or use the arrows to turn pages yourself.\n2. **Your turn** — one page at a time, the learner drags that page's pictures back up into their spots. Can't drag yet? Tap a picture, then tap its spot. Turn on *Show hints* for faint outlines.\n3. **Choose** — *What came down?* and *What came out?* — the rain and the sun are the AAC learner's big moments.\n4. **Talk** — open board for comments: *again*, *more*, *spider*, *my turn*, *all done*.\n\nModel on the device first: tap the symbols yourself as you talk, without expecting the learner to copy you.\n\n**Big idea** — the spider keeps trying. Praise the learner for trying again, too.\n\n**Worksheet** — the side panel's *Worksheet* button prints the questions for the chosen level, plus a find-the-words puzzle (and a crossword for Regular and Advanced).",
+      "defaultLevel": "aac",
+      "tune": "itsy-bitsy-spider",
+      "categories": [
+        "nursery",
+        "animals",
+        "seasons"
+      ]
+    },
+    "relationships": {
+      "vocabulary.0": {
+        "links": {
+          "self": "../AacSymbol/spider"
+        }
+      },
+      "vocabulary.1": {
+        "links": {
+          "self": "../AacSymbol/climb"
+        }
+      },
+      "vocabulary.2": {
+        "links": {
+          "self": "../AacSymbol/spout"
+        }
+      },
+      "vocabulary.3": {
+        "links": {
+          "self": "../AacSymbol/rain"
+        }
+      },
+      "vocabulary.4": {
+        "links": {
+          "self": "../AacSymbol/wash"
+        }
+      },
+      "vocabulary.5": {
+        "links": {
+          "self": "../AacSymbol/sun"
+        }
+      },
+      "vocabulary.6": {
+        "links": {
+          "self": "../AacSymbol/dry"
+        }
+      },
+      "vocabulary.7": {
+        "links": {
+          "self": "../AacSymbol/again"
+        }
+      },
+      "vocabulary.8": {
+        "links": {
+          "self": "../AacSymbol/i"
+        }
+      },
+      "vocabulary.9": {
+        "links": {
+          "self": "../AacSymbol/you"
+        }
+      },
+      "vocabulary.10": {
+        "links": {
+          "self": "../AacSymbol/want"
+        }
+      },
+      "vocabulary.11": {
+        "links": {
+          "self": "../AacSymbol/like"
+        }
+      },
+      "vocabulary.12": {
+        "links": {
+          "self": "../AacSymbol/more"
+        }
+      },
+      "vocabulary.13": {
+        "links": {
+          "self": "../AacSymbol/all-done"
+        }
+      },
+      "vocabulary.14": {
+        "links": {
+          "self": "../AacSymbol/my-turn"
+        }
+      },
+      "vocabulary.15": {
+        "links": {
+          "self": "../AacSymbol/help"
+        }
+      },
+      "vocabulary.16": {
+        "links": {
+          "self": "../AacSymbol/stop"
+        }
+      },
+      "vocabulary.17": {
+        "links": {
+          "self": "../AacSymbol/happy"
+        }
+      },
+      "vocabulary.18": {
+        "links": {
+          "self": "../AacSymbol/sing"
+        }
+      },
+      "vocabulary.19": {
+        "links": {
+          "self": "../AacSymbol/cow"
+        }
+      },
+      "vocabulary.20": {
+        "links": {
+          "self": "../AacSymbol/jump"
+        }
+      },
+      "vocabulary.21": {
+        "links": {
+          "self": "../AacSymbol/bus"
+        }
+      },
+      "choiceBoards.0": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-aac-who"
+        }
+      },
+      "choiceBoards.1": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-aac-down"
+        }
+      },
+      "choiceBoards.2": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-aac-out"
+        }
+      },
+      "choiceBoards.3": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-aac-did"
+        }
+      },
+      "choiceBoards.4": {
+        "links": {
+          "self": "../AacChoiceBoard/sing-again"
+        }
+      },
+      "choiceBoards.5": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-reg-climb-up"
+        }
+      },
+      "choiceBoards.6": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-reg-washed"
+        }
+      },
+      "choiceBoards.7": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-reg-dried"
+        }
+      },
+      "choiceBoards.8": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-reg-end"
+        }
+      },
+      "choiceBoards.9": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-reg-legs"
+        }
+      },
+      "choiceBoards.10": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-reg-small"
+        }
+      },
+      "choiceBoards.11": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-adv-rhyme"
+        }
+      },
+      "choiceBoards.12": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-adv-why-fall"
+        }
+      },
+      "choiceBoards.13": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-adv-sun"
+        }
+      },
+      "choiceBoards.14": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-adv-lesson"
+        }
+      },
+      "choiceBoards.15": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-adv-try-again"
+        }
+      },
+      "choiceBoards.16": {
+        "links": {
+          "self": "../AacChoiceBoard/ib-adv-new-verse"
+        }
+      },
+      "coverImage": {
+        "links": {
+          "self": "../covers/the-itsy-bitsy-spider.svg"
+        }
+      },
+      "shareImage": {
+        "links": {
+          "self": "../covers/share/the-itsy-bitsy-spider.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-activity",
+        "name": "AacActivity"
+      }
+    }
+  }
+}

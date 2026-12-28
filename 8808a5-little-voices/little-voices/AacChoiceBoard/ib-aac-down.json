@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What came down?",
+      "level": "aac",
+      "sentenceFrame": "Down came the ___.",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/rain"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/sun"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/rain"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

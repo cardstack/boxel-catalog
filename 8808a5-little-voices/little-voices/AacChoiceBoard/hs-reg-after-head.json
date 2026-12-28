@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What comes after head?",
+      "level": "regular",
+      "sentenceFrame": "Head, ___, knees and toes.",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/shoulder"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/nose"
+        }
+      },
+      "choices.2": {
+        "links": {
+          "self": "../AacSymbol/ear"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/shoulder"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What did the spider do at the end?",
+      "level": "regular",
+      "sentenceFrame": "",
+      "textChoices": [
+        "climbed up again",
+        "went to sleep",
+        "ran away"
+      ],
+      "openEnded": false,
+      "correctText": "climbed up again"
+    },
+    "relationships": {
+      "choices": {
+        "links": {
+          "self": null
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

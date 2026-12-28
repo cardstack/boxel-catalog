@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What is at the bottom of your body?",
+      "level": "regular",
+      "sentenceFrame": "",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/toes"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/head"
+        }
+      },
+      "choices.2": {
+        "links": {
+          "self": "../AacSymbol/ear"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/toes"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

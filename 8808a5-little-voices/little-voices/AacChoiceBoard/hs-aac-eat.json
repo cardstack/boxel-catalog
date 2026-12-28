@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What do we eat with?",
+      "level": "aac",
+      "sentenceFrame": "We eat with our ___.",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/mouth"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/knee"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/mouth"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

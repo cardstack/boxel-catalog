@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What came out?",
+      "level": "aac",
+      "sentenceFrame": "Out came the ___.",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/sun"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/rain"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/sun"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

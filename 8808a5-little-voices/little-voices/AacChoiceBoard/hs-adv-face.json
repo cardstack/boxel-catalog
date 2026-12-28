@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Which two body parts are on your face?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "textChoices": [
+        "eyes and nose",
+        "knees and toes",
+        "head and shoulders"
+      ],
+      "openEnded": false,
+      "correctText": "eyes and nose"
+    },
+    "relationships": {
+      "choices": {
+        "links": {
+          "self": null
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

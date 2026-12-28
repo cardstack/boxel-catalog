@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What washed the spider out?",
+      "level": "regular",
+      "sentenceFrame": "Down came the ___.",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/rain"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/sun"
+        }
+      },
+      "choices.2": {
+        "links": {
+          "self": "../AacSymbol/spider"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/rain"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

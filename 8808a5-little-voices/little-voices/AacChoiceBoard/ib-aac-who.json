@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Who climbed up?",
+      "level": "aac",
+      "sentenceFrame": "The ___ climbed up!",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/spider"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/cow"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/spider"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

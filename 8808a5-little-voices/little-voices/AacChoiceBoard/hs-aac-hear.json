@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What do we hear with?",
+      "level": "aac",
+      "sentenceFrame": "We hear with our ___.",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/ear"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/nose"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/ear"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

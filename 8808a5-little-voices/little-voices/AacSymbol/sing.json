@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "label": "sing",
+      "wordClass": "action",
+      "alsoMatches": [
+        "sings",
+        "singing"
+      ],
+      "pictogramURL": "https://static.arasaac.org/pictograms/6960/6960_500.png",
+      "attribution": "Pictogram by Sergio Palao · ARASAAC (arasaac.org), CC BY-NC-SA 4.0"
+    },
+    "relationships": {
+      "picture": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-symbol",
+        "name": "AacSymbol"
+      }
+    }
+  }
+}

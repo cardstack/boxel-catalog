@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What did the spider do?",
+      "level": "aac",
+      "sentenceFrame": "The spider ___ up!",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/climb"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/jump"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/climb"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

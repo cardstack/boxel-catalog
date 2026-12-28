@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Which body part do we use to hear?",
+      "level": "regular",
+      "sentenceFrame": "",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/ear"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/knee"
+        }
+      },
+      "choices.2": {
+        "links": {
+          "self": "../AacSymbol/toes"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/ear"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

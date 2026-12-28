@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What does this song teach us?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "textChoices": [
+        "If something goes wrong, you can try again",
+        "Give up when it rains",
+        "Spiders don't like the sun"
+      ],
+      "openEnded": false,
+      "correctText": "If something goes wrong, you can try again"
+    },
+    "relationships": {
+      "choices": {
+        "links": {
+          "self": null
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

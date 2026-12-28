@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What do we smell with?",
+      "level": "aac",
+      "sentenceFrame": "We smell with our ___.",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/nose"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/mouth"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/nose"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

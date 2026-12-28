@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What do we see with?",
+      "level": "aac",
+      "sentenceFrame": "We see with our ___.",
+      "textChoices": [],
+      "openEnded": false
+    },
+    "relationships": {
+      "choices.0": {
+        "links": {
+          "self": "../AacSymbol/eye"
+        }
+      },
+      "choices.1": {
+        "links": {
+          "self": "../AacSymbol/ear"
+        }
+      },
+      "correctChoice": {
+        "links": {
+          "self": "../AacSymbol/eye"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}
