@@ -1,9 +1,4 @@
-import {
-  CardDef,
-  Component,
-  field,
-  contains,
-} from '@cardstack/base/card-api';
+import { CardDef, Component, field, contains } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
 import TextAreaField from '@cardstack/base/text-area';
@@ -56,7 +51,8 @@ interface Analysis {
 
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv|mkv)(?:[?#]|$)/i;
 const IMPORTANT = ['og:title', 'og:image', 'og:description', 'twitter:card'];
-const KEEP_LINK = /(^|\s)(canonical|icon|apple-touch-icon|mask-icon|alternate)(\s|$)/i;
+const KEEP_LINK =
+  /(^|\s)(canonical|icon|apple-touch-icon|mask-icon|alternate)(\s|$)/i;
 
 function relevantTags(doc: Document): Element[] {
   return [...doc.querySelectorAll('title, meta, link')].filter((el) => {
@@ -92,7 +88,11 @@ function readTags(html: string): Tag[] {
   return relevantTags(doc).map((el) => {
     let tag = el.tagName.toLowerCase();
     if (tag === 'title') {
-      return { key: 'title', value: el.textContent?.trim() ?? '', html: el.outerHTML };
+      return {
+        key: 'title',
+        value: el.textContent?.trim() ?? '',
+        html: el.outerHTML,
+      };
     }
     if (tag === 'link') {
       let rel = (el.getAttribute('rel') ?? '').toLowerCase().trim();
@@ -100,7 +100,11 @@ function readTags(html: string): Tag[] {
       let key = rel === 'alternate' && type ? `alternate (${type})` : rel;
       return { key, value: el.getAttribute('href') ?? '', html: el.outerHTML };
     }
-    let key = (el.getAttribute('property') ?? el.getAttribute('name') ?? '').toLowerCase();
+    let key = (
+      el.getAttribute('property') ??
+      el.getAttribute('name') ??
+      ''
+    ).toLowerCase();
     return { key, value: el.getAttribute('content') ?? '', html: el.outerHTML };
   });
 }
@@ -131,13 +135,20 @@ export function analyze(input: {
 }): Analysis {
   let { url, html, isHtml, contentType } = input;
   let tags = isHtml && html ? readTags(html) : [];
-  let first = (key: string) => tags.find((t) => t.key === key && t.value.trim())?.value.trim() ?? '';
+  let first = (key: string) =>
+    tags.find((t) => t.key === key && t.value.trim())?.value.trim() ?? '';
   let pick = (...keys: string[]) => keys.map(first).find(Boolean) ?? '';
 
   let isVideo = VIDEO_EXT.test(url) || /^video\//i.test(contentType);
   let important = isVideo ? [...IMPORTANT, 'og:video'] : IMPORTANT;
 
-  let rawImage = pick('og:image', 'og:image:url', 'og:image:secure_url', 'twitter:image', 'twitter:image:src');
+  let rawImage = pick(
+    'og:image',
+    'og:image:url',
+    'og:image:secure_url',
+    'twitter:image',
+    'twitter:image:src',
+  );
   let ogUrl = first('og:url');
   let base = url || ogUrl;
 
@@ -164,11 +175,24 @@ export function analyze(input: {
     }
     if (value && /image|icon|apple-touch|canonical|og:url|video/.test(key)) {
       let abs = resolveUrl(value, base);
-      if (abs !== value) note = note ? `${note}; resolves to ${abs}` : `relative — resolves to ${abs}`;
+      if (abs !== value)
+        note = note
+          ? `${note}; resolves to ${abs}`
+          : `relative — resolves to ${abs}`;
     }
     rows.push({ key, value, state, note });
   }
-  let warnings = important.filter((k) => !(k === 'og:video' ? pick('og:video', 'og:video:url', 'og:video:secure_url', 'twitter:player') : first(k)));
+  let warnings = important.filter(
+    (k) =>
+      !(k === 'og:video'
+        ? pick(
+            'og:video',
+            'og:video:url',
+            'og:video:secure_url',
+            'twitter:player',
+          )
+        : first(k)),
+  );
   for (let key of warnings) {
     rows.push({ key, value: '', state: 'missing', note: 'not in the page' });
   }
@@ -189,17 +213,37 @@ export function analyze(input: {
       });
     }
     if (!rawImage) {
-      findings.push({ tone: 'danger', text: 'No og:image — previews will have no thumbnail.' });
+      findings.push({
+        tone: 'danger',
+        text: 'No og:image — previews will have no thumbnail.',
+      });
     } else if (!/^https?:\/\//i.test(rawImage)) {
-      findings.push({ tone: 'warning', text: `og:image is relative ("${rawImage}") — Facebook and LinkedIn need an absolute URL.` });
+      findings.push({
+        tone: 'warning',
+        text: `og:image is relative ("${rawImage}") — Facebook and LinkedIn need an absolute URL.`,
+      });
     }
-    if (!first('og:title')) findings.push({ tone: 'warning', text: 'No og:title — previews fall back to <title> or the bare URL.' });
-    if (!first('og:description')) findings.push({ tone: 'warning', text: 'No og:description — previews will have no summary line.' });
+    if (!first('og:title'))
+      findings.push({
+        tone: 'warning',
+        text: 'No og:title — previews fall back to <title> or the bare URL.',
+      });
+    if (!first('og:description'))
+      findings.push({
+        tone: 'warning',
+        text: 'No og:description — previews will have no summary line.',
+      });
     let card = first('twitter:card');
     if (!card) {
-      findings.push({ tone: 'warning', text: 'No twitter:card — X falls back to a small summary card, or no card at all.' });
+      findings.push({
+        tone: 'warning',
+        text: 'No twitter:card — X falls back to a small summary card, or no card at all.',
+      });
     } else if (card === 'summary_large_image' && !rawImage) {
-      findings.push({ tone: 'warning', text: 'twitter:card is summary_large_image but there is no image to show.' });
+      findings.push({
+        tone: 'warning',
+        text: 'twitter:card is summary_large_image but there is no image to show.',
+      });
     }
     if (isVideo && warnings.includes('og:video')) {
       findings.push({
@@ -208,9 +252,11 @@ export function analyze(input: {
       });
     }
     for (let r of rows) {
-      if (r.state === 'duplicate') findings.push({ tone: 'info', text: `${r.key}: ${r.note}.` });
+      if (r.state === 'duplicate')
+        findings.push({ tone: 'info', text: `${r.key}: ${r.note}.` });
     }
-    if (!warnings.length) findings.push({ tone: 'success', text: 'Every key tag is present.' });
+    if (!warnings.length)
+      findings.push({ tone: 'success', text: 'Every key tag is present.' });
   }
 
   let displayUrl = ogUrl || url;
@@ -232,8 +278,10 @@ export function analyze(input: {
 
 function analysisOf(m: MetaTagViewer | undefined): Analysis {
   let paste = m?.mode === 'paste';
-  let contentType = paste ? 'text/html' : m?.fetchedContentType ?? '';
-  let hasSource = paste ? Boolean(m?.pastedHtml?.trim()) : Boolean(m?.fetchedAt) && !m?.fetchError;
+  let contentType = paste ? 'text/html' : (m?.fetchedContentType ?? '');
+  let hasSource = paste
+    ? Boolean(m?.pastedHtml?.trim())
+    : Boolean(m?.fetchedAt) && !m?.fetchError;
   return analyze({
     url: (paste ? m?.url : m?.fetchedUrl || m?.url)?.trim() ?? '',
     html: paste ? m?.pastedHtml : m?.fetchedHead,
@@ -310,7 +358,9 @@ class Isolated extends Component<typeof MetaTagViewer> {
     return this.args.canEdit !== false;
   }
   get isLargeX() {
-    return this.a.twitterCard === 'summary_large_image' && Boolean(this.a.image);
+    return (
+      this.a.twitterCard === 'summary_large_image' && Boolean(this.a.image)
+    );
   }
 
   save() {
@@ -380,7 +430,8 @@ class Isolated extends Component<typeof MetaTagViewer> {
       <header class='head'>
         <p class='eyebrow'>Link preview inspector</p>
         <h1>Meta Tag Viewer</h1>
-        <p class='lede'>What X, LinkedIn, Facebook, Slack and Discord read when this URL is posted.</p>
+        <p class='lede'>What X, LinkedIn, Facebook, Slack and Discord read when
+          this URL is posted.</p>
       </header>
 
       <section class='controls' aria-label='Source'>
@@ -437,19 +488,32 @@ class Isolated extends Component<typeof MetaTagViewer> {
           <p class='hint'>{{this.acceptHint}}</p>
         {{/if}}
         {{#unless this.canSave}}
-          <p class='hint refuse'>Read-only view — fetch and paste still work, but nothing is stored on the card.</p>
+          <p class='hint refuse'>Read-only view — fetch and paste still work,
+            but nothing is stored on the card.</p>
         {{/unless}}
       </section>
 
       {{#if this.showResponse}}
         <section class='response' aria-label='Response'>
           <dl>
-            <div><dt>Status</dt><dd>{{if this.fetchFailed '—' @model.fetchedStatus}}</dd></div>
-            <div><dt>content-type</dt><dd>{{if @model.fetchedContentType @model.fetchedContentType '—'}}</dd></div>
+            <div><dt>Status</dt><dd>{{if
+                  this.fetchFailed
+                  '—'
+                  @model.fetchedStatus
+                }}</dd></div>
+            <div><dt>content-type</dt><dd>{{if
+                  @model.fetchedContentType
+                  @model.fetchedContentType
+                  '—'
+                }}</dd></div>
             <div><dt>content-length</dt><dd>{{this.contentLength}}</dd></div>
-            <div><dt>Fetched</dt><dd>{{this.fetchedAtLabel}} · Accept {{@model.accept}}</dd></div>
+            <div><dt>Fetched</dt><dd>{{this.fetchedAtLabel}}
+                · Accept
+                {{@model.accept}}</dd></div>
           </dl>
-          {{#if @model.fetchedUrl}}<p class='final-url'>{{@model.fetchedUrl}}</p>{{/if}}
+          {{#if @model.fetchedUrl}}<p
+              class='final-url'
+            >{{@model.fetchedUrl}}</p>{{/if}}
         </section>
       {{/if}}
 
@@ -457,7 +521,8 @@ class Isolated extends Component<typeof MetaTagViewer> {
         <Callout @tone='danger' @title='The browser could not read this URL'>
           <p>{{@model.fetchError}}</p>
           <p>Most sites outside Boxel block cross-origin reads (CORS). Switch to
-            <strong>Paste HTML</strong> and paste the output of:</p>
+            <strong>Paste HTML</strong>
+            and paste the output of:</p>
           <code class='cmd'>{{this.curlCommand}}</code>
         </Callout>
       {{/if}}
@@ -477,7 +542,12 @@ class Isolated extends Component<typeof MetaTagViewer> {
             <h2>How it unfurls</h2>
             <div class='preview-grid'>
               <figure class='pv'>
-                <figcaption>X · {{if this.a.twitterCard this.a.twitterCard 'no twitter:card'}}</figcaption>
+                <figcaption>X ·
+                  {{if
+                    this.a.twitterCard
+                    this.a.twitterCard
+                    'no twitter:card'
+                  }}</figcaption>
                 {{#if this.isLargeX}}
                   <div class='x-large'>
                     <img class='img wide' src={{this.a.image}} alt='' />
@@ -489,11 +559,19 @@ class Isolated extends Component<typeof MetaTagViewer> {
                     {{#if this.a.image}}
                       <img class='img square' src={{this.a.image}} alt='' />
                     {{else}}
-                      <div class='noimg square' role='img' aria-label='No image'>No image</div>
+                      <div
+                        class='noimg square'
+                        role='img'
+                        aria-label='No image'
+                      >No image</div>
                     {{/if}}
                     <div class='x-text'>
                       <span class='muted'>{{this.a.domain}}</span>
-                      <strong class='clamp-1'>{{if this.a.title this.a.title this.a.displayUrl}}</strong>
+                      <strong class='clamp-1'>{{if
+                          this.a.title
+                          this.a.title
+                          this.a.displayUrl
+                        }}</strong>
                       <span class='muted clamp-2'>{{this.a.description}}</span>
                     </div>
                   </div>
@@ -506,12 +584,19 @@ class Isolated extends Component<typeof MetaTagViewer> {
                   {{#if this.a.image}}
                     <img class='img wide' src={{this.a.image}} alt='' />
                   {{else}}
-                    <div class='noimg wide' role='img' aria-label='No image'>No og:image — no thumbnail</div>
+                    <div class='noimg wide' role='img' aria-label='No image'>No
+                      og:image — no thumbnail</div>
                   {{/if}}
                   <div class='fb-text'>
                     <span class='caps'>{{this.a.domain}}</span>
-                    <strong class='clamp-2'>{{if this.a.title this.a.title this.a.displayUrl}}</strong>
-                    {{#if this.a.description}}<span class='muted clamp-1'>{{this.a.description}}</span>{{/if}}
+                    <strong class='clamp-2'>{{if
+                        this.a.title
+                        this.a.title
+                        this.a.displayUrl
+                      }}</strong>
+                    {{#if this.a.description}}<span
+                        class='muted clamp-1'
+                      >{{this.a.description}}</span>{{/if}}
                   </div>
                 </div>
               </figure>
@@ -519,13 +604,27 @@ class Isolated extends Component<typeof MetaTagViewer> {
               <figure class='pv'>
                 <figcaption>Slack</figcaption>
                 <div class='slack'>
-                  <strong class='slack-site'>{{if this.a.siteName this.a.siteName this.a.domain}}</strong>
-                  <span class='slack-title'>{{if this.a.title this.a.title this.a.displayUrl}}</span>
-                  {{#if this.a.description}}<span class='clamp-3'>{{this.a.description}}</span>{{/if}}
+                  <strong class='slack-site'>{{if
+                      this.a.siteName
+                      this.a.siteName
+                      this.a.domain
+                    }}</strong>
+                  <span class='slack-title'>{{if
+                      this.a.title
+                      this.a.title
+                      this.a.displayUrl
+                    }}</span>
+                  {{#if this.a.description}}<span
+                      class='clamp-3'
+                    >{{this.a.description}}</span>{{/if}}
                   {{#if this.a.image}}
                     <img class='img slack-img' src={{this.a.image}} alt='' />
                   {{else}}
-                    <div class='noimg slack-img' role='img' aria-label='No image'>No image</div>
+                    <div
+                      class='noimg slack-img'
+                      role='img'
+                      aria-label='No image'
+                    >No image</div>
                   {{/if}}
                 </div>
               </figure>
@@ -533,16 +632,28 @@ class Isolated extends Component<typeof MetaTagViewer> {
           </section>
 
           <section class='tags' aria-label='Tags'>
-            <h2>Tags <span class='count'>{{plural this.a.warnings.length 'warning'}}</span></h2>
+            <h2>Tags
+              <span class='count'>{{plural
+                  this.a.warnings.length
+                  'warning'
+                }}</span></h2>
             <div class='table-wrap'>
               <table>
-                <thead><tr><th scope='col'>Tag</th><th scope='col'>Value</th><th scope='col'>Status</th></tr></thead>
+                <thead><tr><th scope='col'>Tag</th><th scope='col'>Value</th><th
+                      scope='col'
+                    >Status</th></tr></thead>
                 <tbody>
                   {{#each this.a.rows as |r|}}
                     <tr class='row-{{r.state}}'>
                       <th scope='row'><code>{{r.key}}</code></th>
-                      <td class='val'>{{r.value}}{{#if r.note}}<span class='note'>{{r.note}}</span>{{/if}}</td>
-                      <td class='state'>{{if (eq r.state 'ok') 'ok' r.state}}</td>
+                      <td class='val'>{{r.value}}{{#if r.note}}<span
+                            class='note'
+                          >{{r.note}}</span>{{/if}}</td>
+                      <td class='state'>{{if
+                          (eq r.state 'ok')
+                          'ok'
+                          r.state
+                        }}</td>
                     </tr>
                   {{/each}}
                 </tbody>
@@ -551,7 +662,11 @@ class Isolated extends Component<typeof MetaTagViewer> {
           </section>
         {{/if}}
       {{else}}
-        <p class='empty'>{{if this.isPaste 'Paste some HTML to see its tags.' 'Enter a URL and press Fetch.'}}</p>
+        <p class='empty'>{{if
+            this.isPaste
+            'Paste some HTML to see its tags.'
+            'Enter a URL and press Fetch.'
+          }}</p>
       {{/if}}
     </article>
 
@@ -566,7 +681,10 @@ class Isolated extends Component<typeof MetaTagViewer> {
         container-type: inline-size;
         container-name: mtv;
       }
-      .head { display: grid; gap: var(--boxel-sp-4xs); }
+      .head {
+        display: grid;
+        gap: var(--boxel-sp-4xs);
+      }
       .eyebrow {
         font-size: var(--boxel-eyebrow-font-size);
         font-weight: var(--boxel-eyebrow-font-weight);
@@ -575,10 +693,25 @@ class Isolated extends Component<typeof MetaTagViewer> {
         text-transform: uppercase;
         color: var(--muted-foreground);
       }
-      .lede, .hint, .empty { color: var(--muted-foreground); }
-      .controls { display: grid; gap: var(--boxel-sp-sm); justify-items: start; }
-      .paste, .controls :deep(input[type='url']) { width: 100%; }
-      .paste { min-height: 14rem; font-family: var(--font-mono); font-size: var(--boxel-font-size-xs); }
+      .lede,
+      .hint,
+      .empty {
+        color: var(--muted-foreground);
+      }
+      .controls {
+        display: grid;
+        gap: var(--boxel-sp-sm);
+        justify-items: start;
+      }
+      .paste,
+      .controls :deep(input[type='url']) {
+        width: 100%;
+      }
+      .paste {
+        min-height: 14rem;
+        font-family: var(--font-mono);
+        font-size: var(--boxel-font-size-xs);
+      }
       .fetch-row {
         width: 100%;
         display: flex;
@@ -586,9 +719,16 @@ class Isolated extends Component<typeof MetaTagViewer> {
         align-items: center;
         gap: var(--boxel-sp-xs);
       }
-      .fetch-row > :first-child { flex: 1 1 18rem; min-width: 0; }
-      .hint { font-size: var(--boxel-font-size-sm); }
-      .refuse { color: var(--destructive-ink); }
+      .fetch-row > :first-child {
+        flex: 1 1 18rem;
+        min-width: 0;
+      }
+      .hint {
+        font-size: var(--boxel-font-size-sm);
+      }
+      .refuse {
+        color: var(--destructive-ink);
+      }
       .cmd {
         display: block;
         margin-top: var(--boxel-sp-4xs);
@@ -619,26 +759,50 @@ class Isolated extends Component<typeof MetaTagViewer> {
         letter-spacing: var(--boxel-eyebrow-letter-spacing);
         color: var(--muted-foreground);
       }
-      .response dd { margin: 0; font-weight: 600; overflow-wrap: break-word; }
+      .response dd {
+        margin: 0;
+        font-weight: 600;
+        overflow-wrap: break-word;
+      }
       .final-url {
         margin-top: var(--boxel-sp-2xs);
         font-size: var(--boxel-font-size-xs);
         color: var(--muted-foreground);
         overflow-wrap: break-word;
       }
-      h2 { margin-bottom: var(--boxel-sp-xs); }
-      .count { font-size: var(--boxel-font-size-sm); font-weight: 400; color: var(--muted-foreground); }
-      .findings ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--boxel-sp-2xs); }
+      h2 {
+        margin-bottom: var(--boxel-sp-xs);
+      }
+      .count {
+        font-size: var(--boxel-font-size-sm);
+        font-weight: 400;
+        color: var(--muted-foreground);
+      }
+      .findings ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: var(--boxel-sp-2xs);
+      }
       .finding {
         padding: var(--boxel-sp-2xs) var(--boxel-sp-sm);
         border-left: 3px solid var(--border-strong);
         background: var(--inset);
         border-radius: var(--boxel-border-radius-xs);
       }
-      .tone-danger { border-left-color: var(--destructive); }
-      .tone-warning { border-left-color: var(--warning); }
-      .tone-success { border-left-color: var(--success); }
-      .tone-info { border-left-color: var(--info); }
+      .tone-danger {
+        border-left-color: var(--destructive);
+      }
+      .tone-warning {
+        border-left-color: var(--warning);
+      }
+      .tone-success {
+        border-left-color: var(--success);
+      }
+      .tone-info {
+        border-left-color: var(--info);
+      }
 
       .preview-grid {
         display: grid;
@@ -646,13 +810,23 @@ class Isolated extends Component<typeof MetaTagViewer> {
         gap: var(--boxel-sp-lg);
         align-items: start;
       }
-      .pv { margin: 0; display: grid; gap: var(--boxel-sp-2xs); min-width: 0; }
+      .pv {
+        margin: 0;
+        display: grid;
+        gap: var(--boxel-sp-2xs);
+        min-width: 0;
+      }
       .pv figcaption {
         font-size: var(--boxel-font-size-xs);
         font-weight: 600;
         color: var(--muted-foreground);
       }
-      .img { display: block; width: 100%; object-fit: cover; background: var(--muted); }
+      .img {
+        display: block;
+        width: 100%;
+        object-fit: cover;
+        background: var(--muted);
+      }
       .noimg {
         display: grid;
         place-items: center;
@@ -662,21 +836,46 @@ class Isolated extends Component<typeof MetaTagViewer> {
         text-align: center;
         padding: var(--boxel-sp-xs);
       }
-      .wide { aspect-ratio: 1.91 / 1; }
-      .square { aspect-ratio: 1; width: 6rem; flex: none; }
-      .muted { color: var(--muted-foreground); }
-      .caps { text-transform: uppercase; font-size: var(--boxel-font-size-2xs); color: var(--muted-foreground); }
-      .clamp-1, .clamp-2, .clamp-3 {
+      .wide {
+        aspect-ratio: 1.91 / 1;
+      }
+      .square {
+        aspect-ratio: 1;
+        width: 6rem;
+        flex: none;
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+      .caps {
+        text-transform: uppercase;
+        font-size: var(--boxel-font-size-2xs);
+        color: var(--muted-foreground);
+      }
+      .clamp-1,
+      .clamp-2,
+      .clamp-3 {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         overflow: hidden;
         overflow-wrap: break-word;
       }
-      .clamp-1 { -webkit-line-clamp: 1; }
-      .clamp-2 { -webkit-line-clamp: 2; }
-      .clamp-3 { -webkit-line-clamp: 3; }
+      .clamp-1 {
+        -webkit-line-clamp: 1;
+      }
+      .clamp-2 {
+        -webkit-line-clamp: 2;
+      }
+      .clamp-3 {
+        -webkit-line-clamp: 3;
+      }
 
-      .x-large { position: relative; border-radius: var(--boxel-border-radius-xl); overflow: hidden; border: 1px solid var(--border); }
+      .x-large {
+        position: relative;
+        border-radius: var(--boxel-border-radius-xl);
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
       .x-domain {
         position: absolute;
         left: var(--boxel-sp-xs);
@@ -687,7 +886,10 @@ class Isolated extends Component<typeof MetaTagViewer> {
         color: var(--tooltip-foreground);
         font-size: var(--boxel-font-size-xs);
       }
-      .x-under { font-size: var(--boxel-font-size-xs); color: var(--muted-foreground); }
+      .x-under {
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
       .x-summary {
         display: flex;
         border: 1px solid var(--border);
@@ -695,10 +897,22 @@ class Isolated extends Component<typeof MetaTagViewer> {
         overflow: hidden;
         font-size: var(--boxel-font-size-sm);
       }
-      .x-text { display: grid; align-content: center; gap: var(--boxel-sp-6xs); padding: var(--boxel-sp-xs); min-width: 0; }
-      .x-summary .square { border-right: 1px solid var(--border); }
+      .x-text {
+        display: grid;
+        align-content: center;
+        gap: var(--boxel-sp-6xs);
+        padding: var(--boxel-sp-xs);
+        min-width: 0;
+      }
+      .x-summary .square {
+        border-right: 1px solid var(--border);
+      }
 
-      .fb { border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); }
+      .fb {
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--card-foreground);
+      }
       .fb-text {
         display: grid;
         gap: var(--boxel-sp-6xs);
@@ -715,25 +929,78 @@ class Isolated extends Component<typeof MetaTagViewer> {
         border-left: 4px solid var(--border-strong);
         font-size: var(--boxel-font-size-sm);
       }
-      .slack-title { color: var(--info-ink); font-weight: 600; }
-      .slack-img { width: 100%; max-width: 22rem; aspect-ratio: 1.91 / 1; border-radius: var(--boxel-border-radius-sm); margin-top: var(--boxel-sp-4xs); }
+      .slack-title {
+        color: var(--info-ink);
+        font-weight: 600;
+      }
+      .slack-img {
+        width: 100%;
+        max-width: 22rem;
+        aspect-ratio: 1.91 / 1;
+        border-radius: var(--boxel-border-radius-sm);
+        margin-top: var(--boxel-sp-4xs);
+      }
 
-      .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--boxel-border-radius); }
-      table { width: 100%; border-collapse: collapse; font-size: var(--boxel-font-size-sm); }
-      th, td { text-align: left; vertical-align: top; padding: var(--boxel-sp-2xs) var(--boxel-sp-sm); border-bottom: 1px solid var(--border); }
-      thead th { background: var(--inset); font-size: var(--boxel-font-size-xs); }
-      tbody th { white-space: nowrap; font-weight: 400; }
-      tbody th code { font-family: var(--font-mono); }
-      .val { overflow-wrap: break-word; min-width: 12rem; }
-      .note { display: block; font-size: var(--boxel-font-size-xs); color: var(--muted-foreground); }
-      .state { white-space: nowrap; font-size: var(--boxel-font-size-xs); font-weight: 600; }
-      .row-ok .state { color: var(--success-ink); }
-      .row-missing { background: var(--inset); }
-      .row-missing .state, .row-empty .state { color: var(--destructive-ink); }
-      .row-duplicate .state { color: var(--warning-ink); }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--boxel-border-radius);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--boxel-font-size-sm);
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: var(--boxel-sp-2xs) var(--boxel-sp-sm);
+        border-bottom: 1px solid var(--border);
+      }
+      thead th {
+        background: var(--inset);
+        font-size: var(--boxel-font-size-xs);
+      }
+      tbody th {
+        white-space: nowrap;
+        font-weight: 400;
+      }
+      tbody th code {
+        font-family: var(--font-mono);
+      }
+      .val {
+        overflow-wrap: break-word;
+        min-width: 12rem;
+      }
+      .note {
+        display: block;
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+      .state {
+        white-space: nowrap;
+        font-size: var(--boxel-font-size-xs);
+        font-weight: 600;
+      }
+      .row-ok .state {
+        color: var(--success-ink);
+      }
+      .row-missing {
+        background: var(--inset);
+      }
+      .row-missing .state,
+      .row-empty .state {
+        color: var(--destructive-ink);
+      }
+      .row-duplicate .state {
+        color: var(--warning-ink);
+      }
 
       @container mtv (width < 36rem) {
-        .mtv { padding: var(--boxel-sp); }
+        .mtv {
+          padding: var(--boxel-sp);
+        }
       }
     </style>
   </template>
@@ -754,20 +1021,61 @@ class Embedded extends Component<typeof MetaTagViewer> {
         <strong class='url'>{{if @model.url @model.url 'No URL yet'}}</strong>
         {{#if this.a.title}}<span class='title'>{{this.a.title}}</span>{{/if}}
         <span class='warn {{if this.a.warnings.length "has" "none"}}'>
-          {{#if this.a.hasSource}}{{plural this.a.warnings.length 'warning'}}{{else}}Not checked yet{{/if}}
+          {{#if this.a.hasSource}}{{plural
+              this.a.warnings.length
+              'warning'
+            }}{{else}}Not checked yet{{/if}}
         </span>
       </div>
     </div>
     <style scoped>
-      .emb { display: flex; gap: var(--boxel-sp-sm); padding: var(--boxel-sp-sm); align-items: center; }
-      .thumb { width: 8rem; aspect-ratio: 1.91 / 1; object-fit: cover; border-radius: var(--boxel-border-radius-sm); flex: none; background: var(--muted); }
-      .noimg { display: grid; place-items: center; color: var(--muted-foreground); font-size: var(--boxel-font-size-2xs); }
-      .text { display: grid; gap: var(--boxel-sp-6xs); min-width: 0; }
-      .url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .title { color: var(--muted-foreground); font-size: var(--boxel-font-size-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .warn { font-size: var(--boxel-font-size-xs); font-weight: 600; }
-      .warn.has { color: var(--destructive-ink); }
-      .warn.none { color: var(--success-ink); }
+      .emb {
+        display: flex;
+        gap: var(--boxel-sp-sm);
+        padding: var(--boxel-sp-sm);
+        align-items: center;
+      }
+      .thumb {
+        width: 8rem;
+        aspect-ratio: 1.91 / 1;
+        object-fit: cover;
+        border-radius: var(--boxel-border-radius-sm);
+        flex: none;
+        background: var(--muted);
+      }
+      .noimg {
+        display: grid;
+        place-items: center;
+        color: var(--muted-foreground);
+        font-size: var(--boxel-font-size-2xs);
+      }
+      .text {
+        display: grid;
+        gap: var(--boxel-sp-6xs);
+        min-width: 0;
+      }
+      .url {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .title {
+        color: var(--muted-foreground);
+        font-size: var(--boxel-font-size-sm);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .warn {
+        font-size: var(--boxel-font-size-xs);
+        font-weight: 600;
+      }
+      .warn.has {
+        color: var(--destructive-ink);
+      }
+      .warn.none {
+        color: var(--success-ink);
+      }
     </style>
   </template>
 }
@@ -777,11 +1085,19 @@ class Fitted extends Component<typeof MetaTagViewer> {
     return analysisOf(this.args.model);
   }
   <template>
-    <FittedCard class='fit' @imageUrl={{this.a.image}} @imageAlt='og:image' @titleTag='h3'>
+    <FittedCard
+      class='fit'
+      @imageUrl={{this.a.image}}
+      @imageAlt='og:image'
+      @titleTag='h3'
+    >
       <:placeholder><span class='noimg'>No og:image</span></:placeholder>
       <:eyebrow>
         <span class='warn {{if this.a.warnings.length "has" "none"}}'>
-          {{#if this.a.hasSource}}{{plural this.a.warnings.length 'warning'}}{{else}}Not checked{{/if}}
+          {{#if this.a.hasSource}}{{plural
+              this.a.warnings.length
+              'warning'
+            }}{{else}}Not checked{{/if}}
         </span>
       </:eyebrow>
       <:title>{{if @model.url @model.url 'No URL yet'}}</:title>
@@ -793,14 +1109,30 @@ class Fitted extends Component<typeof MetaTagViewer> {
         --fc-title-font-size: var(--boxel-font-size-sm);
         --fc-title-line-clamp: 2;
       }
-      .fit :deep(.fc-title) { overflow-wrap: break-word; }
-      .noimg { color: var(--muted-foreground); font-size: var(--boxel-font-size-2xs); text-align: center; }
-      .warn { font-weight: 600; }
-      .warn.has { color: var(--destructive-ink); }
-      .warn.none { color: var(--success-ink); }
+      .fit :deep(.fc-title) {
+        overflow-wrap: break-word;
+      }
+      .noimg {
+        color: var(--muted-foreground);
+        font-size: var(--boxel-font-size-2xs);
+        text-align: center;
+      }
+      .warn {
+        font-weight: 600;
+      }
+      .warn.has {
+        color: var(--destructive-ink);
+      }
+      .warn.none {
+        color: var(--success-ink);
+      }
       @container fitted-card (height < 50px) {
-        .fit { --fc-title-line-clamp: 1; }
-        .fit :deep(.fc-eyebrow) { display: none; }
+        .fit {
+          --fc-title-line-clamp: 1;
+        }
+        .fit :deep(.fc-eyebrow) {
+          display: none;
+        }
       }
     </style>
   </template>
@@ -833,4 +1165,3 @@ export class MetaTagViewer extends CardDef {
   static embedded = Embedded;
   static fitted = Fitted;
 }
-
