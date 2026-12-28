@@ -796,13 +796,6 @@ export class AuditComplianceDeskIsolated extends Component<
         display: grid;
         gap: var(--boxel-sp-4xs);
       }
-      .h1 {
-        font-family: var(--boxel-heading-font-family);
-        font-weight: 400;
-        font-size: var(--boxel-font-size-2xl);
-        line-height: 1;
-        text-transform: uppercase;
-      }
       .sub {
         max-inline-size: 34rem;
         color: var(--muted-foreground);
