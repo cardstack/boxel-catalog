@@ -728,13 +728,6 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
         text-transform: uppercase;
         color: var(--muted-foreground);
       }
-      h1 {
-        font-family: var(--boxel-heading-font-family);
-        font-weight: 400;
-        font-size: 2.5rem; /* ladder 40px page title: no Boxel display token */
-        line-height: var(--boxel-line-height-xl);
-        text-transform: uppercase;
-      }
       .sub {
         font-size: var(--boxel-font-size-xs);
         color: var(--muted-foreground);
