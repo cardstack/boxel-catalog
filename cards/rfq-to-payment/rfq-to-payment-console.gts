@@ -1322,13 +1322,6 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
       .head .cap {
         margin-block-end: var(--boxel-sp-xxxs);
       }
-      h1 {
-        font-family: var(--boxel-heading-font-family, var(--font-sans));
-        font-weight: 400;
-        font-size: 2.5rem;
-        line-height: 1;
-        text-transform: uppercase;
-      }
       h2 {
         font-size: var(--boxel-font-size-xs);
         font-weight: 700;
