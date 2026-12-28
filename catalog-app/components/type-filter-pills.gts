@@ -29,6 +29,8 @@ const PILLS: PillModel[] = [
 
 interface PillRowSignature {
   Args: {
+    showcaseExcludedKeys: readonly string[];
+    hiddenKeys: readonly string[];
     activeKey: string;
     onSelect: (key: string) => void;
     results?: SearchResultsYield;
@@ -36,22 +38,32 @@ interface PillRowSignature {
 }
 
 class PillRow extends GlimmerComponent<PillRowSignature> {
+  get pills(): PillModel[] {
+    return PILLS.filter(({ key }) => !this.args.hiddenKeys.includes(key));
+  }
+
   // A string, so that a count of 0 still renders.
   private countFor = ({ key, label }: PillModel): string | undefined => {
     let { results } = this.args;
     if (!results || results.isLoading) {
       return undefined;
     }
-    if (key === 'all') {
-      return String(results.meta.page.total);
-    }
     // ponytail: counts the rows on the page, which the server caps at 500.
-    // Past that many listings the types need a server-side count.
-    let ofType = results.entries.filter(({ item }) => {
-      let type = item?.meta.adoptsFrom;
-      return type && 'name' in type && type.name === `${label}Listing`;
-    });
-    return String(ofType.length);
+    // Past that many listings the pills need a server-side count.
+    let countOf = (typeLabel: string) =>
+      results.entries.filter(({ item }) => {
+        let type = item?.meta.adoptsFrom;
+        return type && 'name' in type && type.name === `${typeLabel}Listing`;
+      }).length;
+    if (key === 'all') {
+      return String(
+        this.args.showcaseExcludedKeys.reduce(
+          (total, excluded) => total - countOf(typeMetaForKey(excluded).label),
+          results.meta.page.total,
+        ),
+      );
+    }
+    return String(countOf(label));
   };
 
   private dotStyle = (colorVar: string) =>
@@ -60,7 +72,7 @@ class PillRow extends GlimmerComponent<PillRowSignature> {
   private isActive = (key: string) => key === this.args.activeKey;
 
   <template>
-    {{#each PILLS key='key' as |pill|}}
+    {{#each this.pills key='key' as |pill|}}
       <BoxelButton
         @kind='text-only'
         @size='auto'
@@ -113,6 +125,8 @@ class PillRow extends GlimmerComponent<PillRowSignature> {
 interface PillsSignature {
   Args: {
     listingModule: string;
+    showcaseExcludedKeys: readonly string[]; // type keys the 'All' pill leaves out
+    hiddenKeys: readonly string[]; // type keys that get no pill
     activeKey: string; // 'all' or a type key
     onSelect: (key: string) => void;
     realms: string[];
@@ -150,13 +164,20 @@ export default class TypeFilterPills extends GlimmerComponent<PillsSignature> {
           as |results|
         >
           <PillRow
+            @showcaseExcludedKeys={{@showcaseExcludedKeys}}
+            @hiddenKeys={{@hiddenKeys}}
             @activeKey={{@activeKey}}
             @onSelect={{@onSelect}}
             @results={{results}}
           />
         </@context.searchResultsComponent>
       {{else}}
-        <PillRow @activeKey={{@activeKey}} @onSelect={{@onSelect}} />
+        <PillRow
+          @showcaseExcludedKeys={{@showcaseExcludedKeys}}
+          @hiddenKeys={{@hiddenKeys}}
+          @activeKey={{@activeKey}}
+          @onSelect={{@onSelect}}
+        />
       {{/if}}
     </div>
 

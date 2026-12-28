@@ -60,6 +60,7 @@ const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
 const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
+const heroCatalogId = `${testDestinationRealmURL}hero-catalog`;
 const threeExampleIds = [
   `${nonCatalogRealmURL}author/Author/example`,
   `${nonCatalogRealmURL}blog-post/BlogPost/example`,
@@ -109,6 +110,21 @@ export function runTests() {
           contents: {
             ...SYSTEM_CARD_FIXTURE_CONTENTS,
             ...makeDestinationRealmContents(),
+            // A catalog with a listing in its hero.
+            'hero-catalog.json': {
+              data: {
+                type: 'card',
+                relationships: {
+                  'featured.0': { links: { self: authorListingId } },
+                },
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/catalog`,
+                    name: 'Catalog',
+                  },
+                },
+              },
+            },
             // Lives outside the mock catalog realm so the gallery counts there
             // stay as they are.
             'Listing/three-examples.json': {
@@ -583,7 +599,39 @@ export function runTests() {
               .doesNotExist('the hero is hidden while a search is active');
           });
 
-          test('type pill filters the gallery to that listing type', async function (assert) {
+          test('showcase leaves out themes and skills, in search too', async function (assert) {
+            await waitUntil(
+              () =>
+                document.querySelectorAll(
+                  '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
+                ).length === 8,
+              { timeout: 10_000 },
+            );
+            assert
+              .dom('[data-test-cards-grid-item*="ThemeListing/"]')
+              .doesNotExist('no theme in the showcase grid');
+            assert
+              .dom(`[data-test-cards-grid-item="${pirateSkillListingId}"]`)
+              .doesNotExist('no skill in the showcase grid');
+            assert
+              .dom('[data-test-type-pill="card"]')
+              .exists('showcase shows a pill for a type it lists');
+            assert
+              .dom('[data-test-type-pill="skill"]')
+              .doesNotExist('showcase shows no Skills pill');
+            assert
+              .dom('[data-test-type-pill="theme"]')
+              .doesNotExist('showcase shows no Themes pill');
+
+            await fillIn('[data-test-storefront-search]', 'Pirate');
+            await waitFor('[data-test-no-results]', { timeout: 10_000 });
+            assert
+              .dom('[data-test-no-results]')
+              .exists('a showcase search does not find a skill');
+          });
+
+          test('a type pill filters the gallery to that listing type', async function (assert) {
+            await click('[data-test-type-pill="card"]');
             await click('[data-test-type-pill="skill"]');
             await waitUntil(
               () =>
@@ -609,13 +657,17 @@ export function runTests() {
               find(
                 `[data-test-type-pill="${key}"] [data-test-type-pill-count]`,
               )?.textContent?.trim();
-            assert.strictEqual(count('all'), '11');
-            assert.strictEqual(count('skill'), '2');
+            assert.strictEqual(count('all'), '8', 'as many as the showcase');
             assert.strictEqual(count('component'), '0');
+
+            await selectTab('skill');
+            await waitFor('[data-test-type-pill="skill"]');
+            assert.strictEqual(count('all'), '8', 'the same from another tab');
+            assert.strictEqual(count('skill'), '2');
           });
 
-          test('a type pill and a search combine', async function (assert) {
-            await click('[data-test-type-pill="skill"]');
+          test('a tab and a search combine', async function (assert) {
+            await selectTab('skill');
             await fillIn('[data-test-storefront-search]', 'Pirate');
             await waitUntil(
               () =>
@@ -643,14 +695,33 @@ export function runTests() {
               () =>
                 document.querySelectorAll(
                   '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
-                ).length === 11,
+                ).length === 8,
               { timeout: 10_000 },
             );
             assert
               .dom('[data-test-cards-grid-cards] [data-test-cards-grid-item]')
-              .exists({ count: 11 }, 'the full gallery returns');
+              .exists({ count: 8 }, 'the full gallery returns');
           });
         });
+      });
+    });
+
+    module('catalog hero', function () {
+      // The page shows stored HTML until the app has started, and a click on a
+      // button there does nothing. A link works in both.
+      test('"View details" is a link to the listing, and a click opens it on the stack', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
+        });
+        let details =
+          '[data-test-hero-slide="0"] [data-test-listing-fitted-details]';
+        await waitFor(details);
+        assert.dom(details).hasTagName('a');
+        assert.dom(details).hasAttribute('href', authorListingId);
+
+        await click(details);
+        await waitForCardOnStack(authorListingId);
+        assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
       });
     });
 

@@ -32,10 +32,13 @@ const TAB_OPTIONS = [
   { tabId: 'showcase', displayName: 'Showcase' },
   { tabId: 'card', displayName: 'Cards' },
   { tabId: 'field', displayName: 'Fields' },
-  { tabId: 'skill', displayName: 'Skills' },
   { tabId: 'component', displayName: 'Components' },
+  { tabId: 'skill', displayName: 'Skills' },
   { tabId: 'theme', displayName: 'Themes' },
 ];
+
+// Showcase leaves these types to their own tabs.
+const SHOWCASE_EXCLUDED_TABS = ['theme', 'skill'];
 
 const capitalize = (str: string) => str[0].toUpperCase() + str.slice(1);
 
@@ -58,6 +61,11 @@ class Isolated extends Component<typeof Catalog> {
     this.activeTabId = key === 'all' ? 'showcase' : key;
   }
 
+  // Showcase shows no pill for a type its grid leaves out.
+  get hiddenPillKeys() {
+    return this.activeTabId === 'showcase' ? SHOWCASE_EXCLUDED_TABS : [];
+  }
+
   private debouncedSetSearchKey = debounce((value: string) => {
     this.searchValue = value || undefined;
   }, 300);
@@ -76,20 +84,25 @@ class Isolated extends Component<typeof Catalog> {
     return new URL('./listing/listing', import.meta.url).href;
   }
 
-  get query(): Query {
+  private queryFor(tabId: string, searchFilter?: Filter): Query {
+    let isShowcase = tabId === 'showcase';
+    let ref = (name: string) => ({ module: this.listingModule, name });
     return {
       filter: {
-        on: {
-          // @ts-expect-error module href is a string; CodeRef typing is stricter
-          module: this.listingModule,
-          name:
-            this.activeTabId === 'showcase'
-              ? 'Listing'
-              : `${capitalize(this.activeTabId)}Listing`,
-        },
-        every: [this.searchFilter].filter(Boolean) as Filter[],
+        // @ts-expect-error module href is a string; CodeRef typing is stricter
+        on: ref(isShowcase ? 'Listing' : `${capitalize(tabId)}Listing`),
+        every: [
+          ...(isShowcase ? SHOWCASE_EXCLUDED_TABS : []).map((key) => ({
+            not: { type: ref(`${capitalize(key)}Listing`) },
+          })),
+          searchFilter,
+        ].filter(Boolean) as Filter[],
       },
     };
+  }
+
+  get query(): Query {
+    return this.queryFor(this.activeTabId, this.searchFilter);
   }
 
   get searchFilter(): AnyFilter | undefined {
@@ -185,6 +198,8 @@ class Isolated extends Component<typeof Catalog> {
               </div>
               <TypeFilterPills
                 @listingModule={{this.listingModule}}
+                @showcaseExcludedKeys={{SHOWCASE_EXCLUDED_TABS}}
+                @hiddenKeys={{this.hiddenPillKeys}}
                 @activeKey={{this.activePillKey}}
                 @onSelect={{this.selectPill}}
                 @realms={{this.realmHrefs}}
