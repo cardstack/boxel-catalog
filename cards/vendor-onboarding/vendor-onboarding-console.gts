@@ -1499,13 +1499,6 @@ export class VendorOnboardingConsole extends Component<
         display: grid;
         gap: var(--boxel-sp-5xs);
       }
-      h1 {
-        font-family: var(--boxel-heading-font-family, var(--font-sans));
-        font-weight: 400;
-        font-size: 2.5rem;
-        line-height: 1;
-        text-transform: uppercase;
-      }
       h2 {
         font-size: var(--boxel-font-size-xs);
         font-weight: 700;
