@@ -2,31 +2,31 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Task\n\nA shared module of the catalog's `cards/tasks` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: TaskStatusField, Task.",
+      "readMe": "## Task\n\nA general to-do, for any app that needs one. Fields: `title`, `details` (markdown), `status`, `priority`, `dueDate`, `createdAt`, `assignee` (a User), `tags`, and `subtasks`, which are tasks too.\n\n`status` is `Not Started`, `In Progress`, `Blocked` or `Done`. `TaskStatusField`, in the same module, holds those values and the moves allowed between them: a blocked task goes back to In Progress before it can be done, and a done one reopens to In Progress.\n\n```ts\nimport { Task } from '@cardstack/catalog/cards/tasks/task';\n\n@field tasks = linksToMany(() => Task);\n```\n\nA parent lists its subtasks. A subtask has no link back to its parent, so the two can't disagree.\n\n### Extending it\nAdd what your app needs, such as a project link or a sprint, in a subclass. If your tasks need other statuses, define a separate card instead of overriding these.\n\n### Non-goals\nNo recurrence, dependencies or time tracking.\n\n### Example\n`Task/spring-campaign-launch`, a task in progress with four subtasks.",
       "ref": {
         "module": "../task",
-        "name": "TaskStatusField"
+        "name": "Task"
       },
-      "specType": null,
+      "specType": "card",
       "containedExamples": [],
       "cardTitle": "Task",
-      "cardDescription": "Task: a shared module in cards/tasks that exports TaskStatusField, Task.",
+      "cardDescription": "One thing to do: status, priority, due date and assignee, with subtasks.",
       "cardInfo": {
         "name": null,
         "summary": null,
         "cardThumbnailURL": null,
-        "notes": "generated:module-spec"
+        "notes": null
       }
     },
     "relationships": {
-      "linkedExamples": {
+      "cardInfo.theme": {
         "links": {
           "self": null
         }
       },
-      "cardInfo.theme": {
+      "linkedExamples.0": {
         "links": {
-          "self": null
+          "self": "../Task/spring-campaign-launch"
         }
       }
     },

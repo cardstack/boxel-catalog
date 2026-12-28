@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Payroll Filing\n\nOne form owed to one agency for one period, such as Form 941 for a quarter. Set `agencyId`, `form`, `periodStart` and `periodEnd`.\n\n- `status` is `open`, `filed` or `paid`. Only the operations below move it.\n- `lines` (`FilingLine`: `key`, `label`, `amountMinor`, `employeeId`) and `dueMinor` depend on it. While the filing is open they are worked out from the payroll runs and journal of the period, so they follow every new run. Once filed they are the figures recorded then.\n- `openMinor` is what is due less `paidMinor`. `payments` lists the bank payments made for it, and `filedOn` and `filedBy` say when and by whom it was filed.\n\n```ts\nimport { PayrollFiling } from '@cardstack/catalog/cards/accounting/ledger-payroll-filings';\n```\n\n### Operations\n- `file`: records the lines and amount due the filer saw. Asserts that the filing is open, that the filing date is after the period ends, and that the amount is whole cents and not negative. A filing with nothing due goes straight to `paid`.\n- `markPaid`: records a payment. Refuses an open filing, a payment already recorded, and more than is still open.\n- `unmarkPaid`: takes a payment back off.\n- `openNext`: creates the agency's filing for its next period.\n\nThe payroll page of the books desk sends these together with the matching change to the agency or bank payment.\n\n### Non-goals\nNothing is e-filed: the form is for a person to file. Amounts are integer cents (`…Minor` fields) with no currency field.\n\n### Example\n`PayrollFiling/irs-941-2027-q1`, the open Form 941 for January through March 2027.",
+      "ref": {
+        "module": "../ledger-payroll-filings",
+        "name": "PayrollFiling"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Payroll Filing",
+      "cardDescription": "One payroll tax form for one period: its lines worked out from the period's payroll until it is filed, then what was filed and paid.",
+      "cardInfo": {
+        "name": "Payroll Filing",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../PayrollFiling/irs-941-2027-q1"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

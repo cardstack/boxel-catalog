@@ -1,0 +1,67 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## File Content Field\n\nA file's name and contents carried on a card, for handing a set of files from one step to another. The catalog's submission flow collects a listing's files this way.\n\n- `filename`: the file's name or path.\n- `contents`: the source text, or base64 when the file is binary.\n- `isBinary`: true when `contents` is base64. It is set by whoever read the file, because the extension doesn't always tell. Values saved before the flag existed leave it unset, so fall back to the filename then.\n\n```ts\nimport { FileContentField } from '@cardstack/catalog/fields/file-content/file-content';\n\n@field files = containsMany(FileContentField);\n```\n\n**embedded** shows the name, the line count and the first six lines. **atom** shows the name.\n\n### In the same module\n- `FileManifestEntryField`: `filename`, `size` and `kind` (`text` or `binary`), for listing files without their contents.\n- `FileCollectionResult`: a card holding `allFileContents`, what the collecting command returns.\n\n### Non-goals\nDoesn't store or upload a file. To point at a file in the workspace, link a file with `linksTo(FileDef)`.\n\n### Examples\nA short module, and a one-line text file.",
+      "ref": {
+        "module": "../file-content",
+        "name": "FileContentField"
+      },
+      "specType": "field",
+      "containedExamples": [
+        {
+          "filename": "greeting.gts",
+          "contents": "import { CardDef, contains, field } from '@cardstack/base/card-api';\nimport StringField from '@cardstack/base/string';\n\nexport class Greeting extends CardDef {\n  static displayName = 'Greeting';\n  @field message = contains(StringField);\n}\n",
+          "isBinary": false
+        },
+        {
+          "filename": "notes/todo.txt",
+          "contents": "Order more labels",
+          "isBinary": false
+        }
+      ],
+      "cardTitle": "File Content Field",
+      "cardDescription": "One file held as a value: its name, its contents and whether those contents are text or base64.",
+      "cardInfo": {
+        "name": "File Content Field",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      },
+      "fields": {
+        "containedExamples": [
+          {
+            "adoptsFrom": {
+              "module": "../file-content",
+              "name": "FileContentField"
+            }
+          },
+          {
+            "adoptsFrom": {
+              "module": "../file-content",
+              "name": "FileContentField"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

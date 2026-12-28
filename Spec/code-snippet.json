@@ -4,7 +4,7 @@
     "attributes": {
       "ref": {
         "module": "../components/code-snippet",
-        "name": "CodeSnippet"
+        "name": "default"
       },
       "specType": "component",
       "readMe": null,
