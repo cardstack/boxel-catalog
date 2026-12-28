@@ -146,3 +146,28 @@ export function isCurrent(
       (loose || home.get(nameKey(p.giver)) !== home.get(nameKey(p.receiver))),
   );
 }
+
+// The people still to look at their match, in group order. `seen` holds the names of those
+// who have looked, so reordering the group skips nobody. Empty when the draw is not current.
+export function waiting(
+  people: Person[],
+  pairs: Pair[],
+  seen: string[],
+  loose = false,
+): string[] {
+  if (!isCurrent(people, pairs, loose)) return [];
+  let looked = new Set(seen.map(nameKey));
+  return people.map((p) => p.name).filter((name) => !looked.has(nameKey(name)));
+}
+
+// The person `giver` is buying for, as they are in the group now (a re-capitalised name still finds them).
+export function matchFor<P extends Person>(
+  people: P[],
+  pairs: Pair[],
+  giver: string,
+): P | undefined {
+  let pair = pairs.find((p) => nameKey(p.giver) === nameKey(giver));
+  if (!pair) return undefined;
+  let receiver = nameKey(pair.receiver);
+  return people.find((p) => nameKey(p.name) === receiver);
+}

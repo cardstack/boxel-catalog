@@ -26,7 +26,9 @@ import {
   draw,
   duplicateName,
   isCurrent,
+  matchFor,
   nameKey,
+  waiting,
   peopleShort,
   biggestHousehold,
   familyMatchesNeeded,
@@ -89,6 +91,10 @@ class Isolated extends Component<typeof SecretSanta> {
   // one household is more than half the group, so no fair draw exists
   get tooMany() {
     return this.people.length >= 2 && peopleShort(this.people as any) > 0;
+  }
+  // stays up while the switch is on, so it can be turned off after the group grows
+  get showLoose() {
+    return this.tooMany || this.loose;
   }
   get duplicate() {
     return duplicateName(this.people as any);
@@ -350,7 +356,7 @@ class Isolated extends Component<typeof SecretSanta> {
         {{#if this.passError}}
           <Alert @tone='danger'>{{this.passError}}</Alert>
         {{/if}}
-        {{#if this.tooMany}}
+        {{#if this.showLoose}}
           <label class='toggle'>
             <Switch
               @checked={{this.loose}}
@@ -541,20 +547,20 @@ class PassIsolated extends Component<typeof SantaPass> {
   get pairs() {
     return this.args.model.group?.pairs ?? [];
   }
-  // a draw made before the group was edited counts as not drawn
-  get order() {
-    let loose = Boolean(this.args.model.group?.allowFamilyMatches);
-    return isCurrent(this.people as any, this.pairs as any, loose)
-      ? this.people.map((p) => p.name)
-      : [];
+  get total() {
+    return this.pairs.length;
   }
-  // People who have looked are saved by name, so reordering the group skips nobody.
+  // empty when the draw is stale: a draw made before the group was edited counts as not drawn
   get waiting() {
-    let seen = new Set((this.args.model.seen ?? []).map(nameKey));
-    return this.order.filter((name) => !seen.has(nameKey(name)));
+    return waiting(
+      this.people as any,
+      this.pairs as any,
+      this.args.model.seen ?? [],
+      Boolean(this.args.model.group?.allowFamilyMatches),
+    );
   }
   get doneCount() {
-    return this.order.length - this.waiting.length;
+    return this.total - this.waiting.length;
   }
   get current() {
     return this.waiting[0] ?? null;
@@ -563,16 +569,17 @@ class PassIsolated extends Component<typeof SantaPass> {
     return this.waiting[1] ?? null;
   }
   get done() {
-    return this.order.length > 0 && !this.current;
+    return (
+      !this.current &&
+      isCurrent(
+        this.people as any,
+        this.pairs as any,
+        Boolean(this.args.model.group?.allowFamilyMatches),
+      )
+    );
   }
   get match() {
-    let pair = this.pairs.find(
-      (p) => nameKey(p.giver) === nameKey(this.current ?? ''),
-    );
-    let receiver = this.people.find(
-      (p) => nameKey(p.name) === nameKey(pair?.receiver ?? ''),
-    );
-    return { name: receiver?.name, wishlist: receiver?.wishlist };
+    return matchFor(this.people as any, this.pairs as any, this.current ?? '');
   }
 
   take = () => (this.shown = true);
@@ -587,7 +594,7 @@ class PassIsolated extends Component<typeof SantaPass> {
       {{#if this.done}}
         <h1>Everyone has their match.</h1>
       {{else if this.current}}
-        <p class='quiet'>{{this.doneCount}} of {{this.order.length}} done</p>
+        <p class='quiet'>{{this.doneCount}} of {{this.total}} done</p>
         {{#if this.shown}}
           <p class='lead'>{{this.current}}, you're buying for</p>
           <div class='match' data-santa-match>

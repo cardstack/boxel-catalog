@@ -6,6 +6,8 @@ import {
   duplicateName,
   familyMatchesNeeded,
   isCurrent,
+  matchFor,
+  waiting,
   type Pair,
   type Person,
 } from './draw';
@@ -160,6 +162,36 @@ export function runTests() {
       assert.false(isCurrent(moved, pairs), 'a match is now in one household');
       assert.true(isCurrent(moved, pairs, true), 'unless matches are allowed');
       assert.false(isCurrent(people, []), 'never drawn');
+    });
+
+    test('the pass card finds who is waiting and who they buy for', function (assert) {
+      let people = group([2, 2, 0]).map((p) => ({ ...p, wishlist: p.name }));
+      let pairs = draw(people, seeded(2))!;
+      let names = people.map((p) => p.name);
+      assert.deepEqual(waiting(people, pairs, []), names, 'nobody has looked');
+
+      let seen = [names[1].toUpperCase()];
+      let reordered = [...people].reverse();
+      assert.deepEqual(
+        waiting(reordered, pairs, seen),
+        reordered.map((p) => p.name).filter((n) => n !== names[1]),
+        'a reordered group skips only the person who looked',
+      );
+      assert.deepEqual(waiting(people, pairs, names), [], 'everyone looked');
+      assert.deepEqual(
+        waiting(people, draw(people, seeded(9))!, []),
+        names,
+        'a new draw with seen reset starts again',
+      );
+      assert.deepEqual(waiting(people.slice(1), pairs, []), [], 'stale draw');
+
+      let shouted = people.map((p) => ({ ...p, name: p.name.toUpperCase() }));
+      for (let pair of pairs) {
+        let match = matchFor(shouted, pairs, ` ${pair.giver} `)!;
+        assert.strictEqual(match.name, pair.receiver.toUpperCase());
+        assert.strictEqual(match.wishlist, pair.receiver, 'with the wishlist');
+      }
+      assert.strictEqual(matchFor(people, pairs, 'nobody'), undefined);
     });
   });
 }
