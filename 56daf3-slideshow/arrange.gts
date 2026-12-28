@@ -96,7 +96,11 @@ export class TileEditor {
   @tracked landing: Box | null = null;
   @tracked problem: string | undefined;
 
-  constructor(private deck: Deck) {}
+  private deck: Deck;
+
+  constructor(deck: Deck) {
+    this.deck = deck;
+  }
 
   get slide(): Tiled | undefined {
     let slide = this.deck.slide();
