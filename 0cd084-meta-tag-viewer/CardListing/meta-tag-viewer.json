@@ -27,6 +27,11 @@
           "self": "../MetaTagViewer/paste-sample"
         }
       },
+      "examples.3": {
+        "links": {
+          "self": "../MetaTagViewer/sylva-video-raw"
+        }
+      },
       "tags.0": {
         "links": {
           "self": "@cardstack/catalog/Tag/card"

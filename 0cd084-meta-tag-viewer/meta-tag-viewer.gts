@@ -49,17 +49,24 @@ interface Analysis {
   domain: string;
   twitterCard: string;
   displayUrl: string;
+  url: string; // the address this analysis came from
 }
 
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv|mkv)(?:[?#]|$)/i;
 const IMPORTANT = ['og:title', 'og:image', 'og:description', 'twitter:card'];
+// Keys a page may legitimately repeat: several values are not a conflict.
+const REPEATABLE =
+  /^(article:tag|og:(image|video|audio)(:.+)?|icon|apple-touch-icon|alternate.*)$/;
+// Responses with a <head> to read. image/svg+xml is XML but not a page.
+const HTML_TYPE = /^\s*(text\/html|application\/xhtml\+xml)/i;
 const KEEP_LINK =
   /(^|\s)(canonical|icon|apple-touch-icon|mask-icon|alternate)(\s|$)/i;
 
 function relevantTags(doc: Document): Element[] {
   return [...doc.querySelectorAll('title, meta, link')].filter((el) => {
     let tag = el.tagName.toLowerCase();
-    if (tag === 'title') return true;
+    // An inline SVG's <title> names an icon, not the page.
+    if (tag === 'title') return !el.closest('svg');
     if (tag === 'link') return KEEP_LINK.test(el.getAttribute('rel') ?? '');
     let name = (
       el.getAttribute('property') ??
@@ -134,8 +141,9 @@ export function analyze(input: {
   isHtml: boolean;
   contentType: string;
   hasSource: boolean;
+  status?: number;
 }): Analysis {
-  let { url, html, isHtml, contentType } = input;
+  let { url, html, isHtml, contentType, status } = input;
   let tags = isHtml && html ? readTags(html) : [];
   let first = (key: string) =>
     tags.find((t) => t.key === key && t.value.trim())?.value.trim() ?? '';
@@ -171,6 +179,8 @@ export function analyze(input: {
     } else if (!list[0].value.trim()) {
       state = 'duplicate';
       note = `the first of ${list.length} tags is empty — a crawler that reads the first one gets nothing`;
+    } else if (values.length > 1 && REPEATABLE.test(key)) {
+      note = `${values.length} values`;
     } else if (values.length > 1) {
       state = 'duplicate';
       note = `${list.length} tags with ${values.length} different values — most crawlers take the first`;
@@ -196,11 +206,19 @@ export function analyze(input: {
         : first(k)),
   );
   for (let key of warnings) {
-    rows.push({ key, value: '', state: 'missing', note: 'not in the page' });
+    // A present-but-empty tag already has its row above.
+    if (!seen.has(key))
+      rows.push({ key, value: '', state: 'missing', note: 'not in the page' });
   }
 
   let findings: Finding[] = [];
   let ct = contentType.split(';')[0].trim() || 'unknown';
+  if (input.hasSource && status && (status < 200 || status > 299)) {
+    findings.push({
+      tone: 'danger',
+      text: `The server answered ${status} — this is an error page, and crawlers show no preview for one whatever tags it carries.`,
+    });
+  }
   if (input.hasSource && !isHtml) {
     findings.push({
       tone: 'danger',
@@ -275,6 +293,7 @@ export function analyze(input: {
     domain: hostOf(displayUrl),
     twitterCard: first('twitter:card'),
     displayUrl,
+    url,
   };
 }
 
@@ -287,9 +306,10 @@ function analysisOf(m: Partial<MetaTagViewer> | undefined): Analysis {
   return analyze({
     url: (paste ? m?.url : m?.fetchedUrl || m?.url)?.trim() ?? '',
     html: paste ? m?.pastedHtml : m?.fetchedHead,
-    isHtml: paste || /html|xml/i.test(contentType),
+    isHtml: paste || HTML_TYPE.test(contentType),
     contentType,
     hasSource,
+    status: paste ? undefined : m?.fetchedStatus,
   });
 }
 
@@ -310,6 +330,14 @@ const AcceptField = enumField(StringField, {
   displayName: 'Accept header',
   options: ACCEPT_OPTIONS,
 });
+
+// The URL is saved card data that someone else may copy into a shell:
+// only http(s) URLs are shown, single-quoted so nothing in them expands.
+export function curlCommand(rawUrl: string | undefined): string {
+  let raw = rawUrl?.trim() ?? '';
+  let url = /^https?:\/\//i.test(raw) ? raw.replace(/'/g, `'\\''`) : '<url>';
+  return `curl -sL -A "Twitterbot/1.0" -H "Accept: text/html" -- '${url}'`;
+}
 
 const eq = (a: unknown, b: unknown) => a === b;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -340,11 +368,7 @@ class Isolated extends Component<typeof MetaTagViewer> {
     return !this.args.model?.url?.trim();
   }
   get curlCommand() {
-    // The URL is saved card data that someone else may copy into a shell:
-    // only http(s) URLs are shown, single-quoted so nothing in them expands.
-    let raw = this.args.model?.url?.trim() ?? '';
-    let url = /^https?:\/\//i.test(raw) ? raw.replace(/'/g, `'\\''`) : '<url>';
-    return `curl -sL -A "Twitterbot/1.0" -H "Accept: text/html" -- '${url}'`;
+    return curlCommand(this.args.model?.url);
   }
   get showResponse() {
     return !this.isPaste && Boolean(this.args.model?.fetchedAt);
@@ -420,7 +444,7 @@ class Isolated extends Component<typeof MetaTagViewer> {
       m.fetchedContentType = type;
       let length = res.headers.get('content-length');
       m.fetchedContentLength = length ? Number(length) : undefined;
-      if (/html|xml/i.test(type)) {
+      if (HTML_TYPE.test(type)) {
         m.fetchedHead = extractHead(await res.text());
       } else {
         m.fetchedHead = '';
@@ -576,11 +600,7 @@ class Isolated extends Component<typeof MetaTagViewer> {
                     {{#if this.a.image}}
                       <img class='img square' src={{this.a.image}} alt='' />
                     {{else}}
-                      <div
-                        class='noimg square'
-                        role='img'
-                        aria-label='No image'
-                      >No image</div>
+                      <div class='noimg square'>No image</div>
                     {{/if}}
                     <div class='x-text'>
                       <span class='muted'>{{this.a.domain}}</span>
@@ -601,8 +621,7 @@ class Isolated extends Component<typeof MetaTagViewer> {
                   {{#if this.a.image}}
                     <img class='img wide' src={{this.a.image}} alt='' />
                   {{else}}
-                    <div class='noimg wide' role='img' aria-label='No image'>No
-                      og:image — no thumbnail</div>
+                    <div class='noimg wide'>No og:image — no thumbnail</div>
                   {{/if}}
                   <div class='fb-text'>
                     <span class='caps'>{{this.a.domain}}</span>
@@ -637,11 +656,7 @@ class Isolated extends Component<typeof MetaTagViewer> {
                   {{#if this.a.image}}
                     <img class='img slack-img' src={{this.a.image}} alt='' />
                   {{else}}
-                    <div
-                      class='noimg slack-img'
-                      role='img'
-                      aria-label='No image'
-                    >No image</div>
+                    <div class='noimg slack-img'>No image</div>
                   {{/if}}
                 </div>
               </figure>
@@ -720,11 +735,8 @@ class Isolated extends Component<typeof MetaTagViewer> {
         gap: var(--boxel-sp-sm);
         justify-items: start;
       }
-      .paste,
-      .controls :deep(input[type='url']) {
-        width: 100%;
-      }
       .paste {
+        width: 100%;
         min-height: 14rem;
         font-family: var(--font-mono);
         font-size: var(--boxel-font-size-xs);
@@ -1032,10 +1044,10 @@ class Embedded extends Component<typeof MetaTagViewer> {
       {{#if this.a.image}}
         <img class='thumb' src={{this.a.image}} alt='' />
       {{else}}
-        <div class='thumb noimg' role='img' aria-label='No image'>No og:image</div>
+        <div class='thumb noimg'>No og:image</div>
       {{/if}}
       <div class='text'>
-        <strong class='url'>{{if @model.url @model.url 'No URL yet'}}</strong>
+        <strong class='url'>{{if this.a.url this.a.url 'No URL yet'}}</strong>
         {{#if this.a.title}}<span class='title'>{{this.a.title}}</span>{{/if}}
         <span class='warn {{if this.a.warnings.length "has" "none"}}'>
           {{#if this.a.hasSource}}{{plural
@@ -1117,7 +1129,7 @@ class Fitted extends Component<typeof MetaTagViewer> {
             }}{{else}}Not checked{{/if}}
         </span>
       </:eyebrow>
-      <:title>{{if @model.url @model.url 'No URL yet'}}</:title>
+      <:title>{{if this.a.url this.a.url 'No URL yet'}}</:title>
       <:subtitle>{{this.a.title}}</:subtitle>
     </FittedCard>
     <style scoped>
@@ -1125,8 +1137,6 @@ class Fitted extends Component<typeof MetaTagViewer> {
         --fc-image-background: var(--muted);
         --fc-title-font-size: var(--boxel-font-size-sm);
         --fc-title-line-clamp: 2;
-      }
-      .fit :deep(.fc-title) {
         overflow-wrap: break-word;
       }
       .noimg {
@@ -1147,7 +1157,7 @@ class Fitted extends Component<typeof MetaTagViewer> {
         .fit {
           --fc-title-line-clamp: 1;
         }
-        .fit :deep(.fc-eyebrow) {
+        .warn {
           display: none;
         }
       }
@@ -1175,7 +1185,10 @@ export class MetaTagViewer extends CardDef {
 
   @field cardTitle = contains(StringField, {
     computeVia: function (this: MetaTagViewer) {
-      return this.url ? `Meta tags · ${this.url}` : 'Meta Tag Viewer';
+      return (
+        this.cardInfo?.name ||
+        (this.url ? `Meta tags · ${this.url}` : 'Meta Tag Viewer')
+      );
     },
   });
 
