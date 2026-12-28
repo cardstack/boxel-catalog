@@ -3,7 +3,7 @@ import { on } from '@ember/modifier';
 import { BoxelButton } from '@cardstack/boxel-ui/components';
 import { Image } from '@cardstack/pretui/components/image';
 import { htmlSafe } from '@ember/template';
-import { CardDef, CardContext } from '@cardstack/base/card-api';
+import { CardDef, CardContext, openableURLOf } from '@cardstack/base/card-api';
 
 import { type Listing } from '../listing/listing';
 import { typeMetaForDisplayName } from '../listing/listing-type-meta';
@@ -41,6 +41,10 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
     return (this.listing.images ?? [])
       .map((image) => image?.url)
       .find((url): url is string => Boolean(url));
+  }
+
+  get detailsHref(): string | undefined {
+    return openableURLOf(this.listing);
   }
 
   // The hover card's buttons stop their clicks, so this gets the rest.
@@ -81,7 +85,11 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
       data-test-hero-slide={{@index}}
       ...attributes
     >
-      <ListingHoverCard @listing={{this.listing}} @context={{@context}}>
+      <ListingHoverCard
+        @listing={{this.listing}}
+        @context={{@context}}
+        @detailsHref={{this.detailsHref}}
+      >
         {{#if this.imageUrl}}
           {{! Image holds the frame on its loading ground and fades the
               screenshot in once decoded, so a half-downloaded picture never

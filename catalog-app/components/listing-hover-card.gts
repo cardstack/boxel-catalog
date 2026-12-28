@@ -14,6 +14,10 @@ interface Signature {
   Args: {
     listing: Listing;
     context?: CardContext;
+    // The listing's URL. With it, View details is a link, so it works in the
+    // stored HTML a page shows until the app has started, which has no
+    // handlers.
+    detailsHref?: string;
   };
   Blocks: {
     default: [];
@@ -42,7 +46,14 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
 
   viewDetails = (event: Event) => {
     event.stopPropagation();
-    this.actions?.view();
+    let { metaKey, ctrlKey, shiftKey, altKey } = event as MouseEvent;
+    let opensElsewhere = metaKey || ctrlKey || shiftKey || altKey;
+    if (!this.actions || (this.args.detailsHref && opensElsewhere)) {
+      // The browser follows the link.
+      return;
+    }
+    event.preventDefault();
+    this.actions.view();
   };
 
   openRemix = (event: Event) => {
@@ -85,6 +96,8 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
           {{/if}}
         </div>
         <BoxelButton
+          @as={{if @detailsHref 'anchor' 'button'}}
+          @href={{@detailsHref}}
           @kind='text-only'
           @size='auto'
           class='hover-details'
@@ -151,6 +164,8 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         --boxel-button-border: none;
         --boxel-button-box-shadow: none;
         --boxel-button-ghost-foreground: #fff;
+        /* A link's hover rule would otherwise reset it to the inherited color. */
+        --boxel-button-text-color: #fff;
         --boxel-button-font: 600 0.75rem/1
           var(--font-sans, 'IBM Plex Sans', sans-serif);
         --boxel-button-letter-spacing: normal;
