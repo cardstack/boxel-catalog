@@ -1,0 +1,28 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "description": "Streaming",
+      "amount": 15.99,
+      "paidBy": "Maya",
+      "splitAmong": [
+        "Maya",
+        "Priya"
+      ],
+      "date": "2026-03-20",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bill-splitter",
+        "name": "Expense"
+      }
+    }
+  }
+}
