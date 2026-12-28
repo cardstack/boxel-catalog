@@ -71,10 +71,16 @@ export class DeskCopilot extends GlimmerComponent<Signature> {
       author: this.args.operator,
       sentAt: new Date(),
     } as any);
-    await new SaveCardCommand(this.commandContext).execute({
-      card: reply,
-      realm: this.args.realm,
-    } as any);
+    try {
+      await new SaveCardCommand(this.commandContext).execute({
+        card: reply,
+        realm: this.args.realm,
+      } as any);
+    } catch (e: any) {
+      // The draft stays on screen so it can be saved again.
+      this.args.onNote(e?.message ?? String(e));
+      return;
+    }
     this.draft = null;
     this.args.onNote(
       `Saved as an outbound reply, attributed to ${this.args.operatorName}.`,
@@ -90,6 +96,8 @@ export class DeskCopilot extends GlimmerComponent<Signature> {
         <h2 id='copilot-h'>Copilot</h2>
         <p>drafts a reply for you to review</p>
       </div>
+      <p class='copilot-notice'>Drafting sends the case's subject, problem
+        statement and replies to an AI model outside this workspace.</p>
       {{#if this.busy}}
         <p class='desk-loading' role='status'>Drafting…</p>
       {{else if this.draft}}
@@ -152,6 +160,13 @@ export class DeskCopilot extends GlimmerComponent<Signature> {
       }
       .copilot-head p {
         margin: 0;
+        font-size: var(--boxel-font-size-2xs);
+        color: var(--muted-foreground);
+      }
+      .copilot-notice {
+        margin: 0;
+        padding: var(--boxel-sp-4xs) var(--boxel-sp-sm);
+        border-block-end: 1px solid var(--border);
         font-size: var(--boxel-font-size-2xs);
         color: var(--muted-foreground);
       }
