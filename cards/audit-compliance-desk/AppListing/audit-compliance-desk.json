@@ -176,6 +176,16 @@
         "links": {
           "self": "../../../Category/quality-assurance"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/audit-compliance-desk.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/audit-compliance-desk.webp"
+        }
       }
     },
     "meta": {
