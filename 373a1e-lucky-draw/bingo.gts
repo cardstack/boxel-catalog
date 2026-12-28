@@ -16,7 +16,7 @@ import { Alert } from '@cardstack/pretui/components/alert';
 import { FittedCard } from '@cardstack/boxel-ui/components';
 import TrophyIcon from '@cardstack/boxel-icons/trophy';
 import { Entry } from './entry';
-import { LuckyDraw, randomIndex } from './lucky-draw';
+import { LuckyDraw, randomIndex, revealedWinners } from './lucky-draw';
 
 // Bingo on top of a Lucky Draw. The balls are the draw's entries, and the
 // draw's winners, in order, are the numbers called so far. The board and the
@@ -48,9 +48,14 @@ const LINES: number[][] = (() => {
   ];
 })();
 
-// The numbers called so far, in the order they were called.
+// The balls called so far, in the order they were called. A ball the draw's
+// wheel is still spinning towards is not called yet.
+function calledBalls(draw: LuckyDraw | null | undefined): string[] {
+  return draw ? revealedWinners(draw) : [];
+}
+
 function calledNumbers(draw: LuckyDraw | null | undefined): number[] {
-  return (draw?.winners ?? []).map(ballNumber);
+  return calledBalls(draw).map(ballNumber);
 }
 
 // ---------- The ball: the draw's entry type ----------
@@ -104,13 +109,13 @@ class Board extends Component<typeof BingoBoard> {
   }
 
   get last(): string {
-    let winners = this.draw?.winners ?? [];
-    return winners[winners.length - 1] ?? '';
+    let balls = calledBalls(this.draw);
+    return balls[balls.length - 1] ?? '';
   }
 
   // The five calls before the last one, newest first.
   get recent(): string[] {
-    return (this.draw?.winners ?? []).slice(-6, -1).reverse();
+    return calledBalls(this.draw).slice(-6, -1).reverse();
   }
 
   get problem(): string | undefined {

@@ -85,6 +85,47 @@ export function pickWinner(
   return pool[randomIndex(pool.length)];
 }
 
+// What close, spin and redraw write on a draw.
+export interface DrawState {
+  keys: string[];
+  entriesFound?: number;
+  closedAt?: Date;
+  winners: string[];
+  voided: string[];
+  pending?: string;
+}
+
+// The winners shown so far: every saved winner except the one the wheel is
+// still spinning towards.
+export function revealedWinners(draw: {
+  winners?: string[] | null;
+  pending?: string;
+}): string[] {
+  return (draw.winners ?? []).filter((winner) => winner !== draw.pending);
+}
+
+// Applies a change to a draw and saves it. If the save is rejected, everything
+// the change touched goes back to what it was, so nothing unsaved stays on
+// screen or in the pool.
+export async function commit<T extends object>(
+  draw: T,
+  change: Partial<T>,
+  save: () => Promise<unknown>,
+): Promise<void> {
+  let before: Partial<T> = {};
+  for (let key of Object.keys(change) as (keyof T)[]) {
+    let value = draw[key];
+    before[key] = (Array.isArray(value) ? [...value] : value) as T[keyof T];
+  }
+  Object.assign(draw, change);
+  try {
+    await save();
+  } catch (e) {
+    Object.assign(draw, before);
+    throw e;
+  }
+}
+
 // Where a draw's entries live: the realm it names, or else its own.
 export function entriesRealmOf(draw: {
   entriesRealm?: string | null;
@@ -100,8 +141,6 @@ class Isolated extends Component<typeof LuckyDraw> {
   @tracked liveCount: number | undefined;
   // The winner the wheel is revealing, or last revealed.
   @tracked revealing: string | undefined;
-  // Kept out of the winners list until the wheel has landed on it.
-  @tracked hidden: string | undefined;
   @tracked confirming: string | undefined;
 
   constructor(owner: any, args: any) {
@@ -119,7 +158,19 @@ class Isolated extends Component<typeof LuckyDraw> {
     return this.args.model.voided ?? [];
   }
   get shownWinners(): string[] {
-    return this.winners.filter((w) => w !== this.hidden);
+    return revealedWinners(this.args.model);
+  }
+  get state(): DrawState {
+    return this.args.model as unknown as DrawState;
+  }
+  // Saved, but kept out of the winners list until the wheel has landed on it.
+  get hidden(): string | undefined {
+    return this.args.model.pending;
+  }
+  // Closing the card mid-spin must not leave the winner hidden elsewhere.
+  willDestroy() {
+    super.willDestroy();
+    this.args.model.pending = undefined;
   }
   get winnerCount(): number {
     return this.args.model.winnerCount ?? 1;
@@ -257,7 +308,6 @@ class Isolated extends Component<typeof LuckyDraw> {
     try {
       await work();
     } catch (e: any) {
-      this.hidden = undefined;
       this.error = e?.message ?? String(e);
     } finally {
       this.busy = undefined;
@@ -270,11 +320,11 @@ class Isolated extends Component<typeof LuckyDraw> {
       if (!keys.length) {
         throw new Error('No entries found. The draw was not closed.');
       }
-      let model = this.args.model;
-      model.keys = keys;
-      model.entriesFound = found;
-      model.closedAt = new Date();
-      await this.save();
+      await commit(
+        this.state,
+        { keys, entriesFound: found, closedAt: new Date() },
+        () => this.save(),
+      );
     });
 
   spin = () =>
@@ -282,32 +332,31 @@ class Isolated extends Component<typeof LuckyDraw> {
       if (this.isFull) {
         throw new Error('Every winner has been drawn.');
       }
-      await this.pickAndSave();
+      await this.pickAndSave(this.winners, this.voided);
     });
 
   redraw = (voidedKey: string) =>
     this.run('spin', async () => {
-      let model = this.args.model;
-      let voided = [...this.voided, voidedKey];
-      let winners = this.winners.filter((w) => w !== voidedKey);
-      // Fail before changing anything if nobody is left to replace them.
-      pickWinner(this.keys, winners, voided);
-      model.voided = voided;
-      model.winners = winners;
-      await this.pickAndSave();
+      await this.pickAndSave(
+        this.winners.filter((w) => w !== voidedKey),
+        [...this.voided, voidedKey],
+      );
     });
 
   // The pick happens here, before any animation. The wheel only reveals it.
-  async pickAndSave() {
-    let winner = pickWinner(this.keys, this.winners, this.voided);
-    this.hidden = winner;
-    this.args.model.winners = [...this.winners, winner];
-    await this.save();
+  // Nothing on the draw changes unless the save goes through.
+  async pickAndSave(winners: string[], voided: string[]) {
+    let winner = pickWinner(this.keys, winners, voided);
+    await commit(
+      this.state,
+      { winners: [...winners, winner], voided, pending: winner },
+      () => this.save(),
+    );
     this.revealing = winner;
   }
 
   revealed = () => {
-    this.hidden = undefined;
+    this.args.model.pending = undefined;
   };
 
   askRedraw = (key: string) => {
@@ -598,6 +647,10 @@ export class LuckyDraw extends CardDef {
   // Written by spin() and redraw()
   @field winners = containsMany(StringField);
   @field voided = containsMany(StringField);
+
+  // A winner that is saved but not yet shown, while the wheel spins. Not a
+  // field: it is never saved.
+  @tracked pending: string | undefined;
 
   @field entryCountLabel = contains(StringField, {
     computeVia: function (this: LuckyDraw) {
