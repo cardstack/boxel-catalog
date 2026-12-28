@@ -779,7 +779,10 @@ export class VendorOnboardingConsole extends Component<
 
   daysWaiting = (p: VendorProfile) => {
     let created = p.lifecycle?.createdAt;
-    return created ? Math.max(0, daysBetween(created, today())) : 0;
+    // createdAt carries a time of day; count calendar days, not hours
+    return created
+      ? Math.max(0, daysBetween(new Date(created.toDateString()), today()))
+      : 0;
   };
 
   // ---- table tabs ------------------------------------------------------
@@ -961,7 +964,7 @@ export class VendorOnboardingConsole extends Component<
 
   private get readySection(): Section {
     let rows = this.approved
-      .filter((p) => this.matches(name(p), 'all'))
+      .filter((p) => this.matches(`${name(p)} ${p.contactName ?? ''}`, 'all'))
       .map((p) => ({
         id: p.id,
         card: p as CardDef,
@@ -1255,7 +1258,7 @@ export class VendorOnboardingConsole extends Component<
                   @label='Search'
                   as |form|
                 >
-                  <label class='search'>
+                  <label class='search' data-test-search>
                     <VisuallyHidden>Search {{this.noun}}</VisuallyHidden>
                     <SearchInput
                       @display={{if (eq form 'collapsed') 'collapsed' 'field'}}
@@ -1293,6 +1296,7 @@ export class VendorOnboardingConsole extends Component<
                     <Button
                       @icon={{PlusIcon}}
                       {{on 'click' this.addProfile}}
+                      data-test-add-profile
                     >Add profile</Button>
                   </lc.Slot>
                 {{/if}}
@@ -1371,7 +1375,11 @@ export class VendorOnboardingConsole extends Component<
               {{/if}}
 
               {{#each this.sections key='id' as |sec|}}
-                <section class='block' aria-labelledby='h-{{sec.id}}'>
+                <section
+                  class='block'
+                  aria-labelledby='h-{{sec.id}}'
+                  data-test-section={{sec.id}}
+                >
                   <div class='sh'>
                     <h2 id='h-{{sec.id}}'>{{sec.title}}</h2>
                     <span class='meta hint'>{{sec.hint}}</span>
@@ -1397,7 +1405,7 @@ export class VendorOnboardingConsole extends Component<
                         </:head>
                         <:body>
                           {{#each sec.rows key='id' as |row|}}
-                            <tr>
+                            <tr data-test-row>
                               {{#each row.cells as |cell i|}}
                                 {{#if (eq i 0)}}
                                   <th scope='row' class='rh'>
