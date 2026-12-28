@@ -46,6 +46,20 @@ const MediumField = enumField(StringField, {
   ]),
 });
 
+// Media with no picture to frame. A format keeps whatever `aspect` was saved
+// before its medium changed, so every reader goes through `aspectFor`.
+const NO_ASPECT_MEDIA = ['Text post', 'Poll', 'Article'];
+
+// The aspect ratio a format is shown and exported at: none for a medium with
+// no picture, whatever is stored.
+export function aspectFor(
+  medium?: string | null,
+  aspect?: string | null,
+): string | undefined {
+  if (medium && NO_ASPECT_MEDIA.includes(medium)) return undefined;
+  return aspect?.trim() || undefined;
+}
+
 const SHORT_SIDE = 1080;
 
 // The export size for a ratio, with the short side at 1080 px: 16:9 gives
@@ -129,9 +143,16 @@ export class VisualFormat extends CardDef {
   @field medium = contains(MediumField);
   @field aspect = contains(AspectRatioField);
 
+  // The ratio every view reads: `aspect`, or nothing when the medium has no picture.
+  @field frameAspect = contains(StringField, {
+    computeVia: function (this: VisualFormat) {
+      return aspectFor(this.medium, this.aspect);
+    },
+  });
+
   @field exportSize = contains(StringField, {
     computeVia: function (this: VisualFormat) {
-      return exportSizeFor(this.aspect);
+      return exportSizeFor(aspectFor(this.medium, this.aspect));
     },
   });
 
@@ -139,7 +160,11 @@ export class VisualFormat extends CardDef {
     computeVia: function (this: VisualFormat) {
       let name = this.cardInfo?.name?.trim();
       if (name) return name;
-      let parts = [this.channel, this.medium, this.aspect].filter(Boolean);
+      let parts = [
+        this.channel,
+        this.medium,
+        aspectFor(this.medium, this.aspect),
+      ].filter(Boolean);
       return parts.length
         ? parts.join(' · ')
         : `Untitled ${VisualFormat.displayName}`;
@@ -156,7 +181,7 @@ export class VisualFormat extends CardDef {
         <div class='body'>
           <figure class='stage'>
             <div class='stage-box'><FramePreview
-                @aspect={{@model.aspect}}
+                @aspect={{@model.frameAspect}}
                 @medium={{@model.medium}}
               /></div>
           </figure>
@@ -166,9 +191,17 @@ export class VisualFormat extends CardDef {
             <dt>Medium</dt>
             <dd>{{if @model.medium @model.medium '—'}}</dd>
             <dt>Aspect ratio</dt>
-            <dd>{{if @model.aspect @model.aspect 'None (not a picture)'}}</dd>
+            <dd data-test-format-aspect>{{if
+                @model.frameAspect
+                @model.frameAspect
+                'None (not a picture)'
+              }}</dd>
             <dt>Export size</dt>
-            <dd>{{if @model.exportSize @model.exportSize '—'}}</dd>
+            <dd data-test-format-export-size>{{if
+                @model.exportSize
+                @model.exportSize
+                '—'
+              }}</dd>
           </dl>
         </div>
       </article>
@@ -240,7 +273,7 @@ export class VisualFormat extends CardDef {
     <template>
       <div class='row'>
         <span class='glyph'><FramePreview
-            @aspect={{@model.aspect}}
+            @aspect={{@model.frameAspect}}
             @medium={{@model.medium}}
           /></span>
         <div class='text'>
@@ -283,13 +316,13 @@ export class VisualFormat extends CardDef {
       <FittedCard class='vf-fitted' @titleTag='h3'>
         <:placeholder>
           <span class='frame-box'><FramePreview
-              @aspect={{@model.aspect}}
+              @aspect={{@model.frameAspect}}
               @medium={{@model.medium}}
             /></span>
         </:placeholder>
         <:eyebrow>{{@model.channel}}</:eyebrow>
         <:title>{{@model.medium}}</:title>
-        <:subtitle>{{@model.aspect}}</:subtitle>
+        <:subtitle>{{@model.frameAspect}}</:subtitle>
         <:footer>
           {{#if @model.exportSize}}<span>{{@model.exportSize}}</span>{{/if}}
         </:footer>

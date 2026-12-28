@@ -85,8 +85,46 @@ export class ReferencePost extends FieldDef {
           @model.note
           @model.url
         }}</a>
+      <style scoped>
+        a {
+          color: var(--primary-ink);
+          text-decoration: underline;
+        }
+      </style>
     </template>
   };
+}
+
+// The length chip: "20–30 s", "45 s", "8 s+" or "up to 60 s".
+export function lengthLabelFor(
+  min?: number | null,
+  max?: number | null,
+): string | undefined {
+  if (min != null && max != null) {
+    return min === max ? `${min} s` : `${min}–${max} s`;
+  }
+  if (min != null) return `${min} s+`;
+  if (max != null) return `up to ${max} s`;
+  return undefined;
+}
+
+const RESEARCH_FIELDS = [
+  'checkedOn',
+  'saturation',
+  'momentum',
+  'confidence',
+  'effort',
+  'evidence',
+  'fit',
+  'caveats',
+] as const;
+
+// True when any research field holds a value, so the Research section shows
+// whenever there is something saved to show.
+export function hasResearchNotes(
+  research?: Partial<Record<(typeof RESEARCH_FIELDS)[number], unknown>> | null,
+): boolean {
+  return RESEARCH_FIELDS.some((name) => Boolean(research?.[name]));
 }
 
 // What we found when we looked into a style before making it.
@@ -223,14 +261,7 @@ export class ContentStyle extends CardDef {
 
   @field lengthLabel = contains(StringField, {
     computeVia: function (this: ContentStyle) {
-      let min = this.minSeconds;
-      let max = this.maxSeconds;
-      if (min != null && max != null) {
-        return min === max ? `${min} s` : `${min}–${max} s`;
-      }
-      if (min != null) return `${min} s+`;
-      if (max != null) return `up to ${max} s`;
-      return undefined;
+      return lengthLabelFor(this.minSeconds, this.maxSeconds);
     },
   });
 
@@ -252,8 +283,7 @@ export class ContentStyle extends CardDef {
 
   static isolated = class Isolated extends Component<typeof this> {
     get hasResearch() {
-      let r = this.args.model.research;
-      return Boolean(r?.evidence || r?.fit || r?.caveats || r?.saturation);
+      return hasResearchNotes(this.args.model.research);
     }
 
     <template>
@@ -343,7 +373,7 @@ export class ContentStyle extends CardDef {
         </div>
 
         {{#if this.hasResearch}}
-          <section class='research'>
+          <section class='research' data-test-style-research>
             <h2 class='eyebrow'>Research</h2>
             <@fields.research />
           </section>
@@ -477,6 +507,10 @@ export class ContentStyle extends CardDef {
           font-size: var(--boxel-font-size-sm);
           overflow-wrap: break-word;
           min-width: 0;
+        }
+        .link-list a {
+          color: var(--primary-ink);
+          text-decoration: underline;
         }
         .empty {
           font-size: var(--boxel-font-size-sm);
