@@ -26,6 +26,7 @@ import PlusIcon from '@cardstack/boxel-icons/plus';
 
 import {
   Document,
+  DOCUMENT_KINDS,
   DOCUMENT_KIND_LABELS,
   kindTone,
   hueTone,
@@ -53,7 +54,7 @@ import {
   TRUST_LABELS,
   TRUST_HUE,
 } from '@cardstack/catalog/fields/trust-metadata/trust-metadata-field';
-import { registerOrder } from './register-order';
+import { registerCounts, registerOrder } from './register-order';
 
 type Tab = 'evidence' | 'vocabulary';
 
@@ -70,13 +71,6 @@ const TABS: { key: Tab; label: string; title: string; sub: string }[] = [
     title: 'Vocabulary',
     sub: 'The closed vocabularies every audit surface reads. One definition each, so a verdict cannot mean two things.',
   },
-];
-
-const KIND_FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'policy', label: 'Policy' },
-  { value: 'evidence', label: 'Evidence' },
-  { value: 'report', label: 'Report' },
 ];
 
 const ORDER_FILTERS = [
@@ -229,14 +223,25 @@ export class AuditComplianceDeskIsolated extends Component<
     return Boolean(this.documentList?.isLoading);
   }
 
-  get hashedCount() {
-    return this.documents.filter((d) => (d.contentHash ?? '').trim()).length;
+  // One chip per kind the register holds, in the vocabulary's order, so a
+  // procedure or a record can be filtered to and no chip leads to nothing.
+  get kindFilters() {
+    let present = new Set<string | null | undefined>(
+      this.documents.map((d) => d.kind),
+    );
+    return [
+      { value: 'all', label: 'All' },
+      ...DOCUMENT_KINDS.filter((k) => present.has(k)).map((k) => ({
+        value: k as string,
+        label: DOCUMENT_KIND_LABELS[k],
+      })),
+    ];
   }
 
   get stats() {
-    let total = this.documents.length;
-    let hashed = this.hashedCount;
-    let pct = total ? Math.round((hashed / total) * 100) : 0;
+    let { total, hashed, unhashed, superseding, usable } = registerCounts(
+      this.documents,
+    );
     let dash = this.isLoading;
     return [
       {
@@ -247,19 +252,19 @@ export class AuditComplianceDeskIsolated extends Component<
       {
         label: 'Hashed',
         value: dash ? '—' : hashed,
-        tone: 'success',
-        hint: `${pct}% usable as evidence`,
+        tone: 'success' as const,
+        hint: `${usable}% usable as evidence`,
       },
       {
         label: 'Not yet hashed',
-        value: dash ? '—' : total - hashed,
-        tone: 'warning',
+        value: dash ? '—' : unhashed,
+        tone: 'warning' as const,
         hint: 'records, not evidence',
       },
       {
         label: 'Superseding',
-        value: dash ? '—' : this.documents.filter((d) => d.supersedes).length,
-        tone: 'info',
+        value: dash ? '—' : superseding,
+        tone: 'info' as const,
         hint: 'replacement chain kept',
       },
     ];
@@ -465,7 +470,7 @@ export class AuditComplianceDeskIsolated extends Component<
                     @label='Kind'
                   >
                     <FilterChips
-                      @options={{KIND_FILTERS}}
+                      @options={{this.kindFilters}}
                       @value={{this.docKind}}
                       @onValueChange={{this.setDocKind}}
                       @label='Kind'
