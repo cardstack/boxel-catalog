@@ -254,7 +254,23 @@ class RfqIsolated extends Component<typeof Rfq> {
       new SendRfqCommand(ctx).execute({ rfq: this.args.model } as any),
     );
 
-  // Awards the lowest quote, the one the comparison marks.
+  // The quote Award acts on: the lowest one the award gates admit (not past
+  // its validity date, vendor compliance current). When none passes, the
+  // lowest, so the command says what blocks it.
+  get awardRow() {
+    let open = this.f.rows.filter(
+      (r) =>
+        r.total > 0 &&
+        !safe(() => r.quote.isStale, false) &&
+        safe(() => r.quote.vendorProfile?.complianceOk, false),
+    );
+    let best = open.reduce<QuoteRow | undefined>(
+      (a, r) => (!a || r.total < a.total ? r : a),
+      undefined,
+    );
+    return best ?? this.f.low;
+  }
+
   award = () => {
     let model = this.args.model as any;
     let realm = model?.[realmURL]?.href;
@@ -265,7 +281,7 @@ class RfqIsolated extends Component<typeof Rfq> {
     return this.run((ctx) =>
       new AwardRfqCommand(ctx).execute({
         rfq: model,
-        quote: this.f.low?.quote,
+        quote: this.awardRow?.quote,
         realm,
       } as any),
     );
@@ -305,7 +321,7 @@ class RfqIsolated extends Component<typeof Rfq> {
               @size='s'
               @disabled={{this.busy}}
               {{on 'click' this.award}}
-            >Award quote</Button>
+            >Award {{if this.awardRow this.awardRow.vendor 'quote'}}</Button>
           {{/if}}
         </header>
         {{#if this.error}}
