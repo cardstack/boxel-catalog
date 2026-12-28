@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Fulfilment Ui\n\nA shared module of the catalog's `cards/fulfilment` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: Money, amountText, lifecycleSteps, LoadingRows, CompoundAtom.",
+      "ref": {
+        "module": "../fulfilment-ui",
+        "name": "Money"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Fulfilment Ui",
+      "cardDescription": "Fulfilment Ui: a shared module in cards/fulfilment that exports Money, amountText, lifecycleSteps, LoadingRows, CompoundAtom.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
