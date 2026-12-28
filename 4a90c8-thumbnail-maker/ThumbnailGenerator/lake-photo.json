@@ -1,0 +1,48 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "subject": "Margaret Hamilton, the code that landed Apollo, set by Moraine Lake",
+      "format": "youtube",
+      "headline": "She shipped it",
+      "kicker": "1969",
+      "moves": [
+        "One face, cut out, looking into the frame",
+        "Three words max, readable at 160px",
+        "Keep the bottom-right clear for the timestamp"
+      ],
+      "kept": [
+        "../ThumbnailExperiment/gen-mw820nre-1"
+      ],
+      "cut": []
+    },
+    "relationships": {
+      "source": {
+        "links": {
+          "self": "../ThumbnailEditor/lake-photo"
+        }
+      },
+      "photos.0": {
+        "links": {
+          "self": "../people/margaret-hamilton.jpg"
+        }
+      },
+      "photos.1": {
+        "links": {
+          "self": "../media/moraine-lake.jpg"
+        }
+      },
+      "studio": {
+        "links": {
+          "self": "../ThumbnailEditor/import-she-shipped-it"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../thumbnail-generator",
+        "name": "ThumbnailGenerator"
+      }
+    }
+  }
+}

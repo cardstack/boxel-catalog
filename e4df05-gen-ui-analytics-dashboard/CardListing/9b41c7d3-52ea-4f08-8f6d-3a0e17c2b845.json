@@ -35,7 +35,7 @@
       },
       "license": {
         "links": {
-          "self": null
+          "self": "../../License/open-remix"
         }
       },
       "specs.0": {

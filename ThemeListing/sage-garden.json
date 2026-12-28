@@ -36,6 +36,11 @@
         "links": {
           "self": "./ListingThumbnails/sage-garden.webp"
         }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
       }
     },
     "meta": {

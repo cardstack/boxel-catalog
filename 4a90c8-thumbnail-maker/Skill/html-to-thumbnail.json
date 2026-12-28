@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "HTML to thumbnail",
+      "cardDescription": "Import a data-layer tagged HTML thumbnail into a Thumbnail Editor card, one editable layer per part.",
+      "instructions": "# HTML to thumbnail\n\nTurn a thumbnail made as HTML (the **Design a thumbnail** skill) into a Thumbnail Editor card whose parts stay editable. Use it when the user has an HTML thumbnail and wants to move, delete, recolour or re-word its parts, or regenerate it at another size later.\n\n## Before you run it\nThe HTML must tag its parts with `data-layer`: `bg` · `art` · `person` · `headline` · `kicker` · `tagline` · `accent` · `grain`, one tag per part, on direct children of the stage, never nested. HTML order is stacking order (no `z-index`). If the HTML has no tags, add them first (it should render the same afterwards); untagged content imports as `base` layers in paint order (each sits just under the next tagged part).\n\n## Run\nRun **html-to-thumbnail** with:\n- `htmlUrl`: the HTML file's URL (a workspace file or any public URL), or `html`: the source itself.\n- `realm`: the workspace to write the card and its PNGs to (required).\n- `format`: a Studio format key. Leave it empty to pick by the page's size: 1000×1500 is `poster`, 1280×720 is `yt-thumb`, anything else `custom` at that size.\n- `name`: slug for the card, `ThumbnailEditor/import-<name>`; defaults to the file name.\n- `folder` (optional): where the layer PNGs go, default `imports/<name>/`.\n\nIt returns `cardId`, `output` (the full render), `layerCount`, `roles` (the layers made, bottom first), `width`, `height`. Then run **compose-thumbnail** on the card and look at the PNG beside the HTML's own render at 160px: they should match.\n\n## What you get\n- One layer per tagged part, placed where it was. Image parts are image layers cropped to their pixels.\n- `headline`, `kicker` and `tagline` are text layers carrying the browser's own look: `font`, `color`, `letterSpacing`, `lineHeight`, and `textEffect`/`effectColor` read from `text-shadow` (a zero-offset coloured glow → `neon`, a sharp offset copy → `hard`, any other shadow → `soft`, `-webkit-text-stroke` → `outline`). They show the exact HTML render until edited; an edited text is redrawn by the Editor in that look at the HTML's font size (small text grows to the Editor's 3 % minimum). Wrapped lines become newlines.\n- `rotation`, `opacity` and a `multiply`/`overlay`/`screen` `mix-blend-mode` become layer settings, so the part is stored upright and opaque and the Editor applies them.\n- A `bg` that covers the canvas with a flat colour or a plain two-colour gradient (no stop positions, sizes or centre) becomes a shape layer (`fillType`, `color`, `color2`, `angle`).\n- `grain` becomes an image layer of the workspace texture `textures/grain.png` over the whole canvas, with the part's blend and opacity: delete it and the grain is gone.\n- Still baked into a part's PNG: richer gradients (3+ stops, offset centres), filters (drop-shadow rims, greyscale), masks, SVG, writing-mode, box-shadows, and other blend modes (`soft-light` etc., baked into the layers beneath).\n- A multi-colour or mixed-size headline keeps its first words' colour and an average size when edited: the accent colour is lost on edit.\n\n## Things to know\n- Rendering is the browser's own (the page in an SVG `foreignObject`, fonts and images inlined as data URLs), so it runs in the app or headless with `boxel run-command`, with no screenshot service. Google Fonts are fetched at import time.\n- Each run writes new PNG names (a run prefix) because readers cache PNGs by URL; old runs' PNGs stay in the folder.\n- A headless `boxel run-command` can keep running an older copy of this command, and of the Editor, for a while after either changes. A headless compose on an older Studio redraws imported text without its look; check in the app (open the card, wait for every layer to read saved, press Compose thumbnail).\n- Other code can call `renderHtml(html, width, height, toolCtx)` from this module: the whole page as an opaque PNG blob, the same render the importer uses.\n",
+      "commands": [
+        {
+          "codeRef": {
+            "module": "../commands/html-to-thumbnail",
+            "name": "default"
+          },
+          "requiresApproval": false
+        }
+      ],
+      "cardInfo": {
+        "name": "HTML to thumbnail",
+        "summary": "HTML thumbnail to editable Studio layers."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/skill",
+        "name": "Skill"
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../Skill/thumbnails/html-to-thumbnail-mw8yl41l.png"
+        }
+      }
+    }
+  }
+}
