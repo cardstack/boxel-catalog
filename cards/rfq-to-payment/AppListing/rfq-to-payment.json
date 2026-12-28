@@ -496,6 +496,16 @@
         "links": {
           "self": "../../../Category/accounting-finance"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/rfq-to-payment.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/rfq-to-payment.webp"
+        }
       }
     },
     "meta": {
