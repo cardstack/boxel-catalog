@@ -13,7 +13,7 @@ import {
   specRef,
   type SearchEntryWireQuery,
 } from '@cardstack/runtime-common';
-import { eq, FITTED_FORMATS } from '@cardstack/boxel-ui/helpers';
+import { eq } from '@cardstack/boxel-ui/helpers';
 import { Button } from '@cardstack/pretui/components/button';
 import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { Input } from '@cardstack/pretui/components/input';
@@ -38,10 +38,11 @@ const DRAG_TYPE = 'application/x-boxel-slide-card';
 const GRID = 5;
 const MIN_WIDTH = 100;
 const MIN_HEIGHT = 40;
-// how near a dragged corner comes to a standard fitted size to take it
-const SNAP = 14;
-const SIZES = FITTED_FORMATS.flatMap((group) => group.specs);
-type Size = { width: number; height: number };
+// what a card starts at when it is dropped; its edges are dragged from there
+const NEW_WIDTH = 400;
+const NEW_HEIGHT = 275;
+// the sides a handle pulls
+const HANDLES = ['n', 'e', 's', 'w', 'nw', 'ne', 'se', 'sw'];
 
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, n));
@@ -59,21 +60,30 @@ function settle(b: Box): Box {
   };
 }
 
-function snapSize(width: number, height: number): Size {
-  return (
-    SIZES.find(
-      (s) =>
-        Math.abs(s.width - width) < SNAP && Math.abs(s.height - height) < SNAP,
-    ) ?? { width: toGrid(width), height: toGrid(height) }
-  );
+// the box with the named sides pulled by this much; the others stay put
+function stretch(b: Box, sides: string, dx: number, dy: number): Box {
+  let { x, y, width, height } = b;
+  let right = x + width;
+  let bottom = y + height;
+  if (sides.includes('w')) x = clamp(toGrid(x + dx), 0, right - MIN_WIDTH);
+  if (sides.includes('n')) y = clamp(toGrid(y + dy), 0, bottom - MIN_HEIGHT);
+  if (sides.includes('e')) {
+    right = clamp(toGrid(right + dx), x + MIN_WIDTH, SLIDE_WIDTH);
+  }
+  if (sides.includes('s')) {
+    bottom = clamp(toGrid(bottom + dy), y + MIN_HEIGHT, SLIDE_HEIGHT);
+  }
+  return { x, y, width: right - x, height: bottom - y };
 }
 
-const sizeName = (b: Size) =>
-  SIZES.find((s) => s.width === b.width && s.height === b.height)?.title ??
-  'Custom size';
-
-// no room under the tile for its size label
-const nearBottom = (b: Box) => b.y + b.height > SLIDE_HEIGHT - 50;
+type Point = { x: number; y: number };
+const newBox = (at: Point) =>
+  settle({
+    x: at.x - NEW_WIDTH / 2,
+    y: at.y - NEW_HEIGHT / 2,
+    width: NEW_WIDTH,
+    height: NEW_HEIGHT,
+  });
 
 type Tiled = CardDef & { tiles: SlideTile[] };
 
@@ -92,8 +102,9 @@ export class TileEditor {
   @tracked selected: number | null = null;
   // the tile under the pointer as it moves; saved when it is let go
   @tracked draft: Box | null = null;
-  // where a dropped card is about to appear, while it loads
+  // where the card being dragged in would land, and the card once it is loaded
   @tracked landing: Box | null = null;
+  @tracked carried: CardDef | undefined;
   @tracked problem: string | undefined;
 
   private deck: Deck;
@@ -133,6 +144,24 @@ export class TileEditor {
   boxAt = (i: number): Box =>
     this.draft && i === this.selected ? this.draft : boxOf(this.tiles[i]);
 
+  private open = async (id: string) => {
+    let card = (await this.deck.load(id)) as CardDef | undefined;
+    // the store answers a failed load with an error document, not a card
+    return card && 'cardInfo' in card ? card : undefined;
+  };
+  private lifted: string | undefined;
+  // a drag from the palette began: load the card so it shows over the slide
+  lift = async (id: string) => {
+    this.lifted = id;
+    this.carried = undefined;
+    // a card that will not load is reported when it is dropped
+    let card = await this.open(id).catch(() => undefined);
+    if (this.lifted === id) this.carried = card;
+  };
+  hover = (at: Point | null) => {
+    this.landing = at && newBox(at);
+  };
+
   // adds the card with this id, centred on a point of the slide
   add = async (
     id: string,
@@ -140,19 +169,13 @@ export class TileEditor {
   ) => {
     let slide = this.slide;
     if (!slide) return;
-    let { width, height } = SIZES.find((s) => s.id === 'full-card')!;
-    let box = settle({
-      x: at.x - width / 2,
-      y: at.y - height / 2,
-      width,
-      height,
-    });
+    let box = newBox(at);
     this.problem = undefined;
     this.landing = box;
+    if (this.lifted !== id) this.carried = undefined;
     try {
-      let card = (await this.deck.load(id)) as CardDef | undefined;
-      // the store answers a failed load with an error document, not a card
-      if (!card || !('cardInfo' in card)) throw new Error('not a card');
+      let card = await this.open(id);
+      if (!card) throw new Error('not a card');
       slide.tiles = [
         ...(slide.tiles ?? []),
         new SlideTile({
@@ -181,16 +204,6 @@ export class TileEditor {
     tile.height = to.height;
     this.save(slide);
   };
-  resize = (size: Size) => {
-    if (this.selected === null) return;
-    let { x, y } = this.boxAt(this.selected);
-    this.place(this.selected, {
-      x,
-      y,
-      width: size.width,
-      height: size.height,
-    });
-  };
   // takes the tile off the slide; the card itself is kept
   remove = (i: number | null) => {
     let slide = this.slide;
@@ -214,12 +227,12 @@ const focusWhen = modifier((el: HTMLElement, [selected]: [boolean]) => {
 });
 
 // The slide's tiles with handles: drop a card anywhere, drag a tile to move
-// it, drag its corner to change its size.
+// it, drag any edge or corner to change its size.
 export class ArrangeLayer extends GlimmerComponent<{
   Args: { editor: TileEditor };
 }> {
-  @tracked over = false;
-  grab: { sizing: boolean; px: number; py: number; box: Box } | undefined;
+  // `sides` are the ones being pulled, or none when the tile is being moved
+  grab: { sides: string; px: number; py: number; box: Box } | undefined;
 
   // a pointer position in slide units
   toSlide = (area: HTMLElement, e: MouseEvent) => {
@@ -237,15 +250,18 @@ export class ArrangeLayer extends GlimmerComponent<{
     if (!e.dataTransfer?.types.includes(DRAG_TYPE)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
-    this.over = true;
+    this.args.editor.hover(this.toSlide(this.areaOf(e.currentTarget), e));
   };
-  onDragLeave = () => {
-    this.over = false;
+  onDragLeave = (event: Event) => {
+    let to = (event as DragEvent).relatedTarget as Node | null;
+    // passing over a tile is not leaving the slide
+    if (!this.areaOf(event.currentTarget).contains(to)) {
+      this.args.editor.hover(null);
+    }
   };
   onDrop = (event: Event) => {
     let e = event as DragEvent;
     let id = e.dataTransfer?.getData(DRAG_TYPE);
-    this.over = false;
     if (!id) return;
     e.preventDefault();
     this.args.editor.add(id, this.toSlide(this.areaOf(e.currentTarget), e));
@@ -254,34 +270,28 @@ export class ArrangeLayer extends GlimmerComponent<{
   deselect = (event: Event) => {
     if (event.target === event.currentTarget) this.args.editor.select(null);
   };
-  start = (i: number, sizing: boolean, event: Event) => {
+  start = (i: number, sides: string, event: Event) => {
     let e = event as PointerEvent;
     if (e.button !== 0) return;
     e.stopPropagation();
     let { editor } = this.args;
     if (editor.selected !== i) editor.select(i);
     let at = this.toSlide(this.areaOf(e.currentTarget), e);
-    this.grab = { sizing, px: at.x, py: at.y, box: editor.boxAt(i) };
+    this.grab = { sides, px: at.x, py: at.y, box: editor.boxAt(i) };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   drag = (event: Event) => {
     if (!this.grab) return;
     event.stopPropagation();
-    let { sizing, px, py, box } = this.grab;
+    let { sides, px, py, box } = this.grab;
     let at = this.toSlide(
       this.areaOf(event.currentTarget),
       event as PointerEvent,
     );
     let dx = at.x - px;
     let dy = at.y - py;
-    this.args.editor.draft = sizing
-      ? settle({
-          ...box,
-          ...snapSize(
-            clamp(box.width + dx, MIN_WIDTH, SLIDE_WIDTH - box.x),
-            clamp(box.height + dy, MIN_HEIGHT, SLIDE_HEIGHT - box.y),
-          ),
-        })
+    this.args.editor.draft = sides
+      ? stretch(box, sides, dx, dy)
       : settle({ ...box, x: box.x + dx, y: box.y + dy });
   };
   drop = (i: number, event: Event) => {
@@ -331,7 +341,7 @@ export class ArrangeLayer extends GlimmerComponent<{
     {{! a tile is moved with the pointer or the arrow keys, so it takes focus }}
     {{! template-lint-disable no-invalid-interactive no-pointer-down-event-binding }}
     <SlideArea
-      class='layer {{if this.over "over"}}'
+      class='layer {{if @editor.landing "over"}}'
       data-slide-arrange
       {{on 'dragover' this.onDragOver}}
       {{on 'dragleave' this.onDragLeave}}
@@ -349,10 +359,10 @@ export class ArrangeLayer extends GlimmerComponent<{
               tile.card
               tile.card.cardTitle
               "Missing card"
-            }}, {{sizeName box}}'
+            }}, {{box.width}} by {{box.height}}'
             data-slide-arrange-tile={{i}}
             {{focusWhen selected}}
-            {{on 'pointerdown' (fn this.start i false)}}
+            {{on 'pointerdown' (fn this.start i '')}}
             {{on 'pointermove' this.drag}}
             {{on 'pointerup' (fn this.drop i)}}
             {{on 'pointercancel' this.cancel}}
@@ -367,29 +377,28 @@ export class ArrangeLayer extends GlimmerComponent<{
             {{else}}
               <p class='missing'>This card is loading, or can’t be found.</p>
             {{/if}}
-            {{#if selected}}
-              <output class='size {{if (nearBottom box) "inside"}}'>{{sizeName
-                  box
-                }}
-                ·
-                {{box.width}}
-                ×
-                {{box.height}}</output>
+            {{#each HANDLES as |sides|}}
               <span
-                class='corner'
+                class='handle {{sides}}'
                 aria-hidden='true'
-                data-slide-arrange-corner
-                {{on 'pointerdown' (fn this.start i true)}}
+                data-slide-arrange-handle={{sides}}
+                {{on 'pointerdown' (fn this.start i sides)}}
                 {{on 'pointermove' this.drag}}
                 {{on 'pointerup' (fn this.drop i)}}
                 {{on 'pointercancel' this.cancel}}
               ></span>
-            {{/if}}
+            {{/each}}
           </div>
         {{/let}}
       {{/each}}
       {{#if @editor.landing}}
-        <div class='landing' style={{boxStyle @editor.landing}}></div>
+        <div class='landing' style={{boxStyle @editor.landing}} inert>
+          {{#if @editor.carried}}
+            {{#let (getComponent @editor.carried) as |CarriedCard|}}
+              <CarriedCard @format='fitted' class='tile-card' />
+            {{/let}}
+          {{/if}}
+        </div>
       {{/if}}
     </SlideArea>
     <style scoped>
@@ -429,46 +438,82 @@ export class ArrangeLayer extends GlimmerComponent<{
         color: var(--muted-foreground);
         text-align: center;
       }
-      /* under the tile, or inside it when the slide ends there */
-      .size {
+      /* centred on the side or corner it pulls */
+      .handle {
+        --_handle: 1.5rem;
         position: absolute;
+        left: 50%;
+        top: 50%;
+        width: var(--_handle);
+        height: var(--_handle);
+        transform: translate(-50%, -50%);
+        touch-action: none;
+      }
+      .n,
+      .s {
+        width: 100%;
+        cursor: ns-resize;
+      }
+      .e,
+      .w {
+        height: 100%;
+        cursor: ew-resize;
+      }
+      .n,
+      .nw,
+      .ne {
+        top: 0;
+      }
+      .s,
+      .sw,
+      .se {
+        top: 100%;
+      }
+      .w,
+      .nw,
+      .sw {
         left: 0;
-        top: calc(100% + var(--boxel-sp-xs));
-        padding: var(--boxel-sp-5xs) var(--boxel-sp-xs);
-        background-color: var(--foreground);
-        color: var(--background);
-        font-size: var(--boxel-font-size);
-        font-weight: 600;
-        white-space: nowrap;
-        pointer-events: none;
       }
-      .size.inside {
-        top: auto;
-        bottom: 0;
+      .e,
+      .ne,
+      .se {
+        left: 100%;
       }
-      .corner {
-        position: absolute;
-        right: calc(-1 * var(--boxel-sp-xs));
-        bottom: calc(-1 * var(--boxel-sp-xs));
-        width: 1.75rem;
-        height: 1.75rem;
+      .nw,
+      .ne,
+      .se,
+      .sw {
         border: 3px solid var(--background);
         border-radius: 50%;
         background-color: var(--ring);
+        opacity: 0;
+      }
+      .nw,
+      .se {
         cursor: nwse-resize;
-        touch-action: none;
+      }
+      .ne,
+      .sw {
+        cursor: nesw-resize;
+      }
+      .tile:hover .handle,
+      .tile.selected .handle {
+        opacity: 1;
       }
       .landing {
         position: absolute;
-        border: 3px dashed var(--ring);
+        z-index: 2;
+        outline: 3px dashed var(--ring);
+        outline-offset: 2px;
         border-radius: var(--radius);
+        /* the drop goes to the slide, not to the card shown on the way */
+        pointer-events: none;
       }
     </style>
   </template>
 }
 
-// Beside the slide while arranging: the cards to drag from, and the fitted
-// sizes for the tile that is selected.
+// Beside the slide while arranging: the cards to drag from.
 export class CardPalette extends GlimmerComponent<{
   Args: {
     editor: TileEditor;
@@ -515,12 +560,9 @@ export class CardPalette extends GlimmerComponent<{
     let e = event as DragEvent;
     e.dataTransfer?.setData(DRAG_TYPE, id);
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+    this.args.editor.lift(id);
   };
   add = (id: string) => this.args.editor.add(id);
-  isSize = (size: Size) => {
-    let tile = this.args.editor.selectedTile;
-    return tile?.width === size.width && tile?.height === size.height;
-  };
   // the deck pages on space and the arrows; here they work the controls
   keepKeys = (event: Event) => {
     if ((event as KeyboardEvent).key !== 'Escape') event.stopPropagation();
@@ -548,24 +590,10 @@ export class CardPalette extends GlimmerComponent<{
       {{#if @editor.refusal}}
         <p class='note'>{{@editor.refusal}}</p>
       {{else}}
+        <p class='note'>Drag a card onto the slide. Drag a tile to move it, or
+          any edge or corner to resize it. Arrows move, Shift + arrows resize.</p>
         {{#if @editor.selectedTile}}
-          <section class='sizes' aria-label='Fitted size'>
-            {{#each FITTED_FORMATS as |group|}}
-              <h4>{{group.name}}</h4>
-              <div class='choices'>
-                {{#each group.specs as |size|}}
-                  <Button
-                    @size='xs'
-                    @tone={{if (this.isSize size) 'primary' 'neutral'}}
-                    @appearance={{if (this.isSize size) 'accent' 'outlined'}}
-                    title={{size.title}}
-                    aria-label='{{size.title}}, {{size.width}} by {{size.height}}'
-                    aria-pressed={{if (this.isSize size) 'true' 'false'}}
-                    {{on 'click' (fn @editor.resize size)}}
-                  >{{size.width}}×{{size.height}}</Button>
-                {{/each}}
-              </div>
-            {{/each}}
+          <div class='selected'>
             <Button
               @size='s'
               @tone='danger'
@@ -573,11 +601,7 @@ export class CardPalette extends GlimmerComponent<{
               {{on 'click' @editor.removeSelected}}
             ><TrashIcon width='14' height='14' aria-hidden='true' />
               Take off the slide</Button>
-          </section>
-        {{else}}
-          <p class='note'>Drag a card onto the slide. Drag a tile to move it, or
-            its corner to resize; it snaps to the fitted sizes. Arrows move,
-            Shift + arrows resize.</p>
+          </div>
         {{/if}}
         <div class='find'>
           <Input
@@ -660,22 +684,9 @@ export class CardPalette extends GlimmerComponent<{
         font-size: var(--boxel-font-size);
         font-weight: 700;
       }
-      .sizes {
+      .selected {
         display: grid;
-        gap: var(--boxel-sp-4xs);
-        padding: var(--boxel-sp-xs) var(--boxel-sp-sm);
-        border-block: 1px solid var(--border);
-      }
-      h4 {
-        color: var(--muted-foreground);
-        font-size: var(--boxel-font-size-xs);
-        font-weight: 600;
-      }
-      .choices {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--boxel-sp-5xs);
-        padding-bottom: var(--boxel-sp-4xs);
+        padding: 0 var(--boxel-sp-sm) var(--boxel-sp-xs);
       }
       .find {
         display: grid;

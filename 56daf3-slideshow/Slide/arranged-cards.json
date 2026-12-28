@@ -4,7 +4,7 @@
     "attributes": {
       "kicker": "Arranged cards",
       "title": "One card, four sizes.",
-      "body": "Press **Arrange**, drag cards in, and give each one the fitted view you want.",
+      "body": "Press **Arrange**, drag cards in, and pull their edges until each shows the view you want.",
       "tiles": [
         {
           "coordinate": {
