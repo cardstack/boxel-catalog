@@ -60,6 +60,7 @@ const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
 const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
+const heroCatalogId = `${testDestinationRealmURL}hero-catalog`;
 const threeExampleIds = [
   `${nonCatalogRealmURL}author/Author/example`,
   `${nonCatalogRealmURL}blog-post/BlogPost/example`,
@@ -109,6 +110,21 @@ export function runTests() {
           contents: {
             ...SYSTEM_CARD_FIXTURE_CONTENTS,
             ...makeDestinationRealmContents(),
+            // A catalog with a listing in its hero.
+            'hero-catalog.json': {
+              data: {
+                type: 'card',
+                relationships: {
+                  'featured.0': { links: { self: authorListingId } },
+                },
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/catalog`,
+                    name: 'Catalog',
+                  },
+                },
+              },
+            },
             // Lives outside the mock catalog realm so the gallery counts there
             // stay as they are.
             'Listing/three-examples.json': {
@@ -640,6 +656,25 @@ export function runTests() {
               .exists({ count: 11 }, 'the full gallery returns');
           });
         });
+      });
+    });
+
+    module('catalog hero', function () {
+      // The page shows stored HTML until the app has started, and a click on a
+      // button there does nothing. A link works in both.
+      test('"View details" is a link to the listing, and a click opens it on the stack', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
+        });
+        let details =
+          '[data-test-hero-slide="0"] [data-test-listing-fitted-details]';
+        await waitFor(details);
+        assert.dom(details).hasTagName('a');
+        assert.dom(details).hasAttribute('href', authorListingId);
+
+        await click(details);
+        await waitForCardOnStack(authorListingId);
+        assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
       });
     });
 

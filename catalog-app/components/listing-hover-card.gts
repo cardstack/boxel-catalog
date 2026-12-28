@@ -14,6 +14,10 @@ interface Signature {
   Args: {
     listing: Listing;
     context?: CardContext;
+    // The listing's URL. With it, View details is a link, so it works in the
+    // stored HTML a page shows until the app has started, which has no
+    // handlers.
+    detailsHref?: string;
   };
   Blocks: {
     default: [];
@@ -40,9 +44,16 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
     this.actions?.preview?.();
   };
 
-  viewDetails = (event: Event) => {
+  viewDetails = (event: MouseEvent) => {
     event.stopPropagation();
-    this.actions?.view();
+    let opensElsewhere =
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (!this.actions || (this.args.detailsHref && opensElsewhere)) {
+      // The browser follows the link.
+      return;
+    }
+    event.preventDefault();
+    this.actions.view();
   };
 
   openRemix = (event: Event) => {
@@ -85,6 +96,8 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
           {{/if}}
         </div>
         <BoxelButton
+          @as={{if @detailsHref 'anchor' 'button'}}
+          @href={{@detailsHref}}
           @kind='text-only'
           @size='auto'
           class='hover-details'
