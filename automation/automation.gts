@@ -8287,9 +8287,10 @@ type ApprovalRequest = {
 type ApprovalRead = {
   state: ApprovalRequest;
   reread: () => void;
-  // Whether the code on screen still holds once every read in flight has
-  // answered. A read starts because something changed, so the code may be out
-  // of date until then; a popup opened beside it would show another code.
+  // Whether the code is still on screen, and still holds, once every read in
+  // flight has answered. A read starts because something changed, so the code
+  // may be out of date until then; a popup opened beside it would show another
+  // code.
   stillHolds: () => Promise<boolean>;
   // Counts `view` as showing the answer until the view leaves the page.
   shownIn: (view: object) => void;
@@ -8386,9 +8387,10 @@ function approvalRequest(
       waitedFor = inFlight;
       await waitedFor;
     }
-    let holds = code !== undefined && state.code === code;
-    let changed = !holds && state.code !== undefined;
-    Object.assign(state, { checking: false, changed });
+    // Once nothing shows the code, there is nothing to compare the popup with.
+    let shown = views > 0 && state.code !== undefined;
+    let holds = shown && state.code === code;
+    Object.assign(state, { checking: false, changed: shown && !holds });
     return holds;
   };
   let shownIn = (view: object) => {
