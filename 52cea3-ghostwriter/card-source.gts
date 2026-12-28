@@ -10,6 +10,18 @@ export type CardSource =
   | { status: 'ready'; code: string; fileName: string; language: string };
 
 const SOURCE = { headers: { Accept: 'application/vnd.card+source' } };
+
+// how the code is read; the realm's loader gives this module its own fetch,
+// so a test swaps this rather than the global one
+let read: typeof fetch = (input, init) => fetch(input, init);
+/** For tests: read through `fn` until the returned function is called. */
+export function readSourceWith(fn: typeof fetch) {
+  let before = read;
+  read = fn;
+  return () => {
+    read = before;
+  };
+}
 const EXTS = ['.gts', '.ts', '.gjs', '.js'];
 
 // a reference (module path) resolved against the file it appears in; card
@@ -26,7 +38,7 @@ const BUILT_IN = /^(@cardstack\/base\/|https:\/\/cardstack\.com\/base\/)/;
 // the code a card is made from: read the card's file to see which module it
 // adopts from, then read that module as written (never the compiled one)
 export async function sourceOfCard(cardId: string): Promise<CardSource> {
-  const res = await fetch(`${cardId}.json`, SOURCE);
+  const res = await read(`${cardId}.json`, SOURCE);
   if (!res.ok)
     return {
       status: 'failed',
@@ -48,7 +60,7 @@ export async function sourceOfCard(cardId: string): Promise<CardSource> {
     };
   const tries = /\.[a-z]+$/i.test(base) ? [base] : EXTS.map((e) => base + e);
   for (const url of tries) {
-    const r = await fetch(url, SOURCE).catch(() => null);
+    const r = await read(url, SOURCE).catch(() => null);
     if (!r?.ok) continue;
     const code = await r.text();
     const fileName = url.split('/').pop() ?? '';

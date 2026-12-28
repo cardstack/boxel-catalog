@@ -1,13 +1,12 @@
 import { module, test } from 'qunit';
 
-import { lookupSource, releaseSource } from './card-source';
+import { lookupSource, readSourceWith, releaseSource } from './card-source';
 
 // A stand-in for the realm: the card's file names its module, and the
 // module's code says which version it is. Counts every read of the module.
 function fakeRealm(cardId: string) {
   const state = { version: 1, moduleReads: 0 };
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  const restore = readSourceWith((async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url === `${cardId}.json`) {
       return new Response(
@@ -21,8 +20,8 @@ function fakeRealm(cardId: string) {
       return new Response(`// version ${state.version}`);
     }
     return new Response('', { status: 404 });
-  }) as typeof fetch;
-  return { state, restore: () => (globalThis.fetch = realFetch) };
+  }) as typeof fetch);
+  return { state, restore };
 }
 async function settled(lookup: { settled: boolean }) {
   for (let i = 0; i < 50 && !lookup.settled; i++) {
