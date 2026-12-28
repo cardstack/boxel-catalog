@@ -725,6 +725,18 @@ export function runTests() {
             assert
               .dom('[data-test-storefront-tab="skill"]')
               .hasClass('is-active', 'the type pills mirror the nav tabs');
+
+            await waitUntil(
+              () =>
+                !document.querySelector('[data-test-card-url-memory]') &&
+                [...document.querySelectorAll('[data-test-card-url]')].every(
+                  (tile) => getComputedStyle(tile).opacity === '1',
+                ),
+              {
+                timeoutMessage:
+                  'the motion ends with the old tiles gone and the new ones opaque',
+              },
+            );
           });
 
           test('type pills show how many listings each type has', async function (assert) {

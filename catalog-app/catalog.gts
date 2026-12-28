@@ -225,6 +225,7 @@ class Isolated extends Component<typeof Catalog> {
               @realms={{this.realmHrefs}}
               @selectedView='grid'
               @onClear={{this.resetFilters}}
+              @still={{this.hasActiveFilters}}
               @context={{@context}}
               data-test-catalog-grid
             />
