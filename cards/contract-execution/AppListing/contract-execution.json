@@ -756,6 +756,16 @@
         "links": {
           "self": "../../../Category/professional-services"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/contract-execution.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/contract-execution.webp"
+        }
       }
     },
     "meta": {
