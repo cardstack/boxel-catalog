@@ -127,6 +127,26 @@
           "self": "../Spec/fddc068b-3938-4347-bf6f-c3992d5da6a6"
         }
       },
+      "specs.18": {
+        "links": {
+          "self": "../Spec/blog-portal"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../Spec/blog-site-view"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../Spec/blog-admin"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../Spec/blog-post-admin-data"
+        }
+      },
       "cardInfo.theme": {
         "links": {
           "self": null

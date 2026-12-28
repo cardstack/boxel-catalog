@@ -93,6 +93,11 @@
           "self": "../Spec/helper-load-image"
         }
       },
+      "specs.13": {
+        "links": {
+          "self": "../Spec/generator-helpers"
+        }
+      },
       "images.0": {
         "links": {
           "self": "../Screenshots/studio-fox-versions.png"
