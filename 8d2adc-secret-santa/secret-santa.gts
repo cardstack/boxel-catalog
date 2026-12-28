@@ -10,7 +10,6 @@ import {
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import BooleanField from '@cardstack/base/boolean';
-import NumberField from '@cardstack/base/number';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { fn, concat } from '@ember/helper';
@@ -27,6 +26,7 @@ import {
   draw,
   duplicateName,
   isCurrent,
+  nameKey,
   peopleShort,
   biggestHousehold,
   familyMatchesNeeded,
@@ -68,15 +68,16 @@ class Isolated extends Component<typeof SecretSanta> {
     return named(this.args.model.people);
   }
   get households() {
-    let names: string[] = [];
+    // "The Tans" and "the tans" are one household, shown as first typed
+    let names = new Map<string, string>();
     for (let p of this.people) {
       let name = p.household?.trim();
-      if (name && !names.includes(name)) names.push(name);
+      if (name && !names.has(nameKey(name))) names.set(nameKey(name), name);
     }
-    return names.map((name, i) => ({
+    return [...names].map(([key, name], i) => ({
       name,
       dot: `dot hh-${i % HOUSEHOLD_COLOURS}`,
-      members: this.people.filter((p) => p.household?.trim() === name),
+      members: this.people.filter((p) => nameKey(p.household) === key),
     }));
   }
   get unhoused() {
@@ -180,7 +181,7 @@ class Isolated extends Component<typeof SecretSanta> {
     if (!pairs) return;
     this.args.model.pairs = pairs.map((p) => new Pair(p));
     // a new draw starts the pass-around again from the first person
-    if (this.args.model.passCard) this.args.model.passCard.turn = 0;
+    if (this.args.model.passCard) this.args.model.passCard.seen = [];
   };
 
   // Opens this group's pass-around card (made once, reused) at the first person.
@@ -196,7 +197,7 @@ class Isolated extends Component<typeof SecretSanta> {
     try {
       let pass =
         this.args.model.passCard ?? new SantaPass({ group: this.args.model });
-      pass.turn = 0;
+      pass.seen = [];
       let saved = (await new SaveCardCommand(cx).execute({
         card: pass,
         realm,
@@ -507,11 +508,30 @@ export class SecretSanta extends CardDef {
   });
 
   static isolated = Isolated;
+
+  // Wishlists are set here. The draw is left out, so nobody adding one sees who got whom.
+  static edit = class Edit extends Component<typeof SecretSanta> {
+    <template>
+      <div class='edit'>
+        <h2>Title</h2>
+        <@fields.title />
+        <h2>People</h2>
+        <@fields.people />
+      </div>
+      <style scoped>
+        .edit {
+          display: grid;
+          gap: var(--boxel-sp-sm);
+          padding: var(--boxel-sp-lg);
+        }
+      </style>
+    </template>
+  };
 }
 
 // Pass the phone: one phone goes round the table and shows one person at a time, in order.
 // "Pass the phone to Justin" -> Justin taps "I'm Justin" and sees his match -> "Hide and pass to <next>".
-// Only `turn` is saved, so a locked phone picks up where it was.
+// Only who has looked is saved, so a locked phone picks up where it was.
 class PassIsolated extends Component<typeof SantaPass> {
   @tracked shown = false;
 
@@ -528,27 +548,37 @@ class PassIsolated extends Component<typeof SantaPass> {
       ? this.people.map((p) => p.name)
       : [];
   }
-  get turn() {
-    return Math.max(0, this.args.model.turn ?? 0);
+  // People who have looked are saved by name, so reordering the group skips nobody.
+  get waiting() {
+    let seen = new Set((this.args.model.seen ?? []).map(nameKey));
+    return this.order.filter((name) => !seen.has(nameKey(name)));
+  }
+  get doneCount() {
+    return this.order.length - this.waiting.length;
   }
   get current() {
-    return this.order[this.turn] ?? null;
+    return this.waiting[0] ?? null;
   }
   get next() {
-    return this.order[this.turn + 1] ?? null;
+    return this.waiting[1] ?? null;
   }
   get done() {
-    return this.order.length > 0 && this.turn >= this.order.length;
+    return this.order.length > 0 && !this.current;
   }
   get match() {
-    let pair = this.pairs.find((p) => p.giver === this.current);
-    let receiver = this.people.find((p) => p.name === pair?.receiver);
-    return { name: pair?.receiver, wishlist: receiver?.wishlist };
+    let pair = this.pairs.find(
+      (p) => nameKey(p.giver) === nameKey(this.current ?? ''),
+    );
+    let receiver = this.people.find(
+      (p) => nameKey(p.name) === nameKey(pair?.receiver ?? ''),
+    );
+    return { name: receiver?.name, wishlist: receiver?.wishlist };
   }
 
   take = () => (this.shown = true);
   passOn = () => {
-    this.args.model.turn = this.turn + 1;
+    if (!this.current) return;
+    this.args.model.seen = [...(this.args.model.seen ?? []), this.current];
     this.shown = false;
   };
 
@@ -557,7 +587,7 @@ class PassIsolated extends Component<typeof SantaPass> {
       {{#if this.done}}
         <h1>Everyone has their match.</h1>
       {{else if this.current}}
-        <p class='quiet'>{{this.turn}} of {{this.order.length}} done</p>
+        <p class='quiet'>{{this.doneCount}} of {{this.order.length}} done</p>
         {{#if this.shown}}
           <p class='lead'>{{this.current}}, you're buying for</p>
           <div class='match' data-santa-match>
@@ -631,8 +661,8 @@ export class SantaPass extends CardDef {
   static displayName = 'Secret Santa: pass the phone';
   static icon = GiftIcon;
   @field group = linksTo(() => SecretSanta);
-  // whose turn it is: an index into the group's people
-  @field turn = contains(NumberField);
+  // the names of the people who have looked at their match
+  @field seen = containsMany(StringField);
   @field cardTitle = contains(StringField, {
     computeVia: function (this: SantaPass) {
       return `Pass the phone: ${this.group?.title ?? 'Secret Santa'}`;

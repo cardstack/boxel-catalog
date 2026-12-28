@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "turn": 0
+      "seen": []
     },
     "relationships": {
       "group": {

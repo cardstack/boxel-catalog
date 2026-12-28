@@ -11,7 +11,8 @@ export interface Pair {
   receiver: string;
 }
 
-const nameKey = (name: string) => (name ?? '').trim().toLowerCase();
+// Names and households are compared trimmed and without case: "The Tans" is "the tans".
+export const nameKey = (name: string) => (name ?? '').trim().toLowerCase();
 
 // The first name used twice (trimmed, any case). Pairs are kept by name, so a draw needs unique names.
 export function duplicateName(people: Person[]): string | null {
@@ -25,18 +26,25 @@ export function duplicateName(people: Person[]): string | null {
 
 // Someone with no household yet stands alone: they can draw, and be drawn by, anyone else.
 function householdKey(p: Person): string {
-  return p.household?.trim() || `\u0000${nameKey(p.name)}`;
+  return nameKey(p.household) || `\u0000${nameKey(p.name)}`;
 }
 
+// `name` is the household as first typed, or the person's name for someone on their own.
 export function biggestHousehold(people: Person[]): {
   name: string;
   size: number;
 } {
-  let sizes = new Map<string, number>();
-  for (let p of people)
-    sizes.set(householdKey(p), (sizes.get(householdKey(p)) ?? 0) + 1);
+  let found = new Map<string, { name: string; size: number }>();
+  for (let p of people) {
+    let entry = found.get(householdKey(p)) ?? {
+      name: p.household?.trim() || p.name,
+      size: 0,
+    };
+    entry.size++;
+    found.set(householdKey(p), entry);
+  }
   let best = { name: '', size: 0 };
-  for (let [name, size] of sizes) if (size > best.size) best = { name, size };
+  for (let entry of found.values()) if (entry.size > best.size) best = entry;
   return best;
 }
 
@@ -88,8 +96,8 @@ function seat(people: Person[], rand: () => number): Person[] {
   return circle;
 }
 
-// One circle of givers, so with three or more people no two ever draw each other and
-// nobody can work out their own Santa. Nobody draws themselves.
+// One circle of givers, so with three or more people no two ever draw each other.
+// Nobody draws themselves.
 //
 // `loose` draws even when no fair draw exists, with the fewest matches inside the
 // biggest household: its members have only the outsiders to give to.

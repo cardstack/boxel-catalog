@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "# Secret Santa: Pass the Phone\n\nShows a group's draw to one person at a time, in order, on one phone.\n\n## Fields\n- `group`: the Secret Santa group whose draw it reveals.\n- `turn`: whose turn it is, counted from 0. It is saved, so a locked phone picks up where it was.\n\n## Using it\nOpen it with **Pass the phone** on the group once names are drawn. Each person taps **I'm <name>** to see their match, then **Hide and pass to <next>**.\n",
+      "readMe": "# Secret Santa: Pass the Phone\n\nShows a group's draw to one person at a time, in order, on one phone.\n\n## Fields\n- `group`: the Secret Santa group whose draw it reveals.\n- `seen`: the names of the people who have looked at their match. It is saved, so a locked phone picks up where it was.\n\n## Using it\nOpen it with **Pass the phone** on the group once names are drawn. Each person taps **I'm <name>** to see their match, then **Hide and pass to <next>**.\n",
       "ref": {
         "module": "../secret-santa",
         "name": "SantaPass"

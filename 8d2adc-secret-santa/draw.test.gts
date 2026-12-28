@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 
 import {
+  biggestHousehold,
   draw,
   duplicateName,
   familyMatchesNeeded,
@@ -123,6 +124,24 @@ export function runTests() {
           );
         }
       }
+    });
+
+    test('households and names match without case or outer spaces', function (assert) {
+      let people = [
+        { name: 'Wei', household: 'The Tans' },
+        { name: 'Lee', household: ' the tans ' },
+        { name: 'Mei', household: '' },
+      ];
+      assert.strictEqual(biggestHousehold(people).size, 2);
+      assert.strictEqual(biggestHousehold(people).name, 'The Tans');
+      assert.strictEqual(draw(people), null, 'two of three share a household');
+      let four = [...people, { name: 'Josh', household: '' }];
+      let pairs = draw(four, seeded(3))!;
+      let shouted = four.map((p) => ({ ...p, name: p.name.toUpperCase() }));
+      assert.true(
+        isCurrent(shouted, pairs),
+        'a re-capitalised name still fits',
+      );
     });
 
     test('a draw made before the group changed is not current', function (assert) {
