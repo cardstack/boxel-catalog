@@ -1,0 +1,41 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Carnival",
+        "summary": "Red, yellow and teal on cream, for a school fair."
+      },
+      "rootVariables": {
+        "radius": "0.5rem",
+        "spacing": "0.25rem",
+        "destructive": "#b3261e",
+        "destructiveForeground": "#ffffff",
+        "background": "#fff6e0",
+        "foreground": "#2b1846",
+        "card": "#fffdf6",
+        "cardForeground": "#2b1846",
+        "popover": "#fffdf6",
+        "popoverForeground": "#2b1846",
+        "primary": "#d62839",
+        "primaryForeground": "#ffffff",
+        "secondary": "#ffd23f",
+        "secondaryForeground": "#2b1846",
+        "accent": "#2ec4b6",
+        "accentForeground": "#0b2b28",
+        "muted": "#f6e7c3",
+        "mutedForeground": "#62526f",
+        "border": "#e3cf9d",
+        "input": "#e3cf9d",
+        "ring": "#d62839"
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/structured-theme",
+        "name": "default"
+      }
+    }
+  }
+}

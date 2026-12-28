@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "prize": "Tee-off order",
+      "winnerCount": 4,
+      "entryType": {
+        "module": "../golf-entry",
+        "name": "GolfEntry"
+      },
+      "keyField": "flight",
+      "keys": [
+        "Flight A",
+        "Flight B",
+        "Flight C",
+        "Flight D"
+      ],
+      "entriesFound": 13,
+      "closedAt": "2026-12-27T23:30:00.000Z",
+      "winners": [
+        "Flight C",
+        "Flight A",
+        "Flight D",
+        "Flight B"
+      ],
+      "voided": [],
+      "cardInfo": {
+        "name": "Charity Golf Day: tee-off order",
+        "summary": "The same players drawn by flight: the order they came out is the order they tee off."
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/fairway"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../lucky-draw",
+        "name": "LuckyDraw"
+      }
+    }
+  }
+}

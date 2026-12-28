@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "playerName": "  ben carter",
+      "flight": "Flight A",
+      "club": "Saujana Golf Club"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../golf-entry",
+        "name": "GolfEntry"
+      }
+    }
+  }
+}
