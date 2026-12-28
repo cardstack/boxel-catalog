@@ -136,6 +136,16 @@
         "links": {
           "self": "../../../Category/real-estate-property"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/property-marketplace.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/property-marketplace.webp"
+        }
       }
     },
     "meta": {
