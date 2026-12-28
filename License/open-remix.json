@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Open Remix",
+      "content": "Fork freely, modify anything, ship it in your own realm. Attribution to the original creator is kept in the card's lineage.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../catalog-app/listing/license",
+        "name": "License"
+      }
+    }
+  }
+}
