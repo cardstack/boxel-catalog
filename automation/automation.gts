@@ -8278,13 +8278,26 @@ type ApprovalRequest = {
   lines: string[];
   code: string | undefined;
   failure: string | undefined;
+  // Whether a press on the button that opens the popup waits for a read.
+  checking: boolean;
+  // Whether that press opened no popup because the code had changed.
+  changed: boolean;
 };
 
-type ApprovalRead = { state: ApprovalRequest; reread: () => void };
+type ApprovalRead = {
+  state: ApprovalRequest;
+  reread: () => void;
+  // Whether the code on screen still holds once every read in flight has
+  // answered. A read starts because something changed, so the code may be out
+  // of date until then; a popup opened beside it would show another code.
+  stillHolds: () => Promise<boolean>;
+  // Counts `view` as showing the answer until the view leaves the page.
+  shownIn: (view: object) => void;
+};
 
-// Reads what the viewer approves for the automation `id`, and reads it again whenever
-// `basis` takes a new value, since each change to the automation or its
-// approvals changes the code. The code covers exactly the automations asked
+// Reads what the viewer approves for the automation `id`, and reads it again
+// whenever `basis` takes a new value, since each change to the automation or
+// its approvals changes the code. The code covers exactly the automations asked
 // about, so the read names the one the popup opens for.
 function approvalRequest(
   owner: object,
@@ -8298,19 +8311,27 @@ function approvalRequest(
     basis: unknown;
   },
 ) {
-  let state = new TrackedObject<ApprovalRequest>({
+  let nothingRead = (): ApprovalRequest => ({
     known: false,
     loading: false,
     lines: [],
     code: undefined,
     failure: undefined,
+    checking: false,
+    changed: false,
   });
+  let state = new TrackedObject(nothingRead());
+  let views = 0;
   let latest = 0;
+  let inFlight: Promise<void> | undefined;
   let lastBasis: unknown;
   let read = async () => {
     let { id, realm, realmId, tools } = args();
     let path = id && realmId ? pathInRealm(id, realmId) : undefined;
     let asked = ++latest;
+    // An answer nothing shows is an earlier request's, which may be approved
+    // already, so this request doesn't start out showing its code.
+    let fresh = views === 0;
     // Not while the resource runs: the page may have read the state already
     // in this render.
     await Promise.resolve();
@@ -8318,7 +8339,7 @@ function approvalRequest(
       return;
     }
     let automation = realm + path;
-    state.loading = true;
+    Object.assign(state, fresh ? nothingRead() : {}, { loading: true });
     let known = false;
     let lines: string[] = [];
     let code: string | undefined;
@@ -8328,10 +8349,20 @@ function approvalRequest(
         realm,
         automation,
       });
-      // An older app lists every waiting automation, whose code wouldn't match
-      // a popup opened for this one.
-      if (answer.automations.some((listed) => listed.id !== automation)) {
-        throw new Error('Reload the page to load the latest version of Boxel');
+      if (!answer.visible) {
+        throw new Error('The realm server didn’t list your approvals');
+      }
+      // An older app or realm server lists every waiting automation, whose
+      // code wouldn't match a popup opened for this one. The realm server
+      // lists percent-encoded URLs, so the paths are compared decoded.
+      if (
+        answer.automations.some(
+          (listed) => !listed.id || pathInRealm(listed.id, realm) !== path,
+        )
+      ) {
+        throw new Error(
+          'This page or the realm server runs an older version of Boxel. Reload the page, or try again later',
+        );
       }
       known = true;
       lines = [...answer.changes];
@@ -8343,7 +8374,30 @@ function approvalRequest(
       Object.assign(state, { known, loading: false, lines, code, failure });
     }
   };
-  let request: ApprovalRead = { state, reread: () => void read() };
+  let reread = () => {
+    inFlight = read();
+  };
+  let stillHolds = async () => {
+    let { code } = state;
+    Object.assign(state, { checking: true, changed: false });
+    // Another read can start while this waits.
+    let waitedFor: Promise<void> | undefined;
+    while (waitedFor !== inFlight) {
+      waitedFor = inFlight;
+      await waitedFor;
+    }
+    let holds = code !== undefined && state.code === code;
+    let changed = !holds && state.code !== undefined;
+    Object.assign(state, { checking: false, changed });
+    return holds;
+  };
+  let shownIn = (view: object) => {
+    views++;
+    registerDestructor(view, () => {
+      views--;
+    });
+  };
+  let request: ApprovalRead = { state, reread, stillHolds, shownIn };
   registerDestructor(owner, () => {
     latest++;
   });
@@ -8353,7 +8407,7 @@ function approvalRequest(
       let { wanted, basis } = args();
       if (wanted && basis !== lastBasis) {
         lastBasis = basis;
-        read();
+        reread();
       }
       return request;
     }),
@@ -8369,11 +8423,39 @@ class ApprovalToCompare extends GlimmerComponent<{
   Args: { request: ApprovalRead };
   Blocks: { default: [] };
 }> {
+  private retried = false;
+
+  constructor(owner: Owner, args: ApprovalToCompare['args']) {
+    super(owner, args);
+    args.request.shownIn(this);
+  }
+
+  retry = () => {
+    this.retried = true;
+    this.args.request.reread();
+  };
+  // Try again leaves the page once a read succeeds, so focus moves to what
+  // the read shows, unless the viewer has moved focus elsewhere meanwhile.
+  focusAfterRetry = modifier((element: HTMLElement) => {
+    let focused = document.activeElement;
+    if (this.retried && (!focused || focused === document.body)) {
+      element.focus();
+    }
+    this.retried = false;
+  });
+
   <template>
     {{#if @request.state.code}}
-      <div class='approval' data-test-automation-approval-request>
+      <div
+        class='approval'
+        tabindex='-1'
+        role='group'
+        aria-label='Changes and code to compare with the popup'
+        {{this.focusAfterRetry}}
+        data-test-automation-approval-request
+      >
         {{#if @request.state.lines.length}}
-          <p>What you approve:</p>
+          <p>Changes to approve:</p>
           <ul class='approval__lines'>
             {{#each @request.state.lines as |line|}}
               <li data-test-automation-approval-line>{{line}}</li>
@@ -8389,6 +8471,12 @@ class ApprovalToCompare extends GlimmerComponent<{
         <p>
           The popup shows the same changes and the same code. If either differs,
           close the popup without approving.
+          <strong role='status' data-test-automation-approval-changed>
+            {{#if @request.state.changed}}
+              The changes or the code were just updated, so the popup didn’t
+              open. Check them, then press the button again.
+            {{/if}}
+          </strong>
         </p>
         {{#if (has-block)}}
           <div>{{yield}}</div>
@@ -8405,29 +8493,34 @@ class ApprovalToCompare extends GlimmerComponent<{
             @size='s'
             @appearance='outlined'
             @busy={{@request.state.loading}}
-            {{on 'click' @request.reread}}
+            {{on 'click' this.retry}}
             data-test-automation-approval-retry
           >Try again</Button>
         </div>
       </div>
-    {{else if @request.state.loading}}
-      <LoadingState @label='Reading what you approve' />
     {{else if @request.state.known}}
-      <p data-test-automation-approval-none>
+      <p
+        tabindex='-1'
+        {{this.focusAfterRetry}}
+        data-test-automation-approval-none
+      >
         Boxel found no key approval for you to give. Another person may own the
         keys that still wait.
       </p>
+    {{else if @request.state.loading}}
+      <LoadingState @label='Reading what you approve' />
     {{/if}}
     <style scoped>
       .approval {
         display: grid;
         gap: var(--boxel-sp-xs);
         margin-block-end: var(--boxel-sp-xs);
+        /* A webhook path or an error can hold a long run with no break. */
+        overflow-wrap: anywhere;
       }
       .approval__lines {
         margin: 0;
         padding-inline-start: var(--boxel-sp);
-        overflow-wrap: break-word;
       }
       .approval__code {
         display: flex;
@@ -8652,15 +8745,17 @@ export class SwitchOnDialog extends GlimmerComponent<{
   // Whether the person opened the popup from the screen.
   @tracked windowOpened = false;
   // What the person approves, read once the automation is on: only a
-  // switched-on automation has approvals to give. Every reread answers with a
-  // new object, so its content decides whether the code can have changed.
+  // switched-on automation has approvals to give. Every reread of the
+  // switch-on route answers with a new object, which reads the code again: an
+  // edit to the script, the params or a call's request changes the code and
+  // leaves the route's answer the same.
   approval = approvalRequest(this, () => ({
     id: this.args.model.id,
     realm: this.args.realm,
     realmId: instanceRealmId(this.args.model),
     tools: this.tools,
     wanted: this.confirmedMode !== undefined && this.payerApproves,
-    basis: JSON.stringify(this.confirmedApprovals),
+    basis: this.confirmedApprovals,
   }));
 
   get mode(): 'switch-on' | 'reconfirm' {
@@ -8954,6 +9049,9 @@ export class SwitchOnDialog extends GlimmerComponent<{
     this.windowFailure = undefined;
     this.failedWindow = undefined;
     this.windowBlocked = false;
+    if (!(await this.approval.current.stillHolds())) {
+      return;
+    }
     try {
       let result = await new OpenSecureWindowTool(this.tools!).execute({
         mode: 'approve',
@@ -9028,7 +9126,10 @@ export class SwitchOnDialog extends GlimmerComponent<{
       this.isDestroying ||
       this.isDestroyed ||
       !this.confirmedMode ||
-      this.rereading
+      this.rereading ||
+      // Each answer reads the code again, so a slow read of the code finishes
+      // before the next one starts.
+      this.approval.current.state.loading
     ) {
       return;
     }
@@ -9293,6 +9394,7 @@ export class SwitchOnDialog extends GlimmerComponent<{
                           @size='s'
                           @tone='primary'
                           @appearance='accent'
+                          @busy={{this.approval.current.state.checking}}
                           {{on 'click' this.approveKeys}}
                           data-test-automation-switch-on-reopen-window
                         >Approve</Button>
@@ -9673,7 +9775,7 @@ class KeyApprovalsSection extends GlimmerComponent<{
       return 'Boxel holds every run until the owner of each key marked below approves the automation’s use of the key.';
     }
     return slots.every(({ state }) => state === 'approved')
-      ? 'The owner of each key the automation uses approved the automation’s use of the key. Each approval lasts until someone changes the automation’s script, triggers, params or outside services.'
+      ? 'The owner of each key the automation uses approved the automation’s use of the key. Each approval lasts until someone changes the calls the automation makes, its webhook triggers or who pays for the automation, or raises a limit.'
       : 'The owner of each key the automation uses approved the automation’s use of the key, but a run that uses a key marked below fails until someone fixes the key.';
   }
   get operations() {
@@ -9700,8 +9802,14 @@ class KeyApprovalsSection extends GlimmerComponent<{
   // can share a button's label.
   fixName = (operation: OperationApproval, slot: SlotApproval) =>
     `${this.fixLabel(slot)} for ${operation.operation} on ${operation.targetType.name}`;
-  approve = () =>
-    this.open({ mode: 'approve', automation: this.args.automation }, 'approve');
+  approve = async () => {
+    if (await this.args.approval.stillHolds()) {
+      await this.open(
+        { mode: 'approve', automation: this.args.automation },
+        'approve',
+      );
+    }
+  };
   fix = (operation: OperationApproval, slot: SlotApproval) => {
     let { realm } = this.args;
     if (!slot.fix || slot.fix === 'approve') {
@@ -9752,6 +9860,7 @@ class KeyApprovalsSection extends GlimmerComponent<{
           <Button
             @appearance='outlined'
             @size='s'
+            @busy={{@approval.state.checking}}
             data-test-automation-key-approval-fix='approve'
             {{on 'click' this.approve}}
           >Approve your keys</Button>
@@ -11962,6 +12071,9 @@ class AutomationNoticeCallout extends GlimmerComponent<{
     this.blocked = false;
     this.failure = undefined;
     try {
+      if (this.asksApproval && !(await this.args.approval.stillHolds())) {
+        return;
+      }
       let result = await new OpenSecureWindowTool(tools).execute(fix.input);
       this.blocked = result?.status === 'blocked';
     } catch (error) {
@@ -12903,8 +13015,9 @@ class Isolated extends Component<typeof Automation> {
       : undefined;
   }
   // What the viewer approves for the automation, which the notice and the Key
-  // approvals section each show beside their Approve button. Every status read
-  // is a new object, and an edit or an approval sets one off.
+  // approvals section each show beside their Approve button. An edit, an
+  // approval or a run that ends answers the status with new key approvals. A
+  // run that only moved keeps the ones already read, and changes no code.
   approval = approvalRequest(this, () => ({
     id: this.args.model.id,
     realm: this.realmHref,
@@ -12914,7 +13027,7 @@ class Isolated extends Component<typeof Automation> {
       (this.notice !== undefined && noticeAsksApproval(this.notice)) ||
       (this.keyApprovals !== undefined &&
         waitsOnViewerApproval(this.keyApprovals)),
-    basis: this.status,
+    basis: this.keyApprovals ?? this.status,
   }));
   private runList = automationRuns(this, () => ({
     id: this.args.model.id,
