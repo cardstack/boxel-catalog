@@ -1,0 +1,93 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Placement Palette",
+      "summary": "Keep track of who or what still needs a place on your board. List your people or items by group, search them, and drag them out; each one leaves the list once it is placed. You bring the board, and this is the list beside it. Shown here with a building crew and a festival crew waiting to be assigned.",
+      "cardInfo": {
+        "name": "Placement Palette",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/placement-palette.webp"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/PlacementPaletteExample/crew-week"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/PlacementPaletteExample/festival-opening-day"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/placement-palette"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/state-pill"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../fields/placement/Spec/placement-field"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/placement-palette-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/placement-palette.png"
+        }
+      }
+    }
+  }
+}
