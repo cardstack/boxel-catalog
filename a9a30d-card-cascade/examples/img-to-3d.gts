@@ -1852,10 +1852,9 @@ class AdaptedFromEmbedded extends Component<typeof AdaptedFrom> {
         )
         .join('\n');
       this.m.checkedAt = new Date().toISOString().slice(0, 10);
-      await saveCard(
-        this.m,
-        (this.args.context as any)?.commandContext,
-      ).catch(() => undefined);
+      await saveCard(this.m, (this.args.context as any)?.commandContext).catch(
+        () => undefined,
+      );
     } catch (e: any) {
       this.error = `Couldn’t check: ${e?.message ?? e}`;
     } finally {
@@ -1913,12 +1912,8 @@ class AdaptedFromEmbedded extends Component<typeof AdaptedFrom> {
             to latest</button>{{/if}}
       </div>
       {{#if this.error}}<p class='err'>{{this.error}}</p>{{/if}}
-      {{#if @model.whatsNew}}<pre
-          class='news'
-        >{{@model.whatsNew}}</pre>{{/if}}
-      {{#if @model.adapted}}<pre
-          class='adapted'
-        >{{@model.adapted}}</pre>{{/if}}
+      {{#if @model.whatsNew}}<pre class='news'>{{@model.whatsNew}}</pre>{{/if}}
+      {{#if @model.adapted}}<pre class='adapted'>{{@model.adapted}}</pre>{{/if}}
     </div>
     <style scoped>
       .src {
