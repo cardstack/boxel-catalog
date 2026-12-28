@@ -4,7 +4,7 @@ import { on } from '@ember/modifier';
 import { modifier } from 'ember-modifier';
 import type { CardDef } from '@cardstack/base/card-api';
 import CastIcon from '@cardstack/boxel-icons/cast';
-import { getComponent } from './stage';
+import { getComponent } from './tiles';
 
 const clock = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;

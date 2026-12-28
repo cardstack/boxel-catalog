@@ -4,7 +4,7 @@
     "attributes": {
       "cardInfo": {
         "name": "Slideshow example",
-        "summary": "The simple kinds of slide: a heading, a subheading with a picture, bullet points, a video and a linked card.",
+        "summary": "The simple kinds of slide: a heading, a subheading with a picture, bullet points, a video, a linked card and cards arranged on the slide.",
         "cardThumbnailURL": null,
         "notes": null
       }
@@ -38,6 +38,11 @@
       "slides.4": {
         "links": {
           "self": "../Slide/linked-card"
+        }
+      },
+      "slides.5": {
+        "links": {
+          "self": "../Slide/arranged-cards"
         }
       }
     },

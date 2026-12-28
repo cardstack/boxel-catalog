@@ -1,11 +1,9 @@
 import GlimmerComponent from '@glimmer/component';
-import type { BaseDef, CardDef } from '@cardstack/base/card-api';
+import type { CardDef } from '@cardstack/base/card-api';
 import { eq } from '@cardstack/boxel-ui/helpers';
+import { ArrangeLayer, type TileEditor } from './arrange';
+import { getComponent, scaleToFit, type SlideTile } from './tiles';
 
-// Renders a card in the given format; shared by every view of the deck.
-export function getComponent(cardOrField: BaseDef) {
-  return cardOrField.constructor.getComponent(cardOrField);
-}
 export const inc = (i: number) => i + 1;
 
 interface Signature {
@@ -21,6 +19,8 @@ interface Signature {
     // fade, cut or push: the slide's own, else the look's
     transitionOf: (i: number) => string;
     isSkipped: (i: number) => boolean;
+    // the cards on the slide on stage, while they are being arranged
+    tileEditor?: TileEditor;
   };
 }
 
@@ -33,6 +33,17 @@ export class Stage extends GlimmerComponent<Signature> {
   // of heavy cards would otherwise render every one of them at once.
   isNear = (i: number) =>
     Math.abs(i - this.args.index) <= 1 || i === this.args.prevIndex;
+  isArranging = (i: number) =>
+    i === this.args.index &&
+    Boolean(this.args.tileEditor?.active && this.args.tileEditor.slide);
+  // A slide with cards placed on it is laid out at one size and scaled as a
+  // whole, so its words and its tiles keep their places at any frame size.
+  isSheet = (i: number) =>
+    this.isArranging(i) ||
+    Boolean(
+      (this.args.slides[i] as { tiles?: SlideTile[] } | undefined)?.tiles
+        ?.length,
+    );
   get transition() {
     return this.args.transitionOf(this.args.index);
   }
@@ -64,12 +75,27 @@ export class Stage extends GlimmerComponent<Signature> {
           inert={{if (eq i @index) false true}}
         >
           <div class='page'>
-            <article class='frame' data-slideshow-frame>
+            <article
+              class='frame
+                {{if (this.isArranging i) "arranging"}}
+                {{if (this.isSheet i) "fixed"}}'
+              data-slideshow-frame
+            >
               {{#if (this.isNear i)}}
                 {{#if slide}}
                   {{#let (getComponent slide) as |SlideCard|}}
-                    <SlideCard @format='isolated' />
+                    <div class='sheet' {{scaleToFit}}>
+                      <SlideCard
+                        @format='isolated'
+                        @displayContainer={{if (this.isSheet i) false true}}
+                      />
+                    </div>
                   {{/let}}
+                {{/if}}
+              {{/if}}
+              {{#if @tileEditor}}
+                {{#if (this.isArranging i)}}
+                  <ArrangeLayer @editor={{@tileEditor}} />
                 {{/if}}
               {{/if}}
             </article>
@@ -178,6 +204,9 @@ export class Stage extends GlimmerComponent<Signature> {
         height: 100%;
         display: flex;
         flex-direction: column;
+        /* a frame of fixed shape sits in the middle. Not by its own margin,
+           which the PDF's picture of the frame would include */
+        justify-content: center;
         gap: var(--boxel-sp-xs);
       }
       /* on a full screen the frame keeps the deck's 16:10 shape */
@@ -201,9 +230,32 @@ export class Stage extends GlimmerComponent<Signature> {
           var(--shadow-xl, var(--boxel-deep-box-shadow))
         );
       }
+      /* the editing layer over the slide draws the tiles while they move */
+      .frame.arranging {
+        --slide-tiles-visibility: hidden;
+      }
+      .sheet {
+        height: 100%;
+      }
+      .frame.fixed {
+        position: relative;
+        flex: 0 1 auto;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        background: var(--background, var(--boxel-light));
+      }
+      /* slide units: SLIDE_WIDTH and SLIDE_HEIGHT in tiles.gts */
+      .fixed > .sheet {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1280px;
+        height: 800px;
+        transform: translate(-50%, -50%) scale(var(--_slide-area-scale, 1));
+      }
       /* the host wraps the slide card in a full-height box that hides its
          overflow, so a slide taller than the frame scrolls there */
-      .frame > :deep(.boxel-card-container) {
+      .sheet > :deep(.boxel-card-container) {
         overflow-y: auto;
       }
 

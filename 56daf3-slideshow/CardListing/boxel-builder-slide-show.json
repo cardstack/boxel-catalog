@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Slideshow",
-      "summary": "For presenting work you have already built in Boxel, such as walking a client through a proposal, a progress update or a finished build, without rebuilding it in PowerPoint or Keynote. Each slide is its own card, so a slide can show live cards alongside text, links, pictures and video. The Slide Show plays them in order with keyboard and dot navigation, has a presenter view with notes, and exports to PDF to leave behind after the meeting. The example is a simple deck showing each kind of slide: a heading, a subheading with a picture, bullet points, a video and a linked card.",
+      "summary": "For presenting work you have already built in Boxel, such as walking a client through a proposal, a progress update or a finished build, without rebuilding it in PowerPoint or Keynote. Each slide is its own card, so a slide can show live cards alongside text, links, pictures and video. Drag cards from a palette onto the slide, place them, and pick the fitted view each one shows in. The Slide Show plays them in order with keyboard and dot navigation, has a presenter view with notes, and exports to PDF to leave behind after the meeting. The example is a simple deck showing each kind of slide: a heading, a subheading with a picture, bullet points, a video, a linked card and cards arranged at different sizes.",
       "cardInfo": {
         "name": null,
         "summary": null,
@@ -70,6 +70,16 @@
       "specs.5": {
         "links": {
           "self": "../Spec/presenter"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/slide-tile"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/card-palette"
         }
       }
     },

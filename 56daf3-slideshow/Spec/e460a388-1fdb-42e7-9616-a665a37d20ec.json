@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "# Slide\n\nA single slide, built as its own card so a `Slide Show` can link it. It stays generic: anything custom (an animation, a chart, a wall of posts) is its own card, shown on the slide through `card`.\n\n## Fields\n- `kicker`, `title`, `body` (markdown) — the words of the slide; `titleUrl` makes the title a link.\n- `highlight` — the one line to remember; `callout` (markdown) — a bubble for the ask.\n- `links` — `Slide Link`s shown as pills, rows (with `detail`) or avatars (with `imageURL`).\n- `card` — one live card shown on the slide; `cards` — several, side by side.\n- `file` — a picture or video shown as itself, or any other file in the viewer.\n",
+      "readMe": "# Slide\n\nA single slide, built as its own card so a `Slide Show` can link it. It stays generic: anything custom (an animation, a chart, a wall of posts) is its own card, shown on the slide through `card`.\n\n## Fields\n- `kicker`, `title`, `body` (markdown) — the words of the slide; `titleUrl` makes the title a link.\n- `highlight` — the one line to remember; `callout` (markdown) — a bubble for the ask.\n- `links` — `Slide Link`s shown as pills, rows (with `detail`) or avatars (with `imageURL`).\n- `card` — one live card shown on the slide; `cards` — several, side by side.\n- `tiles` — cards placed freely over the slide, each a `Slide Tile` with a position and a fitted size.\n- `file` — a picture or video shown as itself, or any other file in the viewer.\n",
       "ref": {
         "module": "../slide",
         "name": "Slide"
@@ -48,6 +48,11 @@
       "linkedExamples.4": {
         "links": {
           "self": "../Slide/linked-card"
+        }
+      },
+      "linkedExamples.5": {
+        "links": {
+          "self": "../Slide/arranged-cards"
         }
       }
     }

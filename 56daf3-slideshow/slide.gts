@@ -23,6 +23,7 @@ import YoutubeIcon from '@cardstack/boxel-icons/brand-youtube';
 import TerminalIcon from '@cardstack/boxel-icons/terminal';
 import FileTextIcon from '@cardstack/boxel-icons/file-text';
 import LayoutGridIcon from '@cardstack/boxel-icons/layout-grid';
+import { SlideTile, SlideTiles } from './tiles';
 
 const LINK_ICONS = {
   web: GlobeIcon,
@@ -161,6 +162,9 @@ export class Slide extends CardDef {
   @field card = linksTo(CardDef);
   // several cards side by side, each as a tile, e.g. options to compare
   @field cards = linksToMany(CardDef);
+  // cards placed freely over the slide, each in its fitted view at the size it
+  // was given; arranged from the deck's Arrange button
+  @field tiles = containsMany(SlideTile);
   // a realm file (a PDF, an image) shown live on the slide, not linked out
   @field file = linksTo(FileDef);
   // what the presenter says, shown only in the deck's presenter view and
@@ -181,6 +185,7 @@ export class Slide extends CardDef {
         !m.highlight &&
         !m.card &&
         !m.cards?.length &&
+        !m.tiles?.length &&
         !m.file &&
         !m.links?.length
       );
@@ -213,6 +218,7 @@ export class Slide extends CardDef {
         !m.highlight &&
         !m.card &&
         !m.cards?.length &&
+        !m.tiles?.length &&
         !m.links?.length
       );
     }
@@ -225,7 +231,11 @@ export class Slide extends CardDef {
           alt={{@model.cardTitle}}
         />
       {{else}}
-        <section class='slide {{if this.isTitleOnly "title-only"}}'>
+        <section
+          class='slide
+            {{if this.isTitleOnly "title-only"}}
+            {{if @model.tiles.length "has-tiles"}}'
+        >
           <header class='words'>
             {{#if @model.inProgress}}
               <p class='wip'>Work in progress</p>
@@ -282,6 +292,9 @@ export class Slide extends CardDef {
           {{else if @model.file}}
             <div class='card file'><@fields.file @format='isolated' /></div>
           {{/if}}
+          {{#if @model.tiles.length}}
+            <SlideTiles @tiles={{@model.tiles}} />
+          {{/if}}
         </section>
       {{/if}}
       <style scoped>
@@ -294,6 +307,7 @@ export class Slide extends CardDef {
           background: var(--background, var(--boxel-light));
         }
         .slide {
+          position: relative;
           display: flex;
           flex-direction: column;
           gap: var(--boxel-sp-lg);
@@ -310,6 +324,10 @@ export class Slide extends CardDef {
           box-sizing: border-box;
           background: var(--background, var(--boxel-light));
           color: var(--foreground, var(--boxel-dark));
+        }
+        /* the words keep to the top, clear of the tiles */
+        .slide.has-tiles {
+          justify-content: flex-start;
         }
         .title-link {
           color: inherit;

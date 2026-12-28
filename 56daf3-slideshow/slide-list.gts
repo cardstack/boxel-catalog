@@ -10,7 +10,8 @@ import TrashIcon from '@cardstack/boxel-icons/trash-2';
 import EyeIcon from '@cardstack/boxel-icons/eye';
 import EyeOffIcon from '@cardstack/boxel-icons/eye-off';
 import XIcon from '@cardstack/boxel-icons/x';
-import { getComponent, inc } from './stage';
+import { inc } from './stage';
+import { getComponent } from './tiles';
 
 const dec = (i: number) => i - 1;
 const isLast = (i: number, n: number) => i >= n - 1;

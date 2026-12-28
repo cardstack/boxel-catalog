@@ -21,7 +21,11 @@ import PanelBottomIcon from '@cardstack/boxel-icons/panel-bottom';
 import LayoutGridIcon from '@cardstack/boxel-icons/layout-grid';
 import PlayIcon from '@cardstack/boxel-icons/player-play';
 import NotesIcon from '@cardstack/boxel-icons/notes';
+import LayoutDashboardIcon from '@cardstack/boxel-icons/layout-dashboard';
 import { modifier } from 'ember-modifier';
+import { realmURL } from '@cardstack/runtime-common';
+import { CardPalette, TileEditor } from './arrange';
+import { Slide } from './slide';
 import { Stage } from './stage';
 import { SlideList } from './slide-list';
 import { Presenter } from './presenter';
@@ -33,8 +37,9 @@ import { Presenter } from './presenter';
 //
 // The views live in their own files: stage.gts (the slides, the look and the
 // transitions), slide-list.gts (the strip beside the stage and the grid over
-// it) and presenter.gts (notes, next slide, timer). This file holds the state
-// they share and the bar under the stage.
+// it), presenter.gts (notes, next slide, timer) and arrange.gts (placing cards
+// on the slide on stage). This file holds the state they share and the bar
+// under the stage.
 //
 // Layers, each overriding only the one above: the Theme (colours and fonts,
 // through the variables below), the look (the frame's shape and the default
@@ -201,6 +206,28 @@ class Isolated extends Component<typeof SlideShow> {
   stageEl: HTMLElement | undefined;
   rememberTimer: ReturnType<typeof setTimeout> | undefined;
 
+  // the cards placed on the slide on stage, and the palette they come from
+  tileEditor = new TileEditor({
+    slide: () => this.slides[this.index],
+    refusal: (slide) => this.arrangeRefusal(slide),
+    load: (id) => (this.args.context as any)?.store?.get(id),
+    save: (id) => this.saveDeck?.(id),
+  });
+  // Only a slide drawn by Slide's own template shows tiles; a card that draws
+  // itself, or a slide the viewer can't change, has none to arrange.
+  arrangeRefusal = (slide: CardDef) => {
+    if ((slide.constructor as typeof CardDef).isolated !== Slide.isolated) {
+      return 'This slide is a card with its own layout, so cards can’t be placed on it. Pick a slide made with Slide.';
+    }
+    if (this.args.context?.canInvoke?.('update', slide) === false) {
+      return 'You can’t edit this slide, so its cards can’t be arranged.';
+    }
+    return undefined;
+  };
+  get realm() {
+    return this.args.model[realmURL];
+  }
+
   get slides() {
     return this.args.model.slides ?? [];
   }
@@ -310,7 +337,12 @@ class Isolated extends Component<typeof SlideShow> {
     this.panelOpen = true;
   };
   togglePresenter = () => {
+    this.tileEditor.stop();
     this.presenter = !this.presenter;
+  };
+  toggleArrange = () => {
+    this.presenter = false;
+    this.tileEditor.toggle();
   };
   toggleGrid = () => {
     this.grid = !this.isAudience && !this.grid;
@@ -360,6 +392,7 @@ class Isolated extends Component<typeof SlideShow> {
       });
     }
     return () => {
+      this.rememberNow();
       ch.close();
       this.channel = undefined;
     };
@@ -423,6 +456,7 @@ class Isolated extends Component<typeof SlideShow> {
 
   // Present: full screen, no panel or editing controls, keys only
   present = async (event: Event) => {
+    this.tileEditor.stop();
     let stage = (event.currentTarget as HTMLElement).closest<HTMLElement>(
       '[data-slideshow-stage]',
     );
@@ -503,6 +537,8 @@ class Isolated extends Component<typeof SlideShow> {
       '[data-slideshow-stage]',
     );
     if (!stage || this.exportBusy) return;
+    // the pictures show the slide, not the handles over it
+    this.tileEditor.stop();
     this.exportBusy = kind;
     let title = this.args.model.cardTitle ?? 'Slides';
     try {
@@ -511,6 +547,12 @@ class Isolated extends Component<typeof SlideShow> {
       // pages take the stage frame's own shape, 10 inches wide
       let w = 10;
       let h = pages.length ? (w * pages[0].h) / pages[0].w : 6.25;
+      // a slide of another shape (one with arranged cards) keeps it, centred
+      let fit = (p: { w: number; h: number }) => {
+        let scale = Math.min(w / p.w, h / p.h);
+        let size = { w: p.w * scale, h: p.h * scale };
+        return { ...size, x: (w - size.w) / 2, y: (h - size.h) / 2 };
+      };
       if (kind === 'pptx') {
         let { default: PptxGenJS } = await importUrl(PPTX_LIB);
         let pptx = new PptxGenJS();
@@ -519,7 +561,7 @@ class Isolated extends Component<typeof SlideShow> {
         pptx.title = title;
         for (let p of pages) {
           let slide = pptx.addSlide();
-          slide.addImage({ data: p.data, x: 0, y: 0, w, h });
+          slide.addImage({ data: p.data, ...fit(p) });
           if (p.notes) slide.addNotes(p.notes);
         }
         await pptx.writeFile({ fileName: fileName(title, '.pptx') });
@@ -532,7 +574,8 @@ class Isolated extends Component<typeof SlideShow> {
         });
         pages.forEach((p, i) => {
           if (i) pdf.addPage([w, h], 'landscape');
-          pdf.addImage(p.data, 'JPEG', 0, 0, w, h);
+          let at = fit(p);
+          pdf.addImage(p.data, 'JPEG', at.x, at.y, at.w, at.h);
         });
         pdf.save(fileName(title, '.pdf'));
       }
@@ -550,6 +593,7 @@ class Isolated extends Component<typeof SlideShow> {
   show = (i: number) => {
     let to = Math.max(0, Math.min(this.count - 1, i));
     if (to === this.index) return;
+    this.tileEditor.select(null);
     this.prevIndex = this.index;
     this.forward = to > this.index;
     this.index = to;
@@ -565,12 +609,18 @@ class Isolated extends Component<typeof SlideShow> {
   remember = () => {
     if (!this.canArrange || this.isAudience) return;
     clearTimeout(this.rememberTimer);
-    this.rememberTimer = setTimeout(() => {
-      let id = this.slides[this.index]?.id;
-      if (!id || id === this.args.model.currentSlide) return;
-      this.args.model.currentSlide = id;
-      this.saveDeck?.(this.args.model.id as string);
-    }, 800);
+    this.rememberTimer = setTimeout(this.rememberNow, 800);
+  };
+  // also run as the deck closes, so a late save can't overwrite what a newly
+  // opened view of the same deck has saved since
+  rememberNow = () => {
+    if (this.rememberTimer === undefined) return;
+    clearTimeout(this.rememberTimer);
+    this.rememberTimer = undefined;
+    let id = this.slides[this.index]?.id;
+    if (!id || id === this.args.model.currentSlide) return;
+    this.args.model.currentSlide = id;
+    this.saveDeck?.(this.args.model.id as string);
   };
   // the arrows, keys and dots pass over skipped slides
   step = (dir: 1 | -1) => {
@@ -616,12 +666,16 @@ class Isolated extends Component<typeof SlideShow> {
       this.toggleGrid();
     } else if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey) {
       this.toggleVideo();
-    } else if (e.key === 'Escape' && (this.grid || this.presenting)) {
+    } else if (
+      e.key === 'Escape' &&
+      (this.grid || this.presenting || this.tileEditor.active)
+    ) {
       // the host closes the card on Esc; here it only closes the grid, or
       // ends the show
       e.preventDefault();
       e.stopPropagation();
       if (this.grid) this.closeGrid();
+      else if (this.tileEditor.active) this.tileEditor.stop();
       else this.stopPresenting();
     }
   };
@@ -666,7 +720,16 @@ class Isolated extends Component<typeof SlideShow> {
             @presenting={{this.presenting}}
             @transitionOf={{this.transitionOf}}
             @isSkipped={{this.isSkipped}}
+            @tileEditor={{this.tileEditor}}
           />
+          {{#if this.tileEditor.active}}
+            <CardPalette
+              @editor={{this.tileEditor}}
+              @context={{@context}}
+              @realm={{this.realm.href}}
+              @consumingRealm={{this.realm}}
+            />
+          {{/if}}
           {{#if this.isAudience}}
             <Presenter
               @position={{this.position}}
@@ -801,6 +864,20 @@ class Isolated extends Component<typeof SlideShow> {
                 {{on 'click' this.present}}
               ><PlayIcon width='14' height='14' aria-hidden='true' />
                 Present</button>
+              {{#if this.canArrange}}
+                <button
+                  type='button'
+                  class='export-btn with-icon'
+                  aria-pressed={{if this.tileEditor.active 'true' 'false'}}
+                  title='Place cards on this slide'
+                  {{on 'click' this.toggleArrange}}
+                ><LayoutDashboardIcon
+                    width='14'
+                    height='14'
+                    aria-hidden='true'
+                  />
+                  Arrange</button>
+              {{/if}}
               <button
                 type='button'
                 class='export-btn with-icon'
@@ -917,13 +994,16 @@ class Isolated extends Component<typeof SlideShow> {
         align-items: center;
         padding: var(--boxel-sp-xs) var(--boxel-sp-lg);
       }
+      /* the logo and an equal space opposite share what the controls leave, so
+         the controls stay centred and a long deck's shrink the logo, not cover it */
+      .logo,
+      .deck-bar::after {
+        content: '';
+        flex: 1 1 0;
+        min-width: 0;
+      }
       .logo {
-        position: absolute;
-        left: var(--boxel-sp-lg);
-        top: 50%;
-        translate: 0 -50%;
         height: 1.375rem;
-        aspect-ratio: 220 / 67;
         background: var(--brand-primary-mark, none) left center / contain
           no-repeat;
       }
@@ -932,7 +1012,6 @@ class Isolated extends Component<typeof SlideShow> {
         align-items: center;
         /* a long deck's dots must not push the buttons off the bar */
         min-width: 0;
-        max-width: 100%;
         gap: var(--boxel-sp-xs);
         padding: var(--boxel-sp-5xs);
         border-radius: 999px;
