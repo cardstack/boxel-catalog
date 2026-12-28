@@ -7,7 +7,7 @@
         "name": "SchemaFilePreviewExample"
       },
       "specType": "card",
-      "readMe": "# Schema File Preview Example\n\n## Summary\nA sampled order export summarised field by field: a required key, an optional one, an enum and a field no sampled record carried.\n\n## Usage\nOpen `components/example/SchemaFilePreviewExample/orders-export` to see Schema File Preview with real data. The card is the worked example the Schema File Preview listing installs; copy its template to see how the component is wired.",
+      "readMe": "# Schema File Preview Example\n\n## Summary\nA sampled order export summarised field by field: a required key, an optional one, an enum and a field no sampled record carried.\n\n## Usage\nOpen `components/example/SchemaFilePreviewExample/orders-export` or `components/example/SchemaFilePreviewExample/customers-import` to see Schema File Preview with real data. Both are worked examples the Schema File Preview listing installs; copy the card's template to see how the component is wired.",
       "cardTitle": "Schema File Preview Example",
       "cardDescription": "A sampled order export summarised field by field: a required key, an optional one, an enum and a field no sampled record carried.",
       "containedExamples": [],
@@ -32,6 +32,11 @@
       "linkedExamples.0": {
         "links": {
           "self": "../components/example/SchemaFilePreviewExample/orders-export"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../components/example/SchemaFilePreviewExample/customers-import"
         }
       }
     },
