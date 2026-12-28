@@ -3,15 +3,24 @@
 
     python3 -I check.py <catalog-root> [listing.json ...]   # no listing = every listing
 
+Listing paths are relative to <catalog-root> (as `gh pr diff --name-only` prints them), or absolute.
 Prints BLOCK / WARN / info lines per listing. Exits 1 if any BLOCK.
 Reads files only; says nothing about how a listing renders or installs.
+
+Known gaps, so "0 block" is not proof: an import whose specifier is computed (`import(path)`) is
+not seen, and an import written inside a template string is read as a real one.
+Tests: python3 -I test_check.py
 """
 import json, os, re, sys
 
-ROOT = os.path.abspath(sys.argv[1])
+ROOT = os.path.realpath(sys.argv[1])
 os.chdir(ROOT)
 CAT = '@cardstack/catalog/'
-IMP = re.compile(r'''(?:import|export)\s+(type\s+)?(?:[^'";]*?\sfrom\s+)?['"]([^'"]+)['"]''')
+IMP = re.compile(r'''(?:import|export)\s+(type\s+)?(?:[^'";]*?\sfrom\s+)?['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]''')
+# Comments, with quoted strings matched first so the `//` of a URL in a string is not taken for one.
+COMMENT = re.compile(r'''("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|/\*.*?\*/|//[^\n]*''', re.S)
+# A link that leaves the repo copies nothing for these; categories and tags are not copied at all.
+COPIED_LINKS = ('specs', 'examples', 'supportingCards', 'skills', 'images', 'cardInfo.cardThumbnail')
 KIND = {'ComponentListing': {'component'}, 'FieldListing': {'field'}, 'CardListing': {'card'},
         'AppListing': {'app', 'card'}}
 
@@ -67,10 +76,11 @@ def exports(path, name):
 def imports(f):
     """(specifier, repo path or None if missing) for each catalog import of f; plus outside packages."""
     local, outside = [], set()
-    for m in IMP.finditer(open(f, errors='ignore').read()):
+    for m in IMP.finditer(COMMENT.sub(lambda c: c.group(1) or '', open(f, errors='ignore').read())):
         if m.group(1):  # type-only import: erased at build, nothing to ship
             continue
-        s, r = m.group(2), module(f, m.group(2))
+        s = m.group(2) or m.group(3)  # static, or import('…')
+        r = module(f, s)
         if r == '':
             outside.add('/'.join(s.split('/')[:2]) if s.startswith('@') else '@cardstack/base' if 'cardstack.com/base' in s else s.split('/')[0])
         else:
@@ -151,7 +161,10 @@ def review(path, names):
             t = target(path, l)
             resolved.setdefault(key, []).append(t)
             if t == 'URL':
-                add('BLOCK', f'{key}: absolute URL {l} (links must be relative)')
+                if key in COPIED_LINKS:
+                    add('BLOCK', f'{key}: absolute URL {l} (install copies nothing from outside the repo)')
+                else:
+                    add('WARN', f'{key}: absolute URL {l} (its siblings link relatively)')
             elif t is None:
                 add('BLOCK', f'{key}: {l} does not exist')
     files = lambda key: [t for t in resolved.get(key, []) if t and t != 'URL']
@@ -226,7 +239,7 @@ if __name__ == '__main__':
     for p in every:
         names.setdefault(((load(p).get('attributes') or {}).get('name') or '').strip().lower(), []).append(p)
     blocked = 0
-    for p in [os.path.relpath(os.path.abspath(x), ROOT) for x in sys.argv[2:]] or every:
+    for p in [os.path.relpath(os.path.realpath(x), ROOT) for x in sys.argv[2:]] or every:
         res = review(p, names)
         b, w = (sum(1 for l, _ in res if l == x) for x in ('BLOCK', 'WARN'))
         blocked += b

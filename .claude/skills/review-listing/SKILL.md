@@ -16,7 +16,7 @@ You review; you change nothing and post nothing unless asked. Every check ends a
 ## 1. Resolve what to review
 
 - **Listing path or folder:** read it in this checkout; change nothing.
-- **PR or branch:** `gh pr diff <n> --repo cardstack/boxel-catalog --name-only`, keep the `*Listing/*.json` files, and check the branch out in a throwaway worktree (`git worktree add --detach`). Never switch the user's checkout.
+- **PR or branch:** `gh pr diff <n> --repo cardstack/boxel-catalog --name-only`, keep the `*Listing/*.json` files, and check the PR head out in a throwaway worktree: `git fetch origin pull/<n>/head && git worktree add --detach <dir> FETCH_HEAD` (this works for a fork's PR too). Never switch the user's checkout, and remove the worktree when the review is done (`git worktree remove <dir>`).
 - **"all":** say the count first; run only step 2 unless asked for more.
 
 ## 2. Run the static check
@@ -25,7 +25,7 @@ You review; you change nothing and post nothing unless asked. Every check ends a
 python3 -I .claude/skills/review-listing/check.py <catalog-root> <listing.json>...
 ```
 
-Run the script from this checkout; `<catalog-root>` is the tree under review (this checkout, or the PR's worktree). Every BLOCK is a fail. Read each WARN and decide; do not paste them through. What it knows, from `packages/runtime-common/catalog.ts` and the catalog's `commands/listing-install.ts`: install copies **the module of each linked spec** and **the module of each example, supporting card and card they link to**, byte for byte, keeping their paths. It follows no imports and rewrites none. So:
+Run the script from this checkout; `<catalog-root>` is the tree under review (this checkout, or the PR's worktree). Listing paths are relative to `<catalog-root>`, as `gh pr diff --name-only` prints them, not to where you run the script. Every BLOCK is a fail. Read each WARN and decide; do not paste them through. What it knows, from `packages/runtime-common/catalog.ts` and the catalog's `commands/listing-install.ts`: install copies **the module of each linked spec** and **the module of each example, supporting card and card they link to**, byte for byte, keeping their paths. It follows no imports and rewrites none. `catalog.ts` is in the boxel repo, so the script cannot notice when `planModuleInstall` or `planInstanceInstall` change there: re-read those two functions on boxel `main` before you report a "breaks after install" BLOCK. So:
 
 - A copied module that imports an uncopied one **by relative path** breaks after install. Fail.
 - A copied module that imports **through `@cardstack/catalog/…`** keeps running the catalog's code. It works, but the taker cannot change that part, and a spec linked for it installs a copy nothing uses. Report it as "tied to the catalog", name the file, and say whether the importing file is this listing's own or shared with other listings (a shared file is a decision for the user, not a fix to make quietly).
@@ -56,7 +56,7 @@ For each linked spec the taker would import (not internal helpers):
 
 ## 6. Seen rendered
 
-- Capture each example in fitted format at 396 by 176, the size of an example tile on the listing page, and read the image. A tile is incomplete when it shows an error, a placeholder icon, an empty title, or text cut mid-word. The first two examples matter most: the Summary panel shows them without a click. This needs the listing deployed or a local realm; on an unmerged PR without a local stack it is "not run".
+- Capture each example in fitted format at 396 by 176 and read the image. On the listing page the examples sit two to a row with a minimum height of 11rem (176px) and a width that follows the panel (`.examples-grid` in `catalog-app/listing/listing.gts`); 396 is a fixed width chosen so that two reviewers get the same capture. A tile is incomplete when it shows an error, a placeholder icon, an empty title, or text cut mid-word. The first two examples matter most: the Summary panel shows them without a click. This needs the listing deployed or a local realm; on an unmerged PR without a local stack it is "not run".
 - Open each example isolated and in edit. No error card, no blank region, nothing clipped. This is where an example with missing linked data shows up.
 
 ## 7. Installed
@@ -84,4 +84,4 @@ Mark each finding as **this listing's** (its own files) or **inherited** (a shar
 
 ## Changing the script
 
-When `check.py` raises a false alarm, fix the script, not the report: run it over every listing on `main` before and after, and keep the change only if no real finding disappears.
+When `check.py` raises a false alarm, fix the script, not the report: run it over every listing on `main` before and after, and keep the change only if no real finding disappears. Then run `python3 -I .claude/skills/review-listing/test_check.py`, and add a case there for the rule you changed.
