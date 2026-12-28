@@ -405,145 +405,6 @@ export class LeafLab extends CardDef {
     },
   });
 
-  static isolated = class Isolated extends Component<typeof LeafLab> {
-    // an experiment, not an edit: moving a slider leaves the card as it was
-    @tracked levels = levelsOf(this.args.model);
-
-    get rate() {
-      return this.levels[scarcest(this.levels)];
-    }
-    get verdict() {
-      let { rate, levels } = this;
-      if (rate === 0) {
-        return `No ${LEVEL_NAMES[scarcest(levels)]}, no sugar. The leaf has stopped.`;
-      }
-      if (LEVELS.every((l) => levels[l] === rate)) {
-        return 'Everything in balance.';
-      }
-      return `Held back by ${LEVEL_NAMES[scarcest(levels)]}. More of anything else won’t help.`;
-    }
-    setLight = (light: number) => {
-      this.levels = { ...this.levels, light };
-    };
-    setWater = (water: number) => {
-      this.levels = { ...this.levels, water };
-    };
-    setAir = (air: number) => {
-      this.levels = { ...this.levels, air };
-    };
-
-    <template>
-      <section class='lab'>
-        <div class='bench'>
-          <div class='leaf'><LeafScene @levels={{this.levels}} /></div>
-          <div class='panel'>
-            <div class='control'>
-              <span class='label'><SunIcon aria-hidden='true' />
-                Sunlight
-                <b>{{this.levels.light}}%</b></span>
-              <Slider
-                @label='Sunlight, percent'
-                @value={{this.levels.light}}
-                @onValueChange={{this.setLight}}
-              />
-            </div>
-            <div class='control'>
-              <span class='label'><DropletIcon aria-hidden='true' />
-                Water
-                <b>{{this.levels.water}}%</b></span>
-              <Slider
-                @label='Water, percent'
-                @value={{this.levels.water}}
-                @onValueChange={{this.setWater}}
-              />
-            </div>
-            <div class='control'>
-              <span class='label'><WindIcon aria-hidden='true' />
-                Carbon dioxide
-                <b>{{this.levels.air}}%</b></span>
-              <Slider
-                @label='Carbon dioxide, percent'
-                @value={{this.levels.air}}
-                @onValueChange={{this.setAir}}
-              />
-            </div>
-            <output class='result'>
-              <span class='label'>Photosynthesis</span>
-              <strong class='rate'>{{this.rate}}%</strong>
-              <span class='verdict'>{{this.verdict}}</span>
-            </output>
-          </div>
-        </div>
-      </section>
-      <style scoped>
-        .lab {
-          container: leaf-lab / inline-size;
-          height: 100%;
-          min-height: 24rem;
-          background-color: var(--card);
-          color: var(--card-foreground);
-        }
-        .bench {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(16rem, 38%);
-          height: 100%;
-        }
-        .leaf {
-          min-height: 0;
-          overflow: hidden;
-        }
-        .panel {
-          display: grid;
-          align-content: safe center;
-          gap: var(--boxel-sp);
-          min-height: 0;
-          padding: var(--boxel-sp-lg);
-          overflow-y: auto;
-        }
-        .control {
-          display: grid;
-          gap: var(--boxel-sp-4xs);
-        }
-        .label {
-          display: flex;
-          align-items: center;
-          gap: var(--boxel-sp-xs);
-          font-weight: 600;
-        }
-        .label :deep(svg) {
-          width: 1.25rem;
-          height: 1.25rem;
-          color: var(--primary);
-        }
-        .label b {
-          margin-left: auto;
-          font-variant-numeric: tabular-nums;
-        }
-        .result {
-          display: grid;
-          padding-top: var(--boxel-sp);
-          border-top: 1px solid var(--border);
-        }
-        .rate {
-          font-size: var(--boxel-font-size-2xl);
-          font-weight: 800;
-          line-height: 1.1;
-          font-variant-numeric: tabular-nums;
-        }
-        .verdict {
-          /* two lines, so the panel does not jump as the words change */
-          min-height: 3em;
-          color: var(--muted-foreground);
-        }
-        @container leaf-lab (width < 560px) {
-          .bench {
-            grid-template: minmax(12rem, 1fr) auto / minmax(0, 1fr);
-          }
-        }
-      </style>
-    </template>
-  };
-
   static fitted = class Fitted extends Component<typeof LeafLab> {
     get levels() {
       return levelsOf(this.args.model);
@@ -578,3 +439,145 @@ export class LeafLab extends CardDef {
     </template>
   };
 }
+
+// on its own, not inline: a tracked field needs a declared class
+class LeafLabIsolated extends Component<typeof LeafLab> {
+  // an experiment, not an edit: moving a slider leaves the card as it was
+  @tracked levels = levelsOf(this.args.model);
+
+  get rate() {
+    return this.levels[scarcest(this.levels)];
+  }
+  get verdict() {
+    let { rate, levels } = this;
+    if (rate === 0) {
+      return `No ${LEVEL_NAMES[scarcest(levels)]}, no sugar. The leaf has stopped.`;
+    }
+    if (LEVELS.every((l) => levels[l] === rate)) {
+      return 'Everything in balance.';
+    }
+    return `Held back by ${LEVEL_NAMES[scarcest(levels)]}. More of anything else won’t help.`;
+  }
+  setLight = (light: number) => {
+    this.levels = { ...this.levels, light };
+  };
+  setWater = (water: number) => {
+    this.levels = { ...this.levels, water };
+  };
+  setAir = (air: number) => {
+    this.levels = { ...this.levels, air };
+  };
+
+  <template>
+    <section class='lab'>
+      <div class='bench'>
+        <div class='leaf'><LeafScene @levels={{this.levels}} /></div>
+        <div class='panel'>
+          <div class='control'>
+            <span class='label'><SunIcon aria-hidden='true' />
+              Sunlight
+              <b>{{this.levels.light}}%</b></span>
+            <Slider
+              @label='Sunlight, percent'
+              @value={{this.levels.light}}
+              @onValueChange={{this.setLight}}
+            />
+          </div>
+          <div class='control'>
+            <span class='label'><DropletIcon aria-hidden='true' />
+              Water
+              <b>{{this.levels.water}}%</b></span>
+            <Slider
+              @label='Water, percent'
+              @value={{this.levels.water}}
+              @onValueChange={{this.setWater}}
+            />
+          </div>
+          <div class='control'>
+            <span class='label'><WindIcon aria-hidden='true' />
+              Carbon dioxide
+              <b>{{this.levels.air}}%</b></span>
+            <Slider
+              @label='Carbon dioxide, percent'
+              @value={{this.levels.air}}
+              @onValueChange={{this.setAir}}
+            />
+          </div>
+          <output class='result'>
+            <span class='label'>Photosynthesis</span>
+            <strong class='rate'>{{this.rate}}%</strong>
+            <span class='verdict'>{{this.verdict}}</span>
+          </output>
+        </div>
+      </div>
+    </section>
+    <style scoped>
+      .lab {
+        container: leaf-lab / inline-size;
+        height: 100%;
+        min-height: 24rem;
+        background-color: var(--card);
+        color: var(--card-foreground);
+      }
+      .bench {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(16rem, 38%);
+        height: 100%;
+      }
+      .leaf {
+        min-height: 0;
+        overflow: hidden;
+      }
+      .panel {
+        display: grid;
+        align-content: safe center;
+        gap: var(--boxel-sp);
+        min-height: 0;
+        padding: var(--boxel-sp-lg);
+        overflow-y: auto;
+      }
+      .control {
+        display: grid;
+        gap: var(--boxel-sp-4xs);
+      }
+      .label {
+        display: flex;
+        align-items: center;
+        gap: var(--boxel-sp-xs);
+        font-weight: 600;
+      }
+      .label :deep(svg) {
+        width: 1.25rem;
+        height: 1.25rem;
+        color: var(--primary);
+      }
+      .label b {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+      }
+      .result {
+        display: grid;
+        padding-top: var(--boxel-sp);
+        border-top: 1px solid var(--border);
+      }
+      .rate {
+        font-size: var(--boxel-font-size-2xl);
+        font-weight: 800;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      .verdict {
+        /* two lines, so the panel does not jump as the words change */
+        min-height: 3em;
+        color: var(--muted-foreground);
+      }
+      @container leaf-lab (width < 560px) {
+        .bench {
+          grid-template: minmax(12rem, 1fr) auto / minmax(0, 1fr);
+        }
+      }
+    </style>
+  </template>
+}
+
+LeafLab.isolated = LeafLabIsolated;
