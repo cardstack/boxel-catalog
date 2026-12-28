@@ -44,7 +44,11 @@ export function runTests() {
       let draw: Draw = { keys: ['a', 'b', 'c'], winners: ['a'], voided: [] };
 
       await assert.rejects(
-        commit(draw, { winners: ['a', 'b'], voided: [], pending: 'b' }, rejected),
+        commit(
+          draw,
+          { winners: ['a', 'b'], voided: [], pending: 'b' },
+          rejected,
+        ),
       );
 
       assert.deepEqual(draw.winners, ['a']);
