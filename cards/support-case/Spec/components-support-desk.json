@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Support Desk\n\nA shared module of the catalog's `cards/support-case` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: SupportDesk.",
+      "ref": {
+        "module": "../components/support-desk",
+        "name": "SupportDesk"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Support Desk",
+      "cardDescription": "Support Desk: a shared module in cards/support-case that exports SupportDesk.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
