@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# SinceStrip\n\nThe SinceStrip component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/since-strip`.\n",
+      "ref": {
+        "module": "../kit/since-strip",
+        "name": "SinceStrip"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "SinceStrip",
+      "cardDescription": "The SinceStrip component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

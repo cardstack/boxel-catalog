@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Launch\n\nA planned launch of a shipped item on a day.\n\nPart of the Flywheel app listing. Module: `flywheel/launch`.\n",
+      "ref": {
+        "module": "../launch",
+        "name": "Launch"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Launch",
+      "cardDescription": "A planned launch of a shipped item on a day."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

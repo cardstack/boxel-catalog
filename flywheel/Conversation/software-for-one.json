@@ -1,0 +1,54 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Software for one",
+      "horizon": "Weekend",
+      "kind": "Tool / workflow",
+      "rank": 3,
+      "stage": "Emerging",
+      "momentum": "Up",
+      "summary": "People are building tiny apps only they will use, and posting them with real affection.",
+      "ourAngle": "A card is the smallest app there is, and it links to your other cards.",
+      "whatWorks": "Domestic, specific, a little funny. A photo or a ten-second clip.",
+      "trackPhrases": [
+        "personal software",
+        "app for one"
+      ],
+      "volume": "About 1k posts this week",
+      "firstSeen": "2026-12-14T00:00:00Z",
+      "reviewBy": "2027-01-04T00:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-21T11:30:00Z",
+          "rank": 3,
+          "stage": "Emerging",
+          "note": "Ranked from the 14-21 Dec sweep."
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "Conversation"
+      }
+    },
+    "relationships": {
+      "evidence.0": {
+        "links": {
+          "self": "../PostSample/9000000000000000005"
+        }
+      },
+      "evidence.1": {
+        "links": {
+          "self": "../PostSample/9000000000000000006"
+        }
+      },
+      "evidence.2": {
+        "links": {
+          "self": "../PostSample/9000000000000000010"
+        }
+      }
+    }
+  }
+}

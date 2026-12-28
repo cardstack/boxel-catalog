@@ -1,0 +1,20 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "A plant tracker, for one person",
+      "ref": "plant-tracker",
+      "shippedOn": "2026-12-20",
+      "kind": "Demo",
+      "tier": 3,
+      "status": "Candidate",
+      "summary": "A team member's own card."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "Shipped"
+      }
+    }
+  }
+}

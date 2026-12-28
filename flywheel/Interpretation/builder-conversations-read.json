@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "headline": "The vibe-coding backlash is about who owns the structure; agents are moving to schedules. Ride both.",
+      "findings": "**1. Vibe coding: the complaint is about structure, not AI.** The two posts that most beat their authors' usual reach are both complaints. One reached 86× its author's median. Neither says \"stop using AI\". Both say nobody decided the data model.\n\n**2. Agents: from chat to schedules.** The posts people saved are about what an agent costs while nobody is watching. Bookmarks per view are highest here, so people are keeping these to come back to.\n\n**3. Personal software: small, warm, and growing.** Low volume, but every post in the set beat its author's median by 10× or more. The examples are domestic: plants, chores.",
+      "recommendations": "1. **Show a field rename, on screen, with no voiceover.** The best-performing clip in the set does exactly this in 22 seconds.\n2. **Answer the bill question.** A scheduled card with its monthly estimate shown before it is switched on.\n3. **One \"app for one\" post a week**, built from something a team member really made.\n4. **Skip** framework roundups: wide reach, nothing saved.",
+      "confidence": "Medium",
+      "interpretedBy": "Claude",
+      "interpretedAt": "2026-12-21T11:30:00Z"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "Interpretation"
+      }
+    },
+    "relationships": {
+      "request": {
+        "links": {
+          "self": "../ResearchRequest/builder-conversations-sweep"
+        }
+      },
+      "evidence.0": {
+        "links": {
+          "self": "../PostSample/9000000000000000001"
+        }
+      },
+      "evidence.1": {
+        "links": {
+          "self": "../PostSample/9000000000000000003"
+        }
+      },
+      "evidence.2": {
+        "links": {
+          "self": "../PostSample/9000000000000000005"
+        }
+      },
+      "evidence.3": {
+        "links": {
+          "self": "../PostSample/9000000000000000008"
+        }
+      }
+    }
+  }
+}

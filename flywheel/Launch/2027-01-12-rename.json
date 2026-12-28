@@ -1,0 +1,41 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "day": "2027-01-12",
+      "title": "Rename a field, everything follows",
+      "kind": "Feature",
+      "tier": 2,
+      "shape": "Video",
+      "channels": [
+        "X",
+        "Show HN"
+      ],
+      "status": "Drafting",
+      "needsClip": true
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "Launch"
+      }
+    },
+    "relationships": {
+      "account": {
+        "links": {
+          "self": "../Account/boxel_ai"
+        }
+      },
+      "shipped": {
+        "links": {
+          "self": "../Shipped/field-rename"
+        }
+      },
+      "draft": {
+        "links": {
+          "self": "../PostDraft/rename-a-field"
+        }
+      }
+    }
+  }
+}

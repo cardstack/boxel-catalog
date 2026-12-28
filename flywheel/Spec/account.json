@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Account\n\nAn X account you post as.\n\nPart of the Flywheel app listing. Module: `flywheel/network`.\n",
+      "ref": {
+        "module": "../network",
+        "name": "Account"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Account",
+      "cardDescription": "An X account you post as."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

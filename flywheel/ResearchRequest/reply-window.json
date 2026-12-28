@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Does replying in the first hour still matter?",
+      "kind": "Research",
+      "status": "Draft",
+      "priority": "Low",
+      "question": "Do posts whose author replies within 60 minutes keep earning views into day two?",
+      "requestedBy": "@sam:example.org",
+      "requestedAt": "2026-12-27T11:00:00Z",
+      "callsUsed": 0
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "ResearchRequest"
+      }
+    }
+  }
+}

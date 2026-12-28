@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# signal (helpers)\n\nHelpers the Flywheel modules import from `kit/signal.ts`.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/signal`.\n",
+      "ref": {
+        "module": "../kit/signal",
+        "name": "Level"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "signal (helpers)",
+      "cardDescription": "Helpers the Flywheel modules import from `kit/signal.ts`."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

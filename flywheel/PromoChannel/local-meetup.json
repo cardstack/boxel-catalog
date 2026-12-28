@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Local builders meetup",
+      "url": null,
+      "region": "Your city",
+      "platform": "Event",
+      "audience": "Builders nearby",
+      "allowSelfPromotion": false,
+      "promoWhen": null,
+      "rules": "Show up, help, and demo only when asked."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../channels",
+        "name": "PromoChannel"
+      }
+    }
+  }
+}

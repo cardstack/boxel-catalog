@@ -1,0 +1,26 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Harbor Labs",
+      "handle": "harbor_labs_demo",
+      "profileUrl": "https://x.com/harbor_labs_demo",
+      "verified": false,
+      "followers": 31000,
+      "knownFor": "Short demo videos of small tools",
+      "fit": "Could film the software-for-one angle in their own style.",
+      "viewsLow": 6000,
+      "viewsHigh": 60000,
+      "postsReviewed": 20,
+      "paidPostsSeen": 0,
+      "status": "Contacted",
+      "researchedAt": "2026-12-22T00:00:00Z"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../network",
+        "name": "Creator"
+      }
+    }
+  }
+}

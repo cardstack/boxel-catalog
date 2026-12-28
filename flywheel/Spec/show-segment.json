@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# ShowSegment\n\nA field used by the launch cards.\n\nPart of the Flywheel app listing. Module: `flywheel/launch`.\n",
+      "ref": {
+        "module": "../launch",
+        "name": "ShowSegment"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "ShowSegment",
+      "cardDescription": "A field used by the launch cards."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

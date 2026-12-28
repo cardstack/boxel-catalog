@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# MediaFrame\n\nThe MediaFrame component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/media-frame`.\n",
+      "ref": {
+        "module": "../kit/media-frame",
+        "name": "MediaFrame"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "MediaFrame",
+      "cardDescription": "The MediaFrame component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

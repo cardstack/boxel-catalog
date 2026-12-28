@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "r/SideProject",
+      "url": "https://www.reddit.com/r/SideProject",
+      "region": "Global",
+      "platform": "Reddit",
+      "audience": "Indie builders",
+      "allowSelfPromotion": true,
+      "promoWhen": "When you have a build to show",
+      "rules": "Read the sidebar first. Say what you built and what you learned; answer every comment."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../channels",
+        "name": "PromoChannel"
+      }
+    }
+  }
+}

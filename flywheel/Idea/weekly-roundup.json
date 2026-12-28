@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "quote": "Should we do a Friday link roundup?",
+      "source": "Call",
+      "heardFrom": "Team call",
+      "heardAt": "2026-12-19T16:00:00Z",
+      "proposal": "A weekly list of what shipped.",
+      "target": "@cardstack",
+      "status": "Skipped",
+      "decidedBy": "@sam:example.org",
+      "decidedAt": "2026-12-22T09:05:00Z",
+      "decisionNote": "The evidence says roundups are seen and not saved."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../plan",
+        "name": "Idea"
+      }
+    }
+  }
+}

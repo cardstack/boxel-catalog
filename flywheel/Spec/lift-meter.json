@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# LiftMeter\n\nThe LiftMeter component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/lift-meter`.\n",
+      "ref": {
+        "module": "../kit/lift-meter",
+        "name": "LiftMeter"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "LiftMeter",
+      "cardDescription": "The LiftMeter component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

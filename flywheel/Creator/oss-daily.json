@@ -1,0 +1,26 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "OSS Daily",
+      "handle": "ossdaily_demo",
+      "profileUrl": "https://x.com/ossdaily_demo",
+      "verified": false,
+      "followers": 210000,
+      "knownFor": "Link roundups",
+      "fit": "Wide reach, nothing saved. Not a fit.",
+      "viewsLow": 30000,
+      "viewsHigh": 50000,
+      "postsReviewed": 20,
+      "paidPostsSeen": 0,
+      "status": "Passed",
+      "researchedAt": "2026-12-22T00:00:00Z"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../network",
+        "name": "Creator"
+      }
+    }
+  }
+}

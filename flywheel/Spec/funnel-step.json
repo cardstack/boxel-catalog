@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# FunnelStep\n\nA field used by the research cards.\n\nPart of the Flywheel app listing. Module: `flywheel/research`.\n",
+      "ref": {
+        "module": "../research",
+        "name": "FunnelStep"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "FunnelStep",
+      "cardDescription": "A field used by the research cards."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

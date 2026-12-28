@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# XPost\n\nThe XPost component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/x-post`.\n",
+      "ref": {
+        "module": "../kit/x-post",
+        "name": "XPost"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "XPost",
+      "cardDescription": "The XPost component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

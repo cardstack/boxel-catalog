@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Todo\n\nOne next step: create a card, write a post, or engage.\n\nPart of the Flywheel app listing. Module: `flywheel/todo`.\n",
+      "ref": {
+        "module": "../todo",
+        "name": "Todo"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Todo",
+      "cardDescription": "One next step: create a card, write a post, or engage."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

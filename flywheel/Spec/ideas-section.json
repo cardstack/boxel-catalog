@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# IdeasSection\n\nThe IdeasSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/ideas`.\n",
+      "ref": {
+        "module": "../sections/ideas",
+        "name": "IdeasSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "IdeasSection",
+      "cardDescription": "The IdeasSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

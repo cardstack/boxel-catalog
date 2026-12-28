@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "code": "T04",
+      "name": "Skip the roundup",
+      "pillar": "Cadence",
+      "verdict": "Challenged",
+      "verdictNote": "One sample; weak evidence.",
+      "rule": "Lists of links reach widely and are forgotten.",
+      "why": "The roundup in the sample set had high views and almost no saves.",
+      "avoid": "Weekly link lists.",
+      "howToApply": "Pick one item from the list and show it working instead.",
+      "targetMetric": "Bookmarks",
+      "evidenceCount": 1
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../playbook",
+        "name": "Play"
+      }
+    },
+    "relationships": {
+      "evidence.0": {
+        "links": {
+          "self": "../PostSample/9000000000000000007"
+        }
+      }
+    }
+  }
+}

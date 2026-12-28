@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Deal\n\nA creator deal: slot, deliverable, amount and status.\n\nPart of the Flywheel app listing. Module: `flywheel/network`.\n",
+      "ref": {
+        "module": "../network",
+        "name": "Deal"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Deal",
+      "cardDescription": "A creator deal: slot, deliverable, amount and status."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

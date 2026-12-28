@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# ResearchRequest\n\nA scoped, budgeted, read-only research question an agent claims and delivers.\n\nPart of the Flywheel app listing. Module: `flywheel/research`.\n",
+      "ref": {
+        "module": "../research",
+        "name": "ResearchRequest"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "ResearchRequest",
+      "cardDescription": "A scoped, budgeted, read-only research question an agent claims and delivers."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

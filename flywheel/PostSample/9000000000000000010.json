@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "postUrl": "https://x.com/june_makes_demo/status/9000000000000000010",
+      "postId": "9000000000000000010",
+      "authorHandle": "june_makes_demo",
+      "authorName": "June Alvarez",
+      "authorFollowers": 520,
+      "authorMedianViews": 180,
+      "authorBaselineN": 20,
+      "postedAt": "2026-12-20T22:05:00.000Z",
+      "capturedAt": "2026-12-21T10:00:00Z",
+      "text": "My kid asked for a chore chart. I made one in the time it took to find the printer cable. It links to her allowance card.",
+      "mediaType": "image",
+      "isThread": false,
+      "isQuote": false,
+      "isReply": false,
+      "labeledPaid": false,
+      "language": "en",
+      "impressions": 5400,
+      "likes": 310,
+      "replies": 29,
+      "reposts": 22,
+      "quotes": 4,
+      "bookmarks": 160,
+      "matchedQuery": "(\"personal software\" OR \"app for one\") lang:en -is:retweet",
+      "sourceApi": "Sample data",
+      "triage": "New"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "PostSample"
+      }
+    },
+    "relationships": {
+      "request": {
+        "links": {
+          "self": "../ResearchRequest/builder-conversations-sweep"
+        }
+      }
+    }
+  }
+}

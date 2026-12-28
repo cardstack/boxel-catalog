@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# PostSample\n\nOne sampled X post with its metrics and its lift over the author’s usual views.\n\nPart of the Flywheel app listing. Module: `flywheel/research`.\n",
+      "ref": {
+        "module": "../research",
+        "name": "PostSample"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "PostSample",
+      "cardDescription": "One sampled X post with its metrics and its lift over the author’s usual views."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

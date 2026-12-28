@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Conversation\n\nSomething X is talking about, ranked by horizon and stage, with evidence.\n\nPart of the Flywheel app listing. Module: `flywheel/research`.\n",
+      "ref": {
+        "module": "../research",
+        "name": "Conversation"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Conversation",
+      "cardDescription": "Something X is talking about, ranked by horizon and stage, with evidence."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

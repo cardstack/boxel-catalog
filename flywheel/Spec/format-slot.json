@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# FormatSlot\n\nA field used by the craft cards.\n\nPart of the Flywheel app listing. Module: `flywheel/craft`.\n",
+      "ref": {
+        "module": "../craft",
+        "name": "FormatSlot"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "FormatSlot",
+      "cardDescription": "A field used by the craft cards."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

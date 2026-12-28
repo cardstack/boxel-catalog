@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "postUrl": "https://x.com/mira_builds_demo/status/9000000000000000001",
+      "postId": "9000000000000000001",
+      "authorHandle": "mira_builds_demo",
+      "authorName": "Mira Okafor",
+      "authorFollowers": 4800,
+      "authorMedianViews": 2100,
+      "authorBaselineN": 20,
+      "postedAt": "2026-12-15T16:10:00.000Z",
+      "capturedAt": "2026-12-21T10:00:00Z",
+      "text": "Vibe coding has lost its meaning. Deciding the data model yourself and letting the model type the boilerplate is not the same job as \"build me an app, no mistakes\".",
+      "mediaType": "none",
+      "isThread": false,
+      "isQuote": false,
+      "isReply": false,
+      "labeledPaid": false,
+      "language": "en",
+      "impressions": 182000,
+      "likes": 6900,
+      "replies": 410,
+      "reposts": 730,
+      "quotes": 96,
+      "bookmarks": 1500,
+      "matchedQuery": "(\"vibe coding\" OR vibecoding) lang:en -is:retweet",
+      "sourceApi": "Sample data",
+      "triage": "Kept"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "PostSample"
+      }
+    },
+    "relationships": {
+      "request": {
+        "links": {
+          "self": "../ResearchRequest/builder-conversations-sweep"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# NetworkSection\n\nThe NetworkSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/network`.\n",
+      "ref": {
+        "module": "../sections/network",
+        "name": "NetworkSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "NetworkSection",
+      "cardDescription": "The NetworkSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

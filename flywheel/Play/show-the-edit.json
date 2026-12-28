@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "code": "T01",
+      "name": "Show the edit, not the result",
+      "pillar": "Proof & narrative",
+      "verdict": "Holds up",
+      "verdictNote": "Two of the three most-saved samples show an edit.",
+      "rule": "Film the change being made. A finished screen proves nothing.",
+      "why": "Viewers save posts that show a step they could repeat.",
+      "avoid": "Polished hero shots with no action.",
+      "howToApply": "Record one action and its result, under 25 seconds. Caption what changed.",
+      "targetMetric": "Bookmarks",
+      "evidenceCount": 2
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../playbook",
+        "name": "Play"
+      }
+    },
+    "relationships": {
+      "evidence.0": {
+        "links": {
+          "self": "../PostSample/9000000000000000008"
+        }
+      },
+      "evidence.1": {
+        "links": {
+          "self": "../PostSample/9000000000000000005"
+        }
+      }
+    }
+  }
+}

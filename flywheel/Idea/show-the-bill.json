@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "quote": "Show me the monthly bill before I switch it on.",
+      "source": "Grok",
+      "heardFrom": "A sampled post",
+      "heardAt": "2026-12-21T11:45:00Z",
+      "proposal": "A post that shows a scheduled card's cost estimate before it runs.",
+      "target": "@boxel_ai",
+      "status": "Heard"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../plan",
+        "name": "Idea"
+      }
+    },
+    "relationships": {
+      "conversation": {
+        "links": {
+          "self": "../Conversation/agents-on-a-schedule"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Silent screen recordings",
+      "horizon": "Day",
+      "kind": "Format",
+      "rank": 4,
+      "stage": "Rising",
+      "momentum": "Flat",
+      "summary": "Twenty-second screen recordings with no voiceover and one caption are beating narrated demos for small accounts.",
+      "ourAngle": "Every feature post gets a silent clip first; the narrated version is optional.",
+      "whatWorks": "One action, one result, under 25 seconds. The caption says what changed.",
+      "trackPhrases": [
+        "no voiceover",
+        "screen recording"
+      ],
+      "volume": "A format, not a topic",
+      "firstSeen": "2026-12-14T00:00:00Z",
+      "reviewBy": "2027-01-04T00:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-21T11:30:00Z",
+          "rank": 4,
+          "stage": "Rising",
+          "note": "Ranked from the 14-21 Dec sweep."
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "Conversation"
+      }
+    },
+    "relationships": {
+      "evidence.0": {
+        "links": {
+          "self": "../PostSample/9000000000000000008"
+        }
+      }
+    }
+  }
+}

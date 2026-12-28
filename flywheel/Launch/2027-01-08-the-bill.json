@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "day": "2027-01-08",
+      "title": "The bill, before you switch it on",
+      "kind": "Feature",
+      "tier": 1,
+      "shape": "Single",
+      "channels": [
+        "X"
+      ],
+      "status": "Ready",
+      "needsClip": false
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "Launch"
+      }
+    },
+    "relationships": {
+      "account": {
+        "links": {
+          "self": "../Account/boxel_ai"
+        }
+      },
+      "shipped": {
+        "links": {
+          "self": "../Shipped/scheduled-cards"
+        }
+      },
+      "draft": {
+        "links": {
+          "self": "../PostDraft/show-the-bill"
+        }
+      }
+    }
+  }
+}

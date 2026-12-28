@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Series\n\nA run of posts that argue one thesis.\n\nPart of the Flywheel app listing. Module: `flywheel/craft`.\n",
+      "ref": {
+        "module": "../craft",
+        "name": "Series"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Series",
+      "cardDescription": "A run of posts that argue one thesis."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

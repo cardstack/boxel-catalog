@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "postUrl": "https://x.com/harbor_labs_demo/status/9000000000000000006",
+      "postId": "9000000000000000006",
+      "authorHandle": "harbor_labs_demo",
+      "authorName": "Harbor Labs",
+      "authorFollowers": 31000,
+      "authorMedianViews": 7400,
+      "authorBaselineN": 20,
+      "postedAt": "2026-12-19T15:00:00.000Z",
+      "capturedAt": "2026-12-21T10:00:00Z",
+      "text": "Personal software is the real unlock. Not one app for a million people. A million apps for one person each, and they can read each other's data.",
+      "mediaType": "video",
+      "isThread": false,
+      "isQuote": false,
+      "isReply": false,
+      "labeledPaid": false,
+      "language": "en",
+      "impressions": 58000,
+      "likes": 1700,
+      "replies": 96,
+      "reposts": 210,
+      "quotes": 38,
+      "bookmarks": 760,
+      "matchedQuery": "(\"personal software\" OR \"app for one\") lang:en -is:retweet",
+      "sourceApi": "Sample data",
+      "triage": "Kept"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "PostSample"
+      }
+    },
+    "relationships": {
+      "request": {
+        "links": {
+          "self": "../ResearchRequest/builder-conversations-sweep"
+        }
+      }
+    }
+  }
+}

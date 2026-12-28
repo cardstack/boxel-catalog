@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# media-evidence (helpers)\n\nHelpers the Flywheel modules import from `sections/media-evidence.ts`.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/media-evidence`.\n",
+      "ref": {
+        "module": "../sections/media-evidence",
+        "name": "PostGroup"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "media-evidence (helpers)",
+      "cardDescription": "Helpers the Flywheel modules import from `sections/media-evidence.ts`."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

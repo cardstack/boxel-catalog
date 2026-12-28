@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# shared (helpers)\n\nHelpers the Flywheel modules import from `shared.gts`.\n\nPart of the Flywheel app listing. Module: `flywheel/shared`.\n",
+      "ref": {
+        "module": "../shared",
+        "name": "REQUEST_KINDS"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "shared (helpers)",
+      "cardDescription": "Helpers the Flywheel modules import from `shared.gts`."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

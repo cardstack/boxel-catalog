@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# MorningShow\n\nA recorded show split into segments and clips.\n\nPart of the Flywheel app listing. Module: `flywheel/launch`.\n",
+      "ref": {
+        "module": "../launch",
+        "name": "MorningShow"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "MorningShow",
+      "cardDescription": "A recorded show split into segments and clips."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

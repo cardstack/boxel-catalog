@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Ramble\n\nA voice note transcript that ideas are pulled from.\n\nPart of the Flywheel app listing. Module: `flywheel/launch`.\n",
+      "ref": {
+        "module": "../launch",
+        "name": "Ramble"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Ramble",
+      "cardDescription": "A voice note transcript that ideas are pulled from."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

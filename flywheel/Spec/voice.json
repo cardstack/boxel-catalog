@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Voice\n\nA named voice: four dials and notes.\n\nPart of the Flywheel app listing. Module: `flywheel/network`.\n",
+      "ref": {
+        "module": "../network",
+        "name": "Voice"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Voice",
+      "cardDescription": "A named voice: four dials and notes."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

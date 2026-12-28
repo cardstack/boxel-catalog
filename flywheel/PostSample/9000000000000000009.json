@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "postUrl": "https://x.com/tomasz_dev_demo/status/9000000000000000009",
+      "postId": "9000000000000000009",
+      "authorHandle": "tomasz_dev_demo",
+      "authorName": "Tomasz Zielinski",
+      "authorFollowers": 7300,
+      "authorMedianViews": 2600,
+      "authorBaselineN": 20,
+      "postedAt": "2026-12-20T17:35:00.000Z",
+      "capturedAt": "2026-12-21T10:00:00Z",
+      "text": "Hot take: an agent you can't audit is a cron job with a marketing budget.",
+      "mediaType": "none",
+      "isThread": false,
+      "isQuote": false,
+      "isReply": false,
+      "labeledPaid": false,
+      "language": "en",
+      "impressions": 9800,
+      "likes": 230,
+      "replies": 47,
+      "reposts": 18,
+      "quotes": 5,
+      "bookmarks": 70,
+      "matchedQuery": "(\"AI agent\" OR \"AI agents\" OR agentic) (cron OR scheduled OR \"always on\") lang:en -is:retweet",
+      "sourceApi": "Sample data",
+      "triage": "New"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "PostSample"
+      }
+    },
+    "relationships": {
+      "request": {
+        "links": {
+          "self": "../ResearchRequest/builder-conversations-sweep"
+        }
+      }
+    }
+  }
+}

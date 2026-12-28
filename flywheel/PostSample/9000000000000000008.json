@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "postUrl": "https://x.com/nadia_r_demo/status/9000000000000000008",
+      "postId": "9000000000000000008",
+      "authorHandle": "nadia_r_demo",
+      "authorName": "Nadia Rahman",
+      "authorFollowers": 2700,
+      "authorMedianViews": 1100,
+      "authorBaselineN": 20,
+      "postedAt": "2026-12-20T08:45:00.000Z",
+      "capturedAt": "2026-12-21T10:00:00Z",
+      "text": "Screen recording, no voiceover: I rename one field and every card that uses it updates. 22 seconds. This is what I mean by owning the structure.",
+      "mediaType": "video",
+      "isThread": false,
+      "isQuote": false,
+      "isReply": false,
+      "labeledPaid": false,
+      "language": "en",
+      "impressions": 67000,
+      "likes": 2900,
+      "replies": 180,
+      "reposts": 260,
+      "quotes": 52,
+      "bookmarks": 940,
+      "matchedQuery": "(\"vibe coding\" OR vibecoding) lang:en -is:retweet",
+      "sourceApi": "Sample data",
+      "triage": "New"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "PostSample"
+      }
+    },
+    "relationships": {
+      "request": {
+        "links": {
+          "self": "../ResearchRequest/builder-conversations-sweep"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "step": "Write post",
+      "what": "Draft the Show HN text for launch day",
+      "done": false
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../todo",
+        "name": "Todo"
+      }
+    },
+    "relationships": {
+      "channel": {
+        "links": {
+          "self": "../PromoChannel/show-hn"
+        }
+      }
+    }
+  }
+}

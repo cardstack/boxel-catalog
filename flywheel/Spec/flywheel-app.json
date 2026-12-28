@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Flywheel\n\nThe Flywheel app: one card that lays out research, plan, playbook and network for an X launch.\n\nPart of the Flywheel app listing. Module: `flywheel/app`.\n",
+      "ref": {
+        "module": "../app",
+        "name": "FlywheelApp"
+      },
+      "specType": "app",
+      "containedExamples": [],
+      "cardTitle": "Flywheel",
+      "cardDescription": "The Flywheel app: one card that lays out research, plan, playbook and network for an X launch."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

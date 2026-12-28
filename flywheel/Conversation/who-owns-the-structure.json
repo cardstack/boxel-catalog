@@ -1,0 +1,55 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Vibe coding: who owns the structure?",
+      "horizon": "Month",
+      "kind": "Debate",
+      "rank": 1,
+      "stage": "Peak",
+      "momentum": "Up",
+      "summary": "The backlash against vibe coding is not against AI. It is against software nobody can explain: no schema, no names, no owner.",
+      "ourAngle": "Cards have fields you can see and rename. The AI drafts; the structure stays yours.",
+      "whatWorks": "Complaints with a concrete detail (a file name, a table nobody understands). Short screen recordings of a structural edit.",
+      "trackPhrases": [
+        "vibe coding",
+        "who owns the code",
+        "no mistakes"
+      ],
+      "volume": "Tens of thousands of posts a week",
+      "firstSeen": "2026-12-14T00:00:00Z",
+      "reviewBy": "2027-01-04T00:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-21T11:30:00Z",
+          "rank": 1,
+          "stage": "Peak",
+          "note": "Ranked from the 14-21 Dec sweep."
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "Conversation"
+      }
+    },
+    "relationships": {
+      "evidence.0": {
+        "links": {
+          "self": "../PostSample/9000000000000000001"
+        }
+      },
+      "evidence.1": {
+        "links": {
+          "self": "../PostSample/9000000000000000002"
+        }
+      },
+      "evidence.2": {
+        "links": {
+          "self": "../PostSample/9000000000000000008"
+        }
+      }
+    }
+  }
+}

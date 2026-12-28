@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "code": "T02",
+      "name": "Lead with one concrete detail",
+      "pillar": "Hook & copy",
+      "verdict": "Holds up",
+      "verdictNote": "The top complaint posts all open with a detail.",
+      "rule": "Open with a detail only someone who was there would know.",
+      "why": "Specifics read as true; generalities read as marketing.",
+      "avoid": "Openers that could be about any product.",
+      "howToApply": "Name the file, the number or the moment in the first line.",
+      "targetMetric": "Replies",
+      "evidenceCount": 2
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../playbook",
+        "name": "Play"
+      }
+    },
+    "relationships": {
+      "evidence.0": {
+        "links": {
+          "self": "../PostSample/9000000000000000002"
+        }
+      },
+      "evidence.1": {
+        "links": {
+          "self": "../PostSample/9000000000000000001"
+        }
+      }
+    }
+  }
+}

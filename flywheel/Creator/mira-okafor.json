@@ -1,0 +1,26 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Mira Okafor",
+      "handle": "mira_builds_demo",
+      "profileUrl": "https://x.com/mira_builds_demo",
+      "verified": false,
+      "followers": 4800,
+      "knownFor": "Plain-spoken posts about data models",
+      "fit": "Her audience is exactly the people complaining about unowned structure.",
+      "viewsLow": 2000,
+      "viewsHigh": 180000,
+      "postsReviewed": 20,
+      "paidPostsSeen": 0,
+      "status": "Shortlisted",
+      "researchedAt": "2026-12-22T00:00:00Z"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../network",
+        "name": "Creator"
+      }
+    }
+  }
+}

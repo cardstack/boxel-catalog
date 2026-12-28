@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Engager\n\nAn account that engaged with your posts, assessed as person or bot.\n\nPart of the Flywheel app listing. Module: `flywheel/research`.\n",
+      "ref": {
+        "module": "../research",
+        "name": "Engager"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Engager",
+      "cardDescription": "An account that engaged with your posts, assessed as person or bot."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

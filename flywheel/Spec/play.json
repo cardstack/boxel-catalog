@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Play\n\nA posting technique with a verdict the evidence can change.\n\nPart of the Flywheel app listing. Module: `flywheel/playbook`.\n",
+      "ref": {
+        "module": "../playbook",
+        "name": "Play"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Play",
+      "cardDescription": "A posting technique with a verdict the evidence can change."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Builder conversations, 14-21 Dec",
+      "kind": "Sweep",
+      "status": "Interpreted",
+      "priority": "Normal",
+      "question": "What are builders on X arguing about this week that a card-based workspace has something to say on?",
+      "brief": "Three queries, capped at 10 rows each. Fetch the author baseline only for rows above 5k views.",
+      "requestedBy": "@sam:example.org",
+      "requestedAt": "2026-12-21T09:00:00Z",
+      "searchQueries": [
+        "(\"vibe coding\" OR vibecoding) lang:en -is:retweet",
+        "(\"AI agent\" OR \"AI agents\" OR agentic) (cron OR scheduled OR \"always on\") lang:en -is:retweet",
+        "(\"personal software\" OR \"app for one\") lang:en -is:retweet"
+      ],
+      "accounts": [],
+      "windowStart": "2026-12-14T00:00:00Z",
+      "windowEnd": "2026-12-21T00:00:00Z",
+      "minImpressions": 1000,
+      "maxResults": 10,
+      "exclusions": [
+        "Giveaways and engagement bait"
+      ],
+      "fieldsWanted": [
+        "text",
+        "authorName",
+        "authorFollowers",
+        "postedAt",
+        "mediaType",
+        "impressions",
+        "likes",
+        "replies",
+        "reposts",
+        "quotes",
+        "bookmarks",
+        "authorMedianViews",
+        "authorBaselineN"
+      ],
+      "estimatedCalls": 12,
+      "callsUsed": 11,
+      "claimedBy": "research-agent",
+      "claimedAt": "2026-12-21T09:20:00Z",
+      "deliveredBy": "research-agent",
+      "deliveredAt": "2026-12-21T10:05:00Z",
+      "method": "Recent search, 3 queries, then the last 20 original posts per author for the baseline.",
+      "queriesRun": [
+        "(\"vibe coding\" OR vibecoding) lang:en -is:retweet",
+        "(\"AI agent\" OR \"AI agents\" OR agentic) (cron OR scheduled OR \"always on\") lang:en -is:retweet",
+        "(\"personal software\" OR \"app for one\") lang:en -is:retweet"
+      ],
+      "coverageNotes": "30 rows returned, 20 dropped under 1,000 views, 10 delivered. No rate limits hit.",
+      "botNotes": "11 calls; 10 rows delivered; baselines fetched for all 10.",
+      "isPartial": false,
+      "funnel": [
+        {
+          "label": "Returned",
+          "count": 30
+        },
+        {
+          "label": "Over 1k views",
+          "count": 10
+        },
+        {
+          "label": "Delivered",
+          "count": 10
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "ResearchRequest"
+      }
+    }
+  }
+}

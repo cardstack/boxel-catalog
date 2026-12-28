@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# engagement (helpers)\n\nHelpers the Flywheel modules import from `kit/engagement.ts`.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/engagement`.\n",
+      "ref": {
+        "module": "../kit/engagement",
+        "name": "EngagerFacts"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "engagement (helpers)",
+      "cardDescription": "Helpers the Flywheel modules import from `kit/engagement.ts`."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

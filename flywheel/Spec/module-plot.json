@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# plot (vendored Observable Plot)\n\nObservable Plot 0.6.17, bundled for the Flywheel charts. Licences ship beside it in `kit/plot/`.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/plot/index`.\n",
+      "ref": {
+        "module": "../kit/plot/index",
+        "name": "plot"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "plot (typed entry)",
+      "cardDescription": "The typed entry to the vendored Observable Plot bundle that the Flywheel charts import."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Rename a field everywhere",
+      "ref": "field-rename",
+      "shippedOn": "2026-12-16",
+      "kind": "Feature",
+      "tier": 2,
+      "status": "Needs clip",
+      "summary": "Renaming a field updates every card that uses it."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "Shipped"
+      }
+    }
+  }
+}

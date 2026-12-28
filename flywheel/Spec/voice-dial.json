@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# VoiceDial\n\nA field used by the network cards.\n\nPart of the Flywheel app listing. Module: `flywheel/network`.\n",
+      "ref": {
+        "module": "../network",
+        "name": "VoiceDial"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "VoiceDial",
+      "cardDescription": "A field used by the network cards."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
