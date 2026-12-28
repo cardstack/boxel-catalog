@@ -15,6 +15,7 @@ import { Avatar } from '@cardstack/pretui/components/avatar';
 import { Button } from '@cardstack/pretui/components/button';
 import { EmptyState } from '@cardstack/pretui/components/empty-state';
 import { FilterChips } from '@cardstack/pretui/components/filter-chips';
+import { Input } from '@cardstack/pretui/components/input';
 import { LayoutControl } from '@cardstack/pretui/components/layout-control';
 import { ProgressBar } from '@cardstack/pretui/components/progress-bar';
 import { SearchInput } from '@cardstack/pretui/components/search-input';
@@ -43,15 +44,21 @@ import { FulfilmentOrder } from '../fulfilment/fulfilment-order';
 import { Shipment } from '../fulfilment/shipment';
 import { InventoryStock } from '../fulfilment/inventory-stock';
 import { Warehouse } from '../fulfilment/warehouse';
-import { Carrier, quoteService } from '../fulfilment/carrier';
+import {
+  Carrier,
+  billableWeightFor,
+  quoteService,
+} from '../fulfilment/carrier';
+import DispatchShipmentCommand from '../fulfilment/dispatch-shipment-command';
+import FulfilOrderCommand from '../fulfilment/fulfil-order-command';
 import { ProductReturn } from '../fulfilment/product-return';
 import { PickList } from '../fulfilment/pick-list';
-import { isShipmentException } from '../fulfilment/shipment-status';
 import { money, stamp } from '../fulfilment/fulfilment-format';
 import {
   TABS,
   chipOptions,
   BOARD_COLUMNS,
+  HELD,
   TRANSIT_PAGE,
   VIEW_OPTION,
   VIEW_OPTIONS,
@@ -61,10 +68,13 @@ import {
   ADD_FORMS,
   asOrder,
   byType,
+  deskCounts,
   eq,
   hue,
   isNumber,
+  isOnTheRoad,
   lt,
+  needsAttention,
   plural,
   shipmentProgress,
   stockHue,
@@ -93,12 +103,19 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
   @tracked returnsStatus: 'all' | 'open' | 'closed' = 'all';
   @tracked transitStatus: 'transit' | 'delivered' | 'attention' | 'all' = 'all';
   // Inventory defaults to the table: a stock row is six numeric columns, and
-  // that is what a table is for. Returns defaults to the grid — an RMA reads as
-  // a card. Both offer the other view; neither is forced into the wrong shape.
+  // that is what a table is for. Returns opens as a table too. Both offer the
+  // grid and list views.
   @tracked inventoryView = 'table';
   @tracked returnsView = 'table';
   @tracked transitLimit = TRANSIT_PAGE;
   @tracked selectedShipmentId: string | undefined = undefined;
+  // Why the board refused the last move, shown until the next move goes through.
+  @tracked boardNotice = '';
+  // The ship desk's two writes (dispatch, mark delivered) share one busy flag
+  // and one error line: only one runs at a time.
+  @tracked trackingInput = '';
+  @tracked shipBusy = false;
+  @tracked shipError = '';
 
   private orderQuery: ReturnType<getCards> | undefined;
   private shipmentQuery: ReturnType<getCards> | undefined;
@@ -394,7 +411,28 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
     if (!store || !order.id) {
       throw new Error('No store available to record the move');
     }
+    // Shipped is not a column to drag into: dispatching the parcel is what
+    // ships an order, and it moves the order here itself. Refusing the drag
+    // keeps an order from claiming a parcel that never left.
+    if (columnKey === 'shipped' && !this.hasDispatchedParcel(order)) {
+      this.boardNotice = `${
+        order.orderNumber ?? 'This order'
+      } has no dispatched parcel yet. Dispatch it on the Ship desk and it moves to Shipped by itself.`;
+      return false;
+    }
+    this.boardNotice = '';
     await store.patch(order.id, { attributes: { status: columnKey } });
+    return true;
+  }
+
+  private hasDispatchedParcel(order: FulfilmentOrder) {
+    return this.shipments.some((s) => s.order?.id === order.id && s.shippedAt);
+  }
+
+  // Orders the board has no column for. Without this list they appear nowhere
+  // in the app.
+  get heldOrders() {
+    return this.orders.filter((o) => HELD.includes(o.status ?? ''));
   }
 
   @action openCard(card: CardDef) {
@@ -469,23 +507,12 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
 
   // ── Counters ─────────────────────────────────────────────────────────────
 
-  get todayCount() {
-    return this.orders.filter((o) =>
-      ['pending', 'processing', 'picking', 'packing'].includes(o.status ?? ''),
-    ).length;
-  }
-
-  get expressCount() {
-    return this.orders.filter(
-      (o) =>
-        o.isExpress && !['delivered', 'cancelled'].includes(o.status ?? ''),
-    ).length;
+  get counts() {
+    return deskCounts(this.orders, this.shipments);
   }
 
   get inTransit() {
-    return this.shipments.filter(
-      (s) => s.status === 'in_transit' || s.status === 'out_for_delivery',
-    );
+    return this.shipments.filter(isOnTheRoad);
   }
 
   // Delivered shipments, most recent first: what landed today.
@@ -498,23 +525,14 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
       );
   }
 
-  get exceptions() {
-    return this.shipments.filter((s) => isShipmentException(s.status));
-  }
-
   get lateShipments() {
     return this.shipments.filter((s) => s.isLate && s.status !== 'delivered');
   }
 
-  // The masthead counts what the In transit tab flags, which includes overdue
-
-  // shipments that carry no exception status.
+  // What the In transit tab flags: in exception, or overdue with no exception
+  // status. The masthead counts the same set.
   get needsAttention() {
-    let seen = new Set(this.exceptions);
-    for (let s of this.lateShipments) {
-      seen.add(s);
-    }
-    return [...seen];
+    return this.shipments.filter(needsAttention);
   }
 
   get lowStock() {
@@ -825,10 +843,15 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
       unitPrice: l.unitPrice?.amount
         ? {
             amount: l.unitPrice.amount,
-            currency: { code: l.unitPrice.currency?.code ?? 'GBP' },
+            currency: {
+              code: l.unitPrice.currency?.code ?? order.currencyCode ?? null,
+            },
           }
         : null,
     }));
+    // What the customer paid for shipping, so the rate comparison can show a
+    // margin for this parcel.
+    let paid = order.shippingCost;
     await create(ref, undefined, {
       realmURL: realm,
       doc: {
@@ -839,6 +862,14 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
             status: 'label_created',
             shipmentNumber: `SHP-${order.orderNumber ?? 'NEW'}`,
             lineItems,
+            ...(paid?.amount != null
+              ? {
+                  customerPaid: {
+                    amount: paid.amount,
+                    currency: { code: paid.currency?.code ?? null },
+                  },
+                }
+              : {}),
           },
           relationships: {
             order: { links: { self: order.id } },
@@ -881,14 +912,9 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
         (carrier.services ?? [])
           .filter((s) => s?.baseRate?.amount != null)
           .map((service) => {
-            let divisor = carrier.dimDivisor ?? 5000;
-            let volume =
-              parcel?.length && parcel?.width && parcel?.height
-                ? parcel.length * parcel.width * parcel.height
-                : 0;
-            let volumetric = volume ? volume / divisor : 0;
-            let billable =
-              Math.round(Math.max(parcel?.weight ?? 0, volumetric) * 100) / 100;
+            // The same weight dispatch bills at, so this quote is the cost
+            // that gets recorded.
+            let billable = billableWeightFor(parcel, carrier.dimDivisor);
             let cost = quoteService(service, billable) ?? 0;
             let currency = service.baseRate?.currency?.code ?? 'GBP';
             return {
@@ -933,18 +959,70 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
     return [...this.comparableOptions].sort((a, b) => a.days - b.days)[0];
   }
 
-  queueKey = (shipment: Shipment, index: number) =>
-    shipment.id ?? String(index);
-
-  queueLabel = (shipment: Shipment) => shipment.shipmentNumber ?? 'Shipment';
-
-  get selectedQueueKeys(): string[] {
-    return this.selectedShipmentId ? [this.selectedShipmentId] : [];
+  @action setTrackingInput(value: string) {
+    this.trackingInput = value;
   }
 
-  @action chooseQueued(_keys: unknown[], rows: Shipment[]) {
-    this.selectShipment(rows[0]?.id);
+  get cannotDispatch() {
+    return this.shipBusy || !this.trackingInput.trim();
   }
+
+  // Runs one of the two commands that own a shipment's steps, and keeps what
+  // it refused on screen.
+  private async runShipStep(step: () => Promise<unknown>) {
+    if (this.shipBusy) {
+      return;
+    }
+    this.shipBusy = true;
+    this.shipError = '';
+    try {
+      await step();
+    } catch (e: any) {
+      this.shipError = e?.message ?? 'That did not go through.';
+    } finally {
+      this.shipBusy = false;
+    }
+  }
+
+  // Dispatch with the chosen rate. The command reads the carrier off the
+  // shipment, so the choice is saved on it first; the command then records the
+  // service, cost, tracking number and delivery window, and ships the order.
+  @action async dispatchWith(opt: { carrier: Carrier; serviceCode: string }) {
+    let shipment = this.selectedShipment;
+    let ctx = this.args.context?.commandContext;
+    let store = (this.args as any).context?.store;
+    let trackingNumber = this.trackingInput.trim();
+    let shipmentId = shipment?.id;
+    let carrierId = opt.carrier.id;
+    if (!shipmentId || !carrierId || !ctx || !store || !trackingNumber) {
+      return;
+    }
+    let dispatch = new DispatchShipmentCommand(ctx);
+    await this.runShipStep(async () => {
+      await store.patch(shipmentId, {
+        relationships: { carrier: { links: { self: carrierId } } },
+      });
+      await dispatch.execute({
+        shipmentId,
+        serviceCode: opt.serviceCode,
+        trackingNumber,
+      });
+      this.trackingInput = '';
+    });
+  }
+
+  // Records the delivery and, through the command, completes the order.
+  @action async markDelivered(shipment: Shipment) {
+    let ctx = this.args.context?.commandContext;
+    let shipmentId = shipment.id;
+    if (!shipmentId || !ctx) {
+      return;
+    }
+    let fulfil = new FulfilOrderCommand(ctx);
+    await this.runShipStep(() => fulfil.execute({ shipmentId }));
+  }
+
+  isOnTheRoad = isOnTheRoad;
 
   @action selectShipment(id: string | undefined) {
     this.selectedShipmentId = id;
@@ -1072,12 +1150,12 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
         return [
           {
             label: 'To fulfil',
-            value: this.todayCount,
+            value: this.counts.toFulfil,
             hint: 'pending to packing',
           },
           {
             label: 'Express',
-            value: this.expressCount,
+            value: this.counts.express,
             hint: 'ship first',
             tone: 'warning',
           },
@@ -1089,7 +1167,7 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
           {
             label: 'Needs attention',
             value: this.needsAttention.length,
-            hint: 'carrier exceptions',
+            hint: 'exception or past window',
             tone: 'destructive',
           },
           {
@@ -1364,6 +1442,10 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
                 </div>
               </section>
 
+              {{#if this.shipError}}
+                <p class='block-note' role='alert'>{{this.shipError}}</p>
+              {{/if}}
+
               {{#if (eq this.tab 'board')}}
                 <section class='block'>
                   <div class='block-head'>
@@ -1371,6 +1453,9 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
                     <p class='block-meta'>{{this.boardOrders.length}}
                       open orders</p>
                   </div>
+                  {{#if this.boardNotice}}
+                    <p class='block-note' role='status'>{{this.boardNotice}}</p>
+                  {{/if}}
                   <Board
                     class='of-board'
                     @items={{this.boardOrders}}
@@ -1417,6 +1502,42 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
                     </:card>
                   </Board>
                 </section>
+
+                {{#if this.heldOrders.length}}
+                  <section class='block'>
+                    <div class='block-head'>
+                      <h2>Off the board</h2>
+                      <p class='block-meta'>{{this.heldOrders.length}}
+                        on hold or waiting on stock</p>
+                    </div>
+                    <div class='tbl-wrap'>
+                      <Table class='tbl' @framed={{false}} @striped={{false}}>
+                        <:body>
+                          {{#each this.heldOrders as |o|}}
+                            <tr>
+                              <td><Button
+                                  class='link mono'
+                                  @tone='neutral'
+                                  @appearance='link'
+                                  @size='s'
+                                  {{on 'click' (fn this.openCard o)}}
+                                >{{o.orderNumber}}</Button></td>
+                              <td class='strong'>{{o.customerName}}</td>
+                              <td><span class='status'><span
+                                    class='dot'
+                                    style={{hue o.statusStyle.hue}}
+                                  ></span>{{o.statusStyle.label}}</span></td>
+                              <td class='num mono'>{{money
+                                  o.total.amount
+                                  o.currencyCode
+                                }}</td>
+                            </tr>
+                          {{/each}}
+                        </:body>
+                      </Table>
+                    </div>
+                  </section>
+                {{/if}}
 
                 {{#if this.pickLists.length}}
                   <section class='block'>
@@ -1742,6 +1863,7 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
                             <th>Status</th>
                             <th>Progress</th>
                             <th>Last event</th>
+                            <th aria-label='Action'></th>
                           </tr></:head>
                         <:body>
                           {{#each this.transitVisible as |s|}}
@@ -1770,10 +1892,18 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
                                   ·
                                   {{stamp s.latestEvent.occurredAt}}
                                 {{/if}}</td>
+                              <td class='num'>{{#if
+                                  (this.isOnTheRoad s)
+                                }}<Button
+                                    @size='s'
+                                    @appearance='plain'
+                                    @disabled={{this.shipBusy}}
+                                    {{on 'click' (fn this.markDelivered s)}}
+                                  >Mark delivered</Button>{{/if}}</td>
                             </tr>
                             {{#if (eq s.status 'delivered')}}
                               <tr class='tbl-detail'>
-                                <td colspan='5'>
+                                <td colspan='6'>
                                   <dl class='kv-row'>
                                     <div><dt class='eyebrow'>Delivered</dt>
                                       <dd>{{stamp s.deliveredAt}}</dd></div>
@@ -1933,10 +2063,10 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
                         }}</dd></div>
                   </dl>
                   <div class='aside-action'><Button
-                      @tone='primary'
                       @size='s'
+                      @appearance='plain'
                       {{on 'click' (fn this.openCard this.selectedShipment)}}
-                    >Open shipment to dispatch</Button></div>
+                    >Open shipment to measure it</Button></div>
                 </section>
                 <section class='aside-block'>
                   <div class='aside-head'>
@@ -1944,6 +2074,15 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
                     <p class='muted'>Priced from the services configured on your
                       carrier cards, against this parcel's billable weight. No
                       carrier API is called.</p>
+                  </div>
+                  <div class='aside-action'>
+                    <Input
+                      @value={{this.trackingInput}}
+                      @onInput={{this.setTrackingInput}}
+                      @placeholder='Tracking number from the label'
+                      @helperText='Needed to dispatch. Dispatching records the carrier, service, cost and delivery window on the shipment and moves the order to Shipped.'
+                      aria-label='Tracking number'
+                    />
                   </div>
                   <ul class='rows'>
                     {{#each this.rateOptions as |opt|}}
@@ -1977,6 +2116,13 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
                               class='muted {{if (lt opt.margin 0) "neg"}}'
                             >{{money opt.margin opt.currency}} margin</p>
                           {{/if}}
+                          <Button
+                            @size='s'
+                            @appearance='plain'
+                            @disabled={{this.cannotDispatch}}
+                            aria-label='Dispatch with {{opt.carrierName}} {{opt.serviceName}}'
+                            {{on 'click' (fn this.dispatchWith opt)}}
+                          >Dispatch</Button>
                         </div>
                       </li>
                     {{else}}
@@ -2156,6 +2302,15 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
       .block-meta {
         font-size: var(--boxel-font-size-2xs);
         color: var(--muted-foreground);
+      }
+      .block-note {
+        margin: 0;
+        padding: var(--boxel-sp-xs) var(--boxel-sp-sm);
+        font-size: var(--boxel-font-size-xs);
+        color: var(--muted-foreground);
+      }
+      .block-note[role='alert'] {
+        color: var(--destructive);
       }
       .block-body {
         padding: var(--boxel-sp-xs) var(--boxel-sp-sm);
