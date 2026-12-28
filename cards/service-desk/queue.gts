@@ -178,6 +178,7 @@ export class Queue extends CardDef {
               @value={{this.counts.open}}
               @hint='tickets in this queue'
               @roll={{false}}
+              data-test-open-tickets
             />
             <Stat
               @label='Agents'

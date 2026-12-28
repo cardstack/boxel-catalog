@@ -1,4 +1,4 @@
-import { waitUntil } from '@ember/test-helpers';
+import { click, waitUntil } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 
 import {
@@ -29,10 +29,39 @@ function app() {
   };
 }
 
-function ticket(reference: string, subject: string) {
+function deskCard(
+  module: string,
+  name: string,
+  attributes: Record<string, unknown>,
+) {
   return {
     data: {
       type: 'card',
+      attributes,
+      meta: {
+        adoptsFrom: {
+          module: `${catalogRealmURL}cards/service-desk/${module}`,
+          name,
+        },
+      },
+    },
+  };
+}
+
+function ticket(
+  reference: string,
+  subject: string,
+  links: Record<string, string> = {},
+) {
+  return {
+    data: {
+      type: 'card',
+      relationships: Object.fromEntries(
+        Object.entries(links).map(([field, path]) => [
+          field,
+          { links: { self: `${realmURL}${path}` } },
+        ]),
+      ),
       attributes: {
         reference,
         subject,
@@ -131,6 +160,104 @@ export function runTests() {
         document.querySelector('[data-test-pick-empty]'),
         'the detail pane invites a pick',
       );
+    });
+
+    module('ticket lists on the record pages', function (hooks) {
+      hooks.beforeEach(async function () {
+        let all = {
+          queue: 'Queue/billing',
+          assignee: 'SupportAgent/ana',
+          customer: 'SupportContact/bo',
+        };
+        await setupAcceptanceTestRealm({
+          realmURL,
+          mockMatrixUtils,
+          contents: {
+            ...SYSTEM_CARD_FIXTURE_CONTENTS,
+            'ServiceDesk/main.json': app(),
+            'Queue/billing.json': deskCard('queue', 'Queue', {
+              name: 'Billing',
+            }),
+            'SupportAgent/ana.json': deskCard('support-agent', 'SupportAgent', {
+              name: 'Ana Agent',
+            }),
+            'SupportContact/bo.json': deskCard(
+              'support-contact',
+              'SupportContact',
+              { name: 'Bo Customer' },
+            ),
+            'Ticket/a.json': ticket('#1', 'Invoice download fails', all),
+            'Ticket/b.json': ticket('#2', 'Nobody has this one'),
+          },
+        });
+      });
+
+      async function visit(path: string) {
+        await visitOperatorMode({
+          stacks: [[{ id: `${realmURL}${path}`, format: 'isolated' }]],
+        });
+      }
+
+      test('a queue counts the tickets that carry its name', async function (assert) {
+        await visit('Queue/billing');
+        let open = () =>
+          document.querySelector('[data-test-open-tickets]')?.textContent ?? '';
+        await waitUntil(() => /\b1\b/.test(open()), { timeout: 30000 });
+        assert.true(/\b1\b/.test(open()), 'its one ticket, not the other');
+      });
+
+      for (let [who, path] of [
+        ['an agent', 'SupportAgent/ana'],
+        ['a customer', 'SupportContact/bo'],
+      ]) {
+        test(`${who}'s page lists their tickets`, async function (assert) {
+          await visit(path);
+          await waitUntil(
+            () => Boolean(document.querySelector('[data-test-ticket="#1"]')),
+            { timeout: 30000 },
+          );
+          assert
+            .dom('[data-test-ticket="#1"]')
+            .hasText('Invoice download fails');
+          assert.dom('[data-test-ticket]').exists({ count: 1 });
+        });
+      }
+    });
+
+    test('a catalogue counts every match when it lists only the first page', async function (assert) {
+      // A card's search returns at most 100 rows a page.
+      let categories = Object.fromEntries(
+        Array.from({ length: 101 }, (_, i) => [
+          `TicketCategory/c${i}.json`,
+          deskCard('ticket-category', 'TicketCategory', {
+            name: `Category ${i}`,
+          }),
+        ]),
+      );
+      await setupAcceptanceTestRealm({
+        realmURL,
+        mockMatrixUtils,
+        contents: {
+          ...SYSTEM_CARD_FIXTURE_CONTENTS,
+          'ServiceDesk/main.json': app(),
+          ...categories,
+        },
+      });
+      await open();
+      let tab = () =>
+        document.querySelector<HTMLElement>('[data-test-tab="categories"]');
+      await waitUntil(() => tab()?.textContent?.includes('101'), {
+        timeout: 60000,
+      });
+      assert.true(tab()?.textContent?.includes('101'), 'the tab badge');
+
+      await click(tab()!);
+      let count = () =>
+        document
+          .querySelector('[data-test-catalogue-count]')
+          ?.textContent?.trim();
+      await waitUntil(() => count() === '100 of 101 rows', { timeout: 30000 });
+      assert.strictEqual(count(), '100 of 101 rows', 'the header says both');
     });
   });
 }
