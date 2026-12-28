@@ -7,7 +7,7 @@
         "name": "BookingCalendarExample"
       },
       "specType": "card",
-      "readMe": "# Booking Calendar Example\n\n## Summary\nA month of bookable sessions: some with places left, one nearly full and one sold out, so every availability state shows.\n\n## Usage\nOpen `components/example/BookingCalendarExample/clay-works-november` to see Booking Calendar with real data. The card is the worked example the Booking Calendar listing installs; copy its template to see how the component is wired.",
+      "readMe": "# Booking Calendar Example\n\n## Summary\nA month of bookable sessions: some with places left, one nearly full and one sold out, so every availability state shows.\n\n## Usage\nOpen `components/example/BookingCalendarExample/clay-works-november` or `components/example/BookingCalendarExample/riverside-yoga-january` to see Booking Calendar with real data. Both are worked examples the Booking Calendar listing installs; copy the card's template to see how the component is wired.",
       "cardTitle": "Booking Calendar Example",
       "cardDescription": "A month of bookable sessions: some with places left, one nearly full and one sold out, so every availability state shows.",
       "containedExamples": [],
@@ -32,6 +32,11 @@
       "linkedExamples.0": {
         "links": {
           "self": "../components/example/BookingCalendarExample/clay-works-november"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../components/example/BookingCalendarExample/riverside-yoga-january"
         }
       }
     },
