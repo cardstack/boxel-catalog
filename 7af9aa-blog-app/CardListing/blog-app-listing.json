@@ -191,6 +191,11 @@
         "links": {
           "self": null
         }
+      },
+      "license": {
+        "links": {
+          "self": "../../License/open-remix"
+        }
       }
     },
     "meta": {

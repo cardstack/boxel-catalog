@@ -22,6 +22,10 @@ interface CardWithHydrationSignature {
 
 export class CardWithHydration extends GlimmerComponent<CardWithHydrationSignature> {
   @tracked hydratedCardId: string | undefined;
+  // Going live replaces the tile's elements, which would drop the keyboard
+  // focus or lose a click between its press and its release. So a tile stays
+  // prerendered while it is pressed or has focus.
+  @tracked isInUse = false;
   @action
   async hydrateCard(card: RenderableSearchEntryLike) {
     if (this.hydratedCardId === card.id) {
@@ -29,8 +33,21 @@ export class CardWithHydration extends GlimmerComponent<CardWithHydrationSignatu
     }
     this.hydratedCardId = card.id;
   }
+  holdTile = () => {
+    this.isInUse = true;
+  };
+  releaseTile = (event: Event) => {
+    let tile = event.currentTarget as HTMLElement;
+    // On focusout, the element focus is moving to.
+    let focused =
+      event instanceof FocusEvent
+        ? (event.relatedTarget as Node | null)
+        : document.activeElement;
+    this.isInUse = tile.contains(focused);
+  };
   get isHydrated() {
     return (
+      !this.isInUse &&
       Boolean(this.hydratedCardId) &&
       this.cardResource?.isLoaded &&
       !this.cardResource?.cardError //defensive guard
@@ -59,11 +76,19 @@ export class CardWithHydration extends GlimmerComponent<CardWithHydrationSignatu
         data-cards-grid-item={{@card.id}}
       />
     {{else}}
+      {{! The press only holds the tile as it is; the click is what acts. }}
+      {{! template-lint-disable no-pointer-down-event-binding }}
       <@card.component
         class='card'
         data-test-cards-grid-item={{@card.id}}
         data-cards-grid-item={{@card.id}}
         {{on 'mouseenter' (fn this.hydrateCard @card)}}
+        {{on 'pointerdown' this.holdTile}}
+        {{on 'focusin' this.holdTile}}
+        {{on 'click' this.releaseTile}}
+        {{on 'pointercancel' this.releaseTile}}
+        {{on 'mouseleave' this.releaseTile}}
+        {{on 'focusout' this.releaseTile}}
       />
     {{/if}}
 

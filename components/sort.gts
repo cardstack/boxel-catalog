@@ -24,6 +24,17 @@ export const sortByCardTitleAsc: Sort = [
   },
 ];
 
+export const sortByCardTitleDesc: Sort = [
+  {
+    on: {
+      module: baseRRI('card-api'),
+      name: 'CardDef',
+    },
+    by: 'cardTitle',
+    direction: 'desc',
+  },
+];
+
 export interface SortOption {
   id: string;
   displayName: string;

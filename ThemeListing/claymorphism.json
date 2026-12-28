@@ -36,6 +36,11 @@
         "links": {
           "self": "./ListingThumbnails/claymorphism.webp"
         }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
       }
     },
     "meta": {

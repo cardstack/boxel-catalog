@@ -36,6 +36,11 @@
         "links": {
           "self": "./ListingThumbnails/starry-night.webp"
         }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
       }
     },
     "meta": {

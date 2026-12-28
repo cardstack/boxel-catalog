@@ -14,6 +14,10 @@ interface Signature {
   Args: {
     listing: Listing;
     context?: CardContext;
+    // The listing's URL. With it, View details is a link, so it works in the
+    // stored HTML a page shows until the app has started, which has no
+    // handlers.
+    detailsHref?: string;
   };
   Blocks: {
     default: [];
@@ -24,6 +28,9 @@ interface Signature {
 // Shared hover overlay (Remix / Preview / View details) for anything that
 // spotlights a Listing — the gallery's fitted tile and the hero carousel
 // both wrap their background content in this so the actions stay identical.
+// A prerendered tile keeps this markup but none of its handlers, so the
+// `data-listing-*` attributes tell the grid which action was clicked, and for
+// which listing.
 export default class ListingHoverCard extends GlimmerComponent<Signature> {
   actionsResource = listingActions(this, () => ({
     listing: this.args.listing,
@@ -42,7 +49,14 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
 
   viewDetails = (event: Event) => {
     event.stopPropagation();
-    this.actions?.view();
+    let { metaKey, ctrlKey, shiftKey, altKey } = event as MouseEvent;
+    let opensElsewhere = metaKey || ctrlKey || shiftKey || altKey;
+    if (!this.actions || (this.args.detailsHref && opensElsewhere)) {
+      // The browser follows the link.
+      return;
+    }
+    event.preventDefault();
+    this.actions.view();
   };
 
   openRemix = (event: Event) => {
@@ -58,7 +72,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
   };
 
   <template>
-    <div class='hover-card' ...attributes>
+    <div class='hover-card' data-listing-id={{@listing.id}} ...attributes>
       {{yield}}
 
       <div class='hover-layer'>
@@ -69,6 +83,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
             @shape='pill'
             @icon={{RotateCcwIcon}}
             class='hover-btn'
+            data-listing-action='remix'
             {{on 'click' this.openRemix}}
             data-test-listing-fitted-remix
           >Remix</Button>
@@ -79,12 +94,15 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
               @shape='pill'
               @icon={{PlayIcon}}
               class='hover-btn hover-btn-preview'
+              data-listing-action='preview'
               {{on 'click' this.preview}}
               data-test-listing-fitted-preview
             >Preview</Button>
           {{/if}}
         </div>
         <BoxelButton
+          @as={{if @detailsHref 'anchor' 'button'}}
+          @href={{@detailsHref}}
           @kind='text-only'
           @size='auto'
           class='hover-details'
@@ -151,6 +169,8 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         --boxel-button-border: none;
         --boxel-button-box-shadow: none;
         --boxel-button-ghost-foreground: #fff;
+        /* A link's hover rule would otherwise reset it to the inherited color. */
+        --boxel-button-text-color: #fff;
         --boxel-button-font: 600 0.75rem/1
           var(--font-sans, 'IBM Plex Sans', sans-serif);
         --boxel-button-letter-spacing: normal;

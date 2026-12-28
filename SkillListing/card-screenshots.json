@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Screenshot Every Part",
+      "summary": "Get screenshots of everything you built without cropping a single one. Point it at one page, and it photographs the whole thing on desktop and phone, then each section up close, top to bottom. Use them in a launch post, a guide, a review or a bug report. It also lists anything it could not photograph, such as menus that only open on a click.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills.0": {
+        "links": {
+          "self": "../Skill/card-screenshots"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/skill"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../Category/technical-documentation"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./ListingThumbnails/card-screenshots.webp"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/card-screenshots.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "SkillListing"
+      }
+    }
+  }
+}

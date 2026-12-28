@@ -66,6 +66,17 @@ export function runTests() {
       await waitFor('[data-test-catalog-app]', { timeout: 30_000 });
       assert.dom('[data-test-card-error]').doesNotExist();
       assert.dom('[data-test-catalog-app]').exists();
+
+      // The realm's card ids are `@cardstack/catalog/…`, which a browser can't
+      // open, so the link needs the listing's URL.
+      let details =
+        '[data-test-hero-slide="0"] [data-test-listing-fitted-details]';
+      await waitFor(details);
+      let href = document.querySelector(details)?.getAttribute('href') ?? '';
+      assert.true(
+        href.startsWith(catalogRealmURL),
+        `the hero's View details links to the listing's URL (${href})`,
+      );
     });
   });
 }
