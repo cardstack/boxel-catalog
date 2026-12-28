@@ -1,3 +1,4 @@
+import { daysUntil } from '@cardstack/catalog/fields/effective-period/effective-period-field';
 import type { Tone } from '../shared/compact-format';
 
 export const TABS = [
@@ -85,12 +86,15 @@ export function openStep(c: any): any {
 
 /**
  * True when a contract's term has run out and nothing renews it. Its status
- * is still `signed` until someone marks it expired, so the date decides.
+ * is still `signed` until someone marks it expired, so the date decides. The
+ * end date is the last valid day. The Effective Period is read first, as the
+ * contract's own `noticeBy` does.
  */
 export function termEnded(c: any): boolean {
-  if (!c?.endDate || c?.autoRenews) return false;
-  let end = new Date(c.endDate).getTime();
-  return Number.isFinite(end) && end < Date.now();
+  let period = c?.effectivePeriod;
+  if ((period?.endDate && period.autoRenews) || c?.autoRenews) return false;
+  let days = daysUntil(period?.endDate ?? c?.endDate);
+  return days !== undefined && days < 0;
 }
 
 /** Contracts whose notice deadline falls inside the window and has not passed. */

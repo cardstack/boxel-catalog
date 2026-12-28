@@ -30,7 +30,11 @@ import { Account } from '../crm/account';
 import { Opportunity } from '../crm/opportunity';
 import { formatMoney } from '../commerce/line-item-totals';
 import { Employee } from '../hr/employee';
-import { operation } from '@cardstack/base/operations';
+import {
+  bxl,
+  operation,
+  type OperationDeclaration,
+} from '@cardstack/base/operations';
 import {
   ApprovalChainField,
   decideStepOperation,
@@ -892,8 +896,19 @@ export class Contract extends CardDef {
 
   @field risk = contains(RiskRatingField);
   @field approvalChain = contains(ApprovalChainField);
-  // Decides the chain's current step; see decideStepOperation.
-  @operation static decideStep = decideStepOperation;
+  // Decides the chain's current step; see decideStepOperation. The last
+  // approval also marks the contract approved, which Request Signature
+  // requires. Only the stages before approval move.
+  @operation static decideStep = {
+    ...decideStepOperation,
+    transformations: {
+      $bxl:
+        decideStepOperation.transformations.$bxl +
+        bxl`
+    .status = (if .status == "draft" or .status == "negotiating" or .status == "in review" then (if ([.approvalChain.steps[].decision] | all(. == "approved")) then "approved" else .status end) else .status end);
+  `.$bxl,
+    },
+  } satisfies OperationDeclaration;
   // Opens the next step once this one is approved; see openNextStepOperation.
   @operation static openNextStep = openNextStepOperation;
 

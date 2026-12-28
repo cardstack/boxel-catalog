@@ -184,6 +184,7 @@ export class RepositoryTab extends GlimmerComponent<Signature> {
         @tone='danger'
         @lead='Not submitted'
         @text={{@app.submitProblem}}
+        data-test-submit-problem
       />
     {{else if @app.submitNote}}
       <Note
