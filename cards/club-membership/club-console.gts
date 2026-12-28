@@ -40,7 +40,7 @@ import { SurveyResponse } from '../survey/survey-response';
 import { PointsTransaction } from '../loyalty/loyalty-account';
 import { tierOption } from '../loyalty/loyalty-tier-field';
 import { Member, MemberTierField } from './member';
-import { Match } from './match';
+import { Match, paymentLabel } from './match';
 import RecordAttendanceCommand from './commands/record-attendance-command';
 import type { ClubMembership } from './club-membership';
 
@@ -251,7 +251,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
     return TABS[this.activeTab];
   }
   get clubInitials() {
-    return (this.args.model?.clubName ?? 'Club Membership')
+    return (this.args.model?.clubName?.trim() || 'Club Membership')
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
@@ -354,8 +354,10 @@ export class ClubConsole extends Component<typeof ClubMembership> {
   // ---- bookings -----------------------------------------------------------
 
   get unpaid(): Booking[] {
-    // Waived and Refunded owe nothing; only Unpaid needs chasing.
-    return this.bookings.filter((b) => b.paymentStatus === 'Unpaid');
+    // Waived and Refunded owe nothing.
+    return this.bookings.filter(
+      (b) => paymentLabel(b.paymentStatus) === 'Unpaid',
+    );
   }
 
   get visibleBookings(): Booking[] {
@@ -380,7 +382,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
   paymentTone = (b: Booking): Tone =>
     b.paymentStatus === 'Paid'
       ? 'ok'
-      : b.paymentStatus === 'Unpaid'
+      : paymentLabel(b.paymentStatus) === 'Unpaid'
         ? 'warn'
         : 'neutral';
 
@@ -795,6 +797,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
               <span
                 class='brand-mark'
                 aria-hidden='true'
+                data-test-club-mark
               >{{this.clubInitials}}</span>
               {{#unless bar.collapsed}}
                 <span class='brand-name'>{{if
@@ -898,7 +901,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
               {{#if (eq this.activeTab 'dashboard')}}
                 <section class='strip n6' aria-label='Key numbers'>
                   {{#each this.stats as |s|}}
-                    <div class='stat'>
+                    <div class='stat' data-test-stat={{s.label}}>
                       <span class='st'><span class='dot {{s.tone}}'></span><span
                           class='cap'
                         >{{s.label}}</span></span>
@@ -1248,6 +1251,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                               <td>{{m.homeAway}}</td>
                               <td class='end'><span class='booked'><span
                                     class='mono'
+                                    data-test-sold={{this.fixtureName m}}
                                   >{{this.sold m}}</span><ProgressBar
                                     aria-label='{{this.fixtureName m}} sold'
                                     @value={{this.soldPct m}}
@@ -1323,7 +1327,9 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                                   <td>{{if b.rsvp b.rsvp '—'}}</td>
                                   <td><span class='st strong'><span
                                         class='dot {{this.paymentTone b}}'
-                                      ></span>{{b.paymentStatus}}</span></td>
+                                      ></span>{{paymentLabel
+                                        b.paymentStatus
+                                      }}</span></td>
                                 </tr>
                               {{/each}}
                             </:body>

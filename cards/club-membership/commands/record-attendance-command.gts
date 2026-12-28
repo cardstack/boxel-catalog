@@ -67,7 +67,8 @@ export default class RecordAttendanceCommand extends Command<
     }
     member = fetched;
 
-    // Points go to the member who holds the booking, never to another one.
+    // Points go to the member who holds the booking, never to another one. A
+    // missing holder on either side cannot show that, so it is refused too.
     let before = booking.id
       ? await new GetCardCommand(this.commandContext).execute({
           cardId: booking.id,
@@ -78,12 +79,16 @@ export default class RecordAttendanceCommand extends Command<
     }
     let bookingHolder = before.holder?.id;
     let memberHolder = member.holder?.id;
-    if (bookingHolder && memberHolder && bookingHolder !== memberHolder) {
-      throw new Error(
-        `${before.reference ?? 'This booking'} is not held by ${
-          member.cardTitle ?? 'this member'
-        }`,
-      );
+    let bookingName = before.reference ?? 'This booking';
+    let memberName = member.cardTitle ?? 'this member';
+    if (!bookingHolder) {
+      throw new Error(`${bookingName} has no holder; link one to check it in`);
+    }
+    if (!memberHolder) {
+      throw new Error(`${memberName} has no holder; link one to credit points`);
+    }
+    if (bookingHolder !== memberHolder) {
+      throw new Error(`${bookingName} is not held by ${memberName}`);
     }
     let rsvpBefore = before.rsvp ?? null;
 
