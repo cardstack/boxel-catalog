@@ -1,0 +1,55 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Slide\n\nA single slide, built as its own card so a `Slide Show` can link it. It stays generic: anything custom (an animation, a chart, a wall of posts) is its own card, shown on the slide through `card`.\n\n## Fields\n- `kicker`, `title`, `body` (markdown) — the words of the slide; `titleUrl` makes the title a link.\n- `highlight` — the one line to remember; `callout` (markdown) — a bubble for the ask.\n- `links` — `Slide Link`s shown as pills, rows (with `detail`) or avatars (with `imageURL`).\n- `card` — one live card shown on the slide; `cards` — several, side by side.\n- `file` — a picture or video shown as itself, or any other file in the viewer.\n",
+      "ref": {
+        "module": "../slide",
+        "name": "Slide"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Slide",
+      "cardDescription": "One slide of a Slide Show: kicker, title, markdown body, links, and a live card, cards or file on the slide.",
+      "cardInfo": {
+        "name": "Slide",
+        "summary": "One slide of a Slide Show: kicker, title, markdown body, links, and a live card, cards or file on the slide.",
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Slide/heading"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Slide/subheading-picture"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../Slide/bullet-points"
+        }
+      },
+      "linkedExamples.3": {
+        "links": {
+          "self": "../Slide/video"
+        }
+      },
+      "linkedExamples.4": {
+        "links": {
+          "self": "../Slide/linked-card"
+        }
+      }
+    }
+  }
+}

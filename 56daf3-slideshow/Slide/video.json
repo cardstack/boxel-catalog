@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Video",
+      "title": "Play a video.",
+      "cardInfo": {
+        "name": "Play a video.",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/liquid-glass-teal"
+        }
+      },
+      "file": {
+        "links": {
+          "self": "../media/boxel-builder-demo.mp4"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

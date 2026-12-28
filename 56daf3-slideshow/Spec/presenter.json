@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Presenter\n\nWhat sits beside the slide while presenting: where you are in the deck, a timer, the slide that comes next and the notes. A Slide Show renders it; it is not used on its own.\n\n## Arguments\n- `@position`, `@nextSlide`, `@notes`.\n- `@openAudience`: opens the audience's own window.\n- `@audience`, `@audienceNotes`, `@toggleAudienceNotes`: the audience window shows no timer or buttons, and notes only when the presenter turns them on.\n",
+      "ref": {
+        "module": "../presenter",
+        "name": "Presenter"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Presenter",
+      "cardDescription": "The presenter view of a Slide Show: position, timer, next slide and notes.",
+      "cardInfo": {
+        "name": "Presenter",
+        "summary": "The presenter view of a Slide Show: position, timer, next slide and notes."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

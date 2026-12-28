@@ -1,0 +1,51 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Slideshow example",
+        "summary": "The simple kinds of slide: a heading, a subheading with a picture, bullet points, a video and a linked card.",
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/liquid-glass-teal"
+        }
+      },
+      "slides.0": {
+        "links": {
+          "self": "../Slide/heading"
+        }
+      },
+      "slides.1": {
+        "links": {
+          "self": "../Slide/subheading-picture"
+        }
+      },
+      "slides.2": {
+        "links": {
+          "self": "../Slide/bullet-points"
+        }
+      },
+      "slides.3": {
+        "links": {
+          "self": "../Slide/video"
+        }
+      },
+      "slides.4": {
+        "links": {
+          "self": "../Slide/linked-card"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slideshow",
+        "name": "SlideShow"
+      }
+    }
+  }
+}

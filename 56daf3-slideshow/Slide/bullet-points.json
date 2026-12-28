@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Bullet points",
+      "title": "Three things every slide can hold",
+      "body": "- **Words**: a kicker, a title and a markdown body\n- **Links**: pills to where people go next\n- **Media**: a picture, a video or a live card",
+      "cardInfo": {
+        "name": "Three things every slide can hold",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/liquid-glass-teal"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Linked card",
+      "title": "Show a live card.",
+      "body": "Link any card and it runs right here on the slide. This one is the theme this deck wears.",
+      "cardInfo": {
+        "name": "Show a live card.",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/liquid-glass-teal"
+        }
+      },
+      "card": {
+        "links": {
+          "self": "../Theme/liquid-glass-teal"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

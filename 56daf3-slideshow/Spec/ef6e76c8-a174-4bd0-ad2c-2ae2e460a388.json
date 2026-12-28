@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Slide Show\n\nA deck card. It links any number of slide cards in order and plays them full screen.\n\n## Fields\n- `slides` \u2014 `linksToMany` of slide cards, played in order. Each slide renders in its own isolated format, so a slide can be any card.\n\n## Using it\n- Arrow keys, the \u2039 \u203a buttons or the dots move between slides.\n- **Export PDF** prints one slide per page.\n- The fitted format shows the deck title and slide count.\n\n## Examples\n- **Slideshow example**: five simple slides, one of each kind: a heading, a subheading with a picture, bullet points, a video and a linked card.\n",
+      "ref": {
+        "module": "../slideshow",
+        "name": "SlideShow"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Slide Show",
+      "cardDescription": "A full-screen deck that plays linked slide cards in order, with keyboard, dot and arrow navigation and PDF export.",
+      "cardInfo": {
+        "name": "Slide Show",
+        "summary": "A full-screen deck that plays linked slide cards in order, with keyboard, dot and arrow navigation and PDF export.",
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../SlideShow/example"
+        }
+      }
+    }
+  }
+}
