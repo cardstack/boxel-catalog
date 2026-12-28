@@ -727,6 +727,29 @@ export function runTests() {
               .hasClass('is-active', 'the type pills mirror the nav tabs');
           });
 
+          test('type pills show how many listings each type has', async function (assert) {
+            let pill = (key: string) =>
+              find(`[data-test-type-pills] input[value="${key}"]`)
+                ?.closest('label')
+                ?.textContent?.replace(/\s+/g, '');
+            await waitUntil(() => /[0-9]/.test(pill('all') ?? ''), {
+              timeout: 10_000,
+            });
+            assert.strictEqual(pill('all'), 'All8', 'as many as the showcase');
+            assert.strictEqual(pill('card'), 'Card6');
+            assert.strictEqual(pill('field'), 'Field1');
+            assert.strictEqual(pill('component'), 'Component0');
+
+            await selectTab('skill');
+            await waitUntil(() => pill('skill'), { timeout: 10_000 });
+            assert.strictEqual(
+              pill('all'),
+              'All8',
+              'the same from another tab',
+            );
+            assert.strictEqual(pill('skill'), 'Skill2');
+          });
+
           test('a tab and a search combine', async function (assert) {
             await selectTab('skill');
             await fillIn('[data-test-storefront-search]', 'Pirate');

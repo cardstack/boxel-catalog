@@ -115,11 +115,6 @@ class Isolated extends Component<typeof Catalog> {
     };
   }
 
-  // What the 'All' pill counts: the Showcase grid with no search.
-  get showcaseQuery(): Query {
-    return this.queryFor('showcase');
-  }
-
   get searchFilter(): AnyFilter | undefined {
     if (!this.searchValue || this.searchValue.length === 0) {
       return undefined;
@@ -214,7 +209,7 @@ class Isolated extends Component<typeof Catalog> {
               <GalleryToolbar
                 class='gallery-toolbar'
                 @listingModule={{this.listingModule}}
-                @allQuery={{this.showcaseQuery}}
+                @showcaseExcludedTypes={{SHOWCASE_EXCLUDED_TABS}}
                 @hiddenTypes={{this.hiddenPillKeys}}
                 @activeType={{this.activePillKey}}
                 @onSelectType={{this.selectPill}}

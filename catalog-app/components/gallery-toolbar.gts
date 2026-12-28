@@ -3,8 +3,8 @@ import { eq } from '@cardstack/boxel-ui/helpers';
 import type { ComponentLike } from '@glint/template';
 import { type CardContext } from '@cardstack/base/card-api';
 import {
-  type Query,
   type SearchEntryWireQuery,
+  type SearchResultsYield,
   searchEntryWireQueryFromQuery,
 } from '@cardstack/runtime-common';
 
@@ -69,72 +69,81 @@ const SORT_FORMS = [
   { name: 'icon', minWidth: 2 },
 ];
 
-interface CountedOption extends FilterChipOption {
-  query: Query;
-}
+const TYPE_OPTIONS: FilterChipOption[] = [
+  { value: 'all', label: 'All' },
+  ...PILL_TYPE_KEYS.map((key) => {
+    let { label, colorVar } = typeMetaForKey(key);
+    return { value: key, label, hue: `var(${colorVar})` };
+  }),
+];
 
 interface WithCountsSignature {
   Args: {
-    pending: CountedOption[];
-    counted?: FilterChipOption[];
+    listingModule: string;
+    showcaseExcludedTypes: readonly string[];
     realms: string[];
     context?: CardContext;
   };
   Blocks: { default: [FilterChipOption[]] };
 }
 
-// Yields the options with each one's whole-set total, read from the search
-// response's meta so no card is loaded for a count. Each level counts one
-// option and nests the next, because a search yields only inside its block.
+// Yields the type options with their counts, all read from one search. It asks
+// for names only, so its rows bring no tile HTML and no stylesheets. Such a
+// search leaves out a listing that failed to index, which the grid still shows,
+// so a count can be lower than its grid.
 class WithCounts extends GlimmerComponent<WithCountsSignature> {
-  get counted() {
-    return this.args.counted ?? [];
-  }
-
-  get next() {
-    return this.args.pending[0];
-  }
-
-  get rest() {
-    return this.args.pending.slice(1);
-  }
-
-  get uncounted() {
-    return [...this.counted, ...this.args.pending];
-  }
-
   get wireQuery(): SearchEntryWireQuery {
     return {
-      ...searchEntryWireQueryFromQuery(this.next.query),
+      ...searchEntryWireQueryFromQuery(
+        {
+          filter: {
+            on: {
+              // @ts-expect-error module href is a string; CodeRef typing is stricter
+              module: this.args.listingModule,
+              name: 'Listing',
+            },
+          },
+        },
+        { fields: ['item.name'] },
+      ),
       realms: this.args.realms,
-      page: { size: 1 },
     };
   }
 
-  addCount = (isLoading: boolean, total: number | undefined) => [
-    ...this.counted,
-    { ...this.next, count: isLoading ? undefined : total },
-  ];
+  withCounts = (results: SearchResultsYield): FilterChipOption[] => {
+    // The counts come from the rows, so they stay blank when the search failed
+    // or returned only some of the listings (the server returns at most 500).
+    if (
+      results.isLoading ||
+      results.errors ||
+      results.entries.length < results.meta.page.total
+    ) {
+      return TYPE_OPTIONS;
+    }
+    let countOf = (key: string) => {
+      let name = `${typeMetaForKey(key).label}Listing`;
+      return results.entries.filter(({ item }) => {
+        let type = item?.meta.adoptsFrom;
+        return type && 'name' in type && type.name === name;
+      }).length;
+    };
+    let showcaseTotal = this.args.showcaseExcludedTypes.reduce(
+      (total, key) => total - countOf(key),
+      results.meta.page.total,
+    );
+    return TYPE_OPTIONS.map((option) => ({
+      ...option,
+      count: option.value === 'all' ? showcaseTotal : countOf(option.value),
+    }));
+  };
 
   <template>
-    {{#if this.next}}
-      {{#if @context.searchResultsComponent}}
-        <@context.searchResultsComponent @query={{this.wireQuery}} as |results|>
-          <WithCounts
-            @pending={{this.rest}}
-            @counted={{this.addCount results.isLoading results.meta.page.total}}
-            @realms={{@realms}}
-            @context={{@context}}
-            as |options|
-          >
-            {{yield options}}
-          </WithCounts>
-        </@context.searchResultsComponent>
-      {{else}}
-        {{yield this.uncounted}}
-      {{/if}}
+    {{#if @context.searchResultsComponent}}
+      <@context.searchResultsComponent @query={{this.wireQuery}} as |results|>
+        {{yield (this.withCounts results)}}
+      </@context.searchResultsComponent>
     {{else}}
-      {{yield this.counted}}
+      {{yield TYPE_OPTIONS}}
     {{/if}}
   </template>
 }
@@ -142,7 +151,7 @@ class WithCounts extends GlimmerComponent<WithCountsSignature> {
 interface GalleryToolbarSignature {
   Args: {
     listingModule: string;
-    allQuery: Query; // what the 'All' chip counts
+    showcaseExcludedTypes: readonly string[]; // type keys the 'All' chip leaves out
     hiddenTypes: readonly string[]; // type keys that get no chip
     activeType: string; // 'all' or a type key
     onSelectType: (key: string) => void;
@@ -155,35 +164,6 @@ interface GalleryToolbarSignature {
 }
 
 export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSignature> {
-  private queryForName(name: string): Query {
-    return {
-      filter: {
-        on: {
-          // @ts-expect-error module href is a string; CodeRef typing is stricter
-          module: this.args.listingModule,
-          name,
-        },
-      },
-    };
-  }
-
-  get typeOptions(): CountedOption[] {
-    return [
-      { value: 'all', label: 'All', query: this.args.allQuery },
-      ...PILL_TYPE_KEYS.map((key) => {
-        let { label, colorVar } = typeMetaForKey(key);
-        return {
-          value: key,
-          label,
-          hue: `var(${colorVar})`,
-          query: this.queryForName(`${label}Listing`),
-        };
-      }),
-    ];
-  }
-
-  // Hidden types are still counted: a different number of counts would nest the
-  // toolbar at a different depth and rebuild it, dropping keyboard focus.
   shownTypes = (types: FilterChipOption[]) =>
     types.filter(({ value }) => !this.args.hiddenTypes.includes(value));
 
@@ -198,7 +178,8 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
     {{! The counts wrap the bar, not a slot: a search renders a boxless element
         around its block, which LayoutControl would measure as empty. }}
     <WithCounts
-      @pending={{this.typeOptions}}
+      @listingModule={{@listingModule}}
+      @showcaseExcludedTypes={{@showcaseExcludedTypes}}
       @realms={{@realms}}
       @context={{@context}}
       as |types|
