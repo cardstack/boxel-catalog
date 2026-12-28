@@ -24,6 +24,9 @@ interface Signature {
 // Shared hover overlay (Remix / Preview / View details) for anything that
 // spotlights a Listing — the gallery's fitted tile and the hero carousel
 // both wrap their background content in this so the actions stay identical.
+// A prerendered tile keeps this markup but none of its handlers, so the
+// `data-listing-*` attributes tell the grid which action was clicked, and for
+// which listing.
 export default class ListingHoverCard extends GlimmerComponent<Signature> {
   actionsResource = listingActions(this, () => ({
     listing: this.args.listing,
@@ -58,7 +61,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
   };
 
   <template>
-    <div class='hover-card' ...attributes>
+    <div class='hover-card' data-listing-id={{@listing.id}} ...attributes>
       {{yield}}
 
       <div class='hover-layer'>
@@ -69,6 +72,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
             @shape='pill'
             @icon={{RotateCcwIcon}}
             class='hover-btn'
+            data-listing-action='remix'
             {{on 'click' this.openRemix}}
             data-test-listing-fitted-remix
           >Remix</Button>
@@ -79,6 +83,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
               @shape='pill'
               @icon={{PlayIcon}}
               class='hover-btn hover-btn-preview'
+              data-listing-action='preview'
               {{on 'click' this.preview}}
               data-test-listing-fitted-preview
             >Preview</Button>
