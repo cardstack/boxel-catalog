@@ -255,13 +255,19 @@ class RfqIsolated extends Component<typeof Rfq> {
     );
 
   // The quote Award acts on: the lowest one the award gates admit (not past
-  // its validity date, vendor compliance current). When none passes, the
-  // lowest, so the command says what blocks it.
+  // its validity date, from the vendor its profile belongs to, compliance
+  // current). When none passes, the lowest, so the command says what blocks it.
   get awardRow() {
     let open = this.f.rows.filter(
       (r) =>
         r.total > 0 &&
         !safe(() => r.quote.isStale, false) &&
+        safe(
+          () =>
+            Boolean(r.quote.vendor?.id) &&
+            r.quote.vendorProfile?.linkedVendor?.id === r.quote.vendor?.id,
+          false,
+        ) &&
         safe(() => r.quote.vendorProfile?.complianceOk, false),
     );
     let best = open.reduce<QuoteRow | undefined>(
@@ -320,6 +326,7 @@ class RfqIsolated extends Component<typeof Rfq> {
               @appearance='accent'
               @size='s'
               @disabled={{this.busy}}
+              data-test-award
               {{on 'click' this.award}}
             >Award {{if this.awardRow this.awardRow.vendor 'quote'}}</Button>
           {{/if}}

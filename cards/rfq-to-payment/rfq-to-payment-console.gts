@@ -139,8 +139,10 @@ const toneOf = (
 const money = (n: number | undefined | null) =>
   formatMoney(n ?? 0, 'USD').replace(/\.00$/, '');
 
+const share = (part: number, whole: number) =>
+  whole > 0 ? Math.round((part / whole) * 100) : 0;
 const pct = (part: number, whole: number) =>
-  whole > 0 ? Math.max(0, Math.min(100, Math.round((part / whole) * 100))) : 0;
+  Math.max(0, Math.min(100, share(part, whole)));
 
 const SEARCH_FORMS = [
   { name: 'full', minWidth: 14 },
@@ -649,7 +651,8 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
         committed: money(committed),
         actual: money(actual),
         remaining: money(total - committed - actual),
-        label: `${a}% actual, ${c}% committed`,
+        // Only the bar is clamped; an overspent budget reads its real figures.
+        label: `${share(actual, total)}% actual, ${share(committed, total)}% committed`,
         actualStyle: htmlSafe(`inline-size: ${a}%`),
         committedStyle: htmlSafe(`inline-size: ${c}%`),
       };
@@ -833,17 +836,22 @@ export class RfqToPaymentConsole extends Component<typeof RfqToPaymentApp> {
                                 <td class='end mono'>{{row.budget}}</td>
                                 <td class='end mono lo'>{{row.committed}}</td>
                                 <td class='end mono lo'>{{row.actual}}</td>
-                                <td class='end mono'>{{row.remaining}}</td>
+                                <td
+                                  class='end mono'
+                                  data-test-remaining
+                                >{{row.remaining}}</td>
                                 <td class='xlo'>
                                   <span
                                     class='track'
                                     role='img'
                                     aria-label={{row.label}}
+                                    data-test-budget-bar
                                   ><span
                                       class='fill'
                                       style={{row.actualStyle}}
                                     ></span><span
                                       class='fill cm'
+                                      data-test-committed-segment
                                       style={{row.committedStyle}}
                                     ></span></span>
                                 </td>
