@@ -42,32 +42,32 @@
       ],
       "pairs": [
         {
-          "giver": "Nadia",
-          "receiver": "Ben"
-        },
-        {
-          "giver": "Ravi",
-          "receiver": "Hana"
-        },
-        {
-          "giver": "Ben",
-          "receiver": "Chloe"
-        },
-        {
           "giver": "Hana",
-          "receiver": "Aisha"
-        },
-        {
-          "giver": "Chloe",
           "receiver": "Tom"
         },
         {
-          "giver": "Aisha",
+          "giver": "Tom",
           "receiver": "Nadia"
         },
         {
-          "giver": "Tom",
+          "giver": "Nadia",
+          "receiver": "Chloe"
+        },
+        {
+          "giver": "Chloe",
+          "receiver": "Aisha"
+        },
+        {
+          "giver": "Aisha",
           "receiver": "Ravi"
+        },
+        {
+          "giver": "Ravi",
+          "receiver": "Ben"
+        },
+        {
+          "giver": "Ben",
+          "receiver": "Hana"
         }
       ],
       "allowFamilyMatches": false

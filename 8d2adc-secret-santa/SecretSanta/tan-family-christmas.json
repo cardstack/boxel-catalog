@@ -47,36 +47,36 @@
       ],
       "pairs": [
         {
-          "giver": "Sam",
-          "receiver": "Grandpa Tan"
-        },
-        {
-          "giver": "Priya",
-          "receiver": "Grandma Tan"
-        },
-        {
-          "giver": "Mei",
-          "receiver": "Wei"
-        },
-        {
-          "giver": "Josh",
-          "receiver": "Auntie Lee"
-        },
-        {
           "giver": "Grandpa Tan",
-          "receiver": "Sam"
-        },
-        {
-          "giver": "Grandma Tan",
-          "receiver": "Priya"
-        },
-        {
-          "giver": "Wei",
           "receiver": "Mei"
         },
         {
+          "giver": "Mei",
+          "receiver": "Auntie Lee"
+        },
+        {
           "giver": "Auntie Lee",
+          "receiver": "Priya"
+        },
+        {
+          "giver": "Priya",
+          "receiver": "Wei"
+        },
+        {
+          "giver": "Wei",
           "receiver": "Josh"
+        },
+        {
+          "giver": "Josh",
+          "receiver": "Grandma Tan"
+        },
+        {
+          "giver": "Grandma Tan",
+          "receiver": "Sam"
+        },
+        {
+          "giver": "Sam",
+          "receiver": "Grandpa Tan"
         }
       ],
       "allowFamilyMatches": false
