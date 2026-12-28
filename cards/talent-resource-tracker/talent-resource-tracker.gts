@@ -1,10 +1,7 @@
 import {
   CardDef,
   Component,
-  field,
-  contains,
   realmURL,
-  StringField,
   type Format,
   type ViewCardFn,
   type CreateCardFn,
@@ -74,7 +71,6 @@ import { durationInDays } from '../hr/duration-field';
 import {
   employeeRef,
   meetingRef,
-  TABS,
   type Tab,
   snapshotCandidate,
   restoreCandidate,
@@ -139,8 +135,6 @@ class Isolated extends Component<typeof TalentResourceTracker> {
     this.setTab('Dashboard');
     this.dashboardFilterOpen = true;
   };
-
-  tabs = TABS;
 
   // Rail IA: same 13 destinations, grouped. Labels only regroup — the tab
   // keys stay identical so deep-links from dashboard chips keep working.
@@ -624,10 +618,6 @@ class Isolated extends Component<typeof TalentResourceTracker> {
     return (this.reviewsQuery?.instances ?? []) as PerformanceReview[];
   }
 
-  isRequisitionStatus = (req: JobRequisition, status: string): boolean => {
-    return (req.status ?? 'draft') === status;
-  };
-
   // True when `date` falls inside `dashboardRange`, or when no range is set
   // (both ends undefined) — the Dashboard's unfiltered, show-everything
   // default. `end` is treated as inclusive of its whole day so picking the
@@ -761,19 +751,6 @@ class Isolated extends Component<typeof TalentResourceTracker> {
       .filter((row) => row.hours > 0)
       .sort((a, b) => b.hours - a.hours);
   }
-
-  get todayLabel(): string {
-    return new Date().toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }
-
-  canRejectAt = (index: number): boolean => {
-    let status = this.candidates[index]?.status;
-    return status !== 'hired' && status !== 'rejected' && status !== 'offer';
-  };
 
   setTab = (tab: Tab) => {
     this.activeTab = tab;
@@ -1352,22 +1329,6 @@ class Isolated extends Component<typeof TalentResourceTracker> {
         gap: var(--boxel-sp-2xs);
         margin-top: var(--boxel-sp-6xs);
       }
-      .trt-range,
-      .trt-today {
-        margin: 0;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--primary-ink);
-        font: inherit;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .trt-today {
-        margin-inline-start: auto;
-        font-weight: 600;
-        font-size: var(--boxel-font-size-2xs);
-      }
       .trt-shell {
         block-size: 100%;
         min-block-size: 0;
@@ -1420,9 +1381,9 @@ export class TalentResourceTracker extends CardDef {
   static icon = UsersRoundIcon;
   static prefersWideFormat = true;
 
-  // The tracker holds no collection links: every tab in the Isolated view
-  // sources its cards from live realm queries, so the schema is identity only.
-  @field name = contains(StringField);
+  // The tracker holds no fields of its own: every tab in the Isolated view
+  // sources its cards from live realm queries, and its name is the card's
+  // own cardInfo.name.
 
   static isolated = Isolated;
 

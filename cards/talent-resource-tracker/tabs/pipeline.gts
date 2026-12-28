@@ -155,6 +155,9 @@ export class PipelineTab extends GlimmerComponent<Signature> {
         continue;
       }
       if (targetStage === 'rejected') {
+        // The dialog can be cancelled, which must leave the card untouched;
+        // Reject Candidate saves the candidate when it is confirmed.
+        candidate.boardOrder = previousOrder;
         void this.reject(candidate);
         continue;
       }
@@ -178,6 +181,7 @@ export class PipelineTab extends GlimmerComponent<Signature> {
           this.args.tracker.actionError = `${
             candidate.name ?? 'This candidate'
           } already accepted the offer — drag to Hired, or rescind it on the Offer card first.`;
+          candidate.boardOrder = previousOrder;
           continue;
         }
         void this.moveBackPastOffer(candidate, targetStage);
