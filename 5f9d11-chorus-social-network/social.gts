@@ -2255,10 +2255,10 @@ export class Profile extends CardDef {
           <div><b>{{@model.momentum}}</b><span>trend</span></div>
         </div>
         <div class='spark' role='img' aria-label={{hoursLabel @model.hours}}>
-          {{#each @model.hours as |h|}}<i
+          {{#each @model.hours as |h|}}<div
               style={{barStyle h.share}}
               title='{{hourLabel h.hour}}'
-            ></i>{{/each}}
+            ></div>{{/each}}
         </div>
         <h3>Top friends</h3>
         {{#if @model.topFriends.length}}
@@ -2364,7 +2364,7 @@ export class Profile extends CardDef {
           height: 34px;
           margin-bottom: 12px;
         }
-        .spark i {
+        .spark div {
           display: block;
           height: calc(4% + var(--share) * 96%);
           border-radius: 2px 2px 0 0;
@@ -2540,7 +2540,7 @@ export class Profile extends CardDef {
                   h.hour
                 }}: {{h.posts}} posts, {{h.reactions}} reactions'
               >
-                <i style={{barStyle h.share}}></i><span>{{h.hour}}</span>
+                <div style={{barStyle h.share}}></div><span>{{h.hour}}</span>
               </div>
             {{/each}}
           </div>
@@ -2672,7 +2672,7 @@ export class Profile extends CardDef {
           height: 100%;
           gap: 4px;
         }
-        .col i {
+        .col div {
           display: block;
           width: 100%;
           height: calc(3% + var(--share) * 85%);
@@ -3218,12 +3218,12 @@ const PulseView: TOC<PulseSignature> = <template>
       <div><b>{{@model.people}}</b><span>people</span></div>
     </div>
     <div class='hours' role='img' aria-label={{hoursLabel @model.hours}}>
-      {{#each @model.hours as |h|}}<i
+      {{#each @model.hours as |h|}}<div
           style={{barStyle h.share}}
           title='{{hourLabel
             h.hour
           }}: {{h.posts}} posts, {{h.reactions}} reactions'
-        ></i>{{/each}}
+        ></div>{{/each}}
     </div>
     <p class='caption'>busiest at {{hourLabel @model.busiestHour}} UTC</p>
     <h4>Trending</h4>
@@ -3307,7 +3307,7 @@ const PulseView: TOC<PulseSignature> = <template>
       align-items: end;
       height: 54px;
     }
-    .hours i {
+    .hours div {
       display: block;
       height: calc(4% + var(--share) * 96%);
       border-radius: 2px 2px 0 0;
