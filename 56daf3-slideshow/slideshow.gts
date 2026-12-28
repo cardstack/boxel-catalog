@@ -367,7 +367,9 @@ class Isolated extends Component<typeof SlideShow> {
   sync = modifier((el: HTMLElement) => {
     this.stageEl = el;
     let id = this.args.model.id;
-    if (!id || typeof BroadcastChannel === 'undefined') return;
+    if (!id || typeof BroadcastChannel === 'undefined') {
+      return this.rememberNow;
+    }
     let ch = new BroadcastChannel(`slideshow:${id}`);
     this.channel = ch;
     ch.onmessage = (e: MessageEvent) => {
