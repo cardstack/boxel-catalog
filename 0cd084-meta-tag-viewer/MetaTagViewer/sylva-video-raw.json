@@ -11,6 +11,7 @@
       "fetchedContentType": "video/mp4",
       "fetchedContentLength": "22957377",
       "fetchedHead": "",
+      "fetchedAccept": "*/*",
       "fetchedAt": "2026-11-02T05:15:47.401Z",
       "fetchError": "",
       "cardInfo": {

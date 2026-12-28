@@ -329,8 +329,11 @@ class Isolated extends Component<typeof MetaTagViewer> {
     return !this.args.model?.url?.trim();
   }
   get curlCommand() {
-    let url = this.args.model?.url?.trim() || '<url>';
-    return `curl -sL -A "Twitterbot/1.0" -H "Accept: text/html" "${url}"`;
+    // The URL is saved card data that someone else may copy into a shell:
+    // only http(s) URLs are shown, single-quoted so nothing in them expands.
+    let raw = this.args.model?.url?.trim() ?? '';
+    let url = /^https?:\/\//i.test(raw) ? raw.replace(/'/g, `'\\''`) : '<url>';
+    return `curl -sL -A "Twitterbot/1.0" -H "Accept: text/html" -- '${url}'`;
   }
   get showResponse() {
     return !this.isPaste && Boolean(this.args.model?.fetchedAt);
@@ -394,12 +397,15 @@ class Isolated extends Component<typeof MetaTagViewer> {
     let url = m.url?.trim();
     if (!url || this.busy) return;
     this.busy = true;
+    // The selector can change while the request runs or afterwards; the
+    // stored result keeps the header it was actually fetched with.
+    let accept = this.accept;
     let controller = new AbortController();
     try {
       // Plain browser fetch — no realm auth, the same anonymous request a
       // crawler makes (minus its User-Agent, which a browser cannot set).
       let res = await globalThis.fetch(url, {
-        headers: { Accept: this.accept },
+        headers: { Accept: accept },
         redirect: 'follow',
         credentials: 'omit',
         signal: controller.signal,
@@ -424,6 +430,7 @@ class Isolated extends Component<typeof MetaTagViewer> {
       m.fetchedHead = '';
       m.fetchError = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
     } finally {
+      m.fetchedAccept = accept;
       m.fetchedAt = new Date();
       this.busy = false;
       this.save();
@@ -512,9 +519,9 @@ class Isolated extends Component<typeof MetaTagViewer> {
                   '—'
                 }}</dd></div>
             <div><dt>content-length</dt><dd>{{this.contentLength}}</dd></div>
-            <div><dt>Fetched</dt><dd>{{this.fetchedAtLabel}}
-                · Accept
-                {{@model.accept}}</dd></div>
+            <div><dt>Fetched</dt><dd>{{this.fetchedAtLabel}}{{#if
+                  @model.fetchedAccept
+                }} · Accept {{@model.fetchedAccept}}{{/if}}</dd></div>
           </dl>
           {{#if @model.fetchedUrl}}<p
               class='final-url'
@@ -1157,6 +1164,7 @@ export class MetaTagViewer extends CardDef {
   @field fetchedContentType = contains(StringField);
   @field fetchedContentLength = contains(StringField);
   @field fetchedHead = contains(TextAreaField);
+  @field fetchedAccept = contains(StringField); // the Accept header the stored result was fetched with
   @field fetchedAt = contains(DateTimeField);
   @field fetchError = contains(StringField);
 
