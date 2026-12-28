@@ -1,0 +1,14 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "call": "N-37"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bingo",
+        "name": "BingoBall"
+      }
+    }
+  }
+}

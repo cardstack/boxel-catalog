@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Raffle Ticket\n\nAn entry with `ticketNumber`, `buyer` and `className`. Draw by `ticketNumber` and every ticket is a chance: someone holding three tickets has three chances.\n",
+      "ref": {
+        "module": "../raffle-ticket",
+        "name": "RaffleTicket"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Raffle Ticket",
+      "cardDescription": "One raffle ticket sold, with its number, buyer and class.",
+      "cardInfo": {
+        "name": "Raffle Ticket",
+        "summary": "One raffle ticket sold, with its number, buyer and class."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../RaffleTicket/r-101"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

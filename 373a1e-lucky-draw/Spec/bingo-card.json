@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Bingo Card\n\nLink it to the draw with `draw` and give it a `player`. **Deal a card** picks five numbers from each letter's fifteen with the same random source the draw uses. Squares mark themselves as the draw calls balls. The status line says how many squares the card is from a line, or which call gave it bingo. A line is a row, a column or a diagonal, and the centre square is free.\n",
+      "ref": {
+        "module": "../bingo",
+        "name": "BingoCard"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Bingo Card",
+      "cardDescription": "A player's 5 by 5 card. Marks itself as balls are called and says when it has a line.",
+      "cardInfo": {
+        "name": "Bingo Card",
+        "summary": "A player's 5 by 5 card. Marks itself as balls are called and says when it has a line."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../BingoCard/aunty-mei"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
