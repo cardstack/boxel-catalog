@@ -671,6 +671,16 @@
         "links": {
           "self": "../../../Category/accounting-finance"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/revenue-os.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/revenue-os.webp"
+        }
       }
     },
     "meta": {
