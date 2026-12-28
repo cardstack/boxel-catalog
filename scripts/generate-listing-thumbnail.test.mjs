@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   symlinkSync,
   writeFileSync,
@@ -142,6 +143,33 @@ test('refuses a thumbnail outside the realm, or in a folder that is missing', ()
           root,
         ),
       /the thumbnail (is outside the realm|doesn't exist)/,
+    );
+  }
+});
+
+test('refuses a .webp thumbnail link that resolves to another kind of file', () => {
+  let { root } = realm();
+  let target = join(root, 'ComponentListing/other.json');
+  writeFileSync(target, '{"keep":true}');
+  symlinkSync(
+    target,
+    join(root, 'ComponentListing/ListingThumbnails/thing.webp'),
+  );
+  assert.throws(() => plan(listing(root), undefined, root), /is not a \.webp/);
+  assert.equal(readFileSync(target, 'utf8'), '{"keep":true}');
+});
+
+test('refuses a screenshot that is not an image', () => {
+  let { root } = realm();
+  writeFileSync(join(root, 'ComponentListing/notes.json'), '{}');
+  symlinkSync(
+    join(root, 'ComponentListing/notes.json'),
+    join(root, 'ComponentListing/Screenshots/link.png'),
+  );
+  for (let image of ['./notes.json', './Screenshots/link.png']) {
+    assert.throws(
+      () => plan(listing(root, { image }), undefined, root),
+      /the screenshot is not a PNG, JPEG or WebP/,
     );
   }
 });

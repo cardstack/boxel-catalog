@@ -142,14 +142,27 @@ export function plan(listingPath, note, root = process.cwd()) {
   );
   if (lstatSync(thumbnail, { throwIfNoEntry: false })) {
     thumbnail = inside(root, thumbnail, `${listingPath}: the thumbnail`);
+    // A .webp symlink to another kind of file would have it overwritten.
+    if (extname(thumbnail) !== '.webp') {
+      throw new Error(
+        `${listingPath}: the thumbnail resolves to ${thumbnail}, which is not a .webp`,
+      );
+    }
+  }
+  let screenshot = inside(
+    root,
+    link('images.0'),
+    `${listingPath}: the screenshot`,
+  );
+  // Only an image is uploaded, whatever the listing links.
+  if (!/^\.(png|jpe?g|webp)$/.test(extname(screenshot))) {
+    throw new Error(
+      `${listingPath}: the screenshot is not a PNG, JPEG or WebP: ${screenshot}`,
+    );
   }
   let { name, summary } = data.attributes;
   return {
-    screenshot: inside(
-      root,
-      link('images.0'),
-      `${listingPath}: the screenshot`,
-    ),
+    screenshot,
     thumbnail,
     prompt: `${prompt(name, (summary ?? '').slice(0, 600))}\n\nFor this one: ${note ?? FAITHFUL}`,
   };
