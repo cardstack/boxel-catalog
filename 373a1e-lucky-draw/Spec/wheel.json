@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Wheel\n\nThe spinning wheel a Lucky Draw reveals its winners on. It picks nothing: it turns to the winner it is given.\n\n## Arguments\n- `@labels`: one wedge per label. Past 24 the labels are not printed on the wedges and the one under the pointer shows in the centre instead.\n- `@winner`: the label to reveal. Changing it starts a spin.\n- `@onDone`: called when the wheel has landed.\n- `@hubText`: short text for the centre. The entry count when left out.\n- `@look`: leave empty for a prize wheel, or `sandworm`.\n\nColours come from the theme tokens of the card it is rendered in.\n",
+      "ref": {
+        "module": "../wheel",
+        "name": "Wheel"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Wheel",
+      "cardDescription": "A prize wheel that spins to a winner it is given.",
+      "cardInfo": {
+        "name": "Wheel",
+        "summary": "A prize wheel that spins to a winner it is given."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

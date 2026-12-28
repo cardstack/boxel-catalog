@@ -1,0 +1,74 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0030",
+      "network": "main",
+      "authorHandle": "viky",
+      "authorName": "Vik Yilmaz",
+      "authorHue": 216,
+      "body": "Found a happy accident in the sequencer #patchoftheday",
+      "createdAt": "2026-11-01T02:23:18Z",
+      "reactions": [
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "love",
+          "at": "2026-11-01T04:40:38Z"
+        },
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "kind": "like",
+          "at": "2026-11-01T05:13:58Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "love",
+          "at": "2026-11-01T06:47:07Z"
+        },
+        {
+          "actor": "junoo",
+          "actorName": "Juno Orsini",
+          "actorHue": 131,
+          "kind": "love",
+          "at": "2026-11-01T09:56:54Z"
+        },
+        {
+          "actor": "otism",
+          "actorName": "Otis Marsh",
+          "actorHue": 150,
+          "kind": "like",
+          "at": "2026-11-01T10:19:11Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "text": "This is so good",
+          "at": "2026-11-01T06:16:37Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

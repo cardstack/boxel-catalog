@@ -2,11 +2,15 @@ import type { CardDef } from '@cardstack/base/card-api';
 import { identifyCard } from '@cardstack/runtime-common';
 import { htmlSafe } from '@ember/template';
 import { orderStatusStyle } from '../fulfilment/order-status';
-import { SHIPMENT_PIPELINE } from '../fulfilment/shipment-status';
+import {
+  SHIPMENT_PIPELINE,
+  isShipmentException,
+} from '../fulfilment/shipment-status';
 import type { BoardColumn } from '@cardstack/catalog/components/board';
 import type { FulfilmentOrder } from '../fulfilment/fulfilment-order';
 import type { InventoryStock } from '../fulfilment/inventory-stock';
 import type { ProductReturn } from '../fulfilment/product-return';
+import type { Shipment } from '../fulfilment/shipment';
 
 // The app declares the domain; the blocks stay neutral. These columns are the
 // fulfilment pipeline — the board block itself has no idea what "packing"
@@ -123,4 +127,33 @@ export const asReturn = (card: CardDef) => card as ProductReturn;
 
 export function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+// ── Counts ───────────────────────────────────────────────────────────────
+// The desk's masthead and the app's fitted tile show the same four numbers, so
+// what each one counts is written once, here.
+
+// Statuses an order holds while the warehouse still has work to do on it.
+export const TO_FULFIL = ['pending', 'processing', 'picking', 'packing'];
+
+// Off the pipeline but not finished: the board has no column for these.
+export const HELD = ['awaiting_stock', 'on_hold'];
+
+export const isOnTheRoad = (s: Shipment) =>
+  s.status === 'in_transit' || s.status === 'out_for_delivery';
+
+// In exception, or past its promised window without having landed.
+export const needsAttention = (s: Shipment) =>
+  isShipmentException(s.status) || (s.isLate && s.status !== 'delivered');
+
+export function deskCounts(orders: FulfilmentOrder[], shipments: Shipment[]) {
+  return {
+    toFulfil: orders.filter((o) => TO_FULFIL.includes(o.status ?? '')).length,
+    express: orders.filter(
+      (o) =>
+        o.isExpress && !['delivered', 'cancelled'].includes(o.status ?? ''),
+    ).length,
+    inTransit: shipments.filter(isOnTheRoad).length,
+    attention: shipments.filter(needsAttention).length,
+  };
 }

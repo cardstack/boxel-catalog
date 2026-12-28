@@ -1,0 +1,66 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "gradedAt": "2026-05-26T10:10:00.000Z",
+      "maxPoints": 40,
+      "daysLate": 0,
+      "penaltyPct": 0,
+      "overridePoints": null,
+      "letter": "B",
+      "feedback": {},
+      "criterionScores": [
+        {
+          "criterionName": "Analysis",
+          "levelLabel": "Proficient",
+          "points": 14,
+          "maxPoints": 20,
+          "comment": null
+        },
+        {
+          "criterionName": "Visualisation",
+          "levelLabel": "Exemplary",
+          "points": 10,
+          "maxPoints": 10,
+          "comment": null
+        },
+        {
+          "criterionName": "Communication",
+          "levelLabel": "Exemplary",
+          "points": 10,
+          "maxPoints": 10,
+          "comment": null
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "submission": {
+        "links": {
+          "self": "../Submission/amara-a1-v1"
+        }
+      },
+      "gradedBy": {
+        "links": {
+          "self": "../../hr/Employee/marcus-webb"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-academy"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../grade",
+        "name": "Grade"
+      }
+    }
+  }
+}

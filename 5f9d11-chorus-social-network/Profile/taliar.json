@@ -1,0 +1,47 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main"
+    },
+    "relationships": {
+      "person": {
+        "links": {
+          "self": "../Person/taliar"
+        }
+      },
+      "posts.0": {
+        "links": {
+          "self": "../Post/p0011"
+        }
+      },
+      "posts.1": {
+        "links": {
+          "self": "../Post/p0013"
+        }
+      },
+      "posts.2": {
+        "links": {
+          "self": "../Post/p0010"
+        }
+      },
+      "posts.3": {
+        "links": {
+          "self": "../Post/p0012"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Profile"
+      }
+    }
+  }
+}

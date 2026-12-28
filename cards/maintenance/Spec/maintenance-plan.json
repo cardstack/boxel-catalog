@@ -15,7 +15,9 @@
         "name": "Maintenance Plan",
         "summary": "Preventive maintenance as data — what to do (checklist template), on what (asset or category), and when (Maintenance Trigger)."
       },
-      "containedExamples": []
+      "containedExamples": [],
+      "cardDescription": "Preventive maintenance as data — what to do (checklist template), on what (asset or category), and when (Maintenance Trigger).",
+      "cardTitle": "Maintenance Plan"
     },
     "relationships": {
       "linkedExamples.0": {

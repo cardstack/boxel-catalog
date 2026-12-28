@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Withdraw Enrollment Command\n\nA shared module of the catalog's `cards/academy` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: WithdrawEnrollmentInput, WithdrawEnrollmentResult, default.",
+      "ref": {
+        "module": "../commands/withdraw-enrollment-command",
+        "name": "WithdrawEnrollmentInput"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Withdraw Enrollment Command",
+      "cardDescription": "Withdraw Enrollment Command: a shared module in cards/academy that exports WithdrawEnrollmentInput, WithdrawEnrollmentResult, default.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

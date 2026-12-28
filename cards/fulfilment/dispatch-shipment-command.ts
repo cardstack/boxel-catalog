@@ -11,7 +11,7 @@ import PatchCardInstanceCommand from '@cardstack/boxel-host/commands/patch-card-
 import { Shipment } from './shipment';
 import { FulfilmentOrder } from './fulfilment-order';
 import type { Carrier } from './carrier';
-import { quoteService } from './carrier';
+import { billableWeightFor, quoteService } from './carrier';
 
 export class DispatchShipmentInput extends CardDef {
   @field shipmentId = contains(StringField);
@@ -99,13 +99,18 @@ export default class DispatchShipmentCommand extends Command<
     })) as Carrier;
 
     let serviceCode = input.serviceCode?.trim();
-    let service =
-      (carrier.services ?? []).find((s) => s?.code === serviceCode) ??
-      carrier.cheapestService;
+    // A named service is that service or nothing: billing another one would
+    // record a price nobody chose. Cheapest is only for a call that names none.
+    let service = serviceCode
+      ? (carrier.services ?? []).find((s) => s?.code?.trim() === serviceCode)
+      : carrier.cheapestService;
 
     if (!service) {
+      let name = carrier.carrierName ?? 'This carrier';
       throw new Error(
-        `${carrier.carrierName ?? 'This carrier'} has no priced services configured, so no rate can be quoted.`,
+        serviceCode
+          ? `${name} no longer offers the service ${serviceCode}. Choose another rate and dispatch again.`
+          : `${name} has no priced services configured, so no rate can be quoted.`,
       );
     }
 
@@ -113,13 +118,7 @@ export default class DispatchShipmentCommand extends Command<
     // the divisor stamped on it before the billable weight is read back.
     let parcel = shipment.parcel;
     let divisor = carrier.dimDivisor ?? parcel?.dimDivisor ?? null;
-    let volume =
-      parcel?.length && parcel?.width && parcel?.height
-        ? parcel.length * parcel.width * parcel.height
-        : undefined;
-    let volumetric =
-      volume && divisor ? Math.round((volume / divisor) * 100) / 100 : 0;
-    let billableWeight = Math.max(parcel?.weight ?? 0, volumetric);
+    let billableWeight = billableWeightFor(parcel, carrier.dimDivisor);
 
     let quotedCost = quoteService(service, billableWeight) ?? 0;
     let daysMin = service.deliveryDaysMin ?? 1;

@@ -1,0 +1,25 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "description": "Cleaning supplies",
+      "amount": 23.75,
+      "paidBy": "Priya",
+      "splitAmong": [],
+      "date": "2026-03-14",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bill-splitter",
+        "name": "Expense"
+      }
+    }
+  }
+}

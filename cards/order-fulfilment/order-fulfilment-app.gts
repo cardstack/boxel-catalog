@@ -12,8 +12,7 @@ import { Detail, Metric, RichFittedCard } from '../shared/rich-fitted-card';
 import PackageIcon from '@cardstack/boxel-icons/package';
 import { FulfilmentOrder } from '../fulfilment/fulfilment-order';
 import { Shipment } from '../fulfilment/shipment';
-import { isShipmentException } from '../fulfilment/shipment-status';
-import { byType } from './order-fulfilment-helpers';
+import { byType, deskCounts } from './order-fulfilment-helpers';
 
 export class OrderFulfilmentApp extends CardDef {
   static displayName = 'Order Fulfilment';
@@ -97,32 +96,15 @@ export class OrderFulfilmentApp extends CardDef {
       if ([this.orders, this.shipments].some((q) => !q || q.isLoading)) {
         return undefined;
       }
-      let orders = this.rows<FulfilmentOrder>(this.orders);
-      let shipments = this.rows<Shipment>(this.shipments);
-      let status = (o: FulfilmentOrder) => o.status ?? '';
-      let attention = shipments.filter(
-        (s) =>
-          isShipmentException(s.status) ||
-          (s.isLate && s.status !== 'delivered'),
+      let c = deskCounts(
+        this.rows<FulfilmentOrder>(this.orders),
+        this.rows<Shipment>(this.shipments),
       );
       return {
-        toFulfil: String(
-          orders.filter((o) =>
-            ['pending', 'processing', 'picking', 'packing'].includes(status(o)),
-          ).length,
-        ),
-        express: String(
-          orders.filter(
-            (o) =>
-              o.isExpress && !['delivered', 'cancelled'].includes(status(o)),
-          ).length,
-        ),
-        inTransit: String(
-          shipments.filter(
-            (s) => s.status === 'in_transit' || s.status === 'out_for_delivery',
-          ).length,
-        ),
-        attention: String(attention.length),
+        toFulfil: String(c.toFulfil),
+        express: String(c.express),
+        inTransit: String(c.inTransit),
+        attention: String(c.attention),
       };
     }
 

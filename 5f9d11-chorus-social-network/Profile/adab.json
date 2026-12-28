@@ -1,0 +1,42 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main"
+    },
+    "relationships": {
+      "person": {
+        "links": {
+          "self": "../Person/adab"
+        }
+      },
+      "posts.0": {
+        "links": {
+          "self": "../Post/p0036"
+        }
+      },
+      "posts.1": {
+        "links": {
+          "self": "../Post/p0034"
+        }
+      },
+      "posts.2": {
+        "links": {
+          "self": "../Post/p0035"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Profile"
+      }
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Calendar",
+      "summary": "Show a month of events in the view your app needs. The event view is for planning: drag an event to a new day, colour it by kind, and see busy days tinted and folded behind a “more” toggle. The booking view is for your visitors: each session shows how many places are left, when it is nearly full and when it is sold out. Your app supplies the events and counts the bookings. Shown here with a marketing campaign, a school musical, a pottery studio and a yoga studio.",
+      "cardInfo": {
+        "name": "Calendar",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/calendar.webp"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/CalendarExample/campaign-month"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/CalendarExample/school-musical-month"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../components/example/BookingCalendarExample/clay-works-november"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../components/example/BookingCalendarExample/riverside-yoga-january"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/calendar"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/state-pill"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/month-grid"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/calendar-example"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/booking-calendar"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/unset-marker"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/valid-date"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../fields/due-date/Spec/due-date-field-spec"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../fields/effective-period/Spec/effective-period-field"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/booking-calendar-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/calendar.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "./Screenshots/booking-calendar.png"
+        }
+      }
+    }
+  }
+}

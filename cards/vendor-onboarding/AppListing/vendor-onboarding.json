@@ -1,0 +1,328 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Vendor Onboarding",
+      "summary": "Vet new suppliers before you buy from them. Add each vendor's company details, insurance expiry and certifications, then move them from intake through review to approved on one board. You get a review queue sorted by who has waited longest, a list of every missing or expired credential, and a one-press step that turns an approved vendor into an active one you can invite to quote. The vendors, requests for quotation, purchase orders and goods receipts that follow sit in the same console.\n\n**What you need:** your vendors' contact details, insurance expiry dates and certificates.\n\n**Sample data:** nine invented vendor profiles and the records around one onboarded vendor, Atlas Office Supply. Delete them when you add your own.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/vendor-onboarding-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/vendor-onboarding-console"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../../commerce/Spec/compact-parts"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../commerce/Spec/line-item-totals"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../commerce/Spec/line-item"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../commerce/Spec/payment-method-field"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../commerce/Spec/payment-terms-field"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../crm/Spec/money"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../crm/Spec/utils"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../hr/Spec/approval-chain-field"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../hr/Spec/approval-step-field"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../hr/Spec/approve-chain-step-command"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../hr/Spec/hr-ui"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../procurement/Spec/approve-purchase-order-command"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../procurement/Spec/award-rfq-command"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../procurement/Spec/budget-utilization-field"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../procurement/Spec/goods-receipt"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../procurement/Spec/onboard-vendor-command"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../procurement/Spec/po-number-field"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../procurement/Spec/po-status-field"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../procurement/Spec/procurement-budget"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../procurement/Spec/purchase-requisition"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../procurement/Spec/receive-goods-command"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../procurement/Spec/rfq-status-field"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../procurement/Spec/send-rfq-command"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../procurement/Spec/three-way-match"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../procurement/Spec/vendor-profile"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../procurement/Spec/vendor-quote"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../procurement/Spec/vendor"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../VendorOnboardingApp/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../VendorProfile/brightline-packaging"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../VendorProfile/atlas-office-supply"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../VendorProfile/cobalt-steelworks"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../VendorProfile/helio-freight"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../VendorProfile/kestrel-print"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../VendorProfile/northgate-cleaning"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../VendorProfile/orchard-lane-catering"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../VendorProfile/pinecrest-it"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../VendorProfile/redline-transport"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../Vendor/atlas-office-supply"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../Rfq/rfq-0147"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../Rfq/rfq-0152"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../PurchaseOrder/po-2026-0405"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../PurchaseOrder/po-2026-0418"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../PurchaseOrder/po-2026-0431"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../GoodsReceipt/gr-po-2026-0405"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../GoodsReceipt/gr-po-2026-0418"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "../../../Tag/tracker"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/operations-supply-chain"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/legal-compliance"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/vendor-onboarding.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/vendor-onboarding.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

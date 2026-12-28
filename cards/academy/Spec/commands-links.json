@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Links\n\nA shared module of the catalog's `cards/academy` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: linkedCard, linkedCards, typedCard, realmOf, byId.",
+      "ref": {
+        "module": "../commands/links",
+        "name": "linkedCard"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Links",
+      "cardDescription": "Links: a shared module in cards/academy that exports linkedCard, linkedCards, typedCard, realmOf, byId.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

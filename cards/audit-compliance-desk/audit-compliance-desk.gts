@@ -13,6 +13,7 @@ import { Document } from '../audit/document';
 import { CertificationAuthority } from '../audit/certification-authority';
 import { Detail, Metric, RichFittedCard } from '../shared/rich-fitted-card';
 import { AuditComplianceDeskIsolated } from './desk';
+import { registerCounts } from './register-order';
 
 function initials(name?: string | null) {
   return (name ?? 'Audit Compliance')
@@ -26,19 +27,11 @@ function initials(name?: string | null) {
 /**
  * The compliance manager's desk: the live evidence register and the shared
  * audit vocabularies. It composes the audit blocks and owns only its chrome.
- * Programme, fieldwork and report arrive with their blocks; the side panel
- * says so rather than showing empty tabs.
+ * Programme, fieldwork and report are separate audit blocks it does not list;
+ * the side panel says so rather than showing empty tabs.
  */
 function counts(docs?: Document[] | null) {
-  let all = (docs ?? []).filter(Boolean);
-  let hashed = all.filter((d) => (d.contentHash ?? '').trim()).length;
-  return {
-    total: all.length,
-    hashed,
-    unhashed: all.length - hashed,
-    superseding: all.filter((d) => d.supersedes).length,
-    usable: all.length ? Math.round((hashed / all.length) * 100) : 0,
-  };
+  return registerCounts((docs ?? []).filter(Boolean));
 }
 
 export class AuditComplianceDesk extends CardDef {

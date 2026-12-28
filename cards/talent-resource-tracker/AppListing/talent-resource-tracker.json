@@ -1,0 +1,738 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Talent & Resource Tracker",
+      "summary": "Run hiring and people operations for a small team from one screen. Bring your open roles, the applications coming in and your staff list; screen applicants into a pipeline board, schedule interviews around your interviewers' calendars, send offers for sign-off, and turn an accepted offer into an employee with an onboarding checklist. You get a dashboard of who needs action today, a staff directory and org chart, time-off requests and performance reviews with approval steps, and a contractor list that flags contracts about to end. Every record stays an ordinary page you can open and edit on its own.\n\nShown here with a sample engineering team: employees, candidates, offers, interviews and time-off requests you can delete once your own are in.\n\n**What you need:** your roles, applicants and staff. No payroll, and no page for candidates to apply through.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/talent-resource-tracker"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/card-tiles"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/dates"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/format-preview"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/org-tree"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/shared"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/tabs-applications"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/tabs-calendar"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/tabs-contractors"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/tabs-dashboard"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../Spec/tabs-directory"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../Spec/tabs-offers"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../Spec/tabs-onboarding"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../Spec/tabs-org-chart"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../Spec/tabs-pipeline"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../Spec/tabs-positions"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../Spec/tabs-pto"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../Spec/tabs-requisitions"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../Spec/tabs-reviews"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../Spec/upcoming-list"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../hr/Spec/advance-to-offer-command"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../hr/Spec/application"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../hr/Spec/approval-chain-field"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../hr/Spec/approval-step-field"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../hr/Spec/approve-chain-step-command"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../hr/Spec/approve-offer-command"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../hr/Spec/background-check-field"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../hr/Spec/candidate"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../hr/Spec/contractor"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../hr/Spec/create-onboarding-checklist-command"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../hr/Spec/education-entry-field"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../hr/Spec/extend-offer-command"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../hr/Spec/extract-resume-command"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../hr/Spec/file-download-link"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../hr/Spec/generate-interview-questions-command"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../../hr/Spec/generate-offer-letter-command"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../../hr/Spec/hire-candidate-command"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../../hr/Spec/hr-ui"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../../hr/Spec/interview-feedback-field"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../../hr/Spec/interview-plan-round-field"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../../hr/Spec/interview-round-field"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../../hr/Spec/job-requisition"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../../hr/Spec/meeting"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../../hr/Spec/offer-letter-template"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../../hr/Spec/offer"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../../hr/Spec/onboarding-checklist"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../../hr/Spec/onboarding-template"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../../hr/Spec/performance-review"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../../hr/Spec/position"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../../hr/Spec/pto-request"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../../hr/Spec/reject-candidate-command"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../../hr/Spec/reject-candidate-dialog"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../../hr/Spec/rejection-reason-field"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../../hr/Spec/requisition-field"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../../hr/Spec/schedule-interview-command"
+        }
+      },
+      "specs.58": {
+        "links": {
+          "self": "../../hr/Spec/schedule-interview-dialog"
+        }
+      },
+      "specs.59": {
+        "links": {
+          "self": "../../hr/Spec/scorecard-field"
+        }
+      },
+      "specs.60": {
+        "links": {
+          "self": "../../hr/Spec/screen-application-command"
+        }
+      },
+      "specs.61": {
+        "links": {
+          "self": "../../hr/Spec/skill"
+        }
+      },
+      "specs.62": {
+        "links": {
+          "self": "../../hr/Spec/team"
+        }
+      },
+      "specs.63": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.64": {
+        "links": {
+          "self": "../../hr/Spec/work-history-entry-field"
+        }
+      },
+      "specs.65": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.66": {
+        "links": {
+          "self": "../../procurement/Spec/vendor"
+        }
+      },
+      "specs.67": {
+        "links": {
+          "self": "../../projects/Spec/project"
+        }
+      },
+      "specs.68": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.69": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../TalentResourceTracker/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../hr/Candidate/interviewing-amara"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../hr/Employee/020c9b64-ed2c-42bc-903b-23726fbd145d"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../hr/Employee/124fd97a-4f35-4af9-a68f-74ee6a2020a0"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../hr/Employee/37b7de71-f79b-4a10-beba-0657aa47ee2b"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../hr/Employee/cfb2f5a4-edae-4d10-ad7a-c8da5210d137"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../hr/Employee/dana-kim"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../hr/Employee/leo-park"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../hr/Employee/mara-lindqvist"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../hr/Employee/marcus-webb"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../hr/Employee/priya-nair"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../hr/Employee/sofia-reyes"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../hr/Team/engineering"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../hr/Team/people-ops"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../hr/JobRequisition/product-manager"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../hr/JobRequisition/senior-backend-engineer"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../hr/Position/frontend-engineer"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../hr/Position/platform-engineer"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../hr/Position/senior-backend-engineer"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../hr/Application/devon-park"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../../hr/Application/jamie-torres"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../../hr/Candidate/26b5aae6-a62f-4e2d-85d3-bbecf8d43298"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../../hr/Candidate/7e615db9-3bf9-4704-9aa0-885d7b79d357"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../../hr/Candidate/applied-jordan"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../../hr/Candidate/jon-ferreira"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../../hr/Candidate/offer-tomas"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../../hr/Candidate/rejected-quinn"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../../hr/Offer/dcab31ac-2918-48d7-9822-9c54451103d2"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../../hr/Offer/df5b8208-9ecc-4132-b595-700dd0a73d77"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../../hr/Offer/jon-ferreira-offer"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../../hr/Offer/theo-bramwell-offer"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../../hr/Meeting/54451103-d2e5-446c-9178-79561ff7b251"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../../hr/Meeting/amara-technical"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../../hr/Meeting/eng-standup"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../../hr/Meeting/f5050ec0-638a-4af4-beca-54adc77c3f19"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../../hr/Meeting/interview-amara-1"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../../hr/Meeting/interview-amara-2"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../../hr/Meeting/interview-tomas"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../../hr/Meeting/mock-amara-final"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../../hr/Meeting/mock-amara-technical"
+        }
+      },
+      "supportingCards.38": {
+        "links": {
+          "self": "../../hr/Meeting/mock-eng-standup-nov3"
+        }
+      },
+      "supportingCards.39": {
+        "links": {
+          "self": "../../hr/Meeting/mock-eng-standup-oct28"
+        }
+      },
+      "supportingCards.40": {
+        "links": {
+          "self": "../../hr/Meeting/mock-jon-onsite"
+        }
+      },
+      "supportingCards.41": {
+        "links": {
+          "self": "../../hr/Meeting/mock-jordan-phone-screen"
+        }
+      },
+      "supportingCards.42": {
+        "links": {
+          "self": "../../hr/Meeting/mock-one-on-one-leo"
+        }
+      },
+      "supportingCards.43": {
+        "links": {
+          "self": "../../hr/Meeting/mock-one-on-one-sofia"
+        }
+      },
+      "supportingCards.44": {
+        "links": {
+          "self": "../../hr/Meeting/mock-panel-hiring-debrief"
+        }
+      },
+      "supportingCards.45": {
+        "links": {
+          "self": "../../hr/Meeting/mock-vendor-review-q4"
+        }
+      },
+      "supportingCards.46": {
+        "links": {
+          "self": "../../hr/OnboardingTemplate/contractor-onboarding"
+        }
+      },
+      "supportingCards.47": {
+        "links": {
+          "self": "../../hr/OnboardingTemplate/engineering-onboarding"
+        }
+      },
+      "supportingCards.48": {
+        "links": {
+          "self": "../../hr/OnboardingTemplate/sales-onboarding"
+        }
+      },
+      "supportingCards.49": {
+        "links": {
+          "self": "../../hr/OnboardingChecklist/dana-kim-onboarding"
+        }
+      },
+      "supportingCards.50": {
+        "links": {
+          "self": "../../hr/OnboardingChecklist/sarah-chen-onboarding"
+        }
+      },
+      "supportingCards.51": {
+        "links": {
+          "self": "../../hr/OfferLetterTemplate/standard-offer"
+        }
+      },
+      "supportingCards.52": {
+        "links": {
+          "self": "../../hr/Contractor/marcus-rodriguez"
+        }
+      },
+      "supportingCards.53": {
+        "links": {
+          "self": "../../hr/Contractor/sarah-chen"
+        }
+      },
+      "supportingCards.54": {
+        "links": {
+          "self": "../../hr/PtoRequest/dana-vacation-draft"
+        }
+      },
+      "supportingCards.55": {
+        "links": {
+          "self": "../../hr/PtoRequest/leo-personal-pending"
+        }
+      },
+      "supportingCards.56": {
+        "links": {
+          "self": "../../hr/PtoRequest/priya-vacation-approved"
+        }
+      },
+      "supportingCards.57": {
+        "links": {
+          "self": "../../hr/PerformanceReview/leo-h2-2026"
+        }
+      },
+      "supportingCards.58": {
+        "links": {
+          "self": "../../hr/PerformanceReview/priya-h2-2026"
+        }
+      },
+      "supportingCards.59": {
+        "links": {
+          "self": "../../projects/Project/benefits-migration"
+        }
+      },
+      "supportingCards.60": {
+        "links": {
+          "self": "../../projects/Project/payroll-cutover"
+        }
+      },
+      "supportingCards.61": {
+        "links": {
+          "self": "../../projects/Project/platform-rebuild"
+        }
+      },
+      "supportingCards.62": {
+        "links": {
+          "self": "../../procurement/Vendor/acme-supply"
+        }
+      },
+      "supportingCards.63": {
+        "links": {
+          "self": "../../procurement/Vendor/paylock-payroll"
+        }
+      },
+      "supportingCards.64": {
+        "links": {
+          "self": "../../procurement/Vendor/talentbridge-agency"
+        }
+      },
+      "supportingCards.65": {
+        "links": {
+          "self": "../../procurement/Vendor/techsource"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/hr-people-management"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/talent-resource-tracker.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/talent-resource-tracker.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

@@ -30,7 +30,7 @@
       },
       "license": {
         "links": {
-          "self": null
+          "self": "../../License/open-remix"
         }
       },
       "specs.0": {
@@ -71,6 +71,16 @@
       "specs.7": {
         "links": {
           "self": "../Spec/915c6458-d978-4012-ac41-bcf971c05ef4"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/playing-card"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/hand-statistics"
         }
       },
       "images.0": {

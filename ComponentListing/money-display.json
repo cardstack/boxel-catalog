@@ -1,0 +1,83 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Money Display",
+      "summary": "Show an amount of money the way its currency is written. Give it a number and a currency code, and dollars get two decimals, yen none and dinar three, with negatives in parentheses. Add an equivalent in another currency underneath, or mark a figure as the total so it stands out. Shown here with one amount for every case, and with a website invoice.",
+      "cardInfo": {
+        "name": "Money Display",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/money-display.webp"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/MoneyDisplayExample/currency-cases"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/MoneyDisplayExample/website-invoice"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/money-display"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/money-display-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/money-display.png"
+        }
+      }
+    }
+  }
+}

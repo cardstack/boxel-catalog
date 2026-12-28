@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "receivedOn": "2026-10-09",
+      "receivedBy": "Grace Okafor",
+      "posted": true,
+      "lines": [
+        {
+          "description": "Desk accessories",
+          "qtyOrdered": 1,
+          "qtyReceived": 1
+        }
+      ],
+      "cardInfo": {
+        "name": "Goods Receipt · PO-2026-0405"
+      }
+    },
+    "relationships": {
+      "purchaseOrder": {
+        "links": {
+          "self": "../PurchaseOrder/po-2026-0405"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-procurement"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../procurement/goods-receipt",
+        "name": "GoodsReceipt"
+      }
+    }
+  }
+}

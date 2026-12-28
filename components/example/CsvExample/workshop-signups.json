@@ -1,0 +1,49 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Workshop sign-ups",
+      "rows": [
+        {
+          "name": "Okafor, Daniel",
+          "email": "daniel@printshop.example",
+          "seats": 2
+        },
+        {
+          "name": "Marta \"Mags\" Silva",
+          "email": "mags@printshop.example",
+          "seats": 1
+        },
+        {
+          "name": "Chen, Wei",
+          "email": "wei@printshop.example",
+          "seats": 3
+        },
+        {
+          "name": "Hana Suzuki",
+          "email": "hana@printshop.example",
+          "seats": 1
+        }
+      ],
+      "cardInfo": {
+        "name": "Workshop sign-ups",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../csv-example",
+        "name": "CsvExample"
+      }
+    }
+  }
+}

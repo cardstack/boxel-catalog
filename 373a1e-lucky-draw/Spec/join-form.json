@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Join Form\n\nA component for the page people enter from, such as an event poster card.\n\n## Arguments\n- `@entryType`: the entry card class to collect. Its edit format is the form.\n- `@draw`: the Lucky Draw being entered. Its `keyField` is required, and a closed draw refuses entries.\n- `@realm`: the workspace URL each entry is saved into.\n- `@context`: the card context of the card rendering the form.\n",
+      "ref": {
+        "module": "../join-form",
+        "name": "JoinForm"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Join Form",
+      "cardDescription": "A form that collects one lucky draw entry and saves it.",
+      "cardInfo": {
+        "name": "Join Form",
+        "summary": "A form that collects one lucky draw entry and saves it."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

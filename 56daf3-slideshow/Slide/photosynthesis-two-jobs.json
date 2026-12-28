@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "How it works",
+      "highlight": "Catch the light first. Build the sugar second.",
+      "body": "- **Catch the light.** Chlorophyll soaks up sunlight and the leaf splits water. Oxygen is the leftover.\n- **Build the sugar.** That energy turns carbon dioxide into glucose, the plant’s food.",
+      "notes": "Light reactions happen in the thylakoids, the Calvin cycle in the stroma. Leave the names for the older group.",
+      "title": "One leaf, two jobs",
+      "cardInfo": {
+        "name": "One leaf, two jobs",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ai Copilot Command\n\nA shared module of the catalog's `cards/support-case` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: COPILOT_INTENTS, AiCopilotInput, AiCopilotResult, default.",
+      "ref": {
+        "module": "../commands/ai-copilot-command",
+        "name": "COPILOT_INTENTS"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Ai Copilot Command",
+      "cardDescription": "Ai Copilot Command: a shared module in cards/support-case that exports COPILOT_INTENTS, AiCopilotInput, AiCopilotResult, default.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

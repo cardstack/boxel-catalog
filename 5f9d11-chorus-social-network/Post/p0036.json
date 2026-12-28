@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0036",
+      "network": "main",
+      "authorHandle": "adab",
+      "authorName": "Ada Brennan",
+      "authorHue": 302,
+      "body": "Seed swap on Sunday, bring your weird squash #seedswap",
+      "createdAt": "2026-11-01T14:12:46Z",
+      "reactions": [
+        {
+          "actor": "lion",
+          "actorName": "Lio Novak",
+          "actorHue": 326,
+          "kind": "love",
+          "at": "2026-11-01T14:40:01Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

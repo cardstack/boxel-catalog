@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0034",
+      "network": "main",
+      "authorHandle": "adab",
+      "authorName": "Ada Brennan",
+      "authorHue": 302,
+      "body": "Slugs won this round #growyourown",
+      "createdAt": "2026-11-01T16:39:45Z",
+      "reactions": [
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "kind": "like",
+          "at": "2026-11-01T18:07:30Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

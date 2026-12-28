@@ -1,0 +1,25 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "description": "Internet",
+      "amount": 55,
+      "paidBy": "Jon",
+      "splitAmong": [],
+      "date": "2026-03-10",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bill-splitter",
+        "name": "Expense"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
 import { RichFittedCard, Detail, Metric } from '../shared/rich-fitted-card';
 import type { TemplateOnlyComponent } from '@ember/component/template-only';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@cardstack/base/card-api';
 import DateField from '@cardstack/base/date';
 import TextAreaField from '@cardstack/base/text-area';
-import { DotLabel, dotEnumField } from './dot-enum-field';
+import { DotLabel, dotEnumView } from './dot-enum-field';
 import CalendarRangeIcon from '@cardstack/boxel-icons/calendar-range';
 import ClipboardCheckIcon from '@cardstack/boxel-icons/clipboard-check';
 import { identifyCard } from '@cardstack/runtime-common';
@@ -69,18 +69,23 @@ export const REVIEW_CYCLE_STATUS_COLORS = stateColorsOf(
   REVIEW_CYCLE_STATUS_HUES,
 );
 
-export const ReviewCycleStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: REVIEW_CYCLE_STATUSES.map((status) => ({
-        value: status,
-        label: status,
-      })),
-      displayName: 'Review Cycle Status',
-    },
+const REVIEW_CYCLE_STATUS_OPTIONS = REVIEW_CYCLE_STATUSES.map((status) => ({
+  value: status,
+  label: status,
+}));
+
+const ReviewCycleStatusEnum = enumField(StringField, {
+  displayName: 'Review Cycle Status',
+  options: REVIEW_CYCLE_STATUS_OPTIONS,
+});
+
+export class ReviewCycleStatusField extends ReviewCycleStatusEnum {
+  static atom = dotEnumView(
+    REVIEW_CYCLE_STATUS_OPTIONS,
     REVIEW_CYCLE_STATUS_HUES,
-  ),
-);
+  );
+  static embedded = this.atom;
+}
 
 // The review's lifecycle mirrors its sign-off chain (see PerformanceReview's
 // `status` computed): draft → in-review → signed-off.

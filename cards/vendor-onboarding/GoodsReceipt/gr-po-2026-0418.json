@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "receivedOn": "2026-10-24",
+      "receivedBy": "Grace Okafor",
+      "posted": true,
+      "lines": [
+        {
+          "description": "Q4 restock cartons",
+          "qtyOrdered": 40,
+          "qtyReceived": 25,
+          "note": "Balance of 15 cartons on back order."
+        }
+      ],
+      "cardInfo": {
+        "name": "Goods Receipt · PO-2026-0418"
+      }
+    },
+    "relationships": {
+      "purchaseOrder": {
+        "links": {
+          "self": "../PurchaseOrder/po-2026-0418"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-procurement"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../procurement/goods-receipt",
+        "name": "GoodsReceipt"
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main"
+    },
+    "relationships": {
+      "person": {
+        "links": {
+          "self": "../Person/robin"
+        }
+      },
+      "posts.0": {
+        "links": {
+          "self": "../Post/p0003"
+        }
+      },
+      "posts.1": {
+        "links": {
+          "self": "../Post/p0001"
+        }
+      },
+      "posts.2": {
+        "links": {
+          "self": "../Post/p0002"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Profile"
+      }
+    }
+  }
+}

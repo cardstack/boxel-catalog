@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "Screenshot Every Part",
+      "cardDescription": "Takes screenshots of every part of a card: the whole thing on desktop and phone, then each section up close. Use when the user asks for screenshots, pictures or captures of a card.",
+      "instructions": "# Screenshot Every Part\n\nGiven a card, take a picture of all of it: the whole thing, then each part up close. The person should not have to list the parts. Take the pictures; do not review, redesign or change the card.\n\n## 1. Find the card and its parts\n\nUse the card the person linked or has open. If they named a card type, use its best-filled instance and say which.\n\nRead its `.gts` template and list the parts from top to bottom: header, each section, each list, sidebar, footer. For each, write down a CSS selector from the template. Prefer a `data-*` attribute or a tag that appears once, then a class. A selector captures the **first** element it matches, so one tile of a list stands for the list; use the list's container to get them all.\n\nAlso note parts that need an action to appear: tabs, menus, dialogs, hover states, later steps.\n\nSay the list in one line, then start. Do not wait for approval.\n\n## 2. Take them\n\nIn this order, with the view tool:\n\n1. **Whole card, desktop:** isolated, 1280×800, full page.\n2. **Whole card, phone:** isolated, 390×844, full page.\n3. **Each part:** isolated, 1280×800, with the part's selector as the target. Full page and target cannot be combined.\n4. **Embedded.**\n\nA very tall full-page picture is cut at the top and the result says so. When that happens the per-part pictures cover the rest; check that together they reach the bottom of the card.\n\n**If you can run commands**, the `boxel` command line tool saves files, and also does the fitted sizes, which the view tool cannot:\n\n```sh\nboxel capture <card-url> --viewport 1280x800 --full-page --dsf 2 --out shots\nboxel capture <card-url> --viewport 390x844 --full-page --dsf 2 --out shots\nboxel capture <card-url> --viewport 1280x800 --target '<selector>' --dsf 2 --out shots\nboxel capture <card-url> --format embedded --dsf 2 --out shots\nboxel capture <card-url> --format fitted --envelope 250x170 --dsf 2 --out shots\n```\n\nGive each run its own folder so files are not overwritten. Fitted sizes worth taking: 150×40, 250×65, 150×170, 250×170, 170×250, 400×170, 400×275. All eighteen only if asked.\n\nIf the person needs links to keep or share rather than pictures in the chat, use the capture tool: it returns a lasting address for each picture. It takes no selector; crop with its clip values instead.\n\n## 3. Check each picture\n\nLook at every one. Retake it if it is blank, still loading, or shows the wrong part. If a selector matches nothing, fix the selector; do not drop the part quietly. A search-driven list may come out empty in a capture although it is full in the app: say so instead of presenting it as the real state.\n\nBefore the pictures go anywhere public, point out any email address, private name or private workspace you can see in them.\n\n## 4. Hand them over\n\nIn card order, each with a short name:\n\n| # | Part | Format and size | Picture |\n|---|---|---|---|\n\nThen **Not captured**: tabs, menus, dialogs, hover states and the edit view, with what to click to see each. These tools photograph a card as it first opens; they do not click. Never fake a state by editing the card, and never leave a part out without saying so.\n\n## Asked for less\n\n- \"Just the header\": that one part, desktop.\n- \"On mobile\": steps 2 and 3 at 390×844.\n- \"For the listing\": the whole card on desktop plus the two or three parts that show it doing its job.\n- \"Before and after\": the same parts, sizes and card both times.\n",
+      "commands": [
+        {
+          "codeRef": {
+            "name": "default",
+            "module": "@cardstack/boxel-host/tools/view-visually"
+          },
+          "requiresApproval": false
+        },
+        {
+          "codeRef": {
+            "name": "default",
+            "module": "@cardstack/boxel-host/tools/capture-card"
+          },
+          "requiresApproval": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/skill",
+        "name": "Skill"
+      }
+    }
+  }
+}

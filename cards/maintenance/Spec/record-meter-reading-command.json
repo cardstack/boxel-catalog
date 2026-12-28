@@ -15,7 +15,9 @@
         "name": "Record Meter Reading",
         "summary": "The single writer of meter readings — refuses a cumulative reading that goes backward."
       },
-      "containedExamples": []
+      "containedExamples": [],
+      "cardDescription": "The single writer of meter readings — refuses a cumulative reading that goes backward.",
+      "cardTitle": "Record Meter Reading"
     },
     "meta": {
       "adoptsFrom": {

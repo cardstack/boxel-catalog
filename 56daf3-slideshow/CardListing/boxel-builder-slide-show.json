@@ -1,0 +1,113 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Slideshow",
+      "summary": "For presenting work you have already built in Boxel, such as walking a client through a proposal, a progress update or a finished build, without rebuilding it in PowerPoint or Keynote. Each slide is its own card, so a slide can show live cards alongside text, links, pictures and video. Drag cards from a palette onto the slide, and pull their edges to size them; each one switches to the view that fits. The Slide Show plays them in order with keyboard and dot navigation, has a presenter view with notes, and exports to PDF to leave behind after the meeting. The example is a biology lesson on photosynthesis: the equation built from cards, a leaf the class can run with sliders, and quiz answers in the presenter notes.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/template"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/content-creation"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../thumbnails/photosynthesis-recipe.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../thumbnails/photosynthesis-recipe.png"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/ef6e76c8-a174-4bd0-ad2c-2ae2e460a388"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/e460a388-1fdb-42e7-9616-a665a37d20ec"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/881fdbe2-e7d6-46a6-a5a3-7d20ec13e538"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../SlideShow/photosynthesis"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/stage"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/slide-list"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/presenter"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/slide-tile"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/card-palette"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../thumbnails/photosynthesis-lab.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../thumbnails/photosynthesis-title.png"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/leaf-lab"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/ingredient"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "Account",
+        "module": "../account"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Okafor & Daughters Foods",
+      "email": null,
+      "phone": null,
+      "domain": "okafor-foods.example",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      },
+      "industry": "Food distribution",
+      "firstPaidAt": null
+    },
+    "relationships": {
+      "owner": {
+        "links": {
+          "self": "../User/dana-whitfield"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-revenue"
+        }
+      }
+    }
+  }
+}

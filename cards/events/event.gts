@@ -1,4 +1,5 @@
-import { markDefinition } from '@cardstack/base/mark-definition';
+import enumField from '@cardstack/base/enum';
+import CircleDotIcon from '@cardstack/boxel-icons/circle-dot';
 import {
   CardDef,
   Component,
@@ -15,44 +16,55 @@ import { EntityDisplay } from '@cardstack/pretui/components/entity-display';
 
 import { Location } from './location';
 import CapacityField from './capacity-field';
-import { statusField } from '@cardstack/catalog/fields/status/status';
+import {
+  statusAtom,
+  statusEmbedded,
+  type StatusOption,
+} from '@cardstack/catalog/fields/status/status';
 import { IsoFrame } from '../shared/compact-sheet';
 import { RichFittedCard, Detail } from '../shared/rich-fitted-card';
+
+const EVENT_STATUS_OPTIONS: StatusOption[] = [
+  { value: 'Draft', hue: 'slate', meaning: 'Being planned — not public' },
+  { value: 'Scheduled', hue: 'teal', meaning: 'Announced and upcoming' },
+  { value: 'Live', hue: 'green', meaning: 'Happening now' },
+  {
+    value: 'Completed',
+    hue: 'slate',
+    meaning: 'Took place',
+    terminal: true,
+    holds: true,
+  },
+  {
+    value: 'Cancelled',
+    hue: 'red',
+    meaning: 'Called off — can be reinstated',
+    holds: true,
+  },
+];
+
+const EventStatusEnum = enumField(StringField, {
+  displayName: 'Event Status',
+  icon: CircleDotIcon,
+  options: EVENT_STATUS_OPTIONS,
+});
 
 /**
  * Event lifecycle. Draft is unannounced planning; Scheduled is public;
  * Live only matters to consumers that render "happening now"; Cancelled can
  * be reinstated (postponements do exactly this), Completed cannot un-happen.
  */
-export const EventStatusField = markDefinition(
-  statusField({
-    displayName: 'Event Status',
-    options: [
-      { value: 'Draft', hue: 'slate', meaning: 'Being planned — not public' },
-      { value: 'Scheduled', hue: 'teal', meaning: 'Announced and upcoming' },
-      { value: 'Live', hue: 'green', meaning: 'Happening now' },
-      {
-        value: 'Completed',
-        hue: 'slate',
-        meaning: 'Took place',
-        terminal: true,
-        holds: true,
-      },
-      {
-        value: 'Cancelled',
-        hue: 'red',
-        meaning: 'Called off — can be reinstated',
-        holds: true,
-      },
-    ],
-    transitions: {
-      Draft: ['Scheduled', 'Cancelled'],
-      Scheduled: ['Live', 'Completed', 'Cancelled'],
-      Live: ['Completed'],
-      Cancelled: ['Scheduled'],
-    },
-  }),
-);
+export class EventStatusField extends EventStatusEnum {
+  static statusOptions = EVENT_STATUS_OPTIONS;
+  static statusTransitions: Record<string, string[]> = {
+    Draft: ['Scheduled', 'Cancelled'],
+    Scheduled: ['Live', 'Completed', 'Cancelled'],
+    Live: ['Completed'],
+    Cancelled: ['Scheduled'],
+  };
+  static embedded = statusEmbedded(EVENT_STATUS_OPTIONS);
+  static atom = statusAtom(EVENT_STATUS_OPTIONS);
+}
 
 /**
  * Something that happens at a time, usually at a place, usually with an

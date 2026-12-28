@@ -1,5 +1,8 @@
 import {
+  blur,
   click,
+  find,
+  focus,
   waitFor,
   waitUntil,
   fillIn,
@@ -7,7 +10,13 @@ import {
   triggerEvent,
 } from '@ember/test-helpers';
 
+import { getService } from '@universal-ember/test-support';
 import { module, test } from 'qunit';
+
+import {
+  getRelationshipMembershipState,
+  type CardContext,
+} from '@cardstack/base/card-api';
 
 import {
   setupLocalIndexing,
@@ -29,6 +38,13 @@ import {
   makeDestinationRealmContents,
 } from '../../helpers/test-fixtures';
 
+import {
+  resolveListingActions,
+  type SkillActions,
+} from '../../../catalog-app/resources/helpers/listing-action-resolver';
+
+import type { Listing } from '../../../catalog-app/listing/listing';
+
 // The test file is served from the catalog realm, so its own URL tells us
 // where the realm is without needing an env var. This file lives in the
 // catalog-app/ subdirectory, so we go up one level to reach the realm root.
@@ -45,6 +61,13 @@ const personListingId = `${nonCatalogRealmURL}Listing/person`;
 const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
+const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
+const heroCatalogId = `${testDestinationRealmURL}hero-catalog`;
+const threeExampleIds = [
+  `${nonCatalogRealmURL}author/Author/example`,
+  `${nonCatalogRealmURL}blog-post/BlogPost/example`,
+  `${nonCatalogRealmURL}photo-post/PhotoPost/example`,
+];
 
 export function runTests() {
   module('Acceptance | Catalog | catalog app - browse tests', function (hooks) {
@@ -89,6 +112,41 @@ export function runTests() {
           contents: {
             ...SYSTEM_CARD_FIXTURE_CONTENTS,
             ...makeDestinationRealmContents(),
+            // A catalog with a listing in its hero.
+            'hero-catalog.json': {
+              data: {
+                type: 'card',
+                relationships: {
+                  'featured.0': { links: { self: authorListingId } },
+                },
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/catalog`,
+                    name: 'Catalog',
+                  },
+                },
+              },
+            },
+            // Lives outside the mock catalog realm so the gallery counts there
+            // stay as they are.
+            'Listing/three-examples.json': {
+              data: {
+                type: 'card',
+                attributes: { name: 'Three Examples' },
+                relationships: Object.fromEntries(
+                  threeExampleIds.map((id, i) => [
+                    `examples.${i}`,
+                    { links: { self: id } },
+                  ]),
+                ),
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/listing/listing`,
+                    name: 'CardListing',
+                  },
+                },
+              },
+            },
           },
         });
         // Catalog realm whose URL ends with /catalog/ so isRemixableRealm returns true
@@ -173,6 +231,120 @@ export function runTests() {
       await waitFor(`${cardSelector}[data-test-hydrated-card]`);
     }
 
+    module('listing actions', function (hooks) {
+      hooks.beforeEach(async function () {
+        await visitOperatorMode({ stacks: [[]] });
+      });
+
+      // A card GET side-loads the cards it links to, so they arrive loaded.
+      // Dropping the side-load leaves the listing as a prerender holds it:
+      // with its links, and none of the cards they point at. The override
+      // lasts as long as the test's app, so a reload cannot side-load them.
+      async function getListingWithUnloadedLinks(id: string) {
+        let cardService = getService('card-service');
+        let fetchJSON = cardService.fetchJSON.bind(cardService);
+        cardService.fetchJSON = (async (
+          url: string | URL,
+          args?: Parameters<typeof fetchJSON>[1],
+        ) => {
+          let doc = await fetchJSON(url, args);
+          if (String(url).replace(/\.json$/, '') === id) {
+            delete (doc as any)?.included;
+          }
+          return doc;
+        }) as typeof cardService.fetchJSON;
+        return (await getService('store').get(id)) as Listing;
+      }
+
+      function linkKinds(
+        listing: Listing,
+        fieldName: 'examples' | 'specs' | 'skills',
+      ) {
+        return getRelationshipMembershipState(
+          listing,
+          fieldName,
+        ).membership!.map((link) => link.kind);
+      }
+
+      function resolveActions(listing: Listing) {
+        return resolveListingActions(listing, {
+          commandContext: getService('tool-service').commandContext,
+        } as CardContext);
+      }
+
+      test('resolving the actions of a listing loads none of its links, and preview loads its examples', async function (assert) {
+        let listing = await getListingWithUnloadedLinks(authorListingId);
+        assert.deepEqual(
+          [linkKinds(listing, 'examples'), linkKinds(listing, 'specs')],
+          [['not-loaded'], ['not-loaded']],
+          'the listing starts with its examples and specs unloaded',
+        );
+
+        let actions = resolveActions(listing);
+        await getService('store').loaded();
+        assert.ok(actions.preview, 'unloaded examples offer preview');
+        assert.ok(actions.remix, 'unloaded specs offer remix');
+        assert.deepEqual(
+          [linkKinds(listing, 'examples'), linkKinds(listing, 'specs')],
+          [['not-loaded'], ['not-loaded']],
+          'resolving the actions loaded neither examples nor specs',
+        );
+
+        await actions.preview!();
+        assert.deepEqual(
+          linkKinds(listing, 'examples'),
+          ['present'],
+          'preview loaded the examples',
+        );
+        await waitForCardOnStack(`${nonCatalogRealmURL}author/Author/example`);
+        assert
+          .dom(
+            `[data-test-stack-card="${nonCatalogRealmURL}author/Author/example"] [data-test-boxel-card-header-title]`,
+          )
+          .hasText('Author - Mike Dane');
+      });
+
+      test('resolving the actions of a skill listing loads none of its skills, and using the skills loads them', async function (assert) {
+        let listing = await getListingWithUnloadedLinks(pirateSkillListingId);
+        assert.deepEqual(
+          linkKinds(listing, 'skills'),
+          ['not-loaded'],
+          'the listing starts with its skills unloaded',
+        );
+
+        let actions = resolveActions(listing) as SkillActions;
+        await getService('store').loaded();
+        assert.ok(actions.addSkillsToRoom, 'unloaded skills offer use-skills');
+        assert.deepEqual(
+          linkKinds(listing, 'skills'),
+          ['not-loaded'],
+          'resolving the actions loaded no skills',
+        );
+
+        await actions.addSkillsToRoom!();
+        assert.deepEqual(
+          linkKinds(listing, 'skills'),
+          ['present'],
+          'using the skills loaded them',
+        );
+        await waitFor('[data-room-settled]');
+        await click('[data-test-skill-menu][data-test-pill-menu-button]');
+        assert
+          .dom('[data-test-pill-menu-item]')
+          .containsText('Talk Like a Pirate');
+      });
+
+      test('a listing with no links offers neither preview nor remix', async function (assert) {
+        let listing = (await getService('store').get(
+          emptyListingId,
+        )) as Listing;
+        assert.deepEqual(linkKinds(listing, 'examples'), []);
+        let actions = resolveActions(listing);
+        assert.strictEqual(actions.preview, undefined);
+        assert.strictEqual(actions.remix, undefined);
+      });
+    });
+
     module('catalog index', function (hooks) {
       hooks.beforeEach(async function () {
         await visitOperatorMode({
@@ -213,6 +385,79 @@ export function runTests() {
             .exists(
               'the detail view opens with its remix panel focused by the remix intent',
             );
+        });
+
+        // Opens the author listing through its tile's Remix, with the
+        // reduced-motion query answering `reduceMotion`, and returns the
+        // argument of each scrollIntoView call made on the remix panel.
+        async function remixPanelScrollCalls(reduceMotion: boolean) {
+          let calls: unknown[] = [];
+          let originalMatchMedia = window.matchMedia;
+          let originalScrollIntoView = Element.prototype.scrollIntoView;
+          // The panel only scrolls in the one-column layout, which the
+          // listing picks when its content is at most 56rem wide. Capping the
+          // listing's stack card keeps it under that at any window size.
+          let narrowStackCard = document.createElement('style');
+          narrowStackCard.textContent = `[data-test-stack-card="${authorListingId}"] { max-width: 40rem !important; }`;
+          document.head.append(narrowStackCard);
+          window.matchMedia = (query: string) =>
+            query === '(prefers-reduced-motion: reduce)'
+              ? ({
+                  matches: reduceMotion,
+                  media: query,
+                  onchange: null,
+                  addEventListener() {},
+                  removeEventListener() {},
+                  addListener() {},
+                  removeListener() {},
+                  dispatchEvent: () => false,
+                } as MediaQueryList)
+              : originalMatchMedia.call(window, query);
+          Element.prototype.scrollIntoView = function (
+            this: Element,
+            arg?: boolean | ScrollIntoViewOptions,
+          ) {
+            if (this.matches('[data-remix-panel]')) {
+              calls.push(arg);
+              return;
+            }
+            originalScrollIntoView.call(this, arg);
+          };
+          try {
+            await selectTab('card');
+            await waitForGrid();
+            await waitForCardOnGrid(authorListingId, 'Author');
+            await hoverToHydrateCard(
+              `[data-test-cards-grid-item="${authorListingId}"]`,
+            );
+            await waitFor(
+              `[data-test-cards-grid-item="${authorListingId}"] [data-test-listing-fitted-preview]`,
+            );
+            await click(
+              `[data-test-cards-grid-item="${authorListingId}"] [data-test-listing-fitted-remix]`,
+            );
+            await waitForCardOnStack(authorListingId);
+            await waitFor(
+              `[data-test-stack-card="${authorListingId}"] [data-remix-panel]`,
+            );
+          } finally {
+            window.matchMedia = originalMatchMedia;
+            Element.prototype.scrollIntoView = originalScrollIntoView;
+            narrowStackCard.remove();
+          }
+          return calls;
+        }
+
+        test('the remix panel scrolls into view smoothly in the one-column layout', async function (assert) {
+          assert.deepEqual(await remixPanelScrollCalls(false), [
+            { behavior: 'smooth', block: 'start' },
+          ]);
+        });
+
+        test('the remix panel scrolls into view instantly when reduced motion is preferred', async function (assert) {
+          assert.deepEqual(await remixPanelScrollCalls(true), [
+            { behavior: 'instant', block: 'start' },
+          ]);
         });
 
         test('after clicking "Preview" button, the first example card opens up onto the stack', async function (assert) {
@@ -271,6 +516,80 @@ export function runTests() {
               `[data-test-stack-card="${authorListingId}"] [data-test-boxel-card-header-title]`,
             )
             .hasText('CardListing - Author');
+        });
+
+        // The host marks a search result it has swapped for the live card.
+        function assertPrerendered(assert: Assert, tile: string) {
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+          assert
+            .dom(tile)
+            .hasAttribute('data-hydration', 'none', 'the tile is prerendered');
+        }
+
+        // A native button turns Enter into a click, so these cover the keyboard
+        // as well as a click made before the tile has hydrated.
+        test('clicking "Remix" on a tile before it is hydrated opens the listing details with the remix panel', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assertPrerendered(assert, tile);
+          await click(`${tile} [data-test-listing-fitted-remix]`);
+          await waitForCardOnStack(authorListingId);
+          assert
+            .dom(
+              `[data-test-stack-card="${authorListingId}"] [data-remix-panel].is-focused`,
+            )
+            .exists('the detail view opens with its remix panel focused');
+        });
+
+        test('clicking "Preview" on a tile before it is hydrated opens the first example', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assertPrerendered(assert, tile);
+          await click(`${tile} [data-test-listing-fitted-preview]`);
+          await waitForCardOnStack(
+            `${nonCatalogRealmURL}author/Author/example`,
+          );
+          assert
+            .dom(`[data-test-stack-card="${authorListingId}"]`)
+            .doesNotExist('the listing details stay closed');
+        });
+
+        test('a tile does not hydrate while one of its buttons has focus', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          await focus(`${tile} [data-test-listing-fitted-details]`);
+          await triggerEvent(tile, 'mouseenter');
+          await getService('store').loaded();
+          await settled();
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+          assert
+            .dom(`${tile} [data-test-listing-fitted-details]`)
+            .isFocused('the button keeps the focus');
+
+          await blur(`${tile} [data-test-listing-fitted-details]`);
+          await waitFor(`${tile}[data-test-hydrated-card]`);
+        });
+
+        test('a tile does not hydrate between the press and the release of a click', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          await triggerEvent(tile, 'pointerdown');
+          await triggerEvent(tile, 'mouseenter');
+          await getService('store').loaded();
+          await settled();
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+
+          await triggerEvent(tile, 'click');
+          await waitForCardOnStack(authorListingId);
+          assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
         });
 
         test('fitted card shows a screenshot when present and a monogram cover when not', async function (assert) {
@@ -356,8 +675,40 @@ export function runTests() {
               .doesNotExist('the hero is hidden while a search is active');
           });
 
-          test('type pill filters the gallery to that listing type', async function (assert) {
-            await click('[data-test-type-pill="skill"]');
+          test('showcase leaves out themes and skills, in search too', async function (assert) {
+            await waitUntil(
+              () =>
+                document.querySelectorAll(
+                  '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
+                ).length === 8,
+              { timeout: 10_000 },
+            );
+            assert
+              .dom('[data-test-cards-grid-item*="ThemeListing/"]')
+              .doesNotExist('no theme in the showcase grid');
+            assert
+              .dom(`[data-test-cards-grid-item="${pirateSkillListingId}"]`)
+              .doesNotExist('no skill in the showcase grid');
+            assert
+              .dom('[data-test-type-pills] input[value="card"]')
+              .exists('showcase shows a pill for a type it lists');
+            assert
+              .dom('[data-test-type-pills] input[value="skill"]')
+              .doesNotExist('showcase shows no Skills pill');
+            assert
+              .dom('[data-test-type-pills] input[value="theme"]')
+              .doesNotExist('showcase shows no Themes pill');
+
+            await fillIn('[data-test-storefront-search]', 'Pirate');
+            await waitFor('[data-test-no-results]', { timeout: 10_000 });
+            assert
+              .dom('[data-test-no-results]')
+              .exists('a showcase search does not find a skill');
+          });
+
+          test('a type pill filters the gallery to that listing type', async function (assert) {
+            await click('[data-test-type-pills] input[value="card"]');
+            await click('[data-test-type-pills] input[value="skill"]');
             await waitUntil(
               () =>
                 document.querySelectorAll(
@@ -376,8 +727,31 @@ export function runTests() {
               .hasClass('is-active', 'the type pills mirror the nav tabs');
           });
 
-          test('a type pill and a search combine', async function (assert) {
-            await click('[data-test-type-pill="skill"]');
+          test('type pills show how many listings each type has', async function (assert) {
+            let pill = (key: string) =>
+              find(`[data-test-type-pills] input[value="${key}"]`)
+                ?.closest('label')
+                ?.textContent?.replace(/\s+/g, '');
+            await waitUntil(() => /[0-9]/.test(pill('all') ?? ''), {
+              timeout: 10_000,
+            });
+            assert.strictEqual(pill('all'), 'All8', 'as many as the showcase');
+            assert.strictEqual(pill('card'), 'Card6');
+            assert.strictEqual(pill('field'), 'Field1');
+            assert.strictEqual(pill('component'), 'Component0');
+
+            await selectTab('skill');
+            await waitUntil(() => pill('skill'), { timeout: 10_000 });
+            assert.strictEqual(
+              pill('all'),
+              'All8',
+              'the same from another tab',
+            );
+            assert.strictEqual(pill('skill'), 'Skill2');
+          });
+
+          test('a tab and a search combine', async function (assert) {
+            await selectTab('skill');
             await fillIn('[data-test-storefront-search]', 'Pirate');
             await waitUntil(
               () =>
@@ -389,6 +763,89 @@ export function runTests() {
             assert
               .dom(`[data-test-cards-grid-item="${pirateSkillListingId}"]`)
               .exists('only the skill matching the search remains');
+          });
+
+          let tileIds = () =>
+            [...document.querySelectorAll('[data-test-cards-grid-item]')].map(
+              (tile) => tile.getAttribute('data-test-cards-grid-item'),
+            );
+
+          let chooseSort = async (label: string) => {
+            await click('[data-test-catalog-sort]');
+            let option = [
+              ...document.querySelectorAll('[role="menuitemradio"]'),
+            ].find((item) => item.textContent?.trim() === label);
+            await click(option!);
+          };
+
+          test('Newest first puts the newest listing at the front', async function (assert) {
+            // Neither first nor last by title, so only its age puts it first.
+            let newestListingId = `${nonCatalogRealmURL}Listing/middle`;
+            // The suite's clock stands still, so it has to move on for this
+            // listing to be created later than the fixtures.
+            let clock = globalThis as { __boxelNow?: number };
+            let pinned = clock.__boxelNow!;
+            clock.__boxelNow = pinned + 60_000;
+            try {
+              await getService('card-service').saveSource(
+                new URL(`${newestListingId}.json`),
+                JSON.stringify({
+                  data: {
+                    type: 'card',
+                    attributes: { name: 'Middle', cardTitle: 'Middle' },
+                    meta: {
+                      adoptsFrom: {
+                        module: `${catalogRealmURL}catalog-app/listing/listing`,
+                        name: 'CardListing',
+                      },
+                    },
+                  },
+                }),
+                'create-file',
+              );
+            } finally {
+              clock.__boxelNow = pinned;
+            }
+            await waitForCardOnGrid(newestListingId);
+
+            // A live update appends a new card without moving the ones on
+            // screen, so choose the sort again to search in its order.
+            await chooseSort('A-Z');
+            await waitUntil(() => tileIds().indexOf(newestListingId) > 0, {
+              timeout: 10_000,
+            });
+            await chooseSort('Newest first');
+            await waitUntil(() => tileIds()[0] === newestListingId, {
+              timeout: 10_000,
+            });
+            assert.strictEqual(tileIds()[0], newestListingId);
+          });
+
+          test('the sort menu orders the gallery by title in either direction', async function (assert) {
+            let authorIsBeforePerson = () => {
+              let ids = tileIds();
+              let author = ids.indexOf(authorListingId);
+              let person = ids.indexOf(personListingId);
+              return author === -1 || person === -1
+                ? undefined
+                : author < person;
+            };
+
+            assert
+              .dom('[data-test-catalog-sort]')
+              .hasText('Newest first', 'the menu starts on Newest first');
+
+            await chooseSort('Z-A');
+            await waitUntil(() => authorIsBeforePerson() === false, {
+              timeout: 10_000,
+            });
+            assert.dom('[data-test-catalog-sort]').hasText('Z-A');
+
+            await chooseSort('A-Z');
+            await waitUntil(() => authorIsBeforePerson() === true, {
+              timeout: 10_000,
+            });
+            assert.dom('[data-test-catalog-sort]').hasText('A-Z');
           });
 
           test('a non-matching search shows no results and "Show everything" resets', async function (assert) {
@@ -405,14 +862,33 @@ export function runTests() {
               () =>
                 document.querySelectorAll(
                   '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
-                ).length === 11,
+                ).length === 8,
               { timeout: 10_000 },
             );
             assert
               .dom('[data-test-cards-grid-cards] [data-test-cards-grid-item]')
-              .exists({ count: 11 }, 'the full gallery returns');
+              .exists({ count: 8 }, 'the full gallery returns');
           });
         });
+      });
+    });
+
+    module('catalog hero', function () {
+      // The page shows stored HTML until the app has started, and a click on a
+      // button there does nothing. A link works in both.
+      test('"View details" is a link to the listing, and a click opens it on the stack', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
+        });
+        let details =
+          '[data-test-hero-slide="0"] [data-test-listing-fitted-details]';
+        await waitFor(details);
+        assert.dom(details).hasTagName('a');
+        assert.dom(details).hasAttribute('href', authorListingId);
+
+        await click(details);
+        await waitForCardOnStack(authorListingId);
+        assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
       });
     });
 
@@ -443,6 +919,42 @@ export function runTests() {
             `[data-test-boxel-dropdown-content] [data-test-boxel-menu-item-text="Generate Example with AI"]`,
           )
           .exists('Generate Example with AI action is present');
+      });
+
+      test('the "Catalog" breadcrumb opens the catalog', async function (assert) {
+        await click(
+          `[data-test-stack-card="${authorListingId}"] [data-test-listing-breadcrumb-catalog]`,
+        );
+        await waitFor(`[data-test-stack-card="${nonCatalogRealmURL}index"]`);
+        assert
+          .dom(`[data-test-stack-card="${nonCatalogRealmURL}index"]`)
+          .exists('the catalog index opens');
+      });
+
+      test('the "Catalog" breadcrumb shows an already open catalog instead of opening a second one', async function (assert) {
+        let indexId = `${nonCatalogRealmURL}index`;
+        await visitOperatorMode({
+          stacks: [
+            [
+              { id: indexId, format: 'isolated' },
+              { id: authorListingId, format: 'isolated' },
+            ],
+          ],
+        });
+        await click(
+          `[data-test-stack-card="${authorListingId}"] [data-test-listing-breadcrumb-catalog]`,
+        );
+        // The catalog is under the listing, so showing it closes the listing.
+        await waitUntil(
+          () =>
+            !document.querySelector(
+              `[data-test-stack-card="${authorListingId}"]`,
+            ),
+          { timeout: 10_000 },
+        );
+        assert
+          .dom(`[data-test-stack-card="${indexId}"]`)
+          .exists({ count: 1 }, 'the catalog is open once');
       });
 
       test('remix button is hidden in isolated view when listing is not under catalog realm', async function (assert) {
@@ -490,6 +1002,100 @@ export function runTests() {
           );
       });
 
+      test('a failed remix shows an error under the remix button', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [
+              {
+                id: catalogRealmAuthorListingId,
+                format: 'isolated',
+              },
+            ],
+          ],
+        });
+        // The destination realm refuses the install's write.
+        let { virtualNetwork } = getService('network');
+        let refuseWrite = async (request: Request) =>
+          request.url === `${testDestinationRealmURL}_atomic`
+            ? new Response(
+                JSON.stringify({ errors: [{ detail: 'write refused' }] }),
+                { status: 500 },
+              )
+            : null;
+        virtualNetwork.mount(refuseWrite, { prepend: true });
+        try {
+          let remixButton = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="Remix into my realm"]`;
+          let remixError = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action-error="Remix into my realm"]`;
+          await waitFor(remixButton);
+          assert.dom(remixError).doesNotExist();
+          await click(remixButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(remixError, { timeout: 30_000 });
+          assert
+            .dom(remixError)
+            .containsText("Couldn't remix into Test Workspace B");
+        } finally {
+          virtualNetwork.unmount(refuseWrite);
+        }
+      });
+
+      test('a remix through either button clears the error a failed remix left on the other', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [
+              {
+                id: catalogRealmAuthorListingId,
+                format: 'isolated',
+              },
+            ],
+          ],
+        });
+        // The destination realm refuses the install's write.
+        let { virtualNetwork } = getService('network');
+        let refuseWrite = async (request: Request) =>
+          request.url === `${testDestinationRealmURL}_atomic`
+            ? new Response(
+                JSON.stringify({ errors: [{ detail: 'write refused' }] }),
+                { status: 500 },
+              )
+            : null;
+        virtualNetwork.mount(refuseWrite, { prepend: true });
+        let listing = `[data-test-card="${catalogRealmAuthorListingId}"]`;
+        let titleRowButton = `${listing} [data-test-catalog-listing-action="Remix"]`;
+        let titleRowError = `${listing} [data-test-catalog-listing-action-error="Remix"]`;
+        let panelButton = `${listing} [data-test-catalog-listing-action="Remix into my realm"]`;
+        let panelError = `${listing} [data-test-catalog-listing-action-error="Remix into my realm"]`;
+        try {
+          await waitFor(panelButton);
+          await click(panelButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(panelError, { timeout: 30_000 });
+
+          // A second failure, through the other button, while the listing is
+          // still on screen: the error moves to the button that was used.
+          await click(titleRowButton);
+          await clickDropdownItem('Test Workspace B');
+          await waitFor(titleRowError, { timeout: 30_000 });
+          assert
+            .dom(panelError)
+            .doesNotExist('an attempt through the title row clears the panel');
+        } finally {
+          virtualNetwork.unmount(refuseWrite);
+        }
+
+        // Failed through the title row; now succeed through the panel.
+        let roomsBefore = getRoomIds().length;
+        await click(panelButton);
+        await clickDropdownItem('Test Workspace B');
+        await waitUntil(() => getRoomIds().length > roomsBefore, {
+          timeout: 30_000,
+        });
+        await settled();
+        assert
+          .dom('[data-test-catalog-listing-action-error]')
+          .doesNotExist('a remix that succeeded leaves no error on any button');
+      });
+
       test('after clicking "Use Skills" button, the skills is attached to the skill menu', async function (assert) {
         await visitOperatorMode({
           stacks: [
@@ -533,6 +1139,14 @@ export function runTests() {
           .dom('[data-test-listing-publisher]')
           .containsText('@Boxel Publishing');
         assert.dom('[data-test-listing-tags]').containsText('Calculator');
+        assert
+          .dom(
+            '[data-test-listing-summary] [data-test-listing-summary-example]',
+          )
+          .exists({ count: 1 }, 'examples show on the default Summary tab');
+        assert
+          .dom('[data-test-listing-tab][tabindex="-1"]')
+          .doesNotExist('every tab is in the keyboard Tab order');
 
         await click('[data-test-listing-tab="Includes"]');
         assert
@@ -546,6 +1160,83 @@ export function runTests() {
 
         await click('[data-test-listing-tab="License"]');
         assert.dom('[data-test-listing-license]').containsText('MIT License');
+      });
+
+      test('summary heading names the listing type', async function (assert) {
+        assert
+          .dom('[data-test-listing-summary-title]')
+          .hasText('What this card does');
+
+        for (let [id, heading] of [
+          [
+            `${nonCatalogRealmURL}FieldListing/contact-link`,
+            'What this field does',
+          ],
+          [`${nonCatalogRealmURL}AppListing/blog-app`, 'What this app does'],
+        ]) {
+          await visitOperatorMode({
+            stacks: [[{ id, format: 'isolated' }]],
+          });
+          assert.dom('[data-test-listing-summary-title]').hasText(heading);
+        }
+      });
+
+      test('screenshot thumbnails are named by position and expose which one is showing', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: personListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-thumb="2"]');
+        assert
+          .dom('[data-test-listing-thumb="0"] img')
+          .hasAttribute('alt', 'Screenshot 1 of 3');
+        assert
+          .dom('[data-test-listing-thumb="1"] img')
+          .hasAttribute('alt', 'Screenshot 2 of 3');
+        assert
+          .dom('[data-test-listing-thumb="2"] img')
+          .hasAttribute('alt', 'Screenshot 3 of 3');
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'true');
+        assert
+          .dom('[data-test-listing-thumb="1"]')
+          .hasAttribute('aria-pressed', 'false');
+        assert
+          .dom('[data-test-listing-thumb="2"]')
+          .hasAttribute('aria-pressed', 'false');
+
+        await click('[data-test-listing-thumb="1"]');
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'false');
+        assert
+          .dom('[data-test-listing-thumb="1"]')
+          .hasAttribute('aria-pressed', 'true');
+      });
+
+      test("Summary shows only the first two of a listing's examples", async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: threeExamplesListingId, format: 'isolated' }]],
+        });
+
+        await waitFor('[data-test-listing-summary-example]');
+        assert
+          .dom(
+            '[data-test-listing-summary] [data-test-listing-summary-example]',
+          )
+          .exists({ count: 2 }, 'Summary stops at two examples');
+
+        await click('[data-test-listing-tab="Examples"]');
+        await waitUntil(
+          () =>
+            document.querySelectorAll(
+              '[data-test-listing-examples] [data-test-listing-example]',
+            ).length === 3,
+          { timeout: 10_000 },
+        );
+        assert
+          .dom('[data-test-listing-examples] [data-test-listing-example]')
+          .exists({ count: 3 }, 'the Examples tab shows every example');
       });
 
       test('listing with spec that has a missing specType groups it under unknown', async function (assert) {
@@ -589,6 +1280,9 @@ export function runTests() {
         assert
           .dom('[data-test-listing-summary]')
           .containsText('No summary provided.');
+        assert
+          .dom('[data-test-listing-summary-example]')
+          .doesNotExist('no examples section on Summary without examples');
         assert
           .dom('[data-test-listing-tags]')
           .doesNotExist('tags card is omitted when there are no tags');
@@ -643,4 +1337,132 @@ export function runTests() {
       });
     });
   });
+
+  module(
+    'Acceptance | Catalog | catalog app - no writable workspace',
+    function (hooks) {
+      setupApplicationTest(hooks);
+      setupLocalIndexing(hooks);
+      setupOnSave(hooks);
+      setupRealmCacheTeardown(hooks);
+
+      // The catalog is the only realm the user has, and a listing can't be
+      // remixed into its own realm.
+      let mockMatrixUtils = setupMockMatrix(hooks, {
+        loggedInAs: '@testuser:localhost',
+        activeRealms: [catalogRealmMockURL],
+      });
+
+      hooks.beforeEach(async function () {
+        setupUserSubscription();
+        setupAuthEndpoints();
+        await withCachedRealmSetup(async () => {
+          await setupAcceptanceTestRealm({
+            realmURL: catalogRealmMockURL,
+            mockMatrixUtils,
+            contents: {
+              ...SYSTEM_CARD_FIXTURE_CONTENTS,
+              ...makeMockCatalogContents(catalogRealmMockURL, catalogRealmURL),
+            },
+          });
+        });
+        // The listing offers the realms the realm service says the user can
+        // write to. The test mocks mint write sessions for realms by default,
+        // and sessions left in the browser by earlier tests are restored, so
+        // the user is made workspace-less where the listing asks.
+        getService('realm').canWrite = () => false;
+      });
+
+      let remixButton = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="Remix into my realm"]`;
+      let menu = '[data-test-boxel-dropdown-content]';
+      let noWorkspaceItem = `${menu} [data-test-boxel-menu-item-header] [data-test-boxel-menu-item-text="No workspace to remix into"]`;
+      let createItem = `${menu} [data-test-boxel-menu-item-text="Create a workspace to remix into"]`;
+
+      async function openRemixMenu() {
+        await visitOperatorMode({
+          stacks: [[{ id: catalogRealmAuthorListingId, format: 'isolated' }]],
+        });
+        await waitFor(remixButton);
+        await click(remixButton);
+      }
+
+      // Waits for the open menu's empty state. When the menu shows something
+      // else, the failure says what.
+      async function assertEmptyState(assert: Assert) {
+        await waitFor(menu);
+        try {
+          await waitFor(noWorkspaceItem);
+        } catch {
+          // reported by the assertions below
+        }
+        let shown = find(menu)?.textContent?.replace(/\s+/g, ' ').trim();
+        assert
+          .dom(noWorkspaceItem)
+          .exists(`the menu says there is no workspace; it shows "${shown}"`);
+        assert
+          .dom(createItem)
+          .exists(`the menu offers to create a workspace; it shows "${shown}"`);
+      }
+
+      test('the remix menu offers to create a workspace', async function (assert) {
+        await openRemixMenu();
+        await assertEmptyState(assert);
+        assert
+          .dom(`${menu} [data-test-boxel-menu-item]`)
+          .exists({ count: 2 }, 'the menu lists no workspace');
+      });
+
+      test('the remix menu does not offer to create a workspace while the workspaces are loading', async function (assert) {
+        // Holds the listing's workspace list open until released.
+        let { default: GetAllRealmMetas } = await getService(
+          'loader-service',
+        ).loader.import<any>(
+          '@cardstack/boxel-host/commands/get-all-realm-metas',
+        );
+        let execute = GetAllRealmMetas.prototype.execute;
+        let release!: () => void;
+        let held = new Promise<void>((resolve) => (release = resolve));
+        GetAllRealmMetas.prototype.execute = async function (
+          this: unknown,
+          ...args: unknown[]
+        ) {
+          await held;
+          return execute.apply(this, args);
+        };
+        try {
+          await openRemixMenu();
+          assert.dom(`${menu} [data-test-boxel-menu-loading]`).exists();
+          assert.dom(noWorkspaceItem).doesNotExist();
+          assert.dom(createItem).doesNotExist();
+          release();
+          await assertEmptyState(assert);
+        } finally {
+          release();
+          GetAllRealmMetas.prototype.execute = execute;
+        }
+      });
+
+      test('creating a workspace from the remix menu runs the create and reports its failure', async function (assert) {
+        // The realm-server mock has no realm-creation endpoint, so the create
+        // is stubbed to record the call and refuse it.
+        let createRealmCalls: unknown[] = [];
+        getService('realm-server').createRealm = async (args: unknown) => {
+          createRealmCalls.push(args);
+          throw new Error('realm creation refused');
+        };
+        let createError = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-create-workspace-error="Remix into my realm"]`;
+        await openRemixMenu();
+        await assertEmptyState(assert);
+        assert.dom(createError).doesNotExist();
+        await click(createItem);
+        await waitFor(createError);
+        assert.strictEqual(
+          createRealmCalls.length,
+          1,
+          'the create-workspace command ran',
+        );
+        assert.dom(createError).containsText("Couldn't create a workspace");
+      });
+    },
+  );
 }

@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# HTML to thumbnail\n\nTurn a thumbnail written as HTML into a Thumbnail Editor card with one editable layer per tagged part.\n\n## Input\n- `html` or `htmlUrl`\n- `realm`: workspace to write to (required)\n- `width`, `height`, `format`, `name`, `folder`: optional\n\n## Returns\n`cardId`, `output`, `layerCount`, `roles`, `width`, `height`\n\n## Use\n```ts\nimport HtmlToThumbnailCommand from '../commands/html-to-thumbnail';\n\nlet ctx = this.args.context?.toolContext ?? this.args.context?.commandContext;\nlet result = await new HtmlToThumbnailCommand(ctx).execute({ html, realm, name: 'my-thumbnail' });\n```\n",
+      "ref": {
+        "module": "../commands/html-to-thumbnail",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "HTML to thumbnail",
+      "cardDescription": "Turn a thumbnail written as HTML into a Thumbnail Editor card with one editable layer per tagged part.",
+      "cardInfo": {
+        "name": "HTML to thumbnail",
+        "summary": "Turn a thumbnail written as HTML into a Thumbnail Editor card with one editable layer per tagged part."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

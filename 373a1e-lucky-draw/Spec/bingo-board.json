@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Bingo Board\n\nLink it to the draw that calls the balls with `draw`. It shows the latest ball, the five calls before it and the full board with every called number lit. It only reads the draw: spin the draw to call the next ball and the board follows.\n",
+      "ref": {
+        "module": "../bingo",
+        "name": "BingoBoard"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Bingo Board",
+      "cardDescription": "The caller's board: every number called so far and the latest ball, read from a Lucky Draw.",
+      "cardInfo": {
+        "name": "Bingo Board",
+        "summary": "The caller's board: every number called so far and the latest ball, read from a Lucky Draw."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../BingoBoard/school-carnival"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Fit Rows\n\nA shared module of the catalog's `cards/service-desk` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: TypeMark, lowercase.",
+      "ref": {
+        "module": "../components/fit-rows",
+        "name": "TypeMark"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Fit Rows",
+      "cardDescription": "Fit Rows: a shared module in cards/service-desk that exports TypeMark, lowercase.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -32,7 +32,9 @@
           "endsOn": "2026-01-09",
           "claimReference": "DELL-PS-99120"
         }
-      ]
+      ],
+      "cardDescription": "A coverage period from a provider with terms and how to claim; computed isActive / daysRemaining on calendar days.",
+      "cardTitle": "Warranty"
     },
     "relationships": {
       "cardInfo.theme": {

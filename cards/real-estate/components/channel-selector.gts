@@ -2,7 +2,6 @@ import GlimmerComponent from '@glimmer/component';
 import { fn } from '@ember/helper';
 import { guidFor } from '@ember/object/internals';
 import { Checkbox } from '@cardstack/pretui/components/checkbox';
-import { describeControl } from '../real-estate-ui';
 
 // The channel vocabulary lives HERE (a leaf module) so both this selector
 // and the publish command can import it without a module cycle — the
@@ -42,7 +41,7 @@ interface Signature {
   Element: HTMLElement;
 }
 
-const AUTO_SYNCED = ['zillow', 'realtor', 'redfin'];
+const PORTALS = ['zillow', 'realtor', 'redfin'];
 
 interface ChannelRow {
   channel: string;
@@ -64,10 +63,7 @@ export class ChannelSelector extends GlimmerComponent<Signature> {
     return this.channels.map((channel) => {
       let tagId = `${this.idPrefix}-${channel}-tag`;
       let sublineId = `${this.idPrefix}-${channel}-subline`;
-      let subline =
-        channel === 'mls'
-          ? 'Triggers automatic syndication to major portals'
-          : undefined;
+      let subline = channel === 'mls' ? 'Included in every publish' : undefined;
       return {
         channel,
         label: PUBLISH_CHANNEL_LABELS[channel] ?? channel,
@@ -75,8 +71,8 @@ export class ChannelSelector extends GlimmerComponent<Signature> {
         tag:
           channel === 'mls'
             ? 'Required'
-            : AUTO_SYNCED.includes(channel)
-              ? 'Auto-synced'
+            : PORTALS.includes(channel)
+              ? 'Portal'
               : 'Optional',
         subline,
         tagId,
@@ -99,17 +95,13 @@ export class ChannelSelector extends GlimmerComponent<Signature> {
   <template>
     <ul class='channels' ...attributes>
       {{#each this.rows as |row|}}
-        <li
-          class='channel {{if row.required "required"}}'
-          {{describeControl row.describedBy}}
-        >
+        <li class='channel {{if row.required "required"}}'>
           <Checkbox
-            class='channel-check'
-            @label={{row.label}}
+            aria-describedby={{row.describedBy}}
             @checked={{this.isSelected row.channel}}
             @disabled={{row.required}}
             @onCheckedChange={{fn this.toggle row.channel}}
-          />
+          ><span class='channel-check'>{{row.label}}</span></Checkbox>
           <span class='channel-tag' id={{row.tagId}}>{{row.tag}}</span>
           {{#if row.subline}}
             <span

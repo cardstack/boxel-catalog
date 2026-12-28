@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Slide Tile\n\nOne card placed freely on a Slide, shown in its fitted format.\n\n## Fields\n- `card`: the card shown.\n- `coordinate`: its top left corner.\n- `width`, `height`: its size, which decides the fitted view the card picks.\n\nAll four are in slide units: a slide is 1280 by 800, and the whole slide is scaled to the frame it shows in. A tile therefore keeps the same fitted view while editing, full screen and in the PDF.\n",
+      "ref": {
+        "module": "../tiles",
+        "name": "SlideTile"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Slide Tile",
+      "cardDescription": "A card placed on a slide, at a position and a fitted size.",
+      "cardInfo": {
+        "name": "Slide Tile",
+        "summary": "A card placed on a slide, at a position and a fitted size."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

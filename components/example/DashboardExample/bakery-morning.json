@@ -1,0 +1,54 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "tiles": [
+        {
+          "label": "Loaves baked",
+          "value": "186",
+          "intent": "neutral",
+          "detail": "of 220 planned"
+        },
+        {
+          "label": "Pre-orders collected",
+          "value": "31",
+          "intent": "green",
+          "detail": "all on time"
+        },
+        {
+          "label": "Running low",
+          "value": "4",
+          "intent": "amber",
+          "detail": "under 10 left on the shelf",
+          "opensTo": "the 4 products under 10 left"
+        },
+        {
+          "label": "Sold out",
+          "value": "1",
+          "intent": "red",
+          "detail": "sourdough, since 9:40",
+          "opensTo": "the 1 product that sold out"
+        }
+      ],
+      "cardInfo": {
+        "name": "Bakery this morning",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../dashboard-example",
+        "name": "DashboardExample"
+      }
+    }
+  }
+}

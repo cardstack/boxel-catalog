@@ -1,0 +1,55 @@
+{
+  "data": {
+    "type": "card",
+    "meta": {
+      "adoptsFrom": {
+        "name": "Spec",
+        "module": "https://cardstack.com/base/spec"
+      }
+    },
+    "attributes": {
+      "ref": {
+        "name": "VisualFormat",
+        "module": "../visual-format"
+      },
+      "readMe": "## Summary\n\nWhat gets posted, as a spec an editor exports to: the channel, the medium (video post, reel, short, story, image post, multi-image post, text post, poll or article) and the aspect ratio. The export size is computed from the ratio with the short side at 1080 px, so 16:9 exports at 1920 × 1080 and 4:5 at 1080 × 1350. Text posts, polls and articles have no aspect ratio.\n\nThe aspect ratio is the catalog's Aspect Ratio field, picked from a grid of proportioned tiles.\n\n## Import\n\n```ts\nimport { VisualFormat } from '@cardstack/catalog/f993ec-social-media-formats/visual-format';\n```\n\n## Usage\n\n```ts\n@field formats = linksToMany(VisualFormat);\n```\n\n```hbs\n<@fields.formats @format=\"embedded\" />\n```\n\nFormats: `isolated` (a frame drawn to the ratio beside the facts), `embedded` (frame, title, export size), `fitted` (frame, channel, medium, ratio, export size).\n",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      },
+      "specType": "card",
+      "cardTitle": "Visual Format",
+      "cardDescription": null,
+      "containedExamples": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../VisualFormat/instagram-reel-9x16"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../VisualFormat/x-video-16x9"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../VisualFormat/linkedin-video-4x5"
+        }
+      }
+    }
+  }
+}

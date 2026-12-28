@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0013",
+      "network": "main",
+      "authorHandle": "taliar",
+      "authorName": "Talia Rasmussen",
+      "authorHue": 28,
+      "body": "Skin is gone, psyche is not #sendit",
+      "createdAt": "2026-10-31T12:21:59Z",
+      "reactions": [
+        {
+          "actor": "lion",
+          "actorName": "Lio Novak",
+          "actorHue": 326,
+          "kind": "like",
+          "at": "2026-10-31T14:10:03Z"
+        },
+        {
+          "actor": "otism",
+          "actorName": "Otis Marsh",
+          "actorHue": 150,
+          "kind": "like",
+          "at": "2026-10-31T19:50:30Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

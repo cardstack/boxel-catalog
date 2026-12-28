@@ -1,0 +1,82 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "Hook → demo → payoff",
+      "useFor": "One claim, proven in one take.",
+      "status": "in-use",
+      "minSeconds": 8,
+      "maxSeconds": 20,
+      "hookRule": "Text over the first ~2 s, readable with sound off. Worked example: “A grader that checks its own grading”",
+      "beats": [
+        {
+          "role": "hook",
+          "rule": "one line over the first frame, a claim the clip proves (<= 8 words)",
+          "feeling": "doubt: a claim worth checking"
+        },
+        {
+          "role": "setup",
+          "rule": "the starting state in one frame: the problem the card is about to solve",
+          "feeling": "'I know this pain'"
+        },
+        {
+          "role": "demo",
+          "rule": "the single main action, real speed or slightly faster",
+          "feeling": "watching it work, leaning in"
+        },
+        {
+          "role": "payoff",
+          "rule": "the result on screen, held ~1 s",
+          "feeling": "satisfaction: the claim is proven"
+        },
+        {
+          "role": "cta",
+          "rule": "end card: card name + an ending that fits this video (a question, the payoff restated, or a loop back to the hook), not the same sign-off every time (<= 5 words), held ~1.5 s",
+          "feeling": "want: 'I could make that mine'"
+        }
+      ],
+      "captionStyle": "Word pop",
+      "references": [
+        {
+          "url": "https://www.youtube.com/watch?v=eKDf7I0TYpg",
+          "note": "Linear · Introducing Code Intelligence, 34s: the news stated in the input box, then a real question typed into it"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=ibUWeTP2tzc",
+          "note": "Framer · Introducing Skills, 30s: opens and closes on the command name, typed prompt in the middle"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=WEJ2cZBT3PA",
+          "note": "Figma · Shared context with Figma Specs, 41s: canvas, then one oversized button under the pointer"
+        },
+        {
+          "url": "https://x.com/raycastapp/status/1808486643390898359",
+          "note": "Raycast on X · Introducing Window Layouts: claim, emoji-numbered steps, demo clip"
+        },
+        {
+          "url": "https://www.tiktok.com/@notionhq/video/7493644946319117611",
+          "note": "Notion on TikTok · Meet Notion Mail: one-line claim, product reveal"
+        }
+      ],
+      "referenceNote": "Found through web search and a published study of launch videos (November 2026). Matched to this style from their titles and descriptions; not watched end to end."
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/x-video-16x9"
+        }
+      },
+      "formats.1": {
+        "links": {
+          "self": "../VisualFormat/linkedin-video-16x9"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

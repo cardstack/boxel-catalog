@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Use\n\n```ts\nimport { computeBalances, settleUp, formatCents } from './settle';\n\nlet balances = computeBalances(['Ana', 'Ben'], [\n  { amount: 40, paidBy: 'Ana', splitAmong: [] },\n]);\nlet transfers = settleUp(balances); // [{ from: 'Ben', to: 'Ana', amount: 2000 }]\nformatCents(transfers[0].amount, 'EUR');\n```\n\n- `computeBalances(people, expenses, digits = 2)`: returns `{ name, paid, share, net }` per person, in the currency's smallest unit (cents for USD). An empty `splitAmong` splits between everyone. A negative amount is a refund. An expense with no payer is left out.\n- `digitsFor(currency)`: the currency's decimals, 2 for USD, 0 for JPY, 3 for KWD. Pass it to `computeBalances` for a currency that is not two-decimal.\n- `settleUp(balances)`: returns `{ from, to, amount }` payments, in the same unit. At most one fewer than the number of people, not always the fewest possible.\n- `formatCents(amount, currency)`: formats an amount in the smallest unit as money in the given currency code.",
+      "ref": {
+        "module": "../settle",
+        "name": "settleUp"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Split and settle maths",
+      "cardDescription": "Work out each person's balance from a list of shared expenses, and a short list of payments that settles the group.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

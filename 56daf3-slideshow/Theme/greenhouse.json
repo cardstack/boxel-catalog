@@ -1,0 +1,106 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "rootVariables": {
+        "background": "#0b2b1c",
+        "foreground": "#f6fbe8",
+        "card": "#123c28",
+        "cardForeground": "#f6fbe8",
+        "popover": "#123c28",
+        "popoverForeground": "#f6fbe8",
+        "primary": "#ffd54a",
+        "primaryForeground": "#1c2a10",
+        "secondary": "#1b4f36",
+        "secondaryForeground": "#f6fbe8",
+        "muted": "#1b4f36",
+        "mutedForeground": "#b9d8c1",
+        "accent": "#a5e34f",
+        "accentForeground": "#14290f",
+        "destructive": "#ff8a75",
+        "destructiveForeground": "#2a0d07",
+        "border": "#2f6a4b",
+        "input": "#2f6a4b",
+        "ring": "#ffd54a",
+        "chart1": "#ffd54a",
+        "chart2": "#6cc8ff",
+        "chart3": "#a5e34f",
+        "chart4": "#ffa566",
+        "chart5": "#86f0d0",
+        "radius": "1.125rem",
+        "spacing": "0.25rem",
+        "fontSans": "Bricolage Grotesque, ui-rounded, system-ui, sans-serif",
+        "field": "#0b2b1c",
+        "canvas": "#0b2b1c",
+        "inset": "#0b2b1c",
+        "stripe": "#16452f",
+        "hover": "#f6fbe814",
+        "selected": "#ffd54a33",
+        "subtleForeground": "#9cc3a8",
+        "borderStrong": "#5c9a78",
+        "shadowXl": "0 24px 70px 0px rgb(0 0 0 / 0.35)",
+        "shadowSm": "0 4px 12px 0px rgb(0 0 0 / 0.2)"
+      },
+      "typography": {
+        "heading": {
+          "fontFamily": "Bricolage Grotesque, ui-rounded, system-ui, sans-serif",
+          "fontSize": "3.5rem",
+          "fontWeight": "700",
+          "lineHeight": "1.1",
+          "sampleText": "How plants eat sunlight"
+        }
+      },
+      "customCssImports": [
+        "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap"
+      ],
+      "brandColorPalette": [
+        {
+          "name": "Sun",
+          "value": "#ffd54a"
+        },
+        {
+          "name": "Leaf",
+          "value": "#a5e34f"
+        },
+        {
+          "name": "Forest",
+          "value": "#0b2b1c"
+        },
+        {
+          "name": "Water",
+          "value": "#6cc8ff"
+        }
+      ],
+      "functionalPalette": {
+        "primary": "#ffd54a",
+        "secondary": "#1b4f36",
+        "accent": "#a5e34f",
+        "light": "#f6fbe8",
+        "dark": "#0b2b1c"
+      },
+      "customCssVariables": [
+        {
+          "name": "slideshow-background",
+          "value": "radial-gradient(50% 60% at 88% 0%, #ffd54a80 0%, transparent 70%), radial-gradient(60% 60% at 8% 100%, #a5e34f47 0%, transparent 70%), #0e3a26"
+        },
+        {
+          "name": "slide-kicker-color",
+          "value": "#ffd54a"
+        }
+      ],
+      "cardInfo": {
+        "name": "Greenhouse",
+        "summary": "Deep forest green lit by a low sun, for a science lesson.",
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/brand-guide",
+        "name": "default"
+      }
+    }
+  }
+}

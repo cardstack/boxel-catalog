@@ -1,0 +1,78 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "N things it does",
+      "useFor": "Three features, numbered, with hard cuts.",
+      "status": "in-use",
+      "minSeconds": 12,
+      "maxSeconds": 20,
+      "hookRule": "Text over the first ~2 s, readable with sound off. Worked example: “3 things this seating planner does in 15 seconds”",
+      "beats": [
+        {
+          "role": "hook",
+          "rule": "'3 things <card> does in <n> seconds', a promise the viewer can count along to",
+          "feeling": "a bet: worth staying to see all three"
+        },
+        {
+          "role": "setup",
+          "rule": "item 1, the most obvious win, captioned '1/ <verb phrase>'",
+          "feeling": "fair: 'ok, that's useful'"
+        },
+        {
+          "role": "build",
+          "rule": "items 2 and 3 on hard cuts, ~3 s each, '2/' then '3/'",
+          "feeling": "momentum: each one tops the one before"
+        },
+        {
+          "role": "payoff",
+          "rule": "the third item lands the biggest result on screen, held ~1 s",
+          "feeling": "impressed: 'it does that too?'"
+        },
+        {
+          "role": "cta",
+          "rule": "end card: card name + an ending that fits this video (a question, the payoff restated, or a loop back to the hook), not the same sign-off every time (<= 5 words), held ~1.5 s",
+          "feeling": "want: 'I could make that mine'"
+        }
+      ],
+      "captionStyle": "Word pop",
+      "references": [
+        {
+          "url": "https://x.com/raycast/status/1963261066579952004",
+          "note": "Raycast on X · Cursor Agents extension: 1️⃣ 2️⃣ 3️⃣ numbered capabilities + clip"
+        },
+        {
+          "url": "https://x.com/raycast/status/2115803472037572751",
+          "note": "Raycast on X · iOS keyboard: emoji list of features + walkthrough video"
+        },
+        {
+          "url": "https://www.youtube.com/shorts/ML14QIDD6o0",
+          "note": "YouTube Short · 'I give you a productive workflow in 60 seconds'"
+        },
+        {
+          "url": "https://www.tiktok.com/@notionhq/video/7192287726635437358",
+          "note": "Notion on TikTok · to-do list tutorial, step by step"
+        }
+      ],
+      "referenceNote": "Found through web search and a published study of launch videos (November 2026). Matched to this style from their titles and descriptions; not watched end to end."
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/instagram-reel-9x16"
+        }
+      },
+      "formats.1": {
+        "links": {
+          "self": "../VisualFormat/tiktok-video-9x16"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

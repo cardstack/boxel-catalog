@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Record Views\n\nA shared module of the catalog's `cards/crm` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: RecordEmbedded, RecordPage, shortDate, usd, relatedSearch, RelatedList, createLinked, relatedRealm.",
+      "ref": {
+        "module": "../record-views",
+        "name": "RecordEmbedded"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Record Views",
+      "cardDescription": "Record Views: a shared module in cards/crm that exports RecordEmbedded, RecordPage, shortDate, usd, relatedSearch, RelatedList, createLinked, relatedRealm.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

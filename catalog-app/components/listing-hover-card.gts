@@ -1,6 +1,5 @@
 import GlimmerComponent from '@glimmer/component';
 import { on } from '@ember/modifier';
-import { BoxelButton } from '@cardstack/boxel-ui/components';
 import { Button } from '@cardstack/pretui/components/button';
 import PlayIcon from '@cardstack/boxel-icons/play';
 import RotateCcwIcon from '@cardstack/boxel-icons/rotate-ccw';
@@ -14,6 +13,10 @@ interface Signature {
   Args: {
     listing: Listing;
     context?: CardContext;
+    // The listing's URL. With it, View details is a link, so it works in the
+    // stored HTML a page shows until the app has started, which has no
+    // handlers.
+    detailsHref?: string;
   };
   Blocks: {
     default: [];
@@ -24,6 +27,9 @@ interface Signature {
 // Shared hover overlay (Remix / Preview / View details) for anything that
 // spotlights a Listing — the gallery's fitted tile and the hero carousel
 // both wrap their background content in this so the actions stay identical.
+// A prerendered tile keeps this markup but none of its handlers, so the
+// `data-listing-*` attributes tell the grid which action was clicked, and for
+// which listing.
 export default class ListingHoverCard extends GlimmerComponent<Signature> {
   actionsResource = listingActions(this, () => ({
     listing: this.args.listing,
@@ -42,7 +48,14 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
 
   viewDetails = (event: Event) => {
     event.stopPropagation();
-    this.actions?.view();
+    let { metaKey, ctrlKey, shiftKey, altKey } = event as MouseEvent;
+    let opensElsewhere = metaKey || ctrlKey || shiftKey || altKey;
+    if (!this.actions || (this.args.detailsHref && opensElsewhere)) {
+      // The browser follows the link.
+      return;
+    }
+    event.preventDefault();
+    this.actions.view();
   };
 
   openRemix = (event: Event) => {
@@ -58,7 +71,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
   };
 
   <template>
-    <div class='hover-card' ...attributes>
+    <div class='hover-card' data-listing-id={{@listing.id}} ...attributes>
       {{yield}}
 
       <div class='hover-layer'>
@@ -69,6 +82,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
             @shape='pill'
             @icon={{RotateCcwIcon}}
             class='hover-btn'
+            data-listing-action='remix'
             {{on 'click' this.openRemix}}
             data-test-listing-fitted-remix
           >Remix</Button>
@@ -79,18 +93,20 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
               @shape='pill'
               @icon={{PlayIcon}}
               class='hover-btn hover-btn-preview'
+              data-listing-action='preview'
               {{on 'click' this.preview}}
               data-test-listing-fitted-preview
             >Preview</Button>
           {{/if}}
         </div>
-        <BoxelButton
-          @kind='text-only'
-          @size='auto'
+        <Button
+          @tone='neutral'
+          @appearance='link'
+          @href={{@detailsHref}}
           class='hover-details'
-          data-test-listing-fitted-details
           {{on 'click' this.viewDetails}}
-        >View details&nbsp;<span aria-hidden='true'>→</span></BoxelButton>
+          data-test-listing-fitted-details
+        >View details&nbsp;<span aria-hidden='true'>→</span></Button>
       </div>
     </div>
 
@@ -111,7 +127,7 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: var(--boxel-sp-sm);
+        gap: var(--boxel-sp-xs);
         padding: var(--boxel-sp-xs);
         opacity: 0;
         transition: opacity 160ms ease;
@@ -141,24 +157,17 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
       .hover-btn-preview {
         --pretui-button-bg: var(--card);
         --pretui-button-fg: var(--card-foreground);
+        /* Button's neutral hover mixes in --background, which can be the same
+           color as --card and leave no visible change. */
+        --pretui-button-bg-hover: color-mix(
+          in oklch,
+          var(--card-foreground) 10%,
+          var(--card)
+        );
       }
       .hover-details {
-        /* A text link, not a pill: BoxelButton's default is a 100px radius, so
-           zero it and drop the fill through the button's own knobs rather than
-           fighting them with element-level rules. */
-        --boxel-button-border-radius: 0;
-        --boxel-button-color: transparent;
-        --boxel-button-border: none;
-        --boxel-button-box-shadow: none;
-        --boxel-button-ghost-foreground: #fff;
-        --boxel-button-font: 600 0.75rem/1
-          var(--font-sans, 'IBM Plex Sans', sans-serif);
-        --boxel-button-letter-spacing: normal;
-        --boxel-button-padding: 0 0 0.125rem;
-        --boxel-button-min-height: 0;
-        --boxel-button-min-width: 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.5);
-        cursor: pointer;
+        /* The scrim is dark in every theme, so its text is fixed too. */
+        --pretui-button-fg: var(--boxel-light);
       }
       /* Too narrow for two roomy pills side by side: tighten them. Below
          that they wrap onto two rows via .hover-actions. */

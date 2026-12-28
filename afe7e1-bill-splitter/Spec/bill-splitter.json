@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Use\n\n```ts\nimport { BillSplitter } from './bill-splitter';\n```\n\nCreate a Bill Splitter, switch to edit, list the people, then add expenses. The card shows each person's balance and the payments that settle the group.\n\n## Fields\n\n- `name`: what is being split, such as a trip or a month of bills.\n- `currency`: a three-letter code such as `USD`, `EUR` or `MYR`. Defaults to `USD`.\n- `people`: the names of everyone in the group.\n- `expenses`: links to `Expense` cards.\n\nAn expense that names someone who is not in `people` adds them to the group, so a misspelt name shows up as an extra person.",
+      "ref": {
+        "module": "../bill-splitter",
+        "name": "BillSplitter"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Bill Splitter",
+      "cardDescription": "Split a group's shared expenses and work out who pays whom to settle up.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../BillSplitter/lisbon-weekend"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../BillSplitter/flat-4b-march"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

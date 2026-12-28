@@ -146,6 +146,19 @@ export class CataloguePanel extends GlimmerComponent<Signature> {
     return ((this.rowsQuery?.instances ?? []) as CardDef[]).filter(Boolean);
   }
 
+  // Every match, not only the page of rows the query loaded.
+  get total(): number {
+    return this.rowsQuery?.meta?.page?.total ?? this.rows.length;
+  }
+
+  // Says so when the table holds fewer rows than match.
+  get countLine(): string {
+    let shown = this.rows.length;
+    return shown < this.total
+      ? `${shown} of ${this.total} rows`
+      : `${this.total} rows`;
+  }
+
   get problem(): string | undefined {
     if (this.createProblem) return this.createProblem;
     let errors = (this.rowsQuery as any)?.errors as
@@ -229,7 +242,7 @@ export class CataloguePanel extends GlimmerComponent<Signature> {
     <section class='cp' aria-label={{@label}} ...attributes>
       <header class='cp-head'>
         <h2>{{@label}}</h2>
-        <span class='mono'>{{this.rows.length}} rows</span>
+        <span class='mono' data-test-catalogue-count>{{this.countLine}}</span>
       </header>
       <div class='cp-tools'>
         <LayoutControl

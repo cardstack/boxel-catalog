@@ -1,0 +1,15 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "channel": "X",
+      "medium": "Article"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../visual-format",
+        "name": "VisualFormat"
+      }
+    }
+  }
+}

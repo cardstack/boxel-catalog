@@ -1,0 +1,73 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "Long-form walkthrough",
+      "useFor": "A tour of a minute or more, for YouTube.",
+      "status": "in-use",
+      "minSeconds": 60,
+      "maxSeconds": null,
+      "hookRule": "Show the finished result in the first 3 s with a one-line claim; never open on an empty screen.",
+      "beats": [
+        {
+          "role": "hook",
+          "rule": "the outcome first: the finished result on screen with a one-line claim (<= 8 words)",
+          "feeling": "'I want that result'"
+        },
+        {
+          "role": "setup",
+          "rule": "the empty starting state and the job to be done, 5-8 s",
+          "feeling": "oriented: knows where this is going"
+        },
+        {
+          "role": "build",
+          "rule": "3-5 steps, ~8-10 s each, one action per step, captioned 'Step n: <verb phrase>'",
+          "feeling": "confidence growing: each step looks doable"
+        },
+        {
+          "role": "payoff",
+          "rule": "the result again, held 2-3 s, with what it saved",
+          "feeling": "'I could do this myself'"
+        },
+        {
+          "role": "cta",
+          "rule": "end card: card name + an ending that fits this video (a question, the payoff restated, or a loop back to the hook), not the same sign-off every time (<= 5 words), held ~1.5 s",
+          "feeling": "want: 'I could make that mine'"
+        }
+      ],
+      "captionStyle": "Word pop",
+      "references": [
+        {
+          "url": "https://www.youtube.com/watch?v=oiPI7XMoM4E",
+          "note": "Notion Calendar launch, 90s: linear UI tour, no talking head"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=xZJZJ7G0J8Y",
+          "note": "Linear Mobile, 54s: title card, then a real phone in a hand"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=uJ70iGerYzE",
+          "note": "Raycast · It's out, 161s: team member talks through the release"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=no2Ck9oTm5U",
+          "note": "Notion 2.38 video release note, 140s: the people who built each change"
+        }
+      ],
+      "referenceNote": "Found through web search and a published study of launch videos (November 2026). Matched to this style from their titles and descriptions; not watched end to end."
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/youtube-video-16x9"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

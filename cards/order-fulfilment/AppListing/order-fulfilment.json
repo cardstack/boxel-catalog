@@ -1,0 +1,438 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Order Fulfilment",
+      "summary": "Run a small warehouse from one screen: every open order, what is in stock, and what is on the road. Bring your orders, your products and stock counts, and the rates your carriers charge. You get a board to drag orders from pending to packing, a stock table and warehouse map with low and out-of-stock filters, a ship desk that prices each parcel against your carriers and dispatches it, shipment tracking that flags late and failed deliveries, and a returns list. Nothing outside is connected: orders, rates and tracking scans are what you enter, so it works before you have a shop or carrier account to plug in.\n\nShown here with Northlight Goods, a made-up shop: fourteen orders, seven shipments, ten stock rows across three warehouses, three carriers, a pick list and a return. The sample records are dated August 2026, so the one parcel still in transit shows as late.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/order-fulfilment-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/order-fulfilment-desk"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/order-fulfilment-helpers"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../commerce/Spec/product"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../fulfilment/Spec/carrier"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../fulfilment/Spec/delivery-window"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../fulfilment/Spec/dispatch-shipment-command"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfil-order-command"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-format"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-line-item"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-order"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-pick-list"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-product-return"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-product"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-status-chip"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-ui"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../fulfilment/Spec/fulfilment-vendor"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../fulfilment/Spec/inventory-stock"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../fulfilment/Spec/order-status"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../fulfilment/Spec/parcel-dimensions"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../fulfilment/Spec/shipment-status"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../fulfilment/Spec/shipment"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../fulfilment/Spec/tracking-number"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../fulfilment/Spec/warehouse"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../OrderFulfilmentApp/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-1001"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0975"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0978"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0982"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0985"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0989"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0990"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0994"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0995"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0996"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0997"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0998"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-0999"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentOrder/ord-1000"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../fulfilment/Shipment/shp-0129"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../fulfilment/Shipment/shp-0131"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../fulfilment/Shipment/shp-0138"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../fulfilment/Shipment/shp-0142"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../fulfilment/Shipment/shp-0145"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../../fulfilment/Shipment/shp-0146"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../../fulfilment/Shipment/shp-0150"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-01"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-02"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-03"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-04"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-05"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-06"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-07"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-08"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-09"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../../fulfilment/InventoryStock/stock-10"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../../fulfilment/Warehouse/wh-drop"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../../fulfilment/Warehouse/wh-east"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../../fulfilment/Warehouse/wh-main"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../../fulfilment/Carrier/dhl"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../../fulfilment/Carrier/dpd"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../../fulfilment/Carrier/royal-mail"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../../fulfilment/PickList/pk-0031"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../../fulfilment/ProductReturn/rma-0089"
+        }
+      },
+      "supportingCards.38": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentProduct/bw-001"
+        }
+      },
+      "supportingCards.39": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentProduct/ct-330"
+        }
+      },
+      "supportingCards.40": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentProduct/lm-210"
+        }
+      },
+      "supportingCards.41": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentProduct/lm-215"
+        }
+      },
+      "supportingCards.42": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentProduct/pc-100"
+        }
+      },
+      "supportingCards.43": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentProduct/rg-042"
+        }
+      },
+      "supportingCards.44": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentProduct/sk-450"
+        }
+      },
+      "supportingCards.45": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentProduct/wd-880"
+        }
+      },
+      "supportingCards.46": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentVendor/northline"
+        }
+      },
+      "supportingCards.47": {
+        "links": {
+          "self": "../../fulfilment/FulfilmentVendor/widgetco"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/operations-supply-chain"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/e-commerce-online-sales"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/order-fulfilment.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/order-fulfilment.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

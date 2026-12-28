@@ -25,7 +25,7 @@ import { Stat } from '@cardstack/pretui/components/stat';
 import type { Hue } from '@cardstack/catalog/components/state-pill';
 
 import { Employee } from '../hr/employee';
-import { DotLabel, dotEnumField } from '../hr/dot-enum-field';
+import { DotLabel, dotEnumView } from '../hr/dot-enum-field';
 import { daysBetween } from '../hr/utils';
 import HomeIcon from '@cardstack/boxel-icons/home';
 import {
@@ -88,18 +88,25 @@ export const PROPERTY_LISTING_STATUS_HUES: Record<string, Hue> = {
   expired: 'red',
 };
 
-export const PropertyListingStatusField = markDefinition(
-  dotEnumField(
-    {
-      options: PROPERTY_LISTING_STATUSES.map((value) => ({
-        value,
-        label: PROPERTY_LISTING_STATUS_LABELS[value],
-      })),
-      displayName: 'Property Listing Status',
-    },
-    PROPERTY_LISTING_STATUS_HUES,
-  ),
+const PROPERTY_LISTING_STATUS_OPTIONS = PROPERTY_LISTING_STATUSES.map(
+  (value) => ({
+    value,
+    label: PROPERTY_LISTING_STATUS_LABELS[value],
+  }),
 );
+
+const PropertyListingStatusEnum = enumField(StringField, {
+  displayName: 'Property Listing Status',
+  options: PROPERTY_LISTING_STATUS_OPTIONS,
+});
+
+export class PropertyListingStatusField extends PropertyListingStatusEnum {
+  static atom = dotEnumView(
+    PROPERTY_LISTING_STATUS_OPTIONS,
+    PROPERTY_LISTING_STATUS_HUES,
+  );
+  static embedded = this.atom;
+}
 
 // Whole-dollar money: listings are priced in round amounts.
 export function money(amount?: number | null, code = 'USD'): string {
@@ -219,6 +226,10 @@ class PropertyListingIsolated extends Component<typeof PropertyListing> {
   get f() {
     return new ListingFacts(this.args.model as PropertyListing);
   }
+
+  // Shown beside the publish button, before the agent commits.
+  simulatedNote =
+    'Publishing is simulated: no channel is contacted. The listing is marked published, and gets a sample MLS number if it has none.';
 
   get photoRows() {
     let m = this.args.model;
@@ -345,6 +356,7 @@ class PropertyListingIsolated extends Component<typeof PropertyListing> {
             <div class='pl-sect'>
               <h2 class='pl-h'>Pre-publish checklist</h2>
               <PublishChecklist @model={{@model}} />
+              <Alert @tone='info'>{{this.simulatedNote}}</Alert>
               <Button
                 @tone='primary'
                 @appearance='accent'
@@ -694,8 +706,9 @@ export class PropertyListing extends CardDef {
   @field mlsNumber = contains(StringField);
   @field hoaFee = contains(AmountWithCurrency);
   // Which photo fronts the property page and every card face. Ordered by
-  // `photos.images`; captions ride in a parallel array kept in step by the
-  // photo organizer, never edited on their own.
+  // `photos.images`; captions ride in a parallel array matched to the photos
+  // by position. Nothing keeps the two in step: whoever adds, removes or
+  // reorders a photo edits the captions (and the hero index) to match.
   @field heroIndex = contains(NumberField);
   @field photoCaptions = containsMany(StringField);
 

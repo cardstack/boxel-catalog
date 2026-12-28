@@ -57,6 +57,11 @@ export class AiCopilotResult extends CardDef {
 }
 
 /**
+ * LEAVES BOXEL: the case's subject, status, severity and problem statement,
+ * the body of every reply passed in, and the title and body of every article
+ * passed in are sent to the AI model named by `llmModel`. No customer address
+ * and no agent name is sent.
+ *
  * DRAFTS ONLY — this command never writes a card. Accepting a draft is a
  * separate, attributed act: the agent edits and saves it as their own
  * outbound Customer Reply, so nothing the model wrote can reach a customer
@@ -98,10 +103,9 @@ export default class AiCopilotCommand extends Command<
       )
       .map((r) => ({
         direction: r.direction,
-        who:
-          r.direction === 'inbound'
-            ? r.fromAddress
-            : ((r.author?.title as string) ?? 'agent'),
+        // The model needs to know who spoke, not who they are: the customer's
+        // address and the agent's name stay in Boxel.
+        who: r.direction === 'inbound' ? 'customer' : 'agent',
         body: r.body,
       }));
 

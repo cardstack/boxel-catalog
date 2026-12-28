@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Org Chart\n\nA shared module of the catalog's `cards/talent-resource-tracker` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: OrgChartTab.",
+      "ref": {
+        "module": "../tabs/org-chart",
+        "name": "OrgChartTab"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Org Chart",
+      "cardDescription": "Org Chart: a shared module in cards/talent-resource-tracker that exports OrgChartTab.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

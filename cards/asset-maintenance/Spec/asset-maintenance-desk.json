@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Asset Maintenance Desk\n\nA shared module of the catalog's `cards/asset-maintenance` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: AssetMaintenanceDesk.",
+      "ref": {
+        "module": "../asset-maintenance-desk",
+        "name": "AssetMaintenanceDesk"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Asset Maintenance Desk",
+      "cardDescription": "Asset Maintenance Desk: a shared module in cards/asset-maintenance that exports AssetMaintenanceDesk.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

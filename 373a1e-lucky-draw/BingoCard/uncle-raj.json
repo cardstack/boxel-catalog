@@ -1,0 +1,54 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "player": "Uncle Raj",
+      "numbers": [
+        15,
+        26,
+        42,
+        46,
+        71,
+        11,
+        19,
+        40,
+        56,
+        67,
+        1,
+        21,
+        0,
+        47,
+        69,
+        13,
+        27,
+        34,
+        57,
+        73,
+        4,
+        16,
+        43,
+        51,
+        70
+      ],
+      "cardInfo": {}
+    },
+    "relationships": {
+      "draw": {
+        "links": {
+          "self": "../LuckyDraw/school-carnival-bingo"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/carnival"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bingo",
+        "name": "BingoCard"
+      }
+    }
+  }
+}

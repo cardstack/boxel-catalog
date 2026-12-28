@@ -1,0 +1,93 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "CSV Import / Export",
+      "summary": "Move a list between your app and a spreadsheet. Download the rows as a CSV file, or pick a CSV file and get one new record per row. Every row reports whether it worked, so a bad one never disappears quietly, and names with commas or quotes come through intact. Shown here with a seat roster and a workshop sign-up list.",
+      "cardInfo": {
+        "name": "CSV Import / Export",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/csv-import-export.webp"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/CsvExample/northbridge-roster"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/CsvExample/workshop-signups"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/import"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/export"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/csv"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/csv-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/csv-import-export.png"
+        }
+      }
+    }
+  }
+}

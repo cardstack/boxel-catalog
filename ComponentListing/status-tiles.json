@@ -1,0 +1,88 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Status Tiles",
+      "summary": "See the numbers that need you today, coloured by how urgent each one is. Give each a label, a figure and a line of detail. A number you want to look into can open the list behind it. Shown here with a support desk's day and a bakery's morning.",
+      "cardInfo": {
+        "name": "Status Tiles",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/status-tiles.webp"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/DashboardExample/support-today"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/DashboardExample/bakery-morning"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/dashboard-component"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/state-pill"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/dashboard-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/status-tiles.png"
+        }
+      }
+    }
+  }
+}

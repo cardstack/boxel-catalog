@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Repository\n\nA shared module of the catalog's `cards/contract-execution` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: RepositoryTab.",
+      "ref": {
+        "module": "../tabs/repository",
+        "name": "RepositoryTab"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Repository",
+      "cardDescription": "Repository: a shared module in cards/contract-execution that exports RepositoryTab.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
