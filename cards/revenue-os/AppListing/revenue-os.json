@@ -1,0 +1,683 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Revenue OS",
+      "summary": "Run your sales pipeline and your invoices from one screen. Bring your accounts, contacts, leads and open deals; drag a deal across the board as it moves, and winning it drafts the agreement, starts the subscription and drafts the first invoice for you. You get a dashboard of won revenue, recurring revenue and cash collected, a one-page view of every account, and an unpaid-invoice list you can record payments against and export to a spreadsheet.\n\n**What you need:** your own accounts and deals to replace the samples. Lead scoring asks an AI model and spends AI credits. Totals are in US dollars; amounts in another currency are shown but left out of the sums.\n\nShown here with made-up sample companies (Acme Industries, Brightleaf Studio) dated mid-2026, so period totals read zero until you add current records.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/revenue-os"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/components-accounts-pane"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/components-card-list"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/components-dashboard-pane"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/components-invoices-pane"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/components-page-head"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/components-record-table"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/components-stat-strip"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/revenue-os-data"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../commerce/Spec/approve-invoice-for-payment-command"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../commerce/Spec/compact-parts"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../commerce/Spec/deal"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../commerce/Spec/invoice-number-field"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../commerce/Spec/invoice"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../commerce/Spec/line-item-totals"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../commerce/Spec/line-item"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../commerce/Spec/order"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../commerce/Spec/payment-method-field"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../commerce/Spec/payment-status"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../commerce/Spec/payment-terms-field"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../commerce/Spec/payment"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../commerce/Spec/proposal"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../commerce/Spec/quote"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../commerce/Spec/record-payment"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../commerce/Spec/subscription"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../commerce/Spec/tax-breakdown-field"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../commerce/Spec/tax-jurisdiction"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../commerce/Spec/territory"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../crm/Spec/account-metrics"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../crm/Spec/account"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../crm/Spec/activity"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../crm/Spec/campaign"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../crm/Spec/close-won"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../crm/Spec/contact"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../crm/Spec/convert-lead"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../crm/Spec/lead"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../crm/Spec/money"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../crm/Spec/opportunity"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../../crm/Spec/pipeline-stage"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../../crm/Spec/record-views"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../../crm/Spec/user"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../../crm/Spec/utils"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../../hr/Spec/approval-chain-field"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../../hr/Spec/approval-step-field"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../../hr/Spec/approve-chain-step-command"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../../hr/Spec/hr-ui"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../../hr/Spec/scorecard-field"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../../legal/Spec/compact-card"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../../legal/Spec/contract-status-field"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../../legal/Spec/contract-type"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../../legal/Spec/contract"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../../legal/Spec/governing-law-field"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../../legal/Spec/legal-entity"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../../legal/Spec/legal-party-role-field"
+        }
+      },
+      "specs.58": {
+        "links": {
+          "self": "../../legal/Spec/legal-ui"
+        }
+      },
+      "specs.59": {
+        "links": {
+          "self": "../../legal/Spec/risk-rating-field"
+        }
+      },
+      "specs.60": {
+        "links": {
+          "self": "../../legal/Spec/signatory"
+        }
+      },
+      "specs.61": {
+        "links": {
+          "self": "../../legal/Spec/signature-block-field"
+        }
+      },
+      "specs.62": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.63": {
+        "links": {
+          "self": "../../procurement/Spec/approve-purchase-order-command"
+        }
+      },
+      "specs.64": {
+        "links": {
+          "self": "../../procurement/Spec/award-rfq-command"
+        }
+      },
+      "specs.65": {
+        "links": {
+          "self": "../../procurement/Spec/budget-utilization-field"
+        }
+      },
+      "specs.66": {
+        "links": {
+          "self": "../../procurement/Spec/onboard-vendor-command"
+        }
+      },
+      "specs.67": {
+        "links": {
+          "self": "../../procurement/Spec/po-number-field"
+        }
+      },
+      "specs.68": {
+        "links": {
+          "self": "../../procurement/Spec/po-status-field"
+        }
+      },
+      "specs.69": {
+        "links": {
+          "self": "../../procurement/Spec/procurement-budget"
+        }
+      },
+      "specs.70": {
+        "links": {
+          "self": "../../procurement/Spec/purchase-requisition"
+        }
+      },
+      "specs.71": {
+        "links": {
+          "self": "../../procurement/Spec/resolve-variance-command"
+        }
+      },
+      "specs.72": {
+        "links": {
+          "self": "../../procurement/Spec/rfq-status-field"
+        }
+      },
+      "specs.73": {
+        "links": {
+          "self": "../../procurement/Spec/send-rfq-command"
+        }
+      },
+      "specs.74": {
+        "links": {
+          "self": "../../procurement/Spec/three-way-match-panel"
+        }
+      },
+      "specs.75": {
+        "links": {
+          "self": "../../procurement/Spec/three-way-match"
+        }
+      },
+      "specs.76": {
+        "links": {
+          "self": "../../procurement/Spec/vendor-profile"
+        }
+      },
+      "specs.77": {
+        "links": {
+          "self": "../../procurement/Spec/vendor-quote"
+        }
+      },
+      "specs.78": {
+        "links": {
+          "self": "../../procurement/Spec/vendor"
+        }
+      },
+      "specs.79": {
+        "links": {
+          "self": "../../shared/Spec/compact-format"
+        }
+      },
+      "specs.80": {
+        "links": {
+          "self": "../../shared/Spec/compact-parts"
+        }
+      },
+      "specs.81": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.82": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../RevenueOs/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../commerce/Deal/acme-enterprise-renewal"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../crm/Account/acme-industries"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../crm/Account/brightleaf-studio"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../crm/Account/nadia-rahman"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../crm/Account/okafor-daughters-foods"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../crm/Activity/acme-account-note"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../crm/Activity/acme-stage-change"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../crm/Activity/brightleaf-proposal-email"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../crm/Activity/brightleaf-quarterly-review"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../crm/Activity/renewal-pricing-call"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../crm/Contact/dev-okafor"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../crm/Contact/farah-zulkifli"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../crm/Contact/jason-lim"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../crm/Contact/marcus-obi"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../crm/Contact/mei-fong"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../crm/Contact/priya-shah"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../crm/Contact/sara-okafor"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../crm/Lead/imani-adeyemi"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../crm/Lead/kenji-tanaka"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../../crm/Lead/pavel-novak"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../../crm/Lead/sara-okafor"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../../crm/Opportunity/acme-plant-2-expansion"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../../crm/Opportunity/acme-plant-expansion"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../../crm/Opportunity/acme-support-renewal"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../../crm/Opportunity/brightleaf-analytics-addon"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../../crm/Opportunity/brightleaf-workspace"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../../crm/Opportunity/nadia-advisory-retainer"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../../crm/Opportunity/okafor-daughters-foods-sara-okafor"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../../commerce/Deal/brightleaf-pilot"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-2026-018"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-2026-041"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-2026-052"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-2026-061"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-2026-070"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-2026-114"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-f-007"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../../commerce/Invoice/acme-enterprise-renewal-inv"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../../commerce/Subscription/acme-data-addon"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../../commerce/Subscription/brightleaf-trial"
+        }
+      },
+      "supportingCards.38": {
+        "links": {
+          "self": "../../commerce/Subscription/workspace-pro-annual"
+        }
+      },
+      "supportingCards.39": {
+        "links": {
+          "self": "../../commerce/Territory/west-coast-enterprise"
+        }
+      },
+      "supportingCards.40": {
+        "links": {
+          "self": "../../commerce/Proposal/acme-enterprise-renewal-proposal"
+        }
+      },
+      "supportingCards.41": {
+        "links": {
+          "self": "../../commerce/Quote/acme-enterprise-renewal-q1"
+        }
+      },
+      "supportingCards.42": {
+        "links": {
+          "self": "../../commerce/Quote/acme-enterprise-renewal-v2"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/business-development"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/accounting-finance"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}
