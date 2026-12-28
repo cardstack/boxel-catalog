@@ -36,10 +36,7 @@ export function digitsFor(currency?: string | null): number {
   }
 }
 
-export function toMinor(
-  amount: number | null | undefined,
-  digits = 2,
-): number {
+export function toMinor(amount: number | null | undefined, digits = 2): number {
   return Math.round((Number(amount) || 0) * 10 ** digits);
 }
 

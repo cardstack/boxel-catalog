@@ -67,7 +67,7 @@ export function runTests() {
       assert.strictEqual(formatCents(1234, 'nope!'), '12.34 nope!');
     });
 
-    test('amounts are split in the currency\'s own smallest unit', function (assert) {
+    test("amounts are split in the currency's own smallest unit", function (assert) {
       assert.deepEqual(
         ['USD', 'JPY', 'KWD', 'nope!', null].map(digitsFor),
         [2, 0, 3, 2, 2],
@@ -136,7 +136,7 @@ export function runTests() {
       assert.dom('[data-test-left-out]').doesNotExist();
     });
 
-    test('expense rows use the group\'s currency and its decimals', async function (assert) {
+    test("expense rows use the group's currency and its decimals", async function (assert) {
       let card = splitter('JPY', [
         new Expense({ description: 'Ramen', amount: 100, paidBy: 'A' }),
       ]);
