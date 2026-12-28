@@ -913,6 +913,25 @@ export function runTests() {
         assert.dom('[data-test-listing-license]').containsText('MIT License');
       });
 
+      test('summary heading names the listing type', async function (assert) {
+        assert
+          .dom('[data-test-listing-summary-title]')
+          .hasText('What this card does');
+
+        for (let [id, heading] of [
+          [
+            `${nonCatalogRealmURL}FieldListing/contact-link`,
+            'What this field does',
+          ],
+          [`${nonCatalogRealmURL}AppListing/blog-app`, 'What this app does'],
+        ]) {
+          await visitOperatorMode({
+            stacks: [[{ id, format: 'isolated' }]],
+          });
+          assert.dom('[data-test-listing-summary-title]').hasText(heading);
+        }
+      });
+
       test('screenshot thumbnails are named by position and expose which one is showing', async function (assert) {
         await visitOperatorMode({
           stacks: [[{ id: personListingId, format: 'isolated' }]],
