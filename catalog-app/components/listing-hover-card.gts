@@ -44,10 +44,10 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
     this.actions?.preview?.();
   };
 
-  viewDetails = (event: MouseEvent) => {
+  viewDetails = (event: Event) => {
     event.stopPropagation();
-    let opensElsewhere =
-      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    let { metaKey, ctrlKey, shiftKey, altKey } = event as MouseEvent;
+    let opensElsewhere = metaKey || ctrlKey || shiftKey || altKey;
     if (!this.actions || (this.args.detailsHref && opensElsewhere)) {
       // The browser follows the link.
       return;
@@ -164,6 +164,8 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         --boxel-button-border: none;
         --boxel-button-box-shadow: none;
         --boxel-button-ghost-foreground: #fff;
+        /* A link's hover rule would otherwise reset it to the inherited color. */
+        --boxel-button-text-color: #fff;
         --boxel-button-font: 600 0.75rem/1
           var(--font-sans, 'IBM Plex Sans', sans-serif);
         --boxel-button-letter-spacing: normal;
