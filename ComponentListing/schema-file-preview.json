@@ -1,0 +1,93 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "ComponentListing",
+        "module": "@cardstack/catalog/catalog-app/listing/listing"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Schema File Preview",
+      "summary": "Check what is in a data file before you import it. List the file's keys and see each one's type, whether it is required and how often it is really filled in, with search to find the one you need. You supply the keys; it does not open the file itself. Shown here with an order export and a customer import.",
+      "cardInfo": {
+        "name": "Schema File Preview",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/schema-file-preview.webp"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../components/example/SchemaFilePreviewExample/orders-export"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../components/example/SchemaFilePreviewExample/customers-import"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/schema-file-preview"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/pretui-helpers"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../fields/schema-field-summary/Spec/schema-field-summary-field"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/schema-file-preview-example"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./Screenshots/schema-file-preview.png"
+        }
+      }
+    }
+  }
+}

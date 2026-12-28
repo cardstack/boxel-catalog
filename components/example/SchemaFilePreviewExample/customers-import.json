@@ -1,0 +1,91 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "customers-import.schema.json",
+      "rootType": "Customer",
+      "fields": [
+        {
+          "path": "customer.id",
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Account number from the old system.",
+          "example": "C-00418",
+          "occurrenceCount": 500,
+          "sampledCount": 500
+        },
+        {
+          "path": "customer.email",
+          "name": "email",
+          "type": "string",
+          "required": true,
+          "description": "Where receipts are sent.",
+          "format": "email",
+          "example": "ana@example.com",
+          "occurrenceCount": 463,
+          "sampledCount": 500
+        },
+        {
+          "path": "customer.plan",
+          "name": "plan",
+          "type": "string",
+          "required": false,
+          "description": "Billing plan at the time of export.",
+          "enumValues": [
+            "free",
+            "team",
+            "business"
+          ],
+          "example": "team",
+          "occurrenceCount": 500,
+          "sampledCount": 500
+        },
+        {
+          "path": "customer.address.city",
+          "name": "city",
+          "type": "string",
+          "required": false,
+          "example": "Lisbon",
+          "occurrenceCount": 341,
+          "sampledCount": 500
+        },
+        {
+          "path": "customer.address.postcode",
+          "name": "postcode",
+          "type": "string",
+          "required": false,
+          "example": "1100-148",
+          "occurrenceCount": 338,
+          "sampledCount": 500
+        },
+        {
+          "path": "customer.referredBy",
+          "name": "referredBy",
+          "type": "string",
+          "required": false,
+          "description": "Added after the sample was taken, so not measured."
+        }
+      ],
+      "cardInfo": {
+        "name": "Customers import schema",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../schema-file-preview-example",
+        "name": "SchemaFilePreviewExample"
+      }
+    }
+  }
+}
