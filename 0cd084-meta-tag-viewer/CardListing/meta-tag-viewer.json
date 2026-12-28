@@ -59,12 +59,17 @@
       },
       "images.0": {
         "links": {
+          "self": "../ListingImages/meta-tag-viewer-thumbnail.png"
+        }
+      },
+      "images.1": {
+        "links": {
           "self": "../ListingImages/meta-tag-viewer.png"
         }
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": "../ListingImages/meta-tag-viewer.png"
+          "self": "../ListingImages/meta-tag-viewer-thumbnail.png"
         }
       }
     },
