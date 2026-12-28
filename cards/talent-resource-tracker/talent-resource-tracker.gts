@@ -694,6 +694,9 @@ class Isolated extends Component<typeof TalentResourceTracker> {
       // Reads the scalar, never the linksTo: resolving a link in this
       // getter (it runs per candidate per render) races the async load
       // and trips Ember's "updated after use" assertion.
+      if (candidate.offerState === 'accepted') {
+        return { tone: 'red', label: 'Ready to hire' };
+      }
       return candidate.offerState === 'extended'
         ? { tone: 'amber', label: 'Awaiting candidate reply' }
         : { tone: 'red', label: 'Offer not sent' };
@@ -1040,28 +1043,30 @@ class Isolated extends Component<typeof TalentResourceTracker> {
     });
   };
 
-  async runCommand<T>(
+  // Answers whether the command went through.
+  async runCommand(
     candidate: Candidate,
-    action: (commandContext: any) => Promise<T>,
+    action: (commandContext: any) => Promise<unknown>,
     verb?: string,
-  ): Promise<T | undefined> {
+  ): Promise<boolean> {
     this.actionError = undefined;
     let commandContext = this.args.context?.commandContext;
     if (!commandContext) {
       this.actionError = 'Commands are unavailable in this mode';
-      return undefined;
+      return false;
     }
     this.busyCandidateId = candidate.id;
     this.busyVerb = verb;
-    // A failed command leaves the candidate as it was before the action,
-    // including a board position a drag set ahead of it.
+    // A failed command leaves the candidate as it was before the action. A
+    // board position a drag set ahead of it is the drag's to put back.
     let before = snapshotCandidate(candidate);
     try {
-      return await action(commandContext);
+      await action(commandContext);
+      return true;
     } catch (error: any) {
       restoreCandidate(candidate, before);
       this.actionError = error?.message ?? String(error);
-      return undefined;
+      return false;
     } finally {
       this.busyCandidateId = undefined;
       this.busyVerb = undefined;
@@ -1177,7 +1182,11 @@ class Isolated extends Component<typeof TalentResourceTracker> {
             {{/if}}
             <main class='trt-main'>
               {{#if this.actionError}}
-                <p class='error' role='alert'>{{this.actionError}}</p>
+                <p
+                  class='error'
+                  role='alert'
+                  data-test-action-error
+                >{{this.actionError}}</p>
               {{/if}}
 
               {{#if (eq this.activeTab 'Dashboard')}}

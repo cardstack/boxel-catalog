@@ -294,8 +294,9 @@ export const RowOpen: TemplateOnlyComponent<{
 // A status as dot + text (never a pill inside a row).
 export const StatusDot: TemplateOnlyComponent<{
   Args: { tone?: string; label?: string };
+  Element: HTMLSpanElement;
 }> = <template>
-  <span class='status-dot' data-tone={{@tone}}><span
+  <span class='status-dot' data-tone={{@tone}} ...attributes><span
       class='dot'
       aria-hidden='true'
     ></span>{{@label}}</span>
