@@ -4,6 +4,7 @@
 export interface Person {
   name: string;
   household: string;
+  wishlist?: string;
 }
 
 export interface Pair {
@@ -161,11 +162,11 @@ export function waiting(
 }
 
 // The person `giver` is buying for, as they are in the group now (a re-capitalised name still finds them).
-export function matchFor<P extends Person>(
-  people: P[],
+export function matchFor(
+  people: Person[],
   pairs: Pair[],
   giver: string,
-): P | undefined {
+): Person | undefined {
   let pair = pairs.find((p) => nameKey(p.giver) === nameKey(giver));
   if (!pair) return undefined;
   let receiver = nameKey(pair.receiver);
