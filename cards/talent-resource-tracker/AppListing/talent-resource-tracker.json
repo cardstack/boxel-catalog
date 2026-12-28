@@ -716,6 +716,16 @@
         "links": {
           "self": "../../../Category/hr-people-management"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/talent-resource-tracker.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/talent-resource-tracker.webp"
+        }
       }
     },
     "meta": {
