@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../utils/valid-date",
+        "name": "validDate"
+      },
+      "specType": null,
+      "readMe": "# Valid Date\n\n## Summary\n`validDate(value)` returns the value when it is a `Date` that holds a real instant, and `undefined` otherwise.\n\n## Usage\n```ts\nimport { validDate } from '@cardstack/catalog/utils/valid-date';\n\nlet due = validDate(this.args.model);\n```",
+      "cardTitle": "Valid Date",
+      "cardDescription": "Returns a Date only when it holds a real instant, so an invalid date never reaches a formatter.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Valid Date",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
