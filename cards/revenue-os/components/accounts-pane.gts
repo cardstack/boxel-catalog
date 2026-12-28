@@ -70,11 +70,15 @@ export class AccountsPane extends Component<Signature> {
       .filter(Boolean)
       .join(' · ');
   dealStage = (_d: any) => undefined;
-  dealAmount = (d: any) => money(d.value?.amount);
+  dealAmount = (d: any) =>
+    money(d.value?.amount, d.value?.currency?.code || undefined);
   invoiceMeta = (i: any) =>
     i.dueDate ? `Due ${shortDate(i.dueDate)}` : undefined;
   invoiceStatus = (i: any) => i.displayStatus ?? i.status;
-  invoiceAmount = (i: any) => money(sumLineItems(i.lineItems).total);
+  invoiceAmount = (i: any) => {
+    let { total, code } = sumLineItems(i.lineItems);
+    return money(total, code);
+  };
   contactMeta = (c: any) => [c.jobTitle, c.email].filter(Boolean).join(' · ');
   subMeta = (x: any) =>
     [x.billingCycle, x.startDate ? `since ${shortDate(x.startDate, true)}` : '']
@@ -82,7 +86,9 @@ export class AccountsPane extends Component<Signature> {
       .join(' · ');
   subStatus = (x: any) => x.status;
   subAmount = (x: any) =>
-    `${money(x.price?.amount)}${x.billingCycle === 'yearly' ? '/yr' : '/mo'}`;
+    `${money(x.price?.amount, x.price?.currency?.code || undefined)}${
+      x.billingCycle === 'yearly' ? '/yr' : '/mo'
+    }`;
   activityMeta = (a: any) =>
     [a.occurredAt ? shortDate(a.occurredAt) : '', a.author?.name]
       .filter(Boolean)

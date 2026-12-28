@@ -45,6 +45,11 @@ import { RecordTable, type RecordColumn } from './components/record-table';
 import { VisuallyHidden } from '@cardstack/pretui/components/visually-hidden';
 import { SearchInput } from '@cardstack/pretui/components/search-input';
 import { Opportunity, PIPELINE_STAGES, STAGE_COLORS } from '../crm/opportunity';
+import {
+  PipelineStageField,
+  canTransition,
+  nextStatuses,
+} from '../crm/pipeline-stage-field';
 import { Account } from '../crm/account';
 import { Invoice } from '../commerce/invoice';
 import { Subscription } from '../commerce/subscription';
@@ -344,11 +349,23 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
   }
   onMove = async (item: CardDef, columnKey: string) => {
     if (!this.commandContext || !this.realm) return false;
-    if (columnKey === 'closed won') {
-      await this.closeWon(item as Opportunity);
-      return undefined;
-    }
     let deal = item as Opportunity;
+    // The stage field declares which moves are legal; a drag is held to the
+    // same graph the Close Won command checks, and says where it may go.
+    // A deal with no stage yet sits in the first column, so it moves from there.
+    let from = deal.stage || PIPELINE_STAGES[0];
+    if (!canTransition(PipelineStageField, from, columnKey)) {
+      let next = nextStatuses(PipelineStageField, from)
+        .map((o) => o.value)
+        .join(' or ');
+      this.statusMessage = next
+        ? `A "${from}" deal can move to ${next}, not to ${columnKey}`
+        : `A "${from}" deal is closed and stays where it is`;
+      return false;
+    }
+    if (columnKey === 'closed won') {
+      return (await this.closeWon(deal)) ? undefined : false;
+    }
     let stageBefore = deal.stage;
     let changedBefore = deal.lastStageChangedAt;
     deal.stage = columnKey;
@@ -369,13 +386,13 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
 
   // Winning a deal is the handoff the app exists to remove: the command
   // activates the subscription and drafts the first invoice, so dragging
-  // into Closed Won runs it instead of just writing the stage.
-  @action async closeWon(deal: Opportunity) {
-    if (!this.commandContext || !this.realm) return;
-    // The command works on its own refetched copy, so move the card here too
-    // or it sits in its old column until the live query catches up.
-    let stageBefore = deal.stage;
-    deal.stage = 'closed won';
+  // into Closed Won runs it instead of just writing the stage. The stage is
+  // left for the command to write: it reads this same card, and a stage
+  // already set to closed won would fail its own "may this close?" check.
+  // The board holds the card in the new column while this runs. Answers
+  // whether the deal closed, so a refused drag goes back.
+  @action async closeWon(deal: Opportunity): Promise<boolean> {
+    if (!this.commandContext || !this.realm) return false;
     this.busy = true;
     try {
       let result: any = await new CloseWonCommand(this.commandContext).execute({
@@ -383,9 +400,10 @@ export class RevenueOsConsole extends Component<typeof RevenueOs> {
         realm: this.realm,
       } as any);
       this.statusMessage = result?.message ?? `${deal.name} closed won`;
+      return true;
     } catch (e: any) {
-      deal.stage = stageBefore;
       this.statusMessage = e?.message ?? 'Close won failed';
+      return false;
     } finally {
       this.busy = false;
     }

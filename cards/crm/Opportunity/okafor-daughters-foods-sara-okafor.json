@@ -1,0 +1,34 @@
+{
+  "data": {
+    "meta": {
+      "adoptsFrom": {
+        "name": "Opportunity",
+        "module": "../opportunity"
+      }
+    },
+    "type": "card",
+    "attributes": {
+      "name": "Okafor & Daughters Foods — Sara Okafor",
+      "stage": "qualified",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      },
+      "lastStageChangedAt": "2026-10-02"
+    },
+    "relationships": {
+      "account": {
+        "links": {
+          "self": "../Account/okafor-daughters-foods"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/site-tools"
+        }
+      }
+    }
+  }
+}
