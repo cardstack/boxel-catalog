@@ -341,6 +341,16 @@
         "links": {
           "self": "../../../Category/events-celebrations"
         }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/club-membership.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/club-membership.webp"
+        }
       }
     },
     "meta": {
