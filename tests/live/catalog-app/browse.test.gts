@@ -56,7 +56,9 @@ const catalogRealmMockURL = `http://test-realm/catalog/`;
 const authorListingId = `${nonCatalogRealmURL}Listing/author`;
 const catalogRealmAuthorListingId = `${catalogRealmMockURL}Listing/author`;
 const personListingId = `${nonCatalogRealmURL}Listing/person`;
-const personVideoListingId = `${nonCatalogRealmURL}Listing/person-video`;
+const clipListingId = `${nonCatalogRealmURL}Listing/clip`;
+const clipOnlyListingId = `${nonCatalogRealmURL}Listing/clip-only`;
+const clipLongListingId = `${nonCatalogRealmURL}Listing/clip-long`;
 const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
@@ -605,7 +607,7 @@ export function runTests() {
               () =>
                 document.querySelectorAll(
                   '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
-                ).length === 8,
+                ).length === 11,
               { timeout: 10_000 },
             );
             assert
@@ -681,12 +683,12 @@ export function runTests() {
               () =>
                 document.querySelectorAll(
                   '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
-                ).length === 8,
+                ).length === 11,
               { timeout: 10_000 },
             );
             assert
               .dom('[data-test-cards-grid-cards] [data-test-cards-grid-item]')
-              .exists({ count: 8 }, 'the full gallery returns');
+              .exists({ count: 11 }, 'the full gallery returns');
           });
         });
       });
@@ -1035,7 +1037,7 @@ export function runTests() {
 
       test('a listing with a video opens on it and switches to a screenshot and back', async function (assert) {
         await visitOperatorMode({
-          stacks: [[{ id: personVideoListingId, format: 'isolated' }]],
+          stacks: [[{ id: clipListingId, format: 'isolated' }]],
         });
         await waitFor('[data-test-listing-video]');
         assert
@@ -1060,6 +1062,73 @@ export function runTests() {
 
         await click('[data-test-listing-thumb="video"]');
         assert.dom('[data-test-listing-video]').exists();
+      });
+
+      test('a video longer than the limit is left out', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipLongListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-screenshot]');
+        assert.dom('[data-test-listing-video]').doesNotExist();
+        assert.dom('[data-test-listing-thumb="video"]').doesNotExist();
+      });
+
+      // The fixture clip never has a frame to show, so each wait below runs
+      // past the listing's five second start limit.
+      test('a video that does not start gives way to the screenshot, unless the visitor asked for it', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-video]');
+        await waitUntil(
+          () => !document.querySelector('[data-test-listing-video]'),
+          { timeout: 10_000 },
+        );
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'true', 'the screenshot takes over');
+
+        await click('[data-test-listing-thumb="video"]');
+        await new Promise((resolve) => setTimeout(resolve, 6000));
+        assert
+          .dom('[data-test-listing-video]')
+          .exists('a video the visitor picked is not timed');
+      });
+
+      test('a listing with only a video keeps its player when the video does not start', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipOnlyListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-video][autoplay]');
+        await waitUntil(
+          () => !document.querySelector('[data-test-listing-video][autoplay]'),
+          { timeout: 10_000 },
+        );
+        assert
+          .dom('[data-test-listing-video]')
+          .hasAttribute('controls', '', 'the visitor can still press play');
+      });
+
+      test('a visitor who asked for reduced motion gets a video that waits for them', async function (assert) {
+        let originalMatchMedia = window.matchMedia;
+        window.matchMedia = (query: string) =>
+          query === '(prefers-reduced-motion: reduce)'
+            ? ({ matches: true } as MediaQueryList)
+            : originalMatchMedia.call(window, query);
+        try {
+          await visitOperatorMode({
+            stacks: [[{ id: clipListingId, format: 'isolated' }]],
+          });
+          await waitFor('[data-test-listing-video]');
+          assert
+            .dom('[data-test-listing-video]')
+            .doesNotHaveAttribute('autoplay');
+          assert
+            .dom('[data-test-listing-video]')
+            .hasAttribute('controls', '', 'the visitor can press play');
+        } finally {
+          window.matchMedia = originalMatchMedia;
+        }
       });
 
       test("Summary shows only the first two of a listing's examples", async function (assert) {

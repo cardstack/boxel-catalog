@@ -571,15 +571,24 @@ export function makeMockCatalogContents(
       },
     },
     // An `ftyp` box alone: enough to index as an MP4, with no stream to decode.
-    'Video/person.mp4': new Uint8Array([
+    // Not playable: only an `ftyp` box, so its length is unknown and it never
+    // has a frame to show.
+    'Video/stub.mp4': new Uint8Array([
       0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0,
     ]),
-    'Listing/person-video.json': {
+    // A real 42 second clip (16x16, one black frame a second).
+    'Video/long.mp4': Uint8Array.from(
+      atob(
+        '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',
+      ),
+      (c) => c.charCodeAt(0),
+    ),
+    'Listing/clip.json': {
       data: {
         type: 'card',
         attributes: {
-          name: 'Person Video',
-          cardTitle: 'Person Video',
+          name: 'Clip Tour',
+          cardTitle: 'Clip Tour',
         },
         relationships: {
           'images.0': {
@@ -590,10 +599,65 @@ export function makeMockCatalogContents(
             },
           },
           video: {
-            links: { self: `${mockCatalogURL}Video/person.mp4` },
+            links: { self: `${mockCatalogURL}Video/stub.mp4` },
             data: {
               type: 'file-meta',
-              id: `${mockCatalogURL}Video/person.mp4`,
+              id: `${mockCatalogURL}Video/stub.mp4`,
+            },
+          },
+        },
+        meta: {
+          adoptsFrom: {
+            module: `${catalogRealmURL}catalog-app/listing/listing`,
+            name: 'CardListing',
+          },
+        },
+      },
+    },
+    'Listing/clip-only.json': {
+      data: {
+        type: 'card',
+        attributes: {
+          name: 'Clip Only',
+          cardTitle: 'Clip Only',
+        },
+        relationships: {
+          video: {
+            links: { self: `${mockCatalogURL}Video/stub.mp4` },
+            data: {
+              type: 'file-meta',
+              id: `${mockCatalogURL}Video/stub.mp4`,
+            },
+          },
+        },
+        meta: {
+          adoptsFrom: {
+            module: `${catalogRealmURL}catalog-app/listing/listing`,
+            name: 'CardListing',
+          },
+        },
+      },
+    },
+    'Listing/clip-long.json': {
+      data: {
+        type: 'card',
+        attributes: {
+          name: 'Clip Long',
+          cardTitle: 'Clip Long',
+        },
+        relationships: {
+          'images.0': {
+            links: { self: `${mockCatalogURL}Image/person-1.png` },
+            data: {
+              type: 'file-meta',
+              id: `${mockCatalogURL}Image/person-1.png`,
+            },
+          },
+          video: {
+            links: { self: `${mockCatalogURL}Video/long.mp4` },
+            data: {
+              type: 'file-meta',
+              id: `${mockCatalogURL}Video/long.mp4`,
             },
           },
         },

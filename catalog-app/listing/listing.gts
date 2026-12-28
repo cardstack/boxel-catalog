@@ -83,6 +83,8 @@ class EmbeddedTemplate extends Component<typeof Listing> {
   @tracked selectedShot = 0;
   // A listing with a video opens on it; picking a screenshot switches away.
   @tracked showVideo = true;
+  // Set once the visitor picks the video themselves.
+  videoAsked = false;
   // Shared by both Remix buttons, so a new attempt through either clears it.
   @tracked remixFailure: ChooseRealmActionFailure | undefined;
   setRemixFailure = (failure: ChooseRealmActionFailure | undefined) => {
@@ -307,21 +309,33 @@ class EmbeddedTemplate extends Component<typeof Listing> {
   };
 
   selectVideo = () => {
+    this.videoAsked = true;
     this.showVideo = true;
   };
 
-  // Only an autoplaying video is timed: one the visitor started themselves is
-  // theirs to wait for. Dropping `src` is what makes the browser stop the
-  // download.
+  // Only a video that started by itself is timed: one the visitor asked for
+  // is theirs to wait for, and a hidden tab may not have started loading yet.
+  // With a screenshot to fall back on, dropping `src` is what makes the
+  // browser stop the download. Without one the player stays, reset so that it
+  // waits for the visitor to press play.
   giveUpOnSlowVideo = modifier((el: HTMLVideoElement) => {
-    if (!el.autoplay) {
+    if (!el.autoplay || this.videoAsked) {
       return undefined;
     }
     let timer = setTimeout(() => {
-      if (el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+      if (
+        document.hidden ||
+        el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA
+      ) {
+        return;
+      }
+      if (this.hasImages) {
         el.removeAttribute('src');
         el.load();
         this.showVideo = false;
+      } else {
+        el.autoplay = false;
+        el.load();
       }
     }, VIDEO_START_TIMEOUT_MS);
     return () => clearTimeout(timer);
@@ -475,6 +489,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                   src={{this.previewImage}}
                   alt={{@model.name}}
                   class='preview-img'
+                  data-test-listing-screenshot
                 />
               {{else}}
                 <div class='cover' style={{this.coverStyle}}>
@@ -1260,7 +1275,10 @@ export class Listing extends CardDef {
   @field tags = linksToMany(() => Tag, { searchable: true });
   @field license = linksTo(() => License, { searchable: true });
   @field images = linksToMany(ImageDef, { searchable: true });
-  @field video = linksTo(VideoDef);
+  @field video = linksTo(VideoDef, {
+    description:
+      'A silent clip of at most 30 seconds. It plays muted and carries no captions, so it must make sense without sound.',
+  });
   @field examples = linksToMany(() => CardDef);
   // installed alongside examples but never rendered in the listing detail view
   @field supportingCards = linksToMany(() => CardDef);

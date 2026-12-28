@@ -466,6 +466,7 @@ function isFileMetaRelationship(relationship: Relationship): boolean {
 
 function extractListingAssetUrls(listingJsonContent: string): {
   thumbnailUrl: string | null;
+  // The listing's screenshots and its video: every file to copy beside it.
   imageUrls: string[];
 } {
   try {
@@ -476,7 +477,10 @@ function extractListingAssetUrls(listingJsonContent: string): {
     let thumbnailRel = relationships?.['cardInfo.cardThumbnail'];
     let thumbnailUrl = thumbnailRel?.links?.self;
     let imageUrls = Object.entries(relationships ?? {})
-      .filter(([key]) => key === 'images' || key.startsWith('images.'))
+      .filter(
+        ([key]) =>
+          key === 'images' || key.startsWith('images.') || key === 'video',
+      )
       .map(([, rel]) => rel?.links?.self)
       .filter(
         (url): url is string =>
