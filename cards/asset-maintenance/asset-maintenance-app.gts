@@ -50,7 +50,7 @@ export class AssetMaintenanceApp extends CardDef {
   @field teamNames = containsMany(StringField);
   @field costApprovalThreshold = contains(NumberField, {
     description:
-      'Work Orders above this total cost need approval before close.',
+      'Requested Work Orders above this total cost are listed as awaiting approval. Nothing refuses a step on it.',
   });
   @field currency = contains(StringField);
 

@@ -61,6 +61,7 @@ import {
 } from '../maintenance/maintenance-vocabulary';
 import { MaintenanceCalendar } from '../maintenance/components/maintenance-calendar';
 import { WorkOrderBoard } from '../maintenance/components/work-order-board';
+import CompleteWorkOrderCommand from '../maintenance/commands/complete-work-order-command';
 import { dayKey } from '../maintenance/utils/recurrence';
 import { matchesSearch } from '../maintenance/utils/display';
 import {
@@ -295,7 +296,12 @@ export class AssetMaintenanceDesk extends Component<
     );
   }
 
-  get stats() {
+  get stats(): {
+    label: string;
+    value: number | string;
+    hint: string;
+    tone: 'destructive' | 'warning' | 'info';
+  }[] {
     let known = !this.loading;
     let v = (n: number) => (known ? n : '—');
     return [
@@ -527,6 +533,24 @@ export class AssetMaintenanceDesk extends Component<
     );
   }
 
+  // An asset's next due line comes from its soonest active plan, so it is
+  // never older than the plan. An asset no plan names keeps its saved label.
+  get nextDueByAsset() {
+    let soonest = new Map<string, MaintenancePlan>();
+    for (let p of this.plans) {
+      if (!p.active || !p.assetId || !p.nextDueAt) continue;
+      let held = soonest.get(p.assetId);
+      if (!held || startOfDay(p.nextDueAt) < startOfDay(held.nextDueAt!)) {
+        soonest.set(p.assetId, p);
+      }
+    }
+    return soonest;
+  }
+  assetNextDue = (a: Asset) => {
+    let plan = this.nextDueByAsset.get(a.id);
+    return (plan ? plan.dueLabel : a.nextDueLabel) || '—';
+  };
+
   get planCounts() {
     let active = this.plans.filter((p) => p.active).length;
     return {
@@ -650,8 +674,12 @@ export class AssetMaintenanceDesk extends Component<
     this.args.model.currency = v;
   }
   @action updateThreshold(v: string) {
+    // An empty box removes the threshold; anything that is not a number is
+    // ignored.
     let n = Number(v);
-    if (v.trim() !== '' && Number.isFinite(n)) {
+    if (v.trim() === '') {
+      this.args.model.costApprovalThreshold = undefined;
+    } else if (Number.isFinite(n)) {
       this.args.model.costApprovalThreshold = n;
     }
   }
@@ -787,6 +815,21 @@ export class AssetMaintenanceDesk extends Component<
     if (!wo || !commandContext) return;
     try {
       await new SaveCardCommand(commandContext).execute({ card: wo } as any);
+    } catch (error: any) {
+      this.deskError = error?.message ?? String(error);
+    }
+  }
+
+  // A drop on the board's Completed column runs Complete Work Order, so the
+  // board cannot skip the checklist and labour checks or leave the plan behind.
+  @action async completeWorkOrder(wo: WorkOrder) {
+    let commandContext = this.args.context?.commandContext;
+    if (!wo || !commandContext) return;
+    this.deskError = undefined;
+    try {
+      await new CompleteWorkOrderCommand(commandContext).execute({
+        workOrder: wo,
+      } as any);
     } catch (error: any) {
       this.deskError = error?.message ?? String(error);
     }
@@ -972,7 +1015,7 @@ export class AssetMaintenanceDesk extends Component<
                               @tone='neutral'
                               @appearance='link'
                               @size='s'
-                              {{on 'click' (fn this.openCard wo)}}
+                              {{on 'click' (fn this.openCard wo 'isolated')}}
                             >{{wo.identifier.value}}</Button>
                           </td>
                           <td class='wide'>
@@ -1088,7 +1131,7 @@ export class AssetMaintenanceDesk extends Component<
                               @tone='neutral'
                               @appearance='link'
                               @size='s'
-                              {{on 'click' (fn this.openCard a)}}
+                              {{on 'click' (fn this.openCard a 'isolated')}}
                             >{{if a.name a.name a.cardTitle}}</Button>
                           </td>
                           <td class='muted'>{{if
@@ -1105,7 +1148,7 @@ export class AssetMaintenanceDesk extends Component<
                                 class='dot'
                                 style={{assetDot a.status}}
                               ></span>{{assetLabel a.status}}</span></td>
-                          <td>{{if a.nextDueLabel a.nextDueLabel '—'}}</td>
+                          <td>{{this.assetNextDue a}}</td>
                         </tr>
                       {{else}}
                         <tr>
@@ -1175,6 +1218,7 @@ export class AssetMaintenanceDesk extends Component<
                       @workOrders={{this.workOrders}}
                       @onOpen={{this.openCard}}
                       @onChange={{this.saveWorkOrder}}
+                      @onComplete={{this.completeWorkOrder}}
                     />
                   {{else}}
                     <MaintenanceCalendar
@@ -1336,7 +1380,7 @@ export class AssetMaintenanceDesk extends Component<
                                 @tone='neutral'
                                 @appearance='link'
                                 @size='s'
-                                {{on 'click' (fn this.openCard p)}}
+                                {{on 'click' (fn this.openCard p 'isolated')}}
                               >{{p.name}}</Button></td>
                             <td class='mono muted'>{{if
                                 p.assetTag
@@ -1389,7 +1433,7 @@ export class AssetMaintenanceDesk extends Component<
                                 @tone='neutral'
                                 @appearance='link'
                                 @size='s'
-                                {{on 'click' (fn this.openCard p)}}
+                                {{on 'click' (fn this.openCard p 'isolated')}}
                               >{{p.name}}</Button></td>
                             <td class='num mono'>{{p.onHand}}</td>
                             <td><span class='status'><span
@@ -1484,7 +1528,7 @@ export class AssetMaintenanceDesk extends Component<
                           </Field>
                           <Field
                             @label='Cost approval threshold'
-                            @hint='Work orders above this estimated cost wait for approval.'
+                            @hint='Requested work orders that cost more than this are listed as awaiting approval. Leave empty for none.'
                             as |id|
                           >
                             <Input
@@ -1560,7 +1604,7 @@ export class AssetMaintenanceDesk extends Component<
                       <button
                         type='button'
                         class='att'
-                        {{on 'click' (fn this.openCard a.card)}}
+                        {{on 'click' (fn this.openCard a.card 'isolated')}}
                       >
                         <span class='att-text'>
                           <span class='strong'>{{a.label}}</span>

@@ -1,15 +1,17 @@
 import { htmlSafe } from '@ember/template';
 
-export const WO_STATUS_LABEL: Record<string, string> = {
-  requested: 'Requested',
-  approved: 'Approved',
-  scheduled: 'Scheduled',
-  'in-progress': 'In progress',
-  'on-hold': 'On hold',
-  completed: 'Completed',
-  closed: 'Closed',
-  cancelled: 'Canceled',
-};
+import {
+  AssetStatusField,
+  WorkOrderStatusField,
+} from '../maintenance-vocabulary';
+
+// Labels are read from the status fields, the one place that names them.
+const labels = (options: { value: string; label?: string }[]) =>
+  Object.fromEntries(options.map((o) => [o.value, o.label ?? o.value]));
+
+export const WO_STATUS_LABEL: Record<string, string> = labels(
+  WorkOrderStatusField.statusOptions,
+);
 
 // Status dots use theme tokens only: waiting work reads hot, moving work green.
 const WO_STATUS_DOT: Record<string, string> = {
@@ -26,14 +28,9 @@ const ASSET_STATUS_DOT: Record<string, string> = {
   'out-of-service': 'var(--destructive)',
 };
 
-export const ASSET_STATUS_LABEL: Record<string, string> = {
-  'in-service': 'In service',
-  'out-of-service': 'Out of service',
-  'under-maintenance': 'Under maintenance',
-  'in-storage': 'In storage',
-  'on-loan': 'On loan',
-  disposed: 'Disposed',
-};
+export const ASSET_STATUS_LABEL: Record<string, string> = labels(
+  AssetStatusField.statusOptions,
+);
 
 export function dot(value: string | undefined) {
   return htmlSafe(`--dot: ${value || 'var(--muted-foreground)'}`);

@@ -26,6 +26,8 @@ interface Signature {
     workOrders: WorkOrder[];
     onOpen?: (workOrder: WorkOrder) => void;
     onChange?: (workOrder: WorkOrder) => void;
+    /** Called for a drop on Completed, so the host can run Complete Work Order. */
+    onComplete?: (workOrder: WorkOrder) => void;
   };
   Element: HTMLElement;
 }
@@ -33,7 +35,8 @@ interface Signature {
 /**
  * The Work Order kanban on Pret UI Board. A column is a status; a drop
  * writes the new status only when the status graph allows the move, and
- * placements are derived from `wo.status`, so a refused move snaps back.
+ * placements are derived from `wo.status`, so a refused move snaps back. A
+ * drop on Completed is handed to `@onComplete` instead of written here.
  */
 export class WorkOrderBoard extends GlimmerComponent<Signature> {
   columns = COLUMNS;
@@ -57,6 +60,12 @@ export class WorkOrderBoard extends GlimmerComponent<Signature> {
       let wo = this.list[p.index];
       if (!wo || wo.status === p.columnId || !p.columnId) continue;
       if (!canTransition(WorkOrderStatusField, wo.status, p.columnId)) continue;
+      // Completing has checks of its own and advances the plan, so the board
+      // never writes it: the host completes, or the card snaps back.
+      if (p.columnId === 'completed') {
+        this.args.onComplete?.(wo);
+        continue;
+      }
       (wo as any).status = p.columnId;
       if (p.columnId === 'scheduled' && !wo.scheduledFor) {
         wo.scheduledFor = new Date();
