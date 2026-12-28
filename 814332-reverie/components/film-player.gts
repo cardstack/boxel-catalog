@@ -534,9 +534,18 @@ class FilmTransport extends Component<TransportSignature> {
 
   /** A preview starts itself once the score has had a moment to compile. */
   start = modifier(() => {
-    if (!this.args.autoplay || !isLiveRender()) return;
-    return this.head.startAfter(600);
+    if (!isLiveRender()) return;
+    if (this.args.autoplay) return this.head.startAfter(600);
+    // a bare preview has no title card: rather than its empty first frame,
+    // it rests where the first scene's images have arrived
+    if (this.args.bare) return this.head.restAfter(600, this.restAt);
+    return;
   });
+
+  get restAt() {
+    let start = this.args.marks[0]?.start ?? 0;
+    return Math.min(start + 2.4, Math.max(0, this.args.total - 0.8));
+  }
 
   get currentMark() {
     let marks = this.args.marks;

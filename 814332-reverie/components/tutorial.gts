@@ -25,8 +25,8 @@ import type { Story } from '../story';
 import { STAGE_H, STAGE_W, safeColour } from '../lib/reverie';
 import {
   CHAPTERS,
-  STAGED_IMAGES,
   buildChapters,
+  fitsTutorial,
   type Pic,
   type Script,
   type TutorialData,
@@ -647,13 +647,9 @@ export class Tutorial extends Component<TutorialSignature> {
   }
 
   /** Whether the linked film is the sample one the chapters are staged on. */
-  get fitsTutorial() {
-    let pics = this.data?.pics ?? {};
-    return STAGED_IMAGES.every((slug) => pics[slug]);
-  }
   /** A film is linked, but not the one the chapters are staged on. */
   get wrongFilm() {
-    return Boolean(this.data) && !this.fitsTutorial;
+    return Boolean(this.data) && !fitsTutorial(this.data?.pics ?? {});
   }
 
   @cached

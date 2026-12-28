@@ -114,7 +114,8 @@ class MoveView extends Component<typeof Move> {
     return this.args.model as Move;
   }
   // the preview plays and loops by itself, unless the viewer asked for
-  // reduced motion: then it waits, still on its poster, for Play
+  // reduced motion: then it rests on a frame where the images have
+  // arrived (see FilmTransport) and waits for Play
   get playsByItself() {
     return !(
       typeof window !== 'undefined' &&

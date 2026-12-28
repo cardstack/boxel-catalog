@@ -173,6 +173,27 @@ export class PlayHead {
     return () => clearTimeout(id);
   }
 
+  /**
+   * For a player that doesn't play by itself: after `ms` (once the score
+   * has compiled), rest on frame `t` instead of the empty first frame.
+   */
+  restAfter(ms: number, t: number) {
+    // the score may not have compiled yet: try again until it has (about
+    // three seconds at most), since a seek before then moves nothing
+    let tries = 0;
+    let id = 0;
+    let rest = () => {
+      if (this.playing || this.t !== 0) return;
+      if (this.opts.clock().run) {
+        this.scrub(t);
+      } else if (tries++ < 30) {
+        id = window.setTimeout(rest, 100);
+      }
+    };
+    id = window.setTimeout(rest, ms);
+    return () => clearTimeout(id);
+  }
+
   stop() {
     this.playing = false;
     clearTimeout(this.raf);

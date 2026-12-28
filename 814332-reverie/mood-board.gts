@@ -103,7 +103,8 @@ class BoardView extends Component<typeof MoodBoard> {
     let cols: KanbanColumnConfig[] = this.groups.map((g, i) => ({
       key: g.name,
       label: g.name,
-      color: g.colour || null,
+      // card data: only a checked hex value reaches the column's style
+      color: safeColour(g.colour) ?? null,
       wipLimit: null,
       collapsed: false,
       sortOrder: i + 1,

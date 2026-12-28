@@ -62,6 +62,11 @@ export const STAGED_IMAGES = [
   'candle-tables',
 ];
 
+/** Whether a film's images include every one the staged chapters use. */
+export function fitsTutorial(pics: Record<string, unknown>): boolean {
+  return STAGED_IMAGES.every((slug) => Boolean(pics[slug]));
+}
+
 export const CHAPTERS: Chapter[] = [
   {
     key: 'attach',
