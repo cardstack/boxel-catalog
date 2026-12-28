@@ -1,0 +1,148 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Property Marketplace",
+      "summary": "Keep your whole book of property listings on one desk. Bring each property's address, asking price, photos and listing agent. You get the asking value of everything live on the market, a book you can search, sort and filter by stage from draft to sold, and a short list of what needs you: live listings past 30 days on the market and drafts missing photos or a price. Each property opens as its own page with a pre-publish checklist. Publishing is simulated: it marks the listing published and gives it a mock MLS number, and contacts no portal.\n\nShown here with seven sample properties and two sample agents. The sample photos are linked from Unsplash and stay with their owners; bring your own.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/property-marketplace-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../real-estate/Spec/channel-selector"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../real-estate/Spec/property-listing"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../real-estate/Spec/publish-checklist"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../real-estate/Spec/schedule-picker"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../real-estate/Spec/publish-listing-command"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../PropertyMarketplaceApp/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../real-estate/PropertyListing/9-harbor-view"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../real-estate/PropertyListing/1024-elm-street"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../real-estate/PropertyListing/14-birchwood-lane"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../real-estate/PropertyListing/31-orchard-row"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../real-estate/PropertyListing/5-mill-pond-road"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../real-estate/PropertyListing/742-evergreen-terrace"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../real-estate/PropertyListing/88-quarry-lane"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "../../../Tag/dashboard"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/real-estate-property"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

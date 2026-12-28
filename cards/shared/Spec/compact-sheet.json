@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Compact Sheet\n\nA shared module of the catalog's `cards/shared` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: Sheet, SheetSection, SheetRows, SheetLine, SheetStat, SheetEmpty, HeadAction, IsoHead and more.",
+      "ref": {
+        "module": "../compact-sheet",
+        "name": "Sheet"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Compact Sheet",
+      "cardDescription": "Compact Sheet: a shared module in cards/shared that exports Sheet, SheetSection, SheetRows, SheetLine, SheetStat, SheetEmpty, HeadAction, IsoHead and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
