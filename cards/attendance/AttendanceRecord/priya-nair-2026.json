@@ -1,0 +1,129 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "userId": "@priya.nair:boxel.example",
+      "managerUserId": "@marcus.webb:boxel.example",
+      "year": "2026",
+      "yearStart": "2026-01-01",
+      "yearEnd": "2026-12-31",
+      "allowances": {
+        "vacation": 20,
+        "sick": 10,
+        "personal": 3
+      },
+      "schedule": {
+        "timezone": "America/New_York",
+        "scheduledArrival": "08:30",
+        "scheduledDeparture": "17:00",
+        "graceMinutes": 5
+      },
+      "requiresCode": false,
+      "punches": [
+        {
+          "eventId": "priya-1123-in",
+          "kind": "punch",
+          "direction": "in",
+          "punchedAt": "2026-11-23T13:27:00.000Z",
+          "assurance": "button",
+          "by": "@priya.nair:boxel.example",
+          "state": "recorded"
+        },
+        {
+          "eventId": "priya-1123-out",
+          "kind": "punch",
+          "direction": "out",
+          "punchedAt": "2026-11-23T22:04:00.000Z",
+          "assurance": "button",
+          "by": "@priya.nair:boxel.example",
+          "state": "recorded"
+        },
+        {
+          "eventId": "priya-1124-in",
+          "kind": "punch",
+          "direction": "in",
+          "punchedAt": "2026-11-24T13:52:00.000Z",
+          "assurance": "button",
+          "by": "@priya.nair:boxel.example",
+          "state": "recorded"
+        },
+        {
+          "eventId": "priya-1124-out",
+          "kind": "punch",
+          "direction": "out",
+          "punchedAt": "2026-11-24T22:10:00.000Z",
+          "assurance": "button",
+          "by": "@priya.nair:boxel.example",
+          "state": "recorded"
+        },
+        {
+          "eventId": "priya-1130-in",
+          "kind": "punch",
+          "direction": "in",
+          "punchedAt": "2026-11-30T13:29:00.000Z",
+          "assurance": "button",
+          "by": "@priya.nair:boxel.example",
+          "state": "recorded"
+        },
+        {
+          "eventId": "priya-1130-fix",
+          "kind": "correction",
+          "direction": "out",
+          "punchedAt": "2026-11-30T22:05:00.000Z",
+          "assurance": "correction",
+          "by": "@priya.nair:boxel.example",
+          "reason": "Forgot to check out before leaving.",
+          "state": "pending",
+          "requestedAt": "2026-12-01T13:35:00.000Z"
+        },
+        {
+          "eventId": "priya-1201-in",
+          "kind": "punch",
+          "direction": "in",
+          "punchedAt": "2026-12-01T13:31:00.000Z",
+          "assurance": "button",
+          "by": "@priya.nair:boxel.example",
+          "state": "recorded"
+        },
+        {
+          "eventId": "priya-1201-out",
+          "kind": "punch",
+          "direction": "out",
+          "punchedAt": "2026-12-01T22:01:00.000Z",
+          "assurance": "button",
+          "by": "@priya.nair:boxel.example",
+          "state": "recorded"
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "employee": {
+        "links": {
+          "self": "../../hr/Employee/priya-nair"
+        }
+      },
+      "display": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../attendance-record",
+        "name": "AttendanceRecord"
+      }
+    }
+  }
+}

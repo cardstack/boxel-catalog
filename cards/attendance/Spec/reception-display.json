@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Reception Display\n\nOpen it on a screen at the entrance and press **Start the display**. It shows a QR code and the same six characters in text, and changes them every 30 seconds until you press **Stop**. People enter the code in the Time Card to check in or out.\n\nSet `location`. The rest (`code`, `issuedAt`, `issuedAtSerial`, `previousCode`, `previousIssuedAtSerial`) is written by the screen. The code before the current one is still accepted for a short while, so one read just before a change works. If the screen can't get a new code it stops showing the old one and says it is waiting.\n\n```ts\nimport { ReceptionDisplay } from '@cardstack/catalog/cards/attendance/reception-display';\n```\n\nTo require the code, link this card as `display` on each Attendance Record and turn on `requiresCode`.\n\n### Operations\n- `rotate`: replaces the code and keeps the previous one. The screen calls it.\n\n### Before you use it\nAnyone who can read this card or call `rotate` can check in from anywhere. Give both only to the account the screen is signed in as, never to staff. Run one screen per card: two screens on one card replace each other's codes.\n\n### Non-goals\nShows that someone saw the code recently, not who they are. A code sent to a colleague works until it expires.\n\n### Example\n`ReceptionDisplay/front-desk`, before it is started.",
+      "ref": {
+        "module": "../reception-display",
+        "name": "ReceptionDisplay"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Reception Display",
+      "cardDescription": "A screen for the front desk with a check-in code that changes every 30 seconds, so people check in only when they are there.",
+      "cardInfo": {
+        "name": "Reception Display",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../ReceptionDisplay/front-desk"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

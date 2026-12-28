@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Attendance Record\n\nOne card per person per year. It holds their punches and works out the rest.\n\n- Who: `employee`, `userId` (the person who may check in on it) and `managerUserId` (who decides their corrections and leave).\n- The year: `year`, `yearStart`, `yearEnd`, and `allowances`, the whole days of vacation, sick and personal leave it grants.\n- `schedule`: the time zone, scheduled arrival and departure, and grace minutes. The time zone decides which day a punch belongs to.\n- `punches`: every check-in, check-out and correction, stamped by the realm's clock.\n- `requiresCode` and `display`: set both to accept a punch only with the code on a Reception Display.\n\nComputed: `days` (first in, last out, minutes, lateness and a verdict for each day), `pendingCorrections` and `status`. `status` is as of the last index; the page reads it live.\n\n```ts\nimport { AttendanceRecord } from '@cardstack/catalog/cards/attendance/attendance-record';\n```\n\n### How days are counted\nA check-out closes the check-in before it when it comes within 12 hours, so a night shift counts toward the day it started. A forgotten check-out counts no minutes until a manager approves a correction.\n\n### Operations\n- `checkIn`, `checkOut`: add a punch now.\n- `checkInWithCode`, `checkOutWithCode`: the same, checked against the reception code.\n- `requestCorrection`: asks for a missing punch, with a reason. `decideCorrection` approves or declines it.\n- `requestLeave`: creates a Leave Request for the caller. Sick and personal days are approved as filed, at most 5 days at a time.\n- `mine`, `myTeam`: queries for the caller's own records and those of the people they manage.\n\n### Before you use it\nThe operations don't decide who may call them. Add a realm policy that lets people punch only on their own record, and only managers decide corrections.\n\n### Non-goals\nNot payroll: it counts minutes, not pay or overtime. Leave doesn't carry over between years.\n\n### Example\n`AttendanceRecord/priya-nair-2026`: a day on time, a late one, a day with a forgotten check-out whose correction is waiting, and another on time.",
+      "ref": {
+        "module": "../attendance-record",
+        "name": "AttendanceRecord"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Attendance Record",
+      "cardDescription": "One person's year of check-ins and check-outs, folded into days that say when they came, left, and were late.",
+      "cardInfo": {
+        "name": "Attendance Record",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../AttendanceRecord/priya-nair-2026"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
