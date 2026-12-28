@@ -1,0 +1,198 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Audit Compliance Desk",
+      "summary": "Keep every policy, report and piece of audit evidence in one register you can show an auditor. Add each document with its file, owner and version, and record its SHA-256 hash once it has been taken. You get a list that shows which documents are hashed and usable as evidence, which are not yet, and which earlier version each one replaced, with versions kept together, newest on top. A second tab is a reference for the severity, evaluation, trust and resolution values audits use.\n\nShown here with twelve sample documents for Northbridge Industries, certified by Meridian Assurance (both fictional).\n\n**What you need:** your documents, who owns each, and a hash for the ones you rely on as evidence. The desk records a hash; it does not compute one.\n\n**Sample data:** the documents, organisation and certification body are invented. Delete them when you add your own.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/audit-compliance-desk"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/desk"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/register-order"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../audit/Spec/certification-authority"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../audit/Spec/document-preview"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../audit/Spec/document"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../audit/Spec/evidence-hash"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../audit/Spec/severity-vocabulary"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../hr/Spec/file-download-link"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../AuditComplianceDesk/northbridge"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../audit/Document/access-control-policy-v3"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../audit/Document/access-control-policy-v2"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../audit/Document/firewall-rule-review-sep"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../audit/Document/infosec-policy-2025"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../audit/Document/infosec-policy-2026"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../audit/Document/internal-audit-report-h1"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../audit/Document/joiner-leaver-checklist"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../audit/Document/q3-backup-restore-test"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../audit/Document/risk-score-export-fy26h1"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../audit/Document/risk-score-export-fy26h2"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../audit/Document/security-awareness-log"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../audit/Document/vendor-soc2-type2-report"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/legal-compliance"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/quality-assurance"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/audit-compliance-desk.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/audit-compliance-desk.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

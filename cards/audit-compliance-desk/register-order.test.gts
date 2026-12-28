@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 
-import { registerOrder } from './register-order';
+import { registerCounts, registerOrder } from './register-order';
 
 function doc(id: string, hashedAt: string | null, supersedes?: any) {
   return { id, hashedAt, supersedes };
@@ -30,6 +30,20 @@ export function runTests() {
       let b: any = doc('b', '2026-02-01', a);
       a.supersedes = b;
       assert.strictEqual(registerOrder([a, b]).length, 2);
+    });
+
+    test('the counts split hashed from unhashed', function (assert) {
+      let v1 = { id: 'v1', contentHash: ' ' };
+      let v2 = { id: 'v2', contentHash: 'abc', supersedes: v1 };
+      let other = { id: 'x', contentHash: 'd' };
+      assert.deepEqual(registerCounts([v1, v2, other]), {
+        total: 3,
+        hashed: 2,
+        unhashed: 1,
+        superseding: 1,
+        usable: 67,
+      });
+      assert.strictEqual(registerCounts([]).usable, 0);
     });
   });
 }

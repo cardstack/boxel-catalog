@@ -1,4 +1,4 @@
-import { waitUntil } from '@ember/test-helpers';
+import { click, waitUntil } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 
 import {
@@ -29,11 +29,15 @@ function desk() {
   };
 }
 
-function documentCard(title: string, contentHash: string | null) {
+function documentCard(
+  title: string,
+  contentHash: string | null,
+  kind = 'evidence',
+) {
   return {
     data: {
       type: 'card',
-      attributes: { title, kind: 'evidence', contentHash },
+      attributes: { title, kind, contentHash },
       meta: { adoptsFrom: { module: documentModule, name: 'Document' } },
     },
   };
@@ -51,6 +55,18 @@ function stat(label: string): string | undefined {
   return document
     .querySelector(`[data-test-stat="${label}"] [data-test-pretui-stat-label]`)
     ?.nextElementSibling?.textContent?.trim();
+}
+
+function kindChips(): HTMLInputElement[] {
+  return [
+    ...document.querySelectorAll<HTMLInputElement>(
+      '[data-test-kind-filter] input[type="radio"]',
+    ),
+  ];
+}
+
+function chipLabel(chip: HTMLInputElement): string | undefined {
+  return chip.labels?.[0]?.textContent?.trim();
 }
 
 export function runTests() {
@@ -119,6 +135,42 @@ export function runTests() {
         assert.strictEqual(stat('Documents'), '2', 'the masthead counts them');
         assert.strictEqual(stat('Hashed'), '1', 'one is hashed');
         assert.strictEqual(stat('Not yet hashed'), '1', 'one is not');
+      });
+
+      test('the kind filter offers only the kinds the register holds', async function (assert) {
+        await setupAcceptanceTestRealm({
+          realmURL,
+          mockMatrixUtils,
+          contents: {
+            ...SYSTEM_CARD_FIXTURE_CONTENTS,
+            'AuditComplianceDesk/main.json': desk(),
+            'Document/evidence.json': documentCard('Access review Q3', null),
+            'Document/procedure.json': documentCard(
+              'Incident response procedure',
+              null,
+              'procedure',
+            ),
+          },
+        });
+        await open();
+        await waitUntil(
+          () => document.querySelectorAll('[data-test-document-row]').length,
+          { timeout: 30000 },
+        );
+
+        assert.deepEqual(
+          kindChips().map(chipLabel),
+          ['All', 'Procedure', 'Evidence'],
+          'a chip for each kind held, and none for an absent kind',
+        );
+
+        await click(kindChips().find((c) => chipLabel(c) === 'Procedure')!);
+        assert
+          .dom('[data-test-document-row]')
+          .exists({ count: 1 }, 'the chip filters the register');
+        assert
+          .dom('[data-test-document-row]')
+          .includesText('Incident response procedure');
       });
 
       test('it renders an empty realm with an empty register', async function (assert) {
