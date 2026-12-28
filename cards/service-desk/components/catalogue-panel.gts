@@ -146,6 +146,11 @@ export class CataloguePanel extends GlimmerComponent<Signature> {
     return ((this.rowsQuery?.instances ?? []) as CardDef[]).filter(Boolean);
   }
 
+  // Every match, not only the page of rows the query loaded.
+  get total(): number {
+    return this.rowsQuery?.meta?.page?.total ?? this.rows.length;
+  }
+
   get problem(): string | undefined {
     if (this.createProblem) return this.createProblem;
     let errors = (this.rowsQuery as any)?.errors as
@@ -229,7 +234,7 @@ export class CataloguePanel extends GlimmerComponent<Signature> {
     <section class='cp' aria-label={{@label}} ...attributes>
       <header class='cp-head'>
         <h2>{{@label}}</h2>
-        <span class='mono'>{{this.rows.length}} rows</span>
+        <span class='mono'>{{this.total}} rows</span>
       </header>
       <div class='cp-tools'>
         <LayoutControl

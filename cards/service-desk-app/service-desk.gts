@@ -34,6 +34,7 @@ import {
   SidebarTrigger,
 } from '@cardstack/pretui/components/sidebar';
 import { Stat } from '@cardstack/pretui/components/stat';
+import type { PretuiToneArg } from '@cardstack/pretui/pretui-primitives';
 import { consume } from 'ember-provide-consume-context';
 import { CardCrudFunctionsContextName } from '@cardstack/runtime-common';
 import LifeBuoyIcon from '@cardstack/boxel-icons/life-buoy';
@@ -85,6 +86,13 @@ interface Section {
   label: string;
   panels: Panel[];
 }
+
+// A lens names its tone in the desk's words; Pret UI's Stat paints its own.
+const LENS_TONE: Record<string, PretuiToneArg> = {
+  bad: 'danger',
+  warn: 'warning',
+  ok: 'success',
+};
 
 // Three sections, grouped by the job somebody is doing: work, reference and
 // configuration. An agent's whole world is the first section; the other two
@@ -321,6 +329,14 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
     return Boolean(this.panel.cardClass) && this.realms.length > 0;
   }
 
+  // The open catalogue tab, as a list of none or one: the template keys on
+  // it so a tab change mounts a fresh panel, and the types say what a
+  // catalogue tab always has.
+  get catalogues() {
+    let { cardClass, columns } = this.panel;
+    return cardClass && columns ? [{ ...this.panel, cardClass, columns }] : [];
+  }
+
   get panel(): Panel {
     return (
       this.section.panels.find((p) => p.id === this.panelId) ??
@@ -347,17 +363,20 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
     ReturnType<getCards> | undefined
   > = {};
 
-  // SidebarItem's @badge takes a string.
+  // SidebarItem's @badge takes a string. A catalogue tab's badge is the
+  // query's total match count, not the length of the one page it loaded.
   countOf = (p: Panel): string | undefined => {
+    let q = this.countQueries[p.id];
     let n = p.isQueue
       ? this.tickets.filter((t) => matchesLens(t, 'open')).length
-      : this.countQueries[p.id]?.instances?.length;
+      : (q?.meta?.page?.total ?? q?.instances?.length);
     return n === undefined ? undefined : String(n);
   };
 
   get lensStats() {
     return LENSES.map((spec) => ({
       ...spec,
+      tone: LENS_TONE[spec.tone ?? ''] ?? 'neutral',
       count: this.tickets.filter((t) => matchesLens(t, spec.key)).length,
       active: spec.key === this.lens,
     }));
@@ -390,7 +409,7 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
 
   @tracked selectedTicket: Ticket | undefined;
 
-  // The three filters the console owns, because two surfaces read them: the
+  // The two filters the console owns, because two surfaces read them: the
   // rail draws the counts and the list draws the rows.
   @tracked lens: Lens = 'open';
   @tracked queueName: string | undefined;
@@ -523,17 +542,19 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
                 <h1>{{this.panel.label}}</h1>
                 <p class='sub'>{{this.panel.purpose}}</p>
               </header>
-              <Button
-                @icon={{PlusIcon}}
-                class='new-ticket'
-                @tone='neutral'
-                @appearance='outlined'
-                @size='s'
-                @busy={{this.creating}}
-                {{on 'click' this.newTicket}}
-              >
-                New ticket
-              </Button>
+              {{#if this.isInteractive}}
+                <Button
+                  @icon={{PlusIcon}}
+                  class='new-ticket'
+                  @tone='neutral'
+                  @appearance='outlined'
+                  @size='s'
+                  @busy={{this.creating}}
+                  {{on 'click' this.newTicket}}
+                >
+                  New ticket
+                </Button>
+              {{/if}}
             </div>
 
             {{#if this.isInteractive}}
@@ -550,7 +571,7 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
                         <Stat
                           @label={{s.label}}
                           @value={{s.count}}
-                          @tone={{if s.tone s.tone 'neutral'}}
+                          @tone={{s.tone}}
                           @hint={{s.hint}}
                           @roll={{false}}
                         />
@@ -601,7 +622,7 @@ class ServiceDeskConsole extends GlimmerComponent<ConsoleSignature> {
                   </div>
                 </div>
               {{else if this.canShowPanel}}
-                {{#each (array this.panel) key='id' as |panel|}}
+                {{#each this.catalogues key='id' as |panel|}}
                   <CataloguePanel
                     @cardClass={{panel.cardClass}}
                     @context={{@context}}
