@@ -22,13 +22,6 @@
           "order": 1
         },
         {
-          "name": "Blues",
-          "description": "Night and cold light",
-          "colour": "#2F4A6E",
-          "madeBy": "ai",
-          "order": 2
-        },
-        {
           "name": "Timeline",
           "description": "What happened, in order",
           "colour": "#C9B07A",

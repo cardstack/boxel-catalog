@@ -278,7 +278,9 @@ export class ReverieHome extends CardDef {
   @field boards = linksToMany(() => MoodBoard, { query: {} });
   @field stories = linksToMany(() => Story, { query: {} });
   @field moves = linksToMany(() => Move, { query: {} });
-  // the film the 'Watch how it works' tutorial is staged around
+  // the film the 'Watch how it works' tutorial is staged around: it must be
+  // the sample Glasshouse Wedding film (Story/our-day), whose images the
+  // staged chapters are choreographed with
   @field tutorialFilm = linksTo(() => Story);
 
   @field cardTitle = contains(StringField, {

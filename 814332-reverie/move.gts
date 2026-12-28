@@ -27,10 +27,9 @@ import { formatDay, type MoveSettingsData } from './lib/reverie';
 import { Story } from './story';
 import { BoardImage } from './board-image';
 
-// A move is how images travel in a film. It is SETTINGS first: plain numbers
-// the film player reads, which cannot break anything. Only a move the
-// settings cannot describe is written as code (kind = code), and the player
-// plays its closest settings until that code exists.
+// A move is how images travel in a film: SETTINGS, plain numbers the film
+// player reads, which cannot break anything. A movement the settings can't
+// describe gets the closest settings, and the agent says what it couldn't do.
 
 const ORIGINS = ['centre', 'left', 'right', 'top', 'bottom', 'around'];
 const EASES = ['gentle', 'snappy', 'slow', 'linear'];
@@ -114,6 +113,14 @@ class MoveView extends Component<typeof Move> {
   get m() {
     return this.args.model as Move;
   }
+  // the preview plays and loops by itself, unless the viewer asked for
+  // reduced motion: then it waits, still on its poster, for Play
+  get playsByItself() {
+    return !(
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    );
+  }
   @cached
   get film() {
     return previewFilm(this.m);
@@ -172,8 +179,8 @@ class MoveView extends Component<typeof Move> {
             @film={{this.film}}
             @filmId={{if this.m.id this.m.id 'move-preview'}}
             @bare={{true}}
-            @loop={{true}}
-            @autoplay={{true}}
+            @loop={{this.playsByItself}}
+            @autoplay={{this.playsByItself}}
           />
           <p class='move__tested'>
             {{#if this.m.tested}}
@@ -330,18 +337,18 @@ class MoveDiagram extends GlimmerComponent<{
   }
   <template>
     <span class={{this.cls}} aria-hidden='true'>
-      <i class='d d1'>{{#if (this.photo 0)}}<img
+      <span class='d d1'>{{#if (this.photo 0)}}<img
             src={{this.photo 0}}
             alt=''
-          />{{/if}}</i>
-      <i class='d d2'>{{#if (this.photo 1)}}<img
+          />{{/if}}</span>
+      <span class='d d2'>{{#if (this.photo 1)}}<img
             src={{this.photo 1}}
             alt=''
-          />{{/if}}</i>
-      <i class='d d3'>{{#if (this.photo 2)}}<img
+          />{{/if}}</span>
+      <span class='d d3'>{{#if (this.photo 2)}}<img
             src={{this.photo 2}}
             alt=''
-          />{{/if}}</i>
+          />{{/if}}</span>
     </span>
     <style scoped>
       .dia {
@@ -511,9 +518,7 @@ export class Move extends CardDef {
 
   @field name = contains(StringField);
   @field description = contains(TextAreaField);
-  @field kind = contains(
-    enumField(StringField, { options: ['settings', 'code'] }),
-  );
+  @field kind = contains(enumField(StringField, { options: ['settings'] }));
   @field settings = contains(MoveSettings);
   @field madeBy = contains(
     enumField(StringField, { options: ['built-in', 'agent'] }),

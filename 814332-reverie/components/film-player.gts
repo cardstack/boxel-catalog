@@ -7,7 +7,7 @@
 // scrubbing are all writes to `run.time`. Nothing inside the region renders
 // again, so no pass ever replaces the run while it is being driven.
 import Component from '@glimmer/component';
-import { cached, tracked } from '@glimmer/tracking';
+import { cached } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
@@ -15,8 +15,9 @@ import { modifier } from 'ember-modifier';
 // @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { Choreo } from '@cardstack/choreo';
 // @ts-expect-error the host serves this module; the catalog type check has no declarations for it
-import { afterSettle, motion } from 'glimmer-motion';
+import { motion } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
+import { PlayHead, ScoreStage, fitStage, type ScoreClock } from './score';
 import { Button } from '@cardstack/pretui/components/button';
 import { Slider } from '@cardstack/pretui/components/slider';
 import {
@@ -31,21 +32,6 @@ import {
   type MoveSettingsData,
   type Track,
 } from '../lib/reverie';
-
-// The run members the clock uses. Declared here because the catalog type
-// check cannot resolve @cardstack/choreo's own types.
-interface ChoreoRun {
-  readonly duration: number;
-  readonly parked: boolean;
-  time: number;
-  advance(): void;
-  pause(): void;
-}
-
-// the next animation step, about 30 times a second (a timer, so it stops
-// with the page and never drives state from the browser's paint loop)
-const nextFrame = (fn: (now: number) => void) =>
-  window.setTimeout(() => fn(performance.now()), 33);
 
 export interface FilmImage {
   url?: string | null;
@@ -100,24 +86,6 @@ interface Mark {
   poster: string | null;
 }
 
-/** Plain, untracked: read from the play bar's frame loop. */
-class FilmClock {
-  c?: { run: ChoreoRun | null };
-  get run() {
-    return this.c?.run ?? null;
-  }
-  seek(t: number) {
-    let run = this.run;
-    if (!run) return;
-    // the head gate held the clock at zero; open it once, or every seek parks back on it
-    if (run.parked) run.advance();
-    run.pause();
-    // A run allowed to reach its own end is finished and replays on the next
-    // render, so the clock always stops a hair short of it.
-    run.time = Math.min(Math.max(0, t), Math.max(0, run.duration - 0.001));
-  }
-}
-
 interface Signature {
   Args: {
     film: FilmData;
@@ -133,8 +101,7 @@ interface Signature {
 }
 
 export class FilmPlayer extends Component<Signature> {
-  clock = new FilmClock();
-  @tracked take = 0;
+  stage = new ScoreStage();
 
   get live() {
     return isLiveRender();
@@ -263,59 +230,20 @@ export class FilmPlayer extends Component<Signature> {
     return htmlSafe(`width:${STAGE_W}px;height:${STAGE_H}px`);
   }
 
-  /** The region compiles a score from a pass; one bump after mount makes one. */
-  mount = modifier(() => {
-    // a paint callback, as the Choreo gallery's scrubbed demos do: the bump must land after the region's first paint
-    let id = nextFrame(() => (this.take = this.take + 1));
-    return () => clearTimeout(id);
-  });
-
-  /**
-   * The film whose score the region has compiled. Once it has one the region
-   * sits out render passes (`@idle`): since Choreo snapshots every mounted
-   * region on any render, the play bar's per-frame update would otherwise
-   * replace the run each frame, back at its head, and the picture would never
-   * move. A new film wakes it for one pass.
-   */
-  @tracked restingFor: unknown = null;
   get resting() {
-    return this.restingFor !== null && this.restingFor === this.args.film;
+    return this.stage.isResting(this.args.film);
   }
-
-  wire = modifier(
-    (
-      _el: Element,
-      [c, source]: [{ run: ChoreoRun | null }, unknown, number],
-    ) => {
-      this.clock.c = c;
-      this.clock.seek(0);
-      afterSettle(() => {
-        this.clock.seek(0);
-        if (c.run && this.restingFor !== source) this.restingFor = source;
-      });
-    },
-  );
-
-  /** Scales the fixed 960×540 stage to the screen's width. */
-  fit = modifier((el: HTMLElement) => {
-    let set = () =>
-      el.style.setProperty('--k', String(el.clientWidth / STAGE_W));
-    set();
-    let ro = new ResizeObserver(set);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
 
   <template>
     <div class='film' data-test-film>
-      <div class='screen' {{this.fit}}>
+      <div class='screen' {{fitStage}}>
         {{#if this.live}}
-          <div class='stage' style={{this.stageStyle}} {{this.mount}}>
+          <div class='stage' style={{this.stageStyle}} {{this.stage.mount}}>
             <Choreo class='region' @idle={{this.resting}} as |c|>
               <span
                 class='wire'
-                data-take={{this.take}}
-                {{this.wire c @film this.take}}
+                data-take={{this.stage.take}}
+                {{this.stage.wire c @film this.stage.take}}
               ></span>
               {{#each this.participants key='id' as |p|}}
                 <div class='slot' style={{p.slotStyle}}>
@@ -392,7 +320,7 @@ export class FilmPlayer extends Component<Signature> {
         <span class='edge edge--r' aria-hidden='true'></span>
       </div>
       <FilmTransport
-        @clock={{this.clock}}
+        @clock={{this.stage.clock}}
         @total={{this.total}}
         @marks={{this.marks}}
         @loop={{@loop}}
@@ -582,7 +510,7 @@ export class FilmPlayer extends Component<Signature> {
 
 interface TransportSignature {
   Args: {
-    clock: FilmClock;
+    clock: ScoreClock;
     total: number;
     marks: Mark[];
     loop?: boolean;
@@ -593,38 +521,28 @@ interface TransportSignature {
 
 /** The play bar. Its own component, so its per-frame state never renders the stage. */
 class FilmTransport extends Component<TransportSignature> {
-  @tracked t = 0;
-  @tracked playing = false;
-  private raf = 0;
-  private last = 0;
+  head = new PlayHead({
+    clock: () => this.args.clock,
+    total: () => this.args.total,
+    loop: () => Boolean(this.args.loop),
+  });
 
   willDestroy() {
     super.willDestroy();
-    clearTimeout(this.raf);
+    this.head.stop();
   }
 
   /** A preview starts itself once the score has had a moment to compile. */
   start = modifier(() => {
     if (!this.args.autoplay || !isLiveRender()) return;
-    let id = setTimeout(() => {
-      if (!this.playing) this.toggle();
-    }, 600);
-    return () => clearTimeout(id);
+    return this.head.startAfter(600);
   });
-
-  get end() {
-    return Math.max(0, this.args.total - 0.001);
-  }
-
-  get timeText() {
-    return `${timecode(this.t)} / ${timecode(this.args.total)}`;
-  }
 
   get currentMark() {
     let marks = this.args.marks;
     let at = -1;
     marks.forEach((m, i) => {
-      if (this.t >= m.start) at = i;
+      if (this.head.t >= m.start) at = i;
     });
     return at;
   }
@@ -637,44 +555,9 @@ class FilmTransport extends Component<TransportSignature> {
     return m ? `${m.label} · ${m.caption}` : '';
   }
 
-  private frame = (now: number) => {
-    let dt = (now - this.last) / 1000;
-    this.last = now;
-    let next = this.t + dt;
-    if (next >= this.end) {
-      if (this.args.loop) {
-        next = 0;
-      } else {
-        next = this.end;
-        this.playing = false;
-      }
-    }
-    this.t = next;
-    this.args.clock.seek(next);
-    // the film's frame loop: a genuine animation clock
-    if (this.playing) this.raf = nextFrame(this.frame);
-  };
-
-  toggle = () => {
-    if (this.playing) {
-      this.playing = false;
-      clearTimeout(this.raf);
-      return;
-    }
-    if (this.t >= this.end - 0.01) this.t = 0;
-    this.playing = true;
-    this.last = performance.now();
-    this.raf = nextFrame(this.frame);
-  };
-
-  scrub = (value: number) => {
-    this.t = Math.min(Math.max(0, value), this.end);
-    this.args.clock.seek(this.t);
-  };
-
   /** A scene jump lands where its images have arrived, never on its empty first frame. */
   jump = (start: number) => {
-    this.scrub(start + 1.6);
+    this.head.scrub(start + 1.6);
   };
 
   <template>
@@ -684,9 +567,9 @@ class FilmTransport extends Component<TransportSignature> {
         @variant='primary'
         @size='l'
         @shape='square'
-        {{on 'click' this.toggle}}
+        {{on 'click' this.head.toggle}}
         data-test-film-play
-      >{{if this.playing 'Pause' 'Play'}}</Button>
+      >{{if this.head.playing 'Pause' 'Play'}}</Button>
       <div class='track'>
         <Slider
           class='scrub'
@@ -694,10 +577,10 @@ class FilmTransport extends Component<TransportSignature> {
           @min={{0}}
           @max={{@total}}
           @step={{0.05}}
-          @value={{this.t}}
-          @onValueChange={{this.scrub}}
+          @value={{this.head.t}}
+          @onValueChange={{this.head.scrub}}
         />
-        <span class='time'>{{this.timeText}}</span>
+        <span class='time'>{{this.head.timeText}}</span>
       </div>
     </div>
     {{#unless @bare}}

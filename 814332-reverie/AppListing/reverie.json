@@ -37,6 +37,11 @@
           "self": "../Spec/move"
         }
       },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/board-group"
+        }
+      },
       "examples.0": {
         "links": {
           "self": "../ReverieHome/home"
@@ -180,6 +185,21 @@
       "skills.1": {
         "links": {
           "self": "../Skill/sort-by-colour"
+        }
+      },
+      "skills.2": {
+        "links": {
+          "self": "../Skill/preferences-glasshouse-wedding"
+        }
+      },
+      "skills.3": {
+        "links": {
+          "self": "../Skill/preferences-harcourt-gallery-theft"
+        }
+      },
+      "skills.4": {
+        "links": {
+          "self": "../Skill/preferences-kitchen-shelf"
         }
       },
       "images.0": {

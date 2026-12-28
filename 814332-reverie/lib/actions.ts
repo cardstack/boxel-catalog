@@ -72,7 +72,11 @@ async function dropIfEmpty(
   if (!board || !name) return;
   let group = (board.groups ?? []).find((g: any) => g.name === name);
   if (!group || group.madeBy !== 'ai') return;
-  let left = (board.images ?? []).some(
+  let images = board.images ?? [];
+  // a full page means the board may hold images this load didn't read, so
+  // an AI group that looks empty here might not be: keep it
+  if (images.length >= BOARD_IMAGE_PAGE) return;
+  let left = images.some(
     (i: any) => i && i.id !== moved.id && i.group === name,
   );
   if (left) return;

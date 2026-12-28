@@ -49,6 +49,19 @@ export interface Chapter {
   line: string;
 }
 
+/**
+ * The staged chapters are choreographed around the sample Glasshouse
+ * Wedding film (Story/our-day): these images, in its Greens, Golds and
+ * Venue groups. A film without them can't stage the tutorial.
+ */
+export const STAGED_IMAGES = [
+  'fern-arch',
+  'eucalyptus-runner',
+  'gold-cutlery',
+  'glasshouse-dusk',
+  'candle-tables',
+];
+
 export const CHAPTERS: Chapter[] = [
   {
     key: 'attach',
