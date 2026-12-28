@@ -570,6 +570,41 @@ export function makeMockCatalogContents(
         },
       },
     },
+    // An `ftyp` box alone: enough to index as an MP4, with no stream to decode.
+    'Video/person.mp4': new Uint8Array([
+      0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0,
+    ]),
+    'Listing/person-video.json': {
+      data: {
+        type: 'card',
+        attributes: {
+          name: 'Person Video',
+          cardTitle: 'Person Video',
+        },
+        relationships: {
+          'images.0': {
+            links: { self: `${mockCatalogURL}Image/person-1.png` },
+            data: {
+              type: 'file-meta',
+              id: `${mockCatalogURL}Image/person-1.png`,
+            },
+          },
+          video: {
+            links: { self: `${mockCatalogURL}Video/person.mp4` },
+            data: {
+              type: 'file-meta',
+              id: `${mockCatalogURL}Video/person.mp4`,
+            },
+          },
+        },
+        meta: {
+          adoptsFrom: {
+            module: `${catalogRealmURL}catalog-app/listing/listing`,
+            name: 'CardListing',
+          },
+        },
+      },
+    },
     'Listing/unknown-only.json': {
       data: {
         type: 'card',

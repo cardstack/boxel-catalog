@@ -56,6 +56,7 @@ const catalogRealmMockURL = `http://test-realm/catalog/`;
 const authorListingId = `${nonCatalogRealmURL}Listing/author`;
 const catalogRealmAuthorListingId = `${catalogRealmMockURL}Listing/author`;
 const personListingId = `${nonCatalogRealmURL}Listing/person`;
+const personVideoListingId = `${nonCatalogRealmURL}Listing/person-video`;
 const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
@@ -963,6 +964,35 @@ export function runTests() {
         assert
           .dom('[data-test-listing-thumb="1"]')
           .hasAttribute('aria-pressed', 'true');
+      });
+
+      test('a listing with a video opens on it and switches to a screenshot and back', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: personVideoListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-video]');
+        assert
+          .dom('[data-test-listing-video]')
+          .hasAttribute(
+            'preload',
+            'none',
+            'nothing is fetched before playback',
+          );
+        assert
+          .dom('[data-test-listing-thumb="video"]')
+          .hasAttribute('aria-pressed', 'true');
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'false');
+
+        await click('[data-test-listing-thumb="0"]');
+        assert.dom('[data-test-listing-video]').doesNotExist();
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'true');
+
+        await click('[data-test-listing-thumb="video"]');
+        assert.dom('[data-test-listing-video]').exists();
       });
 
       test("Summary shows only the first two of a listing's examples", async function (assert) {
