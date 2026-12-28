@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "playerName": "Hannah Lim",
+      "flight": "Flight C",
+      "club": "Templer Park Golf Club"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../golf-entry",
+        "name": "GolfEntry"
+      }
+    }
+  }
+}

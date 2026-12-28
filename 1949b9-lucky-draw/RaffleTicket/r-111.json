@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ticketNumber": "R-111",
+      "buyer": "Oliver",
+      "className": "4 Cempaka"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../raffle-ticket",
+        "name": "RaffleTicket"
+      }
+    }
+  }
+}

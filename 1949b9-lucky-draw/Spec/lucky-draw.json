@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Lucky Draw\n\nRuns a draw over a set of entry cards: counts them, closes the draw, then picks each winner and reveals it on a wheel.\n\n## Settings\n- `prize`: what is being drawn for. Shown as the heading and on the wheel hub.\n- `winnerCount`: how many to draw. Set it to the number of entries to draw a full random order, such as a tee-off order.\n- `entryType`: the entry card type to count (a card that extends `Entry`).\n- `keyField`: the field on the entry card that the draw is made by. Entries with the same value count once, and the value is the wheel label.\n- `entriesRealm`: the workspace URL the entries are saved in. Leave it empty to use the draw's own workspace.\n- `wheelLook`: leave empty for a prize wheel, or `sandworm`.\n\nThe wheel takes its colours from the card's theme.\n\n## The key field decides who gets a chance\n- Draw by a person's name or username and each person has one chance, however many times they entered.\n- Draw by ticket number and each ticket is a chance, so three tickets are three chances.\n- Draw by team, table or flight and a whole group is drawn at once.\n\n## Running it\n- **Close** gathers every entry of the entry type and keeps one per key (compared trimmed, without a leading @, ignoring case).\n- **Spin** picks with `crypto.getRandomValues` and saves the pick before the wheel moves, so the wheel only reveals it.\n- **Redraw** voids a winner who is not there to collect and picks a replacement. A voided entry cannot win again.\n- Only someone who can edit the card can run the draw.\n",
+      "ref": {
+        "module": "../lucky-draw",
+        "name": "LuckyDraw"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Lucky Draw",
+      "cardDescription": "Picks winners, or a random order, from a set of entry cards and reveals each pick on a spinning wheel.",
+      "cardInfo": {
+        "name": "Lucky Draw",
+        "summary": "Picks winners, or a random order, from a set of entry cards and reveals each pick on a spinning wheel."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../LuckyDraw/school-carnival-raffle"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../LuckyDraw/golf-day-grand-prize"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../LuckyDraw/golf-day-tee-off-order"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Fairway",
+        "summary": "Deep green, cream and trophy gold, for a golf day."
+      },
+      "rootVariables": {
+        "radius": "0.5rem",
+        "spacing": "0.25rem",
+        "destructive": "#b3261e",
+        "destructiveForeground": "#ffffff",
+        "background": "#f4f1e4",
+        "foreground": "#14301f",
+        "card": "#fffdf5",
+        "cardForeground": "#14301f",
+        "popover": "#fffdf5",
+        "popoverForeground": "#14301f",
+        "primary": "#1f6b3a",
+        "primaryForeground": "#ffffff",
+        "secondary": "#e9dfb8",
+        "secondaryForeground": "#14301f",
+        "accent": "#c9a227",
+        "accentForeground": "#1c1605",
+        "muted": "#e6e2cf",
+        "mutedForeground": "#55614f",
+        "border": "#c9c5ad",
+        "input": "#c9c5ad",
+        "ring": "#c9a227"
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/structured-theme",
+        "name": "default"
+      }
+    }
+  }
+}
