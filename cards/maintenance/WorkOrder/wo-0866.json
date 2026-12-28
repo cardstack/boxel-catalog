@@ -24,7 +24,7 @@
         "teamName": "Facilities",
         "since": "2026-07-25T01:00:00.000Z",
         "how": "assigned",
-        "ownerId": "../Employee/priya-nair"
+        "ownerId": "../../hr/Employee/priya-nair"
       },
       "checklist": {
         "title": "Filter change",
@@ -69,7 +69,7 @@
       },
       "labour": [
         {
-          "workerId": "../Employee/priya-nair",
+          "workerId": "../../hr/Employee/priya-nair",
           "workerName": "Priya Nair",
           "hours": 2,
           "rate": {
@@ -121,7 +121,7 @@
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-maintenance"
         }
       }
     },

@@ -37,7 +37,9 @@
           "whicheverFirst": true,
           "leadDays": 7
         }
-      ]
+      ],
+      "cardDescription": "When a repeating obligation falls due — a calendar rhythm (catalog Recurring Pattern), a meter threshold, or whichever first — plus lead time.",
+      "cardTitle": "Maintenance Trigger"
     },
     "relationships": {
       "cardInfo.theme": {

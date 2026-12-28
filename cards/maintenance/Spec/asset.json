@@ -15,7 +15,8 @@
       "cardInfo": {
         "name": "Asset",
         "summary": "One physical thing worth tracking individually — tagged, located, categorised, held by someone, covered by a warranty."
-      }
+      },
+      "cardDescription": "One physical thing worth tracking individually — tagged, located, categorised, held by someone, covered by a warranty."
     },
     "relationships": {
       "linkedExamples.0": {

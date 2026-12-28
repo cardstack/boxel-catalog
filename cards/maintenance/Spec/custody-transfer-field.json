@@ -19,7 +19,7 @@
         {
           "kind": "check-out",
           "fromTeamName": "IT",
-          "toId": "../Employee/dana-kim",
+          "toId": "../../hr/Employee/dana-kim",
           "toName": "Dana Kim",
           "at": "2026-09-08T03:15:00.000Z",
           "conditionCode": "A"
@@ -33,7 +33,9 @@
           "conditionCode": "B",
           "note": "Site survey"
         }
-      ]
+      ],
+      "cardDescription": "One custody event — check-out / check-in / transfer / loan / return — with who, when, due-back and condition at hand-over.",
+      "cardTitle": "Custody Transfer"
     },
     "relationships": {
       "cardInfo.theme": {

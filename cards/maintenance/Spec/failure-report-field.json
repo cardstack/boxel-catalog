@@ -24,7 +24,9 @@
           "detectedAt": "2026-09-08T02:05:00.000Z",
           "assetDown": true
         }
-      ]
+      ],
+      "cardDescription": "Why a thing failed and what fixed it — symptom, cause, remedy, failure code, asset down, repeat fault.",
+      "cardTitle": "Failure Report"
     },
     "relationships": {
       "cardInfo.theme": {

@@ -15,7 +15,8 @@
       "cardInfo": {
         "name": "Spare Part",
         "summary": "A stocked consumable or component with compatibility, preferred vendor, reorder point and unit cost."
-      }
+      },
+      "cardDescription": "A stocked consumable or component with compatibility, preferred vendor, reorder point and unit cost."
     },
     "relationships": {
       "linkedExamples.0": {

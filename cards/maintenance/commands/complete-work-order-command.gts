@@ -80,15 +80,16 @@ export default class CompleteWorkOrderCommand extends Command<
     if (!alreadyDone) {
       let stats = checklistStats(workOrder.checklist?.items ?? []);
       if (!stats.isComplete && !input.checklistOverrideReason?.trim()) {
+        let n = stats.requiredRemaining;
         throw new Error(
-          `Refused: ${stats.requiredRemaining} required checklist item(s) unresolved. Resolve them or pass checklistOverrideReason.`,
+          `${n} required checklist item${n === 1 ? ' is' : 's are'} not resolved. Resolve the checklist on the work order before completing it.`,
         );
       }
 
       let hasLabour = (workOrder.labour ?? []).length > 0;
       if (!hasLabour && !input.noLabourReason?.trim()) {
         throw new Error(
-          'Refused: no labor logged. Pass noLabourReason or log labor first.',
+          'No labor is logged. Log labor on the work order before completing it.',
         );
       }
       if (!hasLabour) {

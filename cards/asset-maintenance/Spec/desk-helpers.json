@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Desk Helpers\n\nA shared module of the catalog's `cards/asset-maintenance` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: SEQ_SLOT, MS_PER_DAY, HORIZON_DAYS, SEARCH_FORMS, CHIP_FORMS, VIEW_FORMS, ADD_FORMS, eq and more.",
+      "ref": {
+        "module": "../desk-helpers",
+        "name": "SEQ_SLOT"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Desk Helpers",
+      "cardDescription": "Desk Helpers: a shared module in cards/asset-maintenance that exports SEQ_SLOT, MS_PER_DAY, HORIZON_DAYS, SEARCH_FORMS, CHIP_FORMS, VIEW_FORMS, ADD_FORMS, eq and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
