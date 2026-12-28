@@ -2276,13 +2276,6 @@ export class OrderFulfilmentDesk extends Component<typeof OrderFulfilmentApp> {
         display: grid;
         gap: var(--boxel-sp-4xs);
       }
-      .of-h1 {
-        font-family: var(--boxel-heading-font-family, var(--font-sans));
-        font-weight: 400;
-        font-size: 2.5rem; /* ladder 40px page title: no Boxel display token */
-        line-height: 1;
-        text-transform: uppercase;
-      }
       .of-sub {
         font-size: var(--boxel-font-size-2xs);
         color: var(--muted-foreground);
