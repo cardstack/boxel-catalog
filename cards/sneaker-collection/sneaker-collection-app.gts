@@ -269,6 +269,7 @@ class PairsView extends GlimmerComponent<{
           <li><button
               type='button'
               class='pv-row'
+              data-test-pair={{r.title}}
               {{on 'click' (fn @onOpen r.card)}}
             >
               {{#if r.photo}}<img
@@ -295,6 +296,7 @@ class PairsView extends GlimmerComponent<{
           <li><button
               type='button'
               class='pv-tile'
+              data-test-pair={{r.title}}
               {{on 'click' (fn @onOpen r.card)}}
             >
               {{#if r.photo}}<img
@@ -547,16 +549,19 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
   openCard = (card: CardDef) => this.args.viewCard?.(card, 'isolated');
   selectOrder = (row: OrderRow) => (this.selectedOrderId = row.card.id);
 
-  private create(cardClass: typeof CardDef) {
+  private create(cardClass: typeof CardDef, attributes?: Record<string, any>) {
     let ref = identifyCard(cardClass);
     let realm = this.realms?.[0];
     if (ref && realm) {
-      this.args.createCard?.(ref, undefined, { realmURL: new URL(realm) });
+      this.args.createCard?.(ref, undefined, {
+        realmURL: new URL(realm),
+        doc: { data: { attributes, meta: { adoptsFrom: ref } } },
+      });
     }
   }
   addItem = () => this.create(CollectionItem);
   addSet = () => this.create(CompletionSet);
-  addListing = () => this.create(Listing);
+  addListing = () => this.create(Listing, { listingStatus: 'active' });
 
   // --- sidebar counts ---
   badge = (tab: TabId) =>
@@ -682,7 +687,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
       )
       .map((l) => ({
         card: l,
-        title: l.productTitle ?? 'Untitled listing',
+        title: l.productTitle || 'Untitled listing',
         meta: [l.variantLabel, l.conditionCode].filter(Boolean).join(' · '),
         price: formatMoney(l.price) || '—',
         photo: l.photos?.primaryUrl,
@@ -832,6 +837,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
   <template>
     <Sidebar
       class='sc'
+      data-test-app='sneaker-collection'
       @label='Sneaker Collection'
       @collapsible='rail'
       @railBreakpoint={{1100}}
@@ -865,6 +871,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
               @active={{eq this.tab t.id}}
               @collapsed={{bar.collapsed}}
               @onClick={{fn this.selectTab t.id}}
+              data-test-tab={{t.id}}
             />
           {{/each}}
         </SidebarGroup>
@@ -921,7 +928,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
                       'checks pending'
                     }}
                   /></div>
-                <div class='sc-stat'><Stat
+                <div class='sc-stat' data-test-stat='for-sale'><Stat
                     @label='For sale'
                     @value={{this.forSaleCount}}
                     @hint='pairs with an active listing'
@@ -1230,6 +1237,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
                         @size='s'
                         @display={{if (eq form 'icon') 'icon' 'label'}}
                         @label='New listing'
+                        data-test-new-listing
                         {{on 'click' this.addListing}}
                       >New listing</Button>
                     </lc.Slot>

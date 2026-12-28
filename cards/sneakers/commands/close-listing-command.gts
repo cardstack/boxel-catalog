@@ -34,7 +34,7 @@ export class CloseListingResult extends CardDef {
 // Close Listing ends an active listing and takes its item off sale.
 //
 // The item's `forSale` is a computed read of `listedAt`. No command in this
-// app writes it: the app's New listing button creates a blank Listing, which
+// app writes it: the app's New listing button creates an active Listing and
 // leaves its item's `listedAt` as it was. This command moves the Listing out
 // of `active`, stamps `soldAt` or `expiresAt` for those outcomes, and clears
 // `listedAt` on the item so it can be listed again.

@@ -165,8 +165,15 @@ export class CollectionItem extends CardDef {
       return instances(this.certQuery)[0];
     }
 
+    // The active listing first: an item can have older, closed ones.
     get listing() {
-      return instances(this.listingQuery)[0];
+      let listings = instances(this.listingQuery);
+      return listings.find((l) => l.listingStatus === 'active') ?? listings[0];
+    }
+
+    // Read from the listing, not `forSale`: a new Listing never sets `listedAt`.
+    get isForSale() {
+      return this.listing?.listingStatus === 'active';
     }
 
     get delta() {
@@ -189,7 +196,8 @@ export class CollectionItem extends CardDef {
                 @label={{@model.condition.code}}
                 @hue='green'
               />{{/if}}
-            {{#if @model.forSale}}<DotLabel
+            {{#if this.isForSale}}<DotLabel
+                data-test-for-sale
                 @label='for sale'
                 @hue='orange'
               />{{/if}}
@@ -268,6 +276,7 @@ export class CollectionItem extends CardDef {
                       <ListingCard @format='atom' @displayContainer={{false}} />
                     {{/let}}
                     <DotLabel
+                      data-test-listing-status
                       @label={{this.listing.listingStatus}}
                       @hue={{listingHue this.listing.listingStatus}}
                     />
