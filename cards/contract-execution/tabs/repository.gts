@@ -34,6 +34,13 @@ export class RepositoryTab extends GlimmerComponent<Signature> {
       this.args.app.submitProblem = 'No write access in this context.';
       return;
     }
+    // Submitting replaces the chain, so a contract that already has one is
+    // refused here, whatever the row's button showed.
+    if (!this.needsSubmission(contract)) {
+      this.args.app.submitProblem =
+        'This contract already has an approval chain. Decide it in Approvals.';
+      return;
+    }
     let fired = evaluateRules(this.args.app.rules, {
       contractType: contract.contractType,
       value: contract.value,

@@ -83,6 +83,43 @@ export function openStep(c: any): any {
     : (c?.approvalChain?.steps ?? []).filter(Boolean)[idx];
 }
 
+/**
+ * True when a contract's term has run out and nothing renews it. Its status
+ * is still `signed` until someone marks it expired, so the date decides.
+ */
+export function termEnded(c: any): boolean {
+  if (!c?.endDate || c?.autoRenews) return false;
+  let end = new Date(c.endDate).getTime();
+  return Number.isFinite(end) && end < Date.now();
+}
+
+/** Contracts whose notice deadline falls inside the window and has not passed. */
+export function noticeSoon<T>(contracts: T[]): T[] {
+  return contracts.filter((c: any) => {
+    let d = c?.daysToNotice;
+    return typeof d === 'number' && d >= 0 && d <= NOTICE_WINDOW_DAYS;
+  });
+}
+
+/** Contracts whose approval chain is waiting on someone. */
+export function inApproval<T>(contracts: T[]): T[] {
+  return contracts.filter(
+    (c: any) => c?.approvalChain?.status === 'in-progress',
+  );
+}
+
+/**
+ * Open obligations met, as a percentage. Undefined when nothing is tracked:
+ * "perfect" and "not measuring" must never read the same.
+ */
+export function complianceScore(obligations: any[]): number | undefined {
+  if (!obligations.length) return undefined;
+  let open = obligations.filter((o) => o?.status !== 'closed');
+  if (!open.length) return 100;
+  let breached = open.filter((o) => o?.status === 'overdue').length;
+  return Math.round(((open.length - breached) / open.length) * 100);
+}
+
 /** Days left on a notice: red inside a month, amber inside the window. */
 export function noticeTone(days?: number | null): Tone {
   if (typeof days !== 'number') return 'neutral';
