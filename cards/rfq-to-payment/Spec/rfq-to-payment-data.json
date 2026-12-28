@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Rfq To Payment Data\n\nA shared module of the catalog's `cards/rfq-to-payment` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: TAB_OPTIONS, VIEW_OPTIONS, currencyOf, poValueBuckets, STATIONS, isPoReceived, isInvoiceSettled, isApInvoice and more.",
+      "ref": {
+        "module": "../rfq-to-payment-data",
+        "name": "TAB_OPTIONS"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Rfq To Payment Data",
+      "cardDescription": "Rfq To Payment Data: a shared module in cards/rfq-to-payment that exports TAB_OPTIONS, VIEW_OPTIONS, currencyOf, poValueBuckets, STATIONS, isPoReceived, isInvoiceSettled, isApInvoice and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

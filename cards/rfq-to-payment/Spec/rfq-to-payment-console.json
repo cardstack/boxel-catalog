@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Rfq To Payment Console\n\nA shared module of the catalog's `cards/rfq-to-payment` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: RfqToPaymentConsole.",
+      "ref": {
+        "module": "../rfq-to-payment-console",
+        "name": "RfqToPaymentConsole"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Rfq To Payment Console",
+      "cardDescription": "Rfq To Payment Console: a shared module in cards/rfq-to-payment that exports RfqToPaymentConsole.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
