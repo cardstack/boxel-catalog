@@ -61,10 +61,17 @@ export class SlideLink extends FieldDef {
           <a
             class='avatar'
             href={{@model.url}}
-            target='_blank' rel="noopener noreferrer" title={{@model.label}}
+            target='_blank'
+            rel='noopener noreferrer'
+            title={{@model.label}}
           ><img src={{@model.imageURL}} alt={{@model.label}} /></a>
         {{else}}
-          <a class='pill' href={{@model.url}} target='_blank' rel="noopener noreferrer">
+          <a
+            class='pill'
+            href={{@model.url}}
+            target='_blank'
+            rel='noopener noreferrer'
+          >
             {{#if this.Icon}}
               <this.Icon width='16' height='16' aria-hidden='true' />
             {{/if}}
@@ -231,7 +238,8 @@ export class Slide extends CardDef {
                 <a
                   class='title-link'
                   href={{@model.titleUrl}}
-                  target='_blank' rel="noopener noreferrer"
+                  target='_blank'
+                  rel='noopener noreferrer'
                 >{{@model.title}} <span aria-hidden='true'>↗</span></a>
               {{else}}
                 {{@model.title}}
