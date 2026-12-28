@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Rich Fitted Card\n\nA shared module of the catalog's `cards/shared` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: RichFittedCard, Metric, Detail, Media.",
+      "ref": {
+        "module": "../rich-fitted-card",
+        "name": "RichFittedCard"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Rich Fitted Card",
+      "cardDescription": "Rich Fitted Card: a shared module in cards/shared that exports RichFittedCard, Metric, Detail, Media.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

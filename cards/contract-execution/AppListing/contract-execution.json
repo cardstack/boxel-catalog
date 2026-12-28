@@ -1,0 +1,768 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Contract Execution",
+      "summary": "Take every contract from request to signature, and keep its deadlines in view afterwards. Bring your contracts, your approved clause wording, the rules for who must approve what, and the people allowed to sign. You get one desk: a repository, an approvals queue that records each decision, a signing workspace that checks every signer's authority against the contract value, obligations and renewal notices by due date, and an audit trail you can download as a spreadsheet file. It tracks signing and does not do it: nothing is sent to an e-signature provider, and you say who is approving. Shown here with Northlight Legal's sample contracts, which are made up.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/contract-execution-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/components"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/contract-execution-data"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/tabs-approvals"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/tabs-audit"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/tabs-clauses"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/tabs-compliance"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/tabs-home"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/tabs-obligations"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/tabs-renewals"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../Spec/tabs-repository"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../Spec/tabs-requests"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../Spec/tabs-signatories"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../Spec/tabs-templates"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../Spec/tabs-workspace"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../audit/Spec/audit-entry"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../audit/Spec/utils-audit-action-vocabulary"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../commerce/Spec/approve-invoice-for-payment-command"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../commerce/Spec/compact-parts"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../commerce/Spec/deal"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../commerce/Spec/invoice-number-field"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../commerce/Spec/invoice"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../commerce/Spec/line-item-totals"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../commerce/Spec/line-item"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../commerce/Spec/order"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../commerce/Spec/payment-method-field"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../commerce/Spec/payment-status"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../commerce/Spec/payment-terms-field"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../commerce/Spec/payment"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../commerce/Spec/proposal"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../commerce/Spec/quote"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../commerce/Spec/record-payment"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../commerce/Spec/subscription"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../commerce/Spec/tax-breakdown-field"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../commerce/Spec/tax-jurisdiction"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../crm/Spec/account"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../crm/Spec/close-won"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../crm/Spec/contact"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../../crm/Spec/money"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../../crm/Spec/opportunity"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../../crm/Spec/pipeline-stage"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../../crm/Spec/record-views"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../../crm/Spec/user"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../../crm/Spec/utils"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../../hr/Spec/approval-chain-field"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../../hr/Spec/approval-step-field"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../../hr/Spec/approve-chain-step-command"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../../hr/Spec/hr-ui"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../../hr/Spec/scorecard-field"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../../legal/Spec/addendum"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../../legal/Spec/amendment"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../../legal/Spec/approval-rule"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../../legal/Spec/clause-reference-field"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../../legal/Spec/clause"
+        }
+      },
+      "specs.58": {
+        "links": {
+          "self": "../../legal/Spec/compact-card"
+        }
+      },
+      "specs.59": {
+        "links": {
+          "self": "../../legal/Spec/confidentiality-clause"
+        }
+      },
+      "specs.60": {
+        "links": {
+          "self": "../../legal/Spec/contract-clause"
+        }
+      },
+      "specs.61": {
+        "links": {
+          "self": "../../legal/Spec/contract-request"
+        }
+      },
+      "specs.62": {
+        "links": {
+          "self": "../../legal/Spec/contract-status-field"
+        }
+      },
+      "specs.63": {
+        "links": {
+          "self": "../../legal/Spec/contract-template"
+        }
+      },
+      "specs.64": {
+        "links": {
+          "self": "../../legal/Spec/contract-type"
+        }
+      },
+      "specs.65": {
+        "links": {
+          "self": "../../legal/Spec/contract-version"
+        }
+      },
+      "specs.66": {
+        "links": {
+          "self": "../../legal/Spec/contract"
+        }
+      },
+      "specs.67": {
+        "links": {
+          "self": "../../legal/Spec/execute-contract-command"
+        }
+      },
+      "specs.68": {
+        "links": {
+          "self": "../../legal/Spec/generate-document-command"
+        }
+      },
+      "specs.69": {
+        "links": {
+          "self": "../../legal/Spec/governing-law-field"
+        }
+      },
+      "specs.70": {
+        "links": {
+          "self": "../../legal/Spec/legal-entity"
+        }
+      },
+      "specs.71": {
+        "links": {
+          "self": "../../legal/Spec/legal-party-role-field"
+        }
+      },
+      "specs.72": {
+        "links": {
+          "self": "../../legal/Spec/legal-ui"
+        }
+      },
+      "specs.73": {
+        "links": {
+          "self": "../../legal/Spec/obligation"
+        }
+      },
+      "specs.74": {
+        "links": {
+          "self": "../../legal/Spec/payment-clause"
+        }
+      },
+      "specs.75": {
+        "links": {
+          "self": "../../legal/Spec/request-signature-command"
+        }
+      },
+      "specs.76": {
+        "links": {
+          "self": "../../legal/Spec/risk-rating-field"
+        }
+      },
+      "specs.77": {
+        "links": {
+          "self": "../../legal/Spec/signatory"
+        }
+      },
+      "specs.78": {
+        "links": {
+          "self": "../../legal/Spec/signature-block-field"
+        }
+      },
+      "specs.79": {
+        "links": {
+          "self": "../../legal/Spec/termination-clause"
+        }
+      },
+      "specs.80": {
+        "links": {
+          "self": "../../legal/Spec/verify-signature-command"
+        }
+      },
+      "specs.81": {
+        "links": {
+          "self": "../../legal/Spec/version-diff"
+        }
+      },
+      "specs.82": {
+        "links": {
+          "self": "../../legal/Spec/waiver"
+        }
+      },
+      "specs.83": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.84": {
+        "links": {
+          "self": "../../procurement/Spec/approve-purchase-order-command"
+        }
+      },
+      "specs.85": {
+        "links": {
+          "self": "../../procurement/Spec/award-rfq-command"
+        }
+      },
+      "specs.86": {
+        "links": {
+          "self": "../../procurement/Spec/budget-utilization-field"
+        }
+      },
+      "specs.87": {
+        "links": {
+          "self": "../../procurement/Spec/onboard-vendor-command"
+        }
+      },
+      "specs.88": {
+        "links": {
+          "self": "../../procurement/Spec/po-number-field"
+        }
+      },
+      "specs.89": {
+        "links": {
+          "self": "../../procurement/Spec/po-status-field"
+        }
+      },
+      "specs.90": {
+        "links": {
+          "self": "../../procurement/Spec/procurement-budget"
+        }
+      },
+      "specs.91": {
+        "links": {
+          "self": "../../procurement/Spec/purchase-requisition"
+        }
+      },
+      "specs.92": {
+        "links": {
+          "self": "../../procurement/Spec/resolve-variance-command"
+        }
+      },
+      "specs.93": {
+        "links": {
+          "self": "../../procurement/Spec/rfq-status-field"
+        }
+      },
+      "specs.94": {
+        "links": {
+          "self": "../../procurement/Spec/send-rfq-command"
+        }
+      },
+      "specs.95": {
+        "links": {
+          "self": "../../procurement/Spec/three-way-match-panel"
+        }
+      },
+      "specs.96": {
+        "links": {
+          "self": "../../procurement/Spec/three-way-match"
+        }
+      },
+      "specs.97": {
+        "links": {
+          "self": "../../procurement/Spec/vendor-profile"
+        }
+      },
+      "specs.98": {
+        "links": {
+          "self": "../../procurement/Spec/vendor-quote"
+        }
+      },
+      "specs.99": {
+        "links": {
+          "self": "../../procurement/Spec/vendor"
+        }
+      },
+      "specs.100": {
+        "links": {
+          "self": "../../shared/Spec/compact-format"
+        }
+      },
+      "specs.101": {
+        "links": {
+          "self": "../../shared/Spec/compact-parts"
+        }
+      },
+      "specs.102": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.103": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../ContractExecutionApp/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../legal/Contract/acme-msa-2026"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../legal/Addendum/msa-northwind-training"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../legal/Amendment/msa-northwind-amendment-1"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../legal/ApprovalRule/sensitive-personal-data"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../legal/ApprovalRule/unlimited-liability"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../legal/ApprovalRule/vendor-over-100k"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../legal/Clause/auto-renewal-12-months"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../legal/Clause/liability-cap-12-months"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../legal/Clause/payment-terms-net-30"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../legal/ConfidentialityClause/standard-mutual-nda"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../legal/Contract/acme-co-marketing"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../legal/Contract/acme-expansion-order-form"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../legal/Contract/brightleaf-pilot-terms"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../legal/Contract/msa-northwind"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../legal/Contract/nadia-lapsed"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../legal/ContractClause/acme-auto-renewal"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../legal/ContractClause/acme-liability"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../legal/ContractClause/acme-payment"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../legal/ContractClause/acme-sub-processors"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../../legal/ContractRequest/analytics-vendor"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../../legal/ContractRequest/crypto-payments"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../../legal/ContractRequest/reseller-apac"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../../legal/ContractTemplate/employment-offer"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../../legal/ContractTemplate/nda-mutual"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../../legal/ContractTemplate/vendor-msa"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../../legal/ContractVersion/acme-v1"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../../legal/ContractVersion/acme-v2"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../../legal/LegalEntity/acme-industries-inc"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../../legal/LegalEntity/cardstack-inc"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../../legal/Obligation/acme-annual-fee"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../../legal/Obligation/acme-non-renewal-notice"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../../legal/Obligation/acme-sub-processor-review"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../../legal/PaymentClause/net-30-standard"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../../legal/Signatory/dana-kim-cfo"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../../legal/Signatory/priya-nair-gc"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../../legal/TerminationClause/standard-90-day"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../../legal/Waiver/march-late-fee"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../../audit/AuditEntry/acme-legal-approved"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../../audit/AuditEntry/acme-signed"
+        }
+      },
+      "supportingCards.38": {
+        "links": {
+          "self": "../../audit/AuditEntry/acme-submitted"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/legal-compliance"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/professional-services"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}
