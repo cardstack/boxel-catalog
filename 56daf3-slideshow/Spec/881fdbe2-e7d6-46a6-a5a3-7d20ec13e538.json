@@ -1,0 +1,73 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Slide Link\n\nA link shown on a `Slide`.\n\n- `label`, `url` — what it says and where it goes.\n- `icon` — `web`, `x`, `discord`, `github`, `youtube`, `terminal`, `doc` or `catalog`.\n- `imageURL` — renders the link as a round avatar.\n- `detail` — renders the link as a row with this explanation beside it.\n",
+      "ref": {
+        "module": "../slide",
+        "name": "SlideLink"
+      },
+      "specType": "field",
+      "containedExamples": [
+        {
+          "label": "boxel.ai",
+          "url": "https://boxel.ai",
+          "imageURL": null,
+          "icon": "web",
+          "detail": null
+        },
+        {
+          "label": "@boxel_ai",
+          "url": "https://x.com/boxel_ai",
+          "imageURL": null,
+          "icon": "x",
+          "detail": null
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/boxel",
+          "imageURL": null,
+          "icon": "discord",
+          "detail": null
+        }
+      ],
+      "cardTitle": "Slide Link",
+      "cardDescription": "A link on a slide: label, URL and icon, shown as a pill, a row with detail text, an avatar or a callout bubble.",
+      "cardInfo": {
+        "name": "Slide Link",
+        "summary": "A link on a slide: label, URL and icon, shown as a pill, a row with detail text, an avatar or a callout bubble.",
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      },
+      "fields": {
+        "containedExamples": [
+          {
+            "adoptsFrom": {
+              "module": "../slide",
+              "name": "SlideLink"
+            }
+          },
+          {
+            "adoptsFrom": {
+              "module": "../slide",
+              "name": "SlideLink"
+            }
+          },
+          {
+            "adoptsFrom": {
+              "module": "../slide",
+              "name": "SlideLink"
+            }
+          }
+        ]
+      },
+      "_touched": 1793021464780
+    }
+  }
+}

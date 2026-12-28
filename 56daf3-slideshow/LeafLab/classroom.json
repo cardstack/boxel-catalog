@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "light": 85,
+      "water": 85,
+      "air": 85,
+      "cardInfo": {
+        "name": "Leaf Lab",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../photosynthesis",
+        "name": "LeafLab"
+      }
+    }
+  }
+}

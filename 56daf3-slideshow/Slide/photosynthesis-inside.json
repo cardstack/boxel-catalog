@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Zoom in",
+      "body": "Leaves are thin, so light and air reach every cell.",
+      "notes": "Palisade cells sit at the top because that is where the light is. Stomata are mostly underneath, which loses less water.",
+      "title": "Inside a leaf",
+      "cardInfo": {
+        "name": "Inside a leaf",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      },
+      "file": {
+        "links": {
+          "self": "../media/inside-a-leaf.svg"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

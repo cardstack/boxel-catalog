@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Leaf Lab\n\nAn animated leaf with three sliders. The leaf goes as fast as whichever it has least of. Part of the example deck: link it on a slide to run it there, or arrange it as a tile.\n\n## Fields\n- `light`, `water`, `air`: out of 100, where the sliders start. Moving a slider does not change the card.\n",
+      "ref": {
+        "module": "../photosynthesis",
+        "name": "LeafLab"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Leaf Lab",
+      "cardDescription": "A leaf that runs on the light, water and carbon dioxide you give it.",
+      "cardInfo": {
+        "name": "Leaf Lab",
+        "summary": "A leaf that runs on the light, water and carbon dioxide you give it."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../LeafLab/classroom"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

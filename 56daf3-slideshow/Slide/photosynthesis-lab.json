@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Try it",
+      "notes": "Turn sunlight to zero, then bring it back. Then set water to 20 and ask why more sunlight changes nothing.\n\nThe idea to land: the leaf goes only as fast as the thing it has **least** of. The lab is a simple model, not measured data.",
+      "title": "Now you be the sun",
+      "cardInfo": {
+        "name": "Now you be the sun",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      },
+      "card": {
+        "links": {
+          "self": "../LeafLab/classroom"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

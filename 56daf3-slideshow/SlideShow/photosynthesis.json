@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "How plants eat sunlight",
+        "summary": "A biology lesson with a leaf the class can run, an equation built from cards, and answers in the presenter notes.",
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      },
+      "slides.0": {
+        "links": {
+          "self": "../Slide/photosynthesis-title"
+        }
+      },
+      "slides.1": {
+        "links": {
+          "self": "../Slide/photosynthesis-recipe"
+        }
+      },
+      "slides.2": {
+        "links": {
+          "self": "../Slide/photosynthesis-inside"
+        }
+      },
+      "slides.3": {
+        "links": {
+          "self": "../Slide/photosynthesis-lab"
+        }
+      },
+      "slides.4": {
+        "links": {
+          "self": "../Slide/photosynthesis-two-jobs"
+        }
+      },
+      "slides.5": {
+        "links": {
+          "self": "../Slide/photosynthesis-why"
+        }
+      },
+      "slides.6": {
+        "links": {
+          "self": "../Slide/photosynthesis-quiz"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slideshow",
+        "name": "SlideShow"
+      }
+    }
+  }
+}

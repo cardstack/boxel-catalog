@@ -1,0 +1,44 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Biology · Photosynthesis",
+      "notes": "Ask first: **what does a tree eat?** Collect a few answers before moving on. Most will say soil.",
+      "title": "How plants eat sunlight",
+      "tiles": [
+        {
+          "coordinate": {
+            "x": 60,
+            "y": 215
+          },
+          "width": 1160,
+          "height": 535
+        }
+      ],
+      "cardInfo": {
+        "name": "How plants eat sunlight",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      },
+      "tiles.0.card": {
+        "links": {
+          "self": "../LeafLab/classroom"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

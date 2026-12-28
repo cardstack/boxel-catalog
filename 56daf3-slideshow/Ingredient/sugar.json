@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kind": "sugar",
+      "formula": "C₆H₁₂O₆",
+      "role": "comes out",
+      "cardInfo": {
+        "name": "Sugar",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../photosynthesis",
+        "name": "Ingredient"
+      }
+    }
+  }
+}

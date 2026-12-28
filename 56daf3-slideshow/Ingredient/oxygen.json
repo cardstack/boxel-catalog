@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kind": "oxygen",
+      "formula": "6 O₂",
+      "role": "comes out",
+      "cardInfo": {
+        "name": "Oxygen",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../photosynthesis",
+        "name": "Ingredient"
+      }
+    }
+  }
+}

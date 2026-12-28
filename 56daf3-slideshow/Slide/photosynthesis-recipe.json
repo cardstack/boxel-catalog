@@ -1,0 +1,110 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "The recipe",
+      "body": "6 CO₂ + 6 H₂O + light → C₆H₁₂O₆ + 6 O₂",
+      "notes": "Every tile is a card. Press **Arrange** to move them, or have the class put them in order.\n\nCount the atoms on each side together: 6 carbon, 12 hydrogen, 18 oxygen.",
+      "title": "Three things in, two things out",
+      "tiles": [
+        {
+          "coordinate": {
+            "x": 60,
+            "y": 270
+          },
+          "width": 300,
+          "height": 150
+        },
+        {
+          "coordinate": {
+            "x": 60,
+            "y": 435
+          },
+          "width": 300,
+          "height": 150
+        },
+        {
+          "coordinate": {
+            "x": 60,
+            "y": 600
+          },
+          "width": 300,
+          "height": 150
+        },
+        {
+          "coordinate": {
+            "x": 385,
+            "y": 270
+          },
+          "width": 510,
+          "height": 480
+        },
+        {
+          "coordinate": {
+            "x": 920,
+            "y": 270
+          },
+          "width": 300,
+          "height": 232
+        },
+        {
+          "coordinate": {
+            "x": 920,
+            "y": 518
+          },
+          "width": 300,
+          "height": 232
+        }
+      ],
+      "cardInfo": {
+        "name": "Three things in, two things out",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      },
+      "tiles.0.card": {
+        "links": {
+          "self": "../Ingredient/sunlight"
+        }
+      },
+      "tiles.1.card": {
+        "links": {
+          "self": "../Ingredient/water"
+        }
+      },
+      "tiles.2.card": {
+        "links": {
+          "self": "../Ingredient/carbon-dioxide"
+        }
+      },
+      "tiles.3.card": {
+        "links": {
+          "self": "../LeafLab/classroom"
+        }
+      },
+      "tiles.4.card": {
+        "links": {
+          "self": "../Ingredient/sugar"
+        }
+      },
+      "tiles.5.card": {
+        "links": {
+          "self": "../Ingredient/oxygen"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}
