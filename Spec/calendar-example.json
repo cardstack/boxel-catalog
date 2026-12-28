@@ -7,7 +7,7 @@
         "name": "CalendarExample"
       },
       "specType": "card",
-      "readMe": "# Calendar Example\n\n## Summary\nA month of meetings, reviews and deadlines, with an overflowing day, projected events and weekends that refuse drops.\n\n## Usage\nOpen `components/example/CalendarExample/campaign-month` to see Event Calendar with real data. The card is the worked example the Event Calendar listing installs; copy its template to see how the component is wired.",
+      "readMe": "# Calendar Example\n\n## Summary\nA month of meetings, reviews and deadlines, with an overflowing day, projected events and weekends that refuse drops.\n\n## Usage\nOpen `components/example/CalendarExample/campaign-month` or `components/example/CalendarExample/school-musical-month` to see Event Calendar with real data. Both are worked examples the Event Calendar listing installs; copy the card's template to see how the component is wired.",
       "cardTitle": "Calendar Example",
       "cardDescription": "A month of meetings, reviews and deadlines, with an overflowing day, projected events and weekends that refuse drops.",
       "containedExamples": [],
@@ -32,6 +32,11 @@
       "linkedExamples.0": {
         "links": {
           "self": "../components/example/CalendarExample/campaign-month"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../components/example/CalendarExample/school-musical-month"
         }
       }
     },
