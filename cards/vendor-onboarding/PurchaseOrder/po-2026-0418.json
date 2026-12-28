@@ -6,10 +6,10 @@
       "status": "partially-received",
       "lineItems": [
         {
-          "description": "Q4 restock",
-          "quantity": 1,
+          "description": "Q4 restock cartons",
+          "quantity": 40,
           "unitPrice": {
-            "amount": 8240,
+            "amount": 206,
             "currency": {
               "code": "USD"
             }
@@ -19,7 +19,10 @@
       "cardInfo": {
         "name": "PO-2026-0418"
       },
-      "expectedDelivery": "2026-10-24"
+      "expectedDelivery": "2026-10-24",
+      "receivedQuantities": [
+        25
+      ]
     },
     "relationships": {
       "vendor": {
