@@ -1,6 +1,8 @@
 // Channels: where we can post about Boxel (self-promo allowed) and where we only engage.
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import { SearchInput } from '@cardstack/pretui/components/search-input';
+import { FilterChips } from '@cardstack/pretui/components/filter-chips';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import type { SectionSignature } from './context';
@@ -36,9 +38,13 @@ export class ChannelsSection extends Component<SectionSignature> {
   get promoCount() {
     return this.args.fw.channels.filter((c) => c.allowSelfPromotion).length;
   }
-  setFilter = (f: Filter) => (this.filter = f);
-  search = (e: Event) => (this.q = (e.target as HTMLInputElement).value);
-  is = (f: Filter) => this.filter === f;
+  setFilter = (f: string) => (this.filter = f as Filter);
+  search = (v: string) => (this.q = v);
+  filterOptions = [
+    { value: 'all', label: 'All' },
+    { value: 'promo', label: 'Self-promo OK' },
+    { value: 'engage', label: 'Engage only' },
+  ];
 
   <template>
     <section class='head'>
@@ -52,31 +58,18 @@ export class ChannelsSection extends Component<SectionSignature> {
         stories, and mention Boxel only when it's the answer. Rules change: read
         the sidebar before posting.
       </p>
-      <input
-        type='search'
-        class='search'
-        placeholder='Search channels: reddit, discord, malaysia, claude, weekly thread…'
-        aria-label='Search channels'
-        value={{this.q}}
-        {{on 'input' this.search}}
+      <div class='search'><SearchInput
+          @placeholder='Search channels: reddit, discord, malaysia, claude, weekly thread…'
+          @value={{this.q}}
+          @onInput={{this.search}}
+          aria-label='Search channels'
+        /></div>
+      <FilterChips
+        @options={{this.filterOptions}}
+        @value={{this.filter}}
+        @onValueChange={{this.setFilter}}
+        @label='Filter channels'
       />
-      <div class='filters' role='group' aria-label='Filter channels'>
-        <button
-          type='button'
-          aria-pressed={{if (this.is 'all') 'true' 'false'}}
-          {{on 'click' (fn this.setFilter 'all')}}
-        >All</button>
-        <button
-          type='button'
-          aria-pressed={{if (this.is 'promo') 'true' 'false'}}
-          {{on 'click' (fn this.setFilter 'promo')}}
-        >Self-promo OK</button>
-        <button
-          type='button'
-          aria-pressed={{if (this.is 'engage') 'true' 'false'}}
-          {{on 'click' (fn this.setFilter 'engage')}}
-        >Engage only</button>
-      </div>
     </section>
 
     {{#each this.groups as |g|}}
@@ -119,39 +112,8 @@ export class ChannelsSection extends Component<SectionSignature> {
         color: var(--fw-ink-2, #3e3d39);
       }
       .search {
-        box-sizing: border-box;
-        width: 100%;
-        max-width: 560px;
-        padding: 10px 14px;
-        border: 1px solid var(--fw-line, #deddd7);
-        border-radius: 10px;
-        background: var(--fw-panel, #fff);
-        font: inherit;
-        font-size: 15px;
+        max-width: 35rem;
       }
-      .search:focus-visible {
-        outline: 2px solid var(--fw-ring, #131416);
-        outline-offset: 2px;
-      }
-      .filters {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .filters button {
-        all: unset;
-        cursor: pointer;
-        padding: 4px 12px;
-        border: 1px solid var(--fw-line, #deddd7);
-        border-radius: 999px;
-        font-size: 13px;
-      }
-      .filters button[aria-pressed='true'] {
-        background: var(--fw-accent, #131416);
-        border-color: var(--fw-accent, #131416);
-        color: var(--fw-accent-ink, #fff);
-      }
-      .filters button:focus-visible,
       .row:focus-visible {
         outline: 2px solid var(--fw-ring, #131416);
         outline-offset: 2px;

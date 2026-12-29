@@ -25,6 +25,10 @@ import {
 } from '@cardstack/base/operations';
 import { realmURL, codeRef } from '@cardstack/runtime-common';
 import { tracked } from '@glimmer/tracking';
+import { Button } from '@cardstack/pretui/components/button';
+import { Input } from '@cardstack/pretui/components/input';
+import { SearchInput } from '@cardstack/pretui/components/search-input';
+import { FilterChips } from '@cardstack/pretui/components/filter-chips';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 
@@ -170,7 +174,7 @@ class PostIsolated extends Component<typeof ChannelPost> {
     await navigator.clipboard.writeText(this.text);
     this.copied = true;
   };
-  setLink = (e: Event) => (this.link = (e.target as HTMLInputElement).value);
+  setLink = (v: string) => (this.link = v);
   markPosted = () => {
     let m = this.args.model as ChannelPost;
     let link = this.link.trim();
@@ -210,18 +214,18 @@ class PostIsolated extends Component<typeof ChannelPost> {
       {{/if}}
 
       <div class='actions'>
-        <button type='button' {{on 'click' this.copy}}>{{if
+        <Button @appearance='outlined' {{on 'click' this.copy}}>{{if
             this.copied
             'Copied'
             'Copy post and links'
-          }}</button>
+          }}</Button>
         {{#if @model.channel.url}}
-          <a
-            class='btn'
-            href={{@model.channel.url}}
+          <Button
+            @appearance='outlined'
+            @href={{@model.channel.url}}
             target='_blank'
             rel='noopener noreferrer'
-          >Open the channel</a>
+          >Open the channel</Button>
         {{/if}}
       </div>
 
@@ -234,14 +238,15 @@ class PostIsolated extends Component<typeof ChannelPost> {
             >{{@model.postedUrl}}</a>{{/if}}</p>
       {{else}}
         <div class='posted'>
-          <input
-            type='url'
-            placeholder='Link to the live post'
-            aria-label='Link to the live post'
-            value={{this.link}}
-            {{on 'input' this.setLink}}
-          />
-          <button type='button' {{on 'click' this.markPosted}}>Mark posted</button>
+          <div class='link'><Input
+              @type='url'
+              @placeholder='Link to the live post'
+              @value={{this.link}}
+              @onInput={{this.setLink}}
+              aria-label='Link to the live post'
+            /></div>
+          <Button @appearance='accent' {{on 'click' this.markPosted}}>Mark
+            posted</Button>
         </div>
       {{/if}}
     </article>
@@ -292,28 +297,8 @@ class PostIsolated extends Component<typeof ChannelPost> {
         flex-wrap: wrap;
         gap: 8px;
       }
-      button,
-      .btn {
-        all: unset;
-        cursor: pointer;
-        padding: 8px 14px;
-        border: 1px solid var(--fw-accent, #131416);
-        border-radius: 8px;
-        font-size: 14px;
-        font-weight: 600;
-      }
-      input {
-        flex: 1 1 240px;
-        padding: 8px 12px;
-        border: 1px solid var(--fw-line, #deddd7);
-        border-radius: 8px;
-        font: inherit;
-      }
-      button:focus-visible,
-      .btn:focus-visible,
-      input:focus-visible {
-        outline: 2px solid var(--fw-ring, #131416);
-        outline-offset: 2px;
+      .link {
+        flex: 1 1 15rem;
       }
     </style>
   </template>
@@ -394,9 +379,13 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
       (p) => status(p) !== 'Posted',
     );
   }
-  search = (e: Event) => (this.q = (e.target as HTMLInputElement).value);
-  setShow = (s: Show) => (this.show = s);
-  is = (s: Show) => this.show === s;
+  search = (v: string) => (this.q = v);
+  setShow = (s: string) => (this.show = s as Show);
+  showOptions = [
+    { value: 'engage', label: 'Engage only' },
+    { value: 'promo', label: 'Self-promo OK' },
+    { value: 'all', label: 'All' },
+  ];
   open = (c: CardDef, format = 'isolated') =>
     (this.args as any).viewCard?.(c, format);
   write = async (c: PromoChannel) => {
@@ -447,31 +436,18 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
         </section>
       {{/if}}
 
-      <input
-        type='search'
-        class='search'
-        placeholder='Search: reddit, discord, malaysia, claude, karma…'
+      <SearchInput
+        @placeholder='Search: reddit, discord, malaysia, claude, karma…'
+        @value={{this.q}}
+        @onInput={{this.search}}
         aria-label='Search channels'
-        value={{this.q}}
-        {{on 'input' this.search}}
       />
-      <div class='filters' role='group' aria-label='Show'>
-        <button
-          type='button'
-          aria-pressed={{if (this.is 'engage') 'true' 'false'}}
-          {{on 'click' (fn this.setShow 'engage')}}
-        >Engage only</button>
-        <button
-          type='button'
-          aria-pressed={{if (this.is 'promo') 'true' 'false'}}
-          {{on 'click' (fn this.setShow 'promo')}}
-        >Self-promo OK</button>
-        <button
-          type='button'
-          aria-pressed={{if (this.is 'all') 'true' 'false'}}
-          {{on 'click' (fn this.setShow 'all')}}
-        >All</button>
-      </div>
+      <FilterChips
+        @options={{this.showOptions}}
+        @value={{this.show}}
+        @onValueChange={{this.setShow}}
+        @label='Show'
+      />
       {{#if this.error}}<p class='err' role='alert'>{{this.error}}</p>{{/if}}
 
       <p class='m'>{{this.channels.length}} channels</p>
@@ -488,11 +464,12 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
                   @displayContainer={{false}}
                 />{{/let}}
             </button>
-            <button
-              type='button'
+            <Button
               class='write'
+              @size='s'
+              @appearance='outlined'
               {{on 'click' (fn this.write c)}}
-            >Write post</button>
+            >Write post</Button>
           </div>
         {{else}}
           <p class='m pad'>No channel matches.</p>
@@ -529,40 +506,8 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
         font-size: 14px;
         font-weight: 600;
       }
-      .search {
-        box-sizing: border-box;
-        width: 100%;
-        padding: 10px 14px;
-        border: 1px solid var(--fw-line, #deddd7);
-        border-radius: 10px;
-        background: var(--fw-panel, #fff);
-        font: inherit;
-        font-size: 15px;
-      }
-      .filters {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .filters button,
       .write {
-        all: unset;
-        cursor: pointer;
-        padding: 4px 12px;
-        border: 1px solid var(--fw-line, #deddd7);
-        border-radius: 999px;
-        font-size: 13px;
-      }
-      .filters button[aria-pressed='true'] {
-        background: var(--fw-accent, #131416);
-        border-color: var(--fw-accent, #131416);
-        color: var(--fw-accent-ink, #fff);
-      }
-      .write {
-        margin-right: 12px;
-        white-space: nowrap;
-        font-weight: 600;
-        border-color: var(--fw-accent, #131416);
+        margin-right: 0.75rem;
       }
       .list {
         display: grid;
@@ -596,8 +541,8 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
       .open:hover {
         background: var(--fw-sunk, #fafaf8);
       }
-      .search:focus-visible,
-      button:focus-visible {
+      .row:focus-visible,
+      .open:focus-visible {
         outline: 2px solid var(--fw-ring, #131416);
         outline-offset: 2px;
       }

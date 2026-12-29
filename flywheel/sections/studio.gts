@@ -4,6 +4,9 @@ import { XPost } from '../kit/x-post';
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { htmlSafe } from '@ember/template';
+import { FilterChips } from '@cardstack/pretui/components/filter-chips';
+import { Input } from '@cardstack/pretui/components/input';
+import { Textarea } from '@cardstack/pretui/components/textarea';
 import { on } from '@ember/modifier';
 import { fn, concat, array } from '@ember/helper';
 import { modifier } from 'ember-modifier';
@@ -445,10 +448,10 @@ export class StudioSection extends Component<SectionSignature> {
       : 'all';
   }
   get filters() {
-    return this.filterDefs.map((f, i) => ({
-      ...f,
-      on: f.key === this.activeFilter,
-      inputId: `studio-filter-${i}`,
+    return this.filterDefs.map((f) => ({
+      value: f.key,
+      label: f.label,
+      count: f.count,
     }));
   }
   setFilter = (key: string) => {
@@ -946,22 +949,12 @@ export class StudioSection extends Component<SectionSignature> {
         <section class='desk'>
           <div class='desk-head'>
             <h1>Approval desk</h1>
-            <div class='chips' role='radiogroup' aria-label='Filter by account'>
-              {{#each this.filters as |f|}}
-                <label class='fchip {{if f.on "on"}}' for={{f.inputId}}>
-                  <input
-                    id={{f.inputId}}
-                    type='radio'
-                    name='studio-filter'
-                    value={{f.key}}
-                    checked={{f.on}}
-                    {{on 'change' (fn this.setFilter f.key)}}
-                  />
-                  {{f.label}}
-                  <span class='n'>{{f.count}}</span>
-                </label>
-              {{/each}}
-            </div>
+            <FilterChips
+              @options={{this.filters}}
+              @value={{this.activeFilter}}
+              @onValueChange={{this.setFilter}}
+              @label='Filter by account'
+            />
             <span class='tally'>{{this.waiting}}
               waiting ·
               {{this.approvedSession}}
@@ -1069,11 +1062,11 @@ export class StudioSection extends Component<SectionSignature> {
               {{#each this.goView.blanks as |b|}}
                 <div class='go-fill'>
                   <label for={{b.inputId}}>Fill the blank: {{b.prompt}}</label>
-                  <input
-                    id={{b.inputId}}
-                    type='text'
-                    value={{b.value}}
-                    placeholder='The real detail'
+                  <Input
+                    @controlId={{b.inputId}}
+                    @type='text'
+                    @value={{b.value}}
+                    @placeholder='The real detail'
                     {{on 'input' (fn this.setGoFill b.index)}}
                   />
                 </div>
@@ -1099,12 +1092,12 @@ export class StudioSection extends Component<SectionSignature> {
               <div class='go-note'>
                 <label for='studio-go-note'>What should Claude change?
                   (optional)</label>
-                <textarea
-                  id='studio-go-note'
+                <Textarea
+                  @controlId='studio-go-note'
                   rows='3'
-                  value={{this.goNote}}
+                  @value={{this.goNote}}
                   {{on 'input' this.setGoNote}}
-                ></textarea>
+                />
                 <div class='go-acts'>
                   <Button
                     @size='l'
@@ -1363,43 +1356,6 @@ export class StudioSection extends Component<SectionSignature> {
         padding: 18px 24px;
         border-bottom: 1px solid var(--fw-line, #deddd7);
       }
-      .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .fchip {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 34px;
-        padding: 0 12px;
-        border-radius: 999px;
-        border: 1px solid var(--fw-line-strong, #c9c8c1);
-        font: 500 13px var(--fw-sans, sans-serif);
-        cursor: pointer;
-      }
-      .fchip input {
-        position: absolute;
-        opacity: 0;
-        width: 1px;
-        height: 1px;
-        pointer-events: none;
-      }
-      .fchip:has(input:focus-visible) {
-        outline: 2px solid var(--fw-ink, #131416);
-        outline-offset: 2px;
-      }
-      .fchip.on {
-        background: var(--fw-ink, #131416);
-        border-color: var(--fw-ink, #131416);
-        color: var(--fw-paper, #f4f4f1);
-      }
-      .n {
-        font: 12px var(--fw-mono, monospace);
-        opacity: 0.75;
-      }
       .tally {
         margin-left: auto;
         font-size: 13px;
@@ -1629,23 +1585,6 @@ export class StudioSection extends Component<SectionSignature> {
         gap: 6px;
         font-size: 13px;
         color: var(--fw-muted, #5f5d57);
-      }
-      .go-fill input,
-      .go-note textarea {
-        box-sizing: border-box;
-        width: 100%;
-        min-height: 44px;
-        padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid var(--fw-line-strong, #c9c8c1);
-        background: var(--fw-sunk, #fafaf8);
-        color: var(--fw-ink, #131416);
-        font: 15px var(--fw-sans, sans-serif);
-      }
-      .go-fill input:focus,
-      .go-note textarea:focus {
-        outline: 2px solid var(--fw-ink, #131416);
-        outline-offset: 2px;
       }
       .go-why {
         display: flex;

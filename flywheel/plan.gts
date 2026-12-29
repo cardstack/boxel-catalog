@@ -33,6 +33,8 @@ import GlimmerComponent from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { htmlSafe } from '@ember/template';
 import { realmURL, codeRef } from '@cardstack/runtime-common';
+import { Input } from '@cardstack/pretui/components/input';
+import { Textarea } from '@cardstack/pretui/components/textarea';
 import { on } from '@ember/modifier';
 import { fn, get } from '@ember/helper';
 import { Button } from '@cardstack/pretui/components/button';
@@ -1116,14 +1118,14 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
                 this.editNote
               }}</span>
           </div>
-          <textarea
-            id={{this.textId}}
+          <Textarea
+            @controlId={{this.textId}}
             rows='10'
-            value={{this.text}}
-            readonly={{this.closed}}
+            @value={{this.text}}
+            @readonly={{this.closed}}
             {{on 'input' this.onInput}}
             {{on 'blur' this.save}}
-          ></textarea>
+          />
         </div>
 
         {{#if this.blanks.length}}
@@ -1136,12 +1138,12 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
             {{#each this.blanks as |b|}}
               <div class='blank'>
                 <label for={{b.inputId}}>{{b.prompt}}</label>
-                <input
-                  id={{b.inputId}}
-                  type='text'
-                  value={{b.value}}
-                  placeholder='The real detail'
-                  readonly={{this.closed}}
+                <Input
+                  @controlId={{b.inputId}}
+                  @type='text'
+                  @value={{b.value}}
+                  @placeholder='The real detail'
+                  @readonly={{this.closed}}
                   {{on 'input' (fn this.setFill b.index)}}
                   {{on 'change' this.save}}
                 />
@@ -1175,13 +1177,13 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
         {{#if this.sendingBack}}
           <div class='back'>
             <label for={{this.noteId}}>What should Claude change? (optional)</label>
-            <textarea
-              id={{this.noteId}}
+            <Textarea
+              @controlId={{this.noteId}}
               rows='3'
-              value={{this.note}}
-              placeholder='e.g. Use the WHOOP story, and drop the last line.'
+              @value={{this.note}}
+              @placeholder='e.g. Use the WHOOP story, and drop the last line.'
               {{on 'input' this.setNote}}
-            ></textarea>
+            />
             <div class='row'>
               <Button
                 @size='s'
@@ -1384,27 +1386,6 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
       code {
         font-family: var(--fw-mono, monospace);
       }
-      textarea {
-        width: 100%;
-        box-sizing: border-box;
-        min-height: 220px;
-        padding: 16px;
-        border-radius: 12px;
-        border: 1px solid var(--fw-line-strong, #c9c8c1);
-        background: var(--fw-panel, #fff);
-        color: var(--fw-ink, #131416);
-        font: 15px/1.55 var(--fw-sans, sans-serif);
-        resize: vertical;
-      }
-      textarea:focus,
-      input:focus {
-        outline: 2px solid var(--fw-ink, #131416);
-        outline-offset: 2px;
-      }
-      textarea[readonly] {
-        background: var(--fw-sunk, #fafaf8);
-        color: var(--fw-ink-2, #3e3d39);
-      }
       .blanks {
         display: flex;
         flex-direction: column;
@@ -1427,16 +1408,6 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
       }
       .blank label {
         font: 500 12px var(--fw-mono, monospace);
-      }
-      .blank input {
-        height: 36px;
-        min-width: 0;
-        padding: 0 10px;
-        border-radius: 8px;
-        border: 1px solid var(--fw-line-strong, #c9c8c1);
-        background: var(--fw-panel, #fff);
-        color: var(--fw-ink, #131416);
-        font: 14px var(--fw-sans, sans-serif);
       }
       .xmeta {
         list-style: none;
@@ -1551,9 +1522,6 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
         border: 1px solid var(--fw-line, #deddd7);
         background: var(--fw-panel, #fff);
         font-size: 13px;
-      }
-      .back textarea {
-        min-height: 72px;
       }
       .row {
         display: flex;

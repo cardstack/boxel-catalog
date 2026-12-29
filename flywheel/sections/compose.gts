@@ -4,6 +4,7 @@
 import { XPost } from '../kit/x-post';
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import { Input } from '@cardstack/pretui/components/input';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
@@ -1089,10 +1090,10 @@ export class ComposeSection extends Component<SectionSignature> {
               <div class='blank-grid'>
                 {{#each this.blanks as |k|}}
                   <label>{{k.label}}
-                    <input
-                      type='text'
-                      value={{k.value}}
-                      placeholder={{k.placeholder}}
+                    <Input
+                      @type='text'
+                      @value={{k.value}}
+                      @placeholder={{k.placeholder}}
                       {{on 'input' (fn this.setFill k.t)}}
                     />
                   </label>
@@ -1689,16 +1690,6 @@ export class ComposeSection extends Component<SectionSignature> {
         flex-direction: column;
         gap: 4px;
         font-size: 12px;
-      }
-      .blank-grid input {
-        height: 40px;
-        box-sizing: border-box;
-        padding: 0 12px;
-        border-radius: 10px;
-        border: 1px solid var(--fw-line-strong, #c9c8c1);
-        background: var(--fw-panel, #fff);
-        color: var(--fw-ink, #131416);
-        font: 15px var(--fw-sans, sans-serif);
       }
       .preview {
         flex: 1 1 340px;

@@ -2,6 +2,9 @@
 // writes the conclusions. Every claim on this page links back to the rows behind it.
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import { Input } from '@cardstack/pretui/components/input';
+import { NativeSelect } from '@cardstack/pretui/components/native-select';
+import { Textarea } from '@cardstack/pretui/components/textarea';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
@@ -599,39 +602,40 @@ export class EvidenceSection extends Component<SectionSignature> {
         <div class='ask-row'>
           <label class='f wide'>
             <span>Title</span>
-            <input
-              type='text'
-              value={{this.title}}
-              placeholder='Founders who launched on X this month'
+            <Input
+              @type='text'
+              @value={{this.title}}
+              @placeholder='Founders who launched on X this month'
               {{on 'input' this.setTitle}}
             />
           </label>
           <label class='f'>
             <span>Priority</span>
-            <select {{on 'change' this.setPriority}}>
+            <NativeSelect {{on 'change' this.setPriority}}>
               {{#each this.priorities as |pr|}}<option
                   value={{pr}}
                   selected={{eq pr this.priority}}
                 >{{pr}}</option>{{/each}}
-            </select>
+            </NativeSelect>
           </label>
           <label class='f'>
             <span>Kind</span>
-            <select {{on 'change' this.setKind}}>
+            <NativeSelect {{on 'change' this.setKind}}>
               {{#each this.kinds as |k|}}<option
                   value={{k}}
                   selected={{eq k this.kind}}
                 >{{k}}</option>{{/each}}
-            </select>
+            </NativeSelect>
           </label>
         </div>
         <label class='f'>
           <span>The one question it must answer</span>
-          <textarea
+          <Textarea
             rows='2'
-            placeholder='Which launch posts from founders under 10K followers beat their usual by 10× or more?'
+            @placeholder='Which launch posts from founders under 10K followers beat their usual by 10× or more?'
             {{on 'input' this.setQuestion}}
-          >{{this.question}}</textarea>
+            @value={{this.question}}
+          />
         </label>
         <div class='ask-foot'>
           <span class='fine'>It lands as a draft. Claude scopes the queries,
@@ -956,19 +960,6 @@ export class EvidenceSection extends Component<SectionSignature> {
       }
       .f.wide {
         flex: 999 1 280px;
-      }
-      .f input,
-      .f select,
-      .f textarea {
-        box-sizing: border-box;
-        width: 100%;
-        min-height: 36px;
-        padding: 8px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--fw-line-strong, #c9c8c1);
-        background: var(--fw-panel, #fff);
-        color: var(--fw-ink, #131416);
-        font: 14px var(--fw-sans, sans-serif);
       }
       .ask-foot {
         display: flex;

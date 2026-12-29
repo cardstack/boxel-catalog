@@ -37,6 +37,9 @@ import {
   type OperationDeclaration,
 } from '@cardstack/base/operations';
 import { tracked } from '@glimmer/tracking';
+import { Input } from '@cardstack/pretui/components/input';
+import { NativeSelect } from '@cardstack/pretui/components/native-select';
+import { Textarea } from '@cardstack/pretui/components/textarea';
 import { on } from '@ember/modifier';
 import { fn, get } from '@ember/helper';
 import { htmlSafe, type SafeString } from '@ember/template';
@@ -1483,6 +1486,9 @@ class ConversationIsolated extends ConversationBase {
   @tracked selPost: string | null = null;
   @tracked stageDraft = '';
   @tracked rankDraft = '';
+  get rankValue() {
+    return this.rankDraft || String(this.m.rank ?? '');
+  }
   @tracked noteDraft = '';
   @tracked busy = false;
   @tracked error = '';
@@ -1640,27 +1646,27 @@ class ConversationIsolated extends ConversationBase {
             <span class='eyebrow'>Revise</span>
             <div class='row'>
               <label>Rank
-                <input
-                  type='number'
+                <Input
+                  @type='number'
                   min='1'
                   max='9'
-                  value={{@model.rank}}
+                  @value={{this.rankValue}}
                   {{on 'input' this.setRank}}
                 /></label>
               <label>Stage
-                <select {{on 'change' this.setStage}}>
+                <NativeSelect {{on 'change' this.setStage}}>
                   {{#each this.stages as |s|}}<option
                       value={{s}}
                       selected={{eq s this.stage}}
                     >{{s}}</option>{{/each}}
-                </select>
+                </NativeSelect>
               </label>
             </div>
             <label class='wide'>Why
-              <input
-                type='text'
-                placeholder='Volume halved since the last sweep'
-                value={{this.noteDraft}}
+              <Input
+                @type='text'
+                @placeholder='Volume halved since the last sweep'
+                @value={{this.noteDraft}}
                 {{on 'input' this.setNote}}
               /></label>
             <Button
@@ -1843,16 +1849,6 @@ class ConversationIsolated extends ConversationBase {
         gap: 4px;
         font-size: 12px;
         color: var(--fw-muted, #5f5d57);
-      }
-      .revise input,
-      .revise select {
-        height: 34px;
-        padding: 0 10px;
-        border-radius: 8px;
-        border: 1px solid var(--fw-line-strong, #c9c8c1);
-        background: var(--fw-panel, #fff);
-        color: var(--fw-ink, #131416);
-        font: 14px var(--fw-sans, sans-serif);
       }
       .revs {
         margin: 0;
@@ -3394,12 +3390,13 @@ class RequestIsolated extends RequestBase {
           <span class='eyebrow'>The agent asks</span>
           <p class='ask'>{{@model.clarificationQuestion}}</p>
           <label class='sr' for='fw-answer'>Your answer</label>
-          <textarea
-            id='fw-answer'
+          <Textarea
+            @controlId='fw-answer'
             rows='3'
-            placeholder='Answer, and the request goes back to Ready'
+            @placeholder='Answer, and the request goes back to Ready'
             {{on 'input' this.setAnswer}}
-          >{{this.answer}}</textarea>
+            @value={{this.answer}}
+          />
           <Button
             @size='s'
             @appearance='accent'
@@ -3614,14 +3611,6 @@ class RequestIsolated extends RequestBase {
       .ask {
         margin: 0;
         font-size: 16px;
-      }
-      textarea {
-        padding: 10px 12px;
-        border-radius: 8px;
-        border: 1px solid var(--fw-line-strong, #c9c8c1);
-        font: 14px var(--fw-sans, sans-serif);
-        background: var(--fw-panel, #fff);
-        color: var(--fw-ink, #131416);
       }
       .sr {
         position: absolute;

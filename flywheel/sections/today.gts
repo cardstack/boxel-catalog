@@ -2,6 +2,7 @@
 // how our latest posts are doing, today's launch, and what Grok is working on. Each block links to
 // the tab where the work happens.
 import Component from '@glimmer/component';
+import { Checkbox } from '@cardstack/pretui/components/checkbox';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { Button } from '@cardstack/pretui/components/button';
@@ -175,15 +176,12 @@ export class TodaySection extends Component<SectionSignature> {
         <h2>Content</h2>
         <span class='eyebrow'>Make it, then post it</span>
         {{#each this.contentTodos key='id' as |t|}}
-          <label class='todo-row {{if t.done "done"}}'>
-            <input
-              type='checkbox'
-              checked={{t.done}}
-              {{on 'change' (fn this.toggle t)}}
-            />
-            <span><b>{{t.step}}</b>
-              {{t.what}}{{#if t.where}} → post on {{t.where}}{{/if}}</span>
-          </label>
+          <div class='todo-row {{if t.done "done"}}'>
+            <Checkbox @checked={{t.done}} @onCheckedChange={{fn this.toggle t}}>
+              <span><b>{{t.step}}</b>
+                {{t.what}}{{#if t.where}} → post on {{t.where}}{{/if}}</span>
+            </Checkbox>
+          </div>
         {{else}}
           <p class='quiet'>No content todo. Add a Todo card with step Create
             card or Write post.</p>
@@ -194,14 +192,13 @@ export class TodaySection extends Component<SectionSignature> {
         <h2>Engagement</h2>
         <span class='eyebrow'>Reply and answer, no links</span>
         {{#each this.engageTodos key='id' as |t|}}
-          <label class='todo-row {{if t.done "done"}}'>
-            <input
-              type='checkbox'
-              checked={{t.done}}
-              {{on 'change' (fn this.toggle t)}}
-            />
-            <span>{{t.what}}{{#if t.where}} in <b>{{t.where}}</b>{{/if}}</span>
-          </label>
+          <div class='todo-row {{if t.done "done"}}'>
+            <Checkbox @checked={{t.done}} @onCheckedChange={{fn this.toggle t}}>
+              <span>{{t.what}}{{#if t.where}}
+                  in
+                  <b>{{t.where}}</b>{{/if}}</span>
+            </Checkbox>
+          </div>
         {{else}}
           <p class='quiet'>No engagement todo. Add a Todo card with step Engage.</p>
         {{/each}}
@@ -431,11 +428,11 @@ export class TodaySection extends Component<SectionSignature> {
         border: 2px solid var(--fw-accent, #131416);
       }
       .todo-row {
-        display: flex;
-        gap: 10px;
-        align-items: baseline;
-        font-size: 16px;
-        cursor: pointer;
+        --pretui-checkbox-align: baseline;
+        --pretui-checkbox-gap: 0.625rem;
+      }
+      .todo-row span {
+        font-size: 1rem;
       }
       .todo-row.done span {
         text-decoration: line-through;
