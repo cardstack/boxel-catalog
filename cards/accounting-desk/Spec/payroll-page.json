@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Payroll Page\n\nA shared module of the catalog's `cards/accounting-desk` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: payrollLock, payrollPostSteps, payrollUnwindSteps, payrollTie, payrollPostGuard, PayrollPage.",
+      "ref": {
+        "module": "../payroll-page",
+        "name": "payrollLock"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Payroll Page",
+      "cardDescription": "Payroll Page: a shared module in cards/accounting-desk that exports payrollLock, payrollPostSteps, payrollUnwindSteps, payrollTie, payrollPostGuard, PayrollPage.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

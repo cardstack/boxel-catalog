@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Statement Table\n\nA shared module of the catalog's `cards/accounting/components` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: StatementTable.",
+      "ref": {
+        "module": "../components/statement-table",
+        "name": "StatementTable"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Statement Table",
+      "cardDescription": "Statement Table: a shared module in cards/accounting/components that exports StatementTable.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

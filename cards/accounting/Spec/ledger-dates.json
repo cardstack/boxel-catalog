@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ledger Dates\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: monthLabel, IsoDateField, IsoMonthField.",
+      "ref": {
+        "module": "../ledger-dates",
+        "name": "monthLabel"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Ledger Dates",
+      "cardDescription": "Ledger Dates: a shared module in cards/accounting that exports monthLabel, IsoDateField, IsoMonthField.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ledger Roles\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: ROLES, roleById, WRITERS_SUMMARY, names, predicateText, userNamed, usersMentioned, rolePolicyRules, grantsByUser, roleOperations, membersOf.",
+      "ref": {
+        "module": "../ledger-roles",
+        "name": "ROLES"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Ledger Roles",
+      "cardDescription": "Ledger Roles: a shared module in cards/accounting that exports ROLES, roleById, WRITERS_SUMMARY, names, predicateText, userNamed and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

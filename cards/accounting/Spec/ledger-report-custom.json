@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ledger Report Custom\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: DETAIL_COLUMNS, detailLines, dimensionOf, dimensionValues, customTable, csvText, formulaSafe, tableCells, elementCsv, downloadCsv, csvName, saveParams, settingsOfCard, statementCopy, failureText, focusOnInsert, SaveReportAs, reportBody, ReportActions, instancesOf, loadingOf, isMonth, thisMonth, PRESETS, presetLines, presetTable, presetCustomization, CustomReportRunner.",
+      "ref": {
+        "module": "../ledger-report-custom",
+        "name": "DETAIL_COLUMNS"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Ledger Report Custom",
+      "cardDescription": "Ledger Report Custom: a shared module in cards/accounting that exports DETAIL_COLUMNS, detailLines, dimensionOf, dimensionValues, customTable, csvText and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Payroll Calc\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: PERIODS, TAX_KEYS, tableFor, bracketTax, NO_YTD, calcPaycheck, withheldOf, employerTaxOf, ytdOf, PAYROLL_LIABILITIES, EMPLOYER_TAX_ACCOUNT, periodFor, runTotals, paycheckPostings, standingRuns, hoursIn, runBlocker, staleEmployees.",
+      "ref": {
+        "module": "../payroll-calc",
+        "name": "PERIODS"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Payroll Calc",
+      "cardDescription": "Payroll Calc: a shared module in cards/accounting that exports PERIODS, TAX_KEYS, tableFor, bracketTax, NO_YTD, calcPaycheck and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

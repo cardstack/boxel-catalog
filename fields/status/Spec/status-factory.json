@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Status Factory\n\nA shared module of the catalog's `fields/status` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: statusField.",
+      "ref": {
+        "module": "../status-factory",
+        "name": "statusField"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Status Factory",
+      "cardDescription": "Status Factory: a shared module in fields/status that exports statusField.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

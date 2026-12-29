@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## All Cards\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: SEARCH_PAGE, MAX_SEARCH_PAGES, AllCards, searchAll.",
+      "ref": {
+        "module": "../all-cards",
+        "name": "SEARCH_PAGE"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "All Cards",
+      "cardDescription": "All Cards: a shared module in cards/accounting that exports SEARCH_PAGE, MAX_SEARCH_PAGES, AllCards, searchAll.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

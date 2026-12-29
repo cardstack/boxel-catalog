@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ledger Reconcile\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: monthEndOf, bookAt, closedBefore, lastRecOf, recFrom, recItems, bankKey.",
+      "ref": {
+        "module": "../ledger-reconcile",
+        "name": "monthEndOf"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Ledger Reconcile",
+      "cardDescription": "Ledger Reconcile: a shared module in cards/accounting that exports monthEndOf, bookAt, closedBefore, lastRecOf, recFrom, recItems and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
