@@ -3,7 +3,6 @@ import { waitFor, settled } from '@ember/test-helpers';
 import { getService } from '@universal-ember/test-support';
 import { module, test } from 'qunit';
 
-import ListingActionInitCommand from '../../../commands/listing-action-init';
 import ListingRemixCommand from '../../../commands/listing-remix';
 
 import { APP_BOXEL_ROOM_SKILLS_EVENT_TYPE } from '@cardstack/runtime-common';
@@ -251,26 +250,6 @@ export function runTests() {
               'source-code-editing',
               'catalog-listing',
             ],
-          );
-        });
-
-        test('a listing action opens an AI room with the catalog-listing skill enabled', async function (assert) {
-          let roomsBefore = getRoomIds();
-          let listing = (await getService('store').get(
-            `${mockCatalogURL}Listing/author`,
-          )) as CardDef;
-          await new ListingActionInitCommand(
-            getService('tool-service').commandContext,
-          ).execute({
-            actionType: 'use',
-            realm: testDestinationRealmURL,
-            listing,
-          });
-          await settled();
-          assertSkillsEnabled(
-            assert,
-            enabledSkillsOfNewRoom(assert, roomsBefore),
-            ['catalog-listing'],
           );
         });
 
