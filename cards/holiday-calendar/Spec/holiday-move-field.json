@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Holiday Move\n\n`none`, `rest-day` (Malaysia, Singapore), `day-off` (United Kingdom) or `nearest` (United States).\n\n```ts\nimport { HolidayMoveField } from '@cardstack/catalog/cards/holiday-calendar/holiday-region';\n```",
+      "ref": {
+        "module": "../holiday-region",
+        "name": "HolidayMoveField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Holiday Move",
+      "cardDescription": "Where a law puts a holiday that falls on a day staff don't work.",
+      "cardInfo": {
+        "name": "Holiday Move",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

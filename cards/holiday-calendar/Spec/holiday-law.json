@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Holiday Law\n\n`minimumDays`, `compulsoryDays`, `compulsoryReplaceable`, `offDayOwed` and `noticeBeforeYear` drive the checks a company calendar runs.\n\n```ts\nimport { HolidayLaw } from '@cardstack/catalog/cards/holiday-calendar/holiday-region';\n```",
+      "readMe": "## Holiday Law\n\n`minimumDays`, `compulsoryDays`, `moves`, `compulsoryReplaceable`, `offDayOwed` and `noticeBeforeYear` drive the checks a company calendar runs.\n\n```ts\nimport { HolidayLaw } from '@cardstack/catalog/cards/holiday-calendar/holiday-region';\n```",
       "ref": {
         "module": "../holiday-region",
         "name": "HolidayLaw"

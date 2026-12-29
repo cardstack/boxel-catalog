@@ -7,6 +7,7 @@
       "source": "https://sso.agc.gov.sg/Act/EmA1968",
       "minimumDays": 11,
       "compulsoryDays": 11,
+      "moves": "rest-day",
       "offDayOwed": true,
       "compulsoryReplaceable": true,
       "noticeBeforeYear": false,

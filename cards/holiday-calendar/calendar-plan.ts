@@ -7,6 +7,7 @@ import {
   longDay,
   observedDays,
   type HolidayInput,
+  type MoveRule,
   type ObservedDay,
   type Weekday,
   type WorkWeek,
@@ -18,6 +19,7 @@ export interface HolidayLike {
   name?: string | null;
   cardTitle?: string | null;
   date?: Date | string | null;
+  movedTo?: Date | string | null;
   standing?: string | null;
   tentative?: boolean | null;
 }
@@ -40,6 +42,7 @@ export interface CalendarLike {
       minimumDays?: number | null;
       compulsoryDays?: number | null;
       offDayOwed?: boolean | null;
+      moves?: string | null;
       compulsoryReplaceable?: boolean | null;
     } | null;
   } | null;
@@ -98,6 +101,7 @@ export function planCalendar(
     key: slugOf(h.id),
     name: h.cardTitle || h.name || 'Holiday',
     date: isoDayOf(h.date),
+    movedTo: isoDayOf(h.movedTo),
     compulsory: h.standing !== 'choice',
     tentative: h.tentative ?? false,
     replacedOn: replaceable.includes(h) ? picked.get(h.id) : undefined,
@@ -114,12 +118,12 @@ export function planCalendar(
   // A specially appointed day is owed on top of the yearly minimum.
   let towardsMinimum = given.filter((h) => h.standing !== 'appointed').length;
   let problems: string[] = [];
-  if (!law) {
-    problems.push('Pick a state whose holiday law is known.');
+  if (!given.length) {
+    problems.push('Choose at least one holiday.');
   }
   if (named < namedByLaw) {
     problems.push(
-      `The gazette data has ${named} of the ${namedByLaw} compulsory holidays for this state and year.`,
+      `The gazette data has ${named} of the ${namedByLaw} compulsory holidays for this place and year. Open a holiday to mark it compulsory.`,
     );
   } else if (towardsMinimum < minimum) {
     let missing = minimum - towardsMinimum;
@@ -130,6 +134,8 @@ export function planCalendar(
   let days = observedDays(given.map(input), week, {
     ownDays,
     offDayOwed: law?.offDayOwed ?? false,
+    // With no law on file, only the days the gazette itself moves are moved.
+    moves: (law?.moves ?? 'none') as MoveRule,
   });
   for (let day of days.filter((d) => d.reason === 'replaced')) {
     let weekday = weekdayOf(day.observedOn);

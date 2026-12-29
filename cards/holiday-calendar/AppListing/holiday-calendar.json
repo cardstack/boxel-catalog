@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Company Holiday Calendar",
-      "summary": "Set your company's public holidays for the year, and put them in everyone's calendar. Pick a country and a state, choose from the gazetted holidays until you meet the legal minimum, and publish. Staff get a year view and a list, and can download an .ics file or subscribe from Google, Apple or Outlook.\n\nA holiday on a rest day gets its replacement holiday by itself. Where the law allows it, you can also give another day in place of any holiday. Every day off says why it falls where it does.\n\nShown here with Northwind, a made-up company with offices in Kuala Lumpur, Johor and Singapore.\n\n**What you need:** your company's name, where its people work, and its weekly rest day.\n\n**Good to know:** comes with the 2027 holidays for Singapore, Labuan and the states of Peninsular Malaysia, but not Sabah or Sarawak, which have their own labor laws. Some dates are marked \"may change\" by the gazette, so check the official notice before you publish. Subscribing needs a public workspace or a published site, because calendar apps can't sign in. The .ics file works either way.",
+      "summary": "Set your company's public holidays for the year, in any country, and put them in everyone's calendar. Pick a country and a state, choose the holidays you give, and publish. Staff get a year view and a list, and can download an .ics file or subscribe from Google, Apple or Outlook.\n\nA holiday that falls on a day off gets its replacement by itself, the way that country does it. You can also give another day in its place where the law allows. Every day off says why it falls where it does.\n\nShown here with Northwind, a made-up company with offices in Kuala Lumpur, Johor and Singapore.\n\n**What you need:** your company's name and where its people work.\n\n**Good to know:** comes with the official 2027 holidays for Singapore, Labuan and the states of Peninsular Malaysia, and checks your choices against their labor laws. For some 200 other countries, one click adds the year's holidays from a public data set. Those dates are calculated and not checked against a law, so compare them with the government's list before you publish. A few countries, such as Nepal and Qatar, aren't in the data set, so you add their holidays yourself. Subscribing needs a public workspace or a published site, because calendar apps can't sign in. The .ics file works either way.",
       "cardInfo": {
         "name": null,
         "summary": null,
@@ -49,65 +49,75 @@
       },
       "specs.7": {
         "links": {
-          "self": "../Spec/holiday-region"
+          "self": "../Spec/holiday-move-field"
         }
       },
       "specs.8": {
         "links": {
-          "self": "../Spec/holiday-standing-field"
+          "self": "../Spec/holiday-region"
         }
       },
       "specs.9": {
         "links": {
-          "self": "../Spec/ics"
+          "self": "../Spec/holiday-standing-field"
         }
       },
       "specs.10": {
         "links": {
-          "self": "../Spec/observed-days"
+          "self": "../Spec/ics"
         }
       },
       "specs.11": {
         "links": {
-          "self": "../Spec/own-day-field"
+          "self": "../Spec/observed-days"
         }
       },
       "specs.12": {
         "links": {
-          "self": "../Spec/published-day-field"
+          "self": "../Spec/own-day-field"
         }
       },
       "specs.13": {
         "links": {
-          "self": "../Spec/replacement-holiday-field"
+          "self": "../Spec/published-day-field"
         }
       },
       "specs.14": {
         "links": {
-          "self": "../Spec/weekday-field"
+          "self": "../Spec/replacement-holiday-field"
         }
       },
       "specs.15": {
         "links": {
-          "self": "../../../Spec/year-calendar"
+          "self": "../Spec/weekday-field"
         }
       },
       "specs.16": {
         "links": {
-          "self": "../../legal/Spec/legal-entity"
+          "self": "../Spec/world-holidays"
         }
       },
       "specs.17": {
         "links": {
-          "self": "../../legal/Spec/legal-ui"
+          "self": "../../../Spec/year-calendar"
         }
       },
       "specs.18": {
         "links": {
-          "self": "../../shared/Spec/compact-sheet"
+          "self": "../../legal/Spec/legal-entity"
         }
       },
       "specs.19": {
+        "links": {
+          "self": "../../legal/Spec/legal-ui"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.21": {
         "links": {
           "self": "../../shared/Spec/rich-fitted-card"
         }
@@ -535,6 +545,11 @@
       "images.2": {
         "links": {
           "self": "../Screenshots/list-view.png"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../Screenshots/any-country.png"
         }
       },
       "license": {

@@ -16,7 +16,22 @@ export const WEEKDAYS = [
 export type Weekday = (typeof WEEKDAYS)[number];
 
 /** Why the day taken differs from the gazetted day, or what else is owed. */
-export type DayReason = 'rest-day' | 'clash' | 'off-day' | 'replaced' | 'own';
+export type DayReason =
+  | 'rest-day'
+  | 'clash'
+  | 'off-day'
+  | 'moved'
+  | 'replaced'
+  | 'own';
+
+/**
+ * Where a law puts a holiday staff would have been off for anyway:
+ * - `none`: nowhere, it is lost (Germany)
+ * - `rest-day`: off the rest day, to the next working day (Malaysia, Singapore)
+ * - `day-off`: off any day off, to the next working day (United Kingdom)
+ * - `nearest`: off any day off, to the nearest working day (United States)
+ */
+export type MoveRule = 'none' | 'rest-day' | 'day-off' | 'nearest';
 
 export interface HolidayInput {
   key: string;
@@ -26,6 +41,8 @@ export interface HolidayInput {
   compulsory?: boolean;
   /** the gazette says the date may still change */
   tentative?: boolean;
+  /** the day the gazette itself gives in its place */
+  movedTo?: string;
   /** the day the company gives in its place, when it picked one itself */
   replacedOn?: string;
 }
@@ -100,9 +117,10 @@ export function dateOfIso(iso: string): Date {
 }
 
 /**
- * A holiday on the rest day, or on a day another holiday already takes, moves
- * to the next working day that isn't a holiday. When two share a day the
- * compulsory one keeps it.
+ * Moves each holiday as `moves` says. Under any rule but `none`, one on a day
+ * another holiday already takes moves too, and when two share a day the
+ * compulsory one keeps it. A day the gazette names in a holiday's place wins
+ * over the rule.
  *
  * `offDayOwed` is for laws that owe something for a holiday on a day the
  * company doesn't work but that isn't the rest day (Singapore: another day off
@@ -114,7 +132,7 @@ export function dateOfIso(iso: string): Date {
 export function observedDays(
   holidays: HolidayInput[],
   week: WorkWeek,
-  { ownDays = [], offDayOwed = false }: ObserveOptions = {},
+  { ownDays = [], offDayOwed = false, moves = 'rest-day' }: ObserveOptions = {},
 ): ObservedDay[] {
   let valid = holidays.filter((h) => isIsoDay(h.date));
   let own = ownDays.filter((h) => isIsoDay(h.date));
@@ -123,7 +141,9 @@ export function observedDays(
   let canMove = closed.size < WEEKDAYS.length;
   let pickedFor = (h: HolidayInput) =>
     isIsoDay(h.replacedOn) ? h.replacedOn : undefined;
-  let taken = new Set([...valid, ...own].map((h) => pickedFor(h) ?? h.date));
+  let movedFor = (h: HolidayInput) =>
+    pickedFor(h) ?? (isIsoDay(h.movedTo) ? h.movedTo : undefined);
+  let taken = new Set([...valid, ...own].map((h) => movedFor(h) ?? h.date));
   let seen = new Set<string>();
   let days: ObservedDay[] = [...valid]
     .sort(
@@ -138,20 +158,33 @@ export function observedDays(
       let picked = pickedFor(h);
       if (picked) {
         reason = 'replaced';
-      } else if (weekday === week.restDay) {
+      } else if (movedFor(h)) {
+        reason = 'moved';
+      } else if (
+        moves === 'rest-day'
+          ? weekday === week.restDay
+          : moves !== 'none' && closed.has(weekday)
+      ) {
         reason = 'rest-day';
-      } else if (seen.has(h.date)) {
+      } else if (moves !== 'none' && seen.has(h.date)) {
         reason = 'clash';
       } else if (offDayOwed && week.offDays.includes(weekday)) {
         reason = 'off-day';
       }
-      if (!picked) {
+      let observedOn = movedFor(h) ?? h.date;
+      if (observedOn === h.date) {
         seen.add(h.date);
       }
-      let observedOn = picked ?? h.date;
       if (canMove && (reason === 'rest-day' || reason === 'clash')) {
-        while (taken.has(observedOn) || closed.has(weekdayOf(observedOn))) {
-          observedOn = addDays(observedOn, 1);
+        let isFree = (day: string) =>
+          !taken.has(day) && !closed.has(weekdayOf(day));
+        let goesBack = moves === 'nearest' && reason === 'rest-day';
+        for (let n = 1; observedOn === h.date; n++) {
+          if (isFree(addDays(h.date, n))) {
+            observedOn = addDays(h.date, n);
+          } else if (goesBack && isFree(addDays(h.date, -n))) {
+            observedOn = addDays(h.date, -n);
+          }
         }
         taken.add(observedOn);
       }
@@ -184,15 +217,18 @@ export interface ObserveOptions {
   /** days the company gives on its own, such as a year-end shutdown */
   ownDays?: HolidayInput[];
   offDayOwed?: boolean;
+  moves?: MoveRule;
 }
 
 /** Why this day, in a sentence staff can read. */
 export function explain(day: ObservedDay): string {
   switch (day.reason) {
     case 'rest-day':
-      return `Replacement for ${longDay(day.gazettedOn)}, which is a rest day.`;
+      return `Replacement for ${longDay(day.gazettedOn)}, which is a day off.`;
     case 'clash':
       return `Replacement for ${longDay(day.gazettedOn)}, which is already a holiday.`;
+    case 'moved':
+      return `Replacement for ${longDay(day.gazettedOn)}, set by the government.`;
     case 'replaced':
       return `Replacement for ${longDay(day.gazettedOn)}, picked by the company.`;
     case 'off-day':

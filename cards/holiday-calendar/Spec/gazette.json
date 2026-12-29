@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Gazette\n\nWho issued it, for which `country` and `year`, and where to read it (`source`).\n\n```ts\nimport { Gazette } from '@cardstack/catalog/cards/holiday-calendar/gazetted-holiday';\n```",
+      "readMe": "## Gazette\n\nWho issued it, for which `country` and `year`, and where to read it (`source`). `isCalculated` marks one whose dates a data set worked out.\n\n```ts\nimport { Gazette } from '@cardstack/catalog/cards/holiday-calendar/gazetted-holiday';\n```",
       "ref": {
         "module": "../gazetted-holiday",
         "name": "Gazette"

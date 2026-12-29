@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Day Reason\n\n`rest-day`, `clash`, `off-day`, `replaced` or `own`; empty when the day is the gazetted one.\n\n```ts\nimport { DayReasonField } from '@cardstack/catalog/cards/holiday-calendar/company-calendar';\n```",
+      "readMe": "## Day Reason\n\n`rest-day`, `clash`, `off-day`, `moved`, `replaced` or `own`; empty when the day is the gazetted one.\n\n```ts\nimport { DayReasonField } from '@cardstack/catalog/cards/holiday-calendar/company-calendar';\n```",
       "ref": {
         "module": "../company-calendar",
         "name": "DayReasonField"

@@ -44,6 +44,10 @@ export class Gazette extends CardDef {
   @field country = contains(CountryField);
   @field year = contains(NumberField);
   @field source = contains(UrlField);
+  @field isCalculated = contains(BooleanField, {
+    description:
+      'The dates were worked out by a public data set and not read from the notice',
+  });
 
   @field cardTitle = contains(StringField, {
     computeVia: function (this: Gazette) {
@@ -96,6 +100,15 @@ export class GazettedHoliday extends CardDef {
 
   @field name = contains(StringField);
   @field date = contains(DateField);
+  @field movedTo = contains(DateField, {
+    description: 'The day the gazette gives in its place, when it names one',
+  });
+  /** What a year is searched by: New Year's Day can be given in December. */
+  @field dayOff = contains(DateField, {
+    computeVia: function (this: GazettedHoliday) {
+      return this.movedTo ?? this.date;
+    },
+  });
   @field standing = contains(HolidayStandingField);
   @field tentative = contains(BooleanField, {
     description: 'The gazette says this date may still change',

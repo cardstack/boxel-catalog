@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Gazetted Holiday\n\nCorrect a date here and every calendar that gives the holiday offers to publish the change. `standing` says whether the law names it (`compulsory`), the employer may pick it (`choice`), or it was specially appointed (`appointed`). Set `tentative` when the gazette says the date may change.\n\n```ts\nimport { GazettedHoliday } from '@cardstack/catalog/cards/holiday-calendar/gazetted-holiday';\n```",
+      "readMe": "## Gazetted Holiday\n\nCorrect a date here and every calendar that gives the holiday offers to publish the change. `standing` says whether the law names it (`compulsory`), the employer may pick it (`choice`), or it was specially appointed (`appointed`). Set `tentative` when the gazette says the date may change, and `movedTo` when it names another day off in the holiday's place.\n\n```ts\nimport { GazettedHoliday } from '@cardstack/catalog/cards/holiday-calendar/gazetted-holiday';\n```",
       "ref": {
         "module": "../gazetted-holiday",
         "name": "GazettedHoliday"

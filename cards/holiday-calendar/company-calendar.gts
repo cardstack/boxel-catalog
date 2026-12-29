@@ -17,10 +17,14 @@ import DateField from '@cardstack/base/date';
 import DateTimeField from '@cardstack/base/datetime';
 import NumberField from '@cardstack/base/number';
 import enumField from '@cardstack/base/enum';
+// @ts-ignore the base realm's own country list has no declared types
+import { countries } from '@cardstack/base/helpers/country';
 import { concat, fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import { cached, tracked } from '@glimmer/tracking';
 import { identifyCard, type Query } from '@cardstack/runtime-common';
+import ExecuteAtomicOperationsCommand from '@cardstack/boxel-host/commands/execute-atomic-operations';
+import GetCardCommand from '@cardstack/boxel-host/commands/get-card';
 import SaveCardCommand from '@cardstack/boxel-host/commands/save-card';
 import WriteTextFileCommand from '@cardstack/boxel-host/commands/write-text-file';
 import CalendarDaysIcon from '@cardstack/boxel-icons/calendar-days';
@@ -50,7 +54,7 @@ import { YearCalendar, type YearMark } from '../../components/year-calendar';
 import { LegalEntity } from '../legal/legal-entity';
 import { Detail, Metric, RichFittedCard } from '../shared/rich-fitted-card';
 import { feedPathOf, planCalendar, slugOf, workWeekOf } from './calendar-plan';
-import { GazettedHoliday } from './gazetted-holiday';
+import { Gazette, GazettedHoliday } from './gazetted-holiday';
 import { HolidayRegion, WeekdayField } from './holiday-region';
 import { toIcs } from './ics';
 import {
@@ -64,6 +68,15 @@ import {
   type DayReason,
   type ObservedDay,
 } from './observed-days';
+import {
+  firstDayIn,
+  loadWorld,
+  statesIn,
+  weekIn,
+  worldHolidays,
+  worldSource,
+  type WorldHolidays,
+} from './world-holidays';
 
 export const CalendarStatusField = markDefinition(
   enumField(StringField, {
@@ -82,6 +95,7 @@ export const DayReasonField = markDefinition(
       { value: 'rest-day', label: 'Moved off a rest day' },
       { value: 'clash', label: 'Moved off another holiday' },
       { value: 'off-day', label: 'On a day off' },
+      { value: 'moved', label: 'Moved by the government' },
       { value: 'replaced', label: 'Replaced by the company' },
       { value: 'own', label: 'Given by the company' },
     ],
@@ -182,6 +196,19 @@ function download(filename: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
+const COUNTRIES = (
+  Object.values(countries) as {
+    ISO2_CODE: string;
+    LIST_OF_NAME: { ENG: string[] };
+  }[]
+)
+  .map((c) => ({
+    value: c.ISO2_CODE,
+    label: c.LIST_OF_NAME.ENG[0] ?? c.ISO2_CODE,
+    glyph: flagOf(c.ISO2_CODE),
+  }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+
 const VIEWS = [
   { value: 'taken', label: 'Days off' },
   { value: 'gazetted', label: 'As gazetted' },
@@ -192,6 +219,11 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   views = VIEWS;
   @tracked view = 'taken';
   @tracked pickedCountry: string | undefined;
+  /** a place picked that no card here describes yet */
+  @tracked pickedPlace: string | undefined;
+  @tracked world: WorldHolidays | undefined;
+  @tracked adding = false;
+  @tracked addError: string | undefined;
   @tracked publishing = false;
   @tracked publishError: string | undefined;
 
@@ -247,11 +279,11 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
           { on, eq: { 'regions.id': region } },
           {
             on,
-            range: { date: { gte: `${year}-01-01`, lte: `${year}-12-31` } },
+            range: { dayOff: { gte: `${year}-01-01`, lte: `${year}-12-31` } },
           },
         ],
       },
-      sort: [{ on, by: 'date', direction: 'asc' }],
+      sort: [{ on, by: 'dayOff', direction: 'asc' }],
     } as Query;
   }
 
@@ -286,6 +318,10 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   }
 
   get holidays(): GazettedHoliday[] {
+    // A search with nothing left to look for keeps the cards it last found.
+    if (!this.holidayQuery) {
+      return [];
+    }
     return ((this.holidaySearch?.instances ?? []) as GazettedHoliday[]).filter(
       Boolean,
     );
@@ -303,7 +339,9 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   }
 
   get isLoading(): boolean {
-    return (this.holidaySearch?.isLoading ?? false) || this.isPartial;
+    return Boolean(
+      this.holidayQuery && (this.holidaySearch?.isLoading || this.isPartial),
+    );
   }
 
   // Publishing without a year that hasn't loaded would drop it from the feed.
@@ -392,6 +430,10 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return [restDay, ...offDays].map((day) => WEEKDAYS.indexOf(day));
   }
 
+  get weekStartsOn(): number {
+    return firstDayIn(this.args.model.region?.country?.code);
+  }
+
   get offWords(): string {
     let { restDay, offDays } = workWeekOf(this.args.model as CompanyCalendar);
     return [...offDays, restDay]
@@ -416,43 +458,85 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
 
   // ── picking the place and the year ──
 
-  get countryOptions() {
-    let names = new Map<string, string>();
-    for (let { country } of this.regions) {
-      if (country?.code) {
-        names.set(country.code, country.name ?? country.code);
-      }
-    }
-    return [...names].map(([value, label]) => ({
-      value,
-      label,
-      glyph: flagOf(value),
-    }));
-  }
+  countryOptions = COUNTRIES;
 
   get country(): string | undefined {
     return this.pickedCountry ?? this.args.model.region?.country?.code;
+  }
+
+  get countryName(): string {
+    return COUNTRIES.find((c) => c.value === this.country)?.label ?? '';
   }
 
   get regionsHere(): HolidayRegion[] {
     return this.regions.filter((r) => r.country?.code === this.country);
   }
 
-  get stateOptions() {
-    return this.regionsHere.map((r) => ({
-      value: r.id,
+  /** The states with cards here, then the ones the data set knows. */
+  get placeOptions() {
+    let { country, world } = this;
+    let here = this.regionsHere.map((r) => ({
+      value: r.code ?? r.id,
       label: r.cardTitle ?? 'Unnamed',
     }));
+    let known = new Set(here.map((o) => o.value));
+    let states =
+      country && world
+        ? statesIn(world, country).map((s) => ({
+            value: s.code,
+            label: s.name,
+          }))
+        : [];
+    let whole =
+      country && world && states.length
+        ? [{ value: country, label: 'The whole country' }]
+        : [];
+    return [
+      ...whole.filter((o) => !known.has(o.value)),
+      ...[...here, ...states.filter((o) => !known.has(o.value))].sort((a, b) =>
+        a.label.localeCompare(b.label),
+      ),
+    ];
   }
 
-  get showsStates(): boolean {
-    return this.regionsHere.length > 1;
+  get showsPlaces(): boolean {
+    return this.placeOptions.length > 1;
   }
 
-  get regionId(): string | undefined {
-    return this.regionsHere.some((r) => r.id === this.args.model.region?.id)
-      ? this.args.model.region?.id
-      : undefined;
+  get place(): string | undefined {
+    let region = this.args.model.region;
+    return (
+      this.pickedPlace ??
+      (region && region.country?.code === this.country
+        ? (region.code ?? region.id)
+        : undefined)
+    );
+  }
+
+  get placeName(): string {
+    let { place, countryName } = this;
+    return place === this.country
+      ? countryName
+      : (this.placeOptions.find((o) => o.value === place)?.label ??
+          countryName);
+  }
+
+  /** A place and year are picked, and no card here has their holidays. */
+  get canAddHolidays(): boolean {
+    let year = String(this.args.model.year ?? '');
+    return Boolean(
+      this.canEdit &&
+      this.place &&
+      year &&
+      (this.pickedPlace ||
+        (!this.isLoading &&
+          !this.holidays.length &&
+          !this.published.some((day) => day.observedOn.startsWith(year)))),
+    );
+  }
+
+  get addTitle(): string {
+    return `No ${this.args.model.year} holidays for ${this.placeName} yet`;
   }
 
   get yearOptions() {
@@ -470,17 +554,133 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return this.args.model.year ? String(this.args.model.year) : undefined;
   }
 
-  pickCountry = (code: string) => {
+  pickCountry = async (code: string) => {
     this.pickedCountry = code;
-    if (this.regionsHere.length === 1) {
-      this.args.model.region = this.regionsHere[0];
+    this.pickedPlace = undefined;
+    this.addError = undefined;
+    let [only, ...others] = this.regionsHere;
+    if (only && !others.length && only.code === code) {
+      this.args.model.region = only;
+      return;
+    }
+    if (only) {
+      this.args.model.region = undefined;
+    } else {
+      this.pickPlace(code);
+    }
+    try {
+      this.world ??= await loadWorld();
+    } catch {
+      this.addError = 'The list of holidays could not be loaded. Try again.';
     }
   };
 
-  pickRegion = (id: string) => {
-    let region = this.regions.find((r) => r.id === id);
-    if (region) {
-      this.args.model.region = region;
+  pickPlace = (code: string) => {
+    let region = this.regionsHere.find((r) => (r.code ?? r.id) === code);
+    this.addError = undefined;
+    this.pickedPlace = region ? undefined : code;
+    this.args.model.region = region;
+  };
+
+  // Writes the place, a gazette and its holidays in one request, so a failure
+  // leaves nothing half done, then gives all of them: with no holiday law on
+  // file, which ones to drop is the company's decision.
+  addHolidays = async () => {
+    let model = this.args.model as CompanyCalendar;
+    let commandContext = this.args.context?.commandContext;
+    let realm = model[realmURL]?.href;
+    let { place, country, countryName, placeName } = this;
+    let year = model.year;
+    if (!commandContext || !realm || !place || !country || !year) {
+      return;
+    }
+    this.adding = true;
+    this.addError = undefined;
+    try {
+      this.world ??= await loadWorld();
+      let holidays = worldHolidays(this.world, place, year);
+      if (!holidays.length) {
+        throw new Error(
+          `There is no public list of holidays for ${placeName}. Add them as Gazetted Holiday cards.`,
+        );
+      }
+      // A law on file decides which holidays are compulsory and where they
+      // move, for the company's own week. Without one, the government's own
+      // substitute days stand.
+      let law = this.pickedPlace ? undefined : model.region?.law;
+      let allNamed =
+        law?.compulsoryDays && law.compulsoryDays >= (law.minimumDays ?? 0);
+      let slug = place.toLowerCase();
+      let countryValue = { name: countryName, code: country };
+      let region: string | undefined = model.region?.id;
+      let operations: object[] = [];
+      let add = (
+        type: typeof CardDef,
+        path: string,
+        attributes: object,
+        links: Record<string, string> = {},
+      ) => {
+        operations.push({
+          op: 'add',
+          href: `${realm}${path}.json`,
+          data: {
+            type: 'card',
+            attributes,
+            relationships: Object.fromEntries(
+              Object.entries(links).map(([name, self]) => [
+                name,
+                { links: { self } },
+              ]),
+            ),
+            meta: { adoptsFrom: identifyCard(type) },
+          },
+        });
+        return `${realm}${path}`;
+      };
+      region ??= add(HolidayRegion, `HolidayRegion/${slug}`, {
+        name: placeName,
+        code: place,
+        country: countryValue,
+        ...weekIn(country),
+      });
+      let gazette = add(Gazette, `Gazette/${slug}-${year}`, {
+        name: `${placeName} public holidays ${year}`,
+        authority: 'date-holidays, a public data set (CC BY-SA 4.0)',
+        country: countryValue,
+        year,
+        source: worldSource,
+        isCalculated: true,
+      });
+      let ids = holidays.map((h) =>
+        add(
+          GazettedHoliday,
+          `GazettedHoliday/${slug}-${year}-${h.slug}`,
+          {
+            name: h.name,
+            date: h.date,
+            movedTo: (law ? undefined : h.movedTo) ?? null,
+            standing: allNamed ? 'compulsory' : 'choice',
+            tentative: h.tentative,
+          },
+          { gazette, 'regions.0': region! },
+        ),
+      );
+      await new ExecuteAtomicOperationsCommand(commandContext).execute({
+        realmIdentifier: realm,
+        operations,
+      } as any);
+      let get = (cardId: string) =>
+        new GetCardCommand(commandContext).execute({ cardId } as any);
+      let [regionCard, ...chosen] = await Promise.all(
+        [region, ...ids].map(get),
+      );
+      model.region = regionCard as HolidayRegion;
+      model.chosen = allNamed ? [] : (chosen as GazettedHoliday[]);
+      this.pickedPlace = undefined;
+    } catch (e: any) {
+      this.addError = e?.message ?? String(e);
+    } finally {
+      this.adding = false;
     }
   };
 
@@ -504,6 +704,12 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   get chosenIds(): string[] {
     return (this.args.model.chosen ?? []).flatMap((h) => (h?.id ? [h.id] : []));
   }
+
+  get canChooseAll(): boolean {
+    return this.chosenIds.length < this.plan.optional.length;
+  }
+
+  chooseAll = () => this.choose(this.plan.optional.map((h) => h.id ?? ''));
 
   choose = (ids: string[]) => {
     this.args.model.chosen = this.holidays.filter((h) => ids.includes(h.id));
@@ -578,7 +784,33 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     );
   }
 
+  get isCalculated(): boolean {
+    return this.holidays.some((h) => h.gazette?.isCalculated);
+  }
+
+  get showsDateCheck(): boolean {
+    return this.needsPublishing && this.isCalculated;
+  }
+
+  /** A data set can list a holiday and its replacement day as two. */
+  get extraWarning(): string {
+    let { compulsory, namedByLaw } = this.plan;
+    return this.args.model.region?.law &&
+      !this.plan.optional.length &&
+      compulsory.length > namedByLaw
+      ? `The list has ${compulsory.length} holidays and the law names ${namedByLaw}, so look for one listed twice and delete the extra.`
+      : '';
+  }
+
+  /** With nothing chosen yet, an editor still needs the list to choose from. */
+  get showsYear(): boolean {
+    return this.days.length > 0 || this.hasPlan;
+  }
+
   get lawHint(): string {
+    if (!this.args.model.region?.law) {
+      return 'No holiday law on file for this place, so the number is not checked';
+    }
     return `The law asks for ${this.plan.minimum} and names ${this.plan.namedByLaw}`;
   }
 
@@ -604,19 +836,23 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
           ? undefined
           : 'Edit this card to pick one.',
       },
-      {
-        id: 'named',
-        name: 'Holidays the law names',
-        state: named.length >= plan.namedByLaw ? 'pass' : 'fail',
-        value: `${named.length} / ${plan.namedByLaw}`,
-      },
-      {
-        id: 'minimum',
-        name: 'Paid holidays in the year',
-        state: plan.given >= plan.minimum ? 'pass' : 'fail',
-        value: `${plan.given} / ${plan.minimum}`,
-      },
     ];
+    if (this.args.model.region?.law) {
+      gates.push(
+        {
+          id: 'named',
+          name: 'Holidays the law names',
+          state: named.length >= plan.namedByLaw ? 'pass' : 'fail',
+          value: `${named.length} / ${plan.namedByLaw}`,
+        },
+        {
+          id: 'minimum',
+          name: 'Paid holidays in the year',
+          state: plan.given >= plan.minimum ? 'pass' : 'fail',
+          value: `${plan.given} / ${plan.minimum}`,
+        },
+      );
+    }
     if (this.hasTwin) {
       gates.push({
         id: 'twin',
@@ -859,18 +1095,23 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                 @options={{this.countryOptions}}
                 @value={{this.country}}
                 @placeholder='Pick a country'
+                @searchEnabled={{true}}
                 @onValueChange={{this.pickCountry}}
               />
             </Field>
-            {{#if this.showsStates}}
-              <Field @label='State' @reserveMessage={{false}} class='control'>
+            {{#if this.showsPlaces}}
+              <Field
+                @label='State or region'
+                @reserveMessage={{false}}
+                class='control'
+              >
                 <Select
-                  @label='State'
-                  @options={{this.stateOptions}}
-                  @value={{this.regionId}}
-                  @placeholder='Pick a state'
+                  @label='State or region'
+                  @options={{this.placeOptions}}
+                  @value={{this.place}}
+                  @placeholder='Pick a state or region'
                   @searchEnabled={{true}}
-                  @onValueChange={{this.pickRegion}}
+                  @onValueChange={{this.pickPlace}}
                 />
               </Field>
             {{/if}}
@@ -896,7 +1137,38 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
         {{/if}}
       </div>
 
-      {{#if this.days.length}}
+      {{#if this.showsDateCheck}}
+        <Callout @tone='info' @title='Check these dates before you publish'>
+          <:default>They were worked out by a public data set, not read from the
+            official notice. Compare them with the government's own list, and
+            open a holiday to correct its date.
+            {{this.extraWarning}}</:default>
+        </Callout>
+      {{/if}}
+
+      {{#if this.canAddHolidays}}
+        <EmptyState
+          @title={{this.addTitle}}
+          @message='Start from a public data set, then check the dates against the official list.'
+        >
+          <:action>
+            <Button
+              @tone='primary'
+              @icon={{CalendarPlusIcon}}
+              @busy={{this.adding}}
+              @busyLabel='Adding the holidays'
+              {{on 'click' this.addHolidays}}
+              data-test-add-holidays
+            >Add the holidays</Button>
+          </:action>
+        </EmptyState>
+        {{#if this.addError}}
+          <Callout
+            @tone='danger'
+            @title='No holidays added'
+          >{{this.addError}}</Callout>
+        {{/if}}
+      {{else if this.showsYear}}
         <div class='body {{if this.hasPlan "with-plan"}}'>
           <section class='calendar' aria-label='The year'>
             {{#if this.showsList}}
@@ -935,7 +1207,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                 @id={{concat @model.id '-year'}}
                 @year={{this.year}}
                 @marks={{this.marks}}
-                @weekStartsOn={{1}}
+                @weekStartsOn={{this.weekStartsOn}}
                 @offDays={{this.offDays}}
               >
                 <:day as |marks|>
@@ -996,7 +1268,21 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                     @value={{this.plan.given}}
                     @hint={{this.lawHint}}
                   />
-                  <h2 id='choose-{{@model.id}}'>Choose the rest</h2>
+                  <div class='heading'>
+                    <h2>{{if
+                        this.plan.compulsory.length
+                        'Choose the rest'
+                        'Choose the holidays'
+                      }}</h2>
+                    {{#if this.canChooseAll}}
+                      <Button
+                        @size='s'
+                        @tone='neutral'
+                        @appearance='plain'
+                        {{on 'click' this.chooseAll}}
+                      >Choose all</Button>
+                    {{/if}}
+                  </div>
                   <CheckboxCard
                     @label='Holidays you can choose'
                     @options={{this.choiceOptions}}
@@ -1072,7 +1358,11 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
           @message={{if
             this.isLoading
             'One moment.'
-            'Pick a country, a state and a year that has gazetted holidays.'
+            (if
+              this.showsPlaces
+              'Pick a state or region.'
+              'Pick a country and a year. Any country will do.'
+            )
           }}
         />
       {{else}}
@@ -1168,6 +1458,12 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
+        gap: var(--boxel-sp-xs);
+      }
+      .heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         gap: var(--boxel-sp-xs);
       }
       .legend {

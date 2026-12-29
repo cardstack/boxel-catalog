@@ -31,6 +31,21 @@ export const WeekdayField = markDefinition(
   }),
 );
 
+export const HolidayMoveField = markDefinition(
+  enumField(StringField, {
+    displayName: 'Holiday Move',
+    options: [
+      { value: 'none', label: "Doesn't move" },
+      { value: 'rest-day', label: 'Off the rest day, to the next working day' },
+      { value: 'day-off', label: 'Off any day off, to the next working day' },
+      {
+        value: 'nearest',
+        label: 'Off any day off, to the nearest working day',
+      },
+    ],
+  }),
+);
+
 /**
  * What an employer must give under one place's employment law. Several states
  * can share a law, and one country can have more than one.
@@ -49,6 +64,9 @@ export class HolidayLaw extends CardDef {
   });
   @field compulsoryDays = contains(NumberField, {
     description: 'How many of those the law names; the employer picks the rest',
+  });
+  @field moves = contains(HolidayMoveField, {
+    description: "Where a holiday goes when it falls on a day staff don't work",
   });
   @field offDayOwed = contains(BooleanField, {
     description:

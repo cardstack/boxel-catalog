@@ -54,6 +54,39 @@ export function runTests() {
       );
     });
 
+    test('each country moves a holiday its own way', function (assert) {
+      // Christmas 2027 is a Saturday, and Boxing Day the Sunday after it.
+      let days = [
+        holiday('christmas', '2027-12-25'),
+        holiday('boxing', '2027-12-26'),
+      ];
+      assert.deepEqual(moves(days, SUNDAY, { moves: 'none' }), {
+        christmas: ['2027-12-25', undefined],
+        boxing: ['2027-12-26', undefined],
+      });
+      assert.deepEqual(moves(days, SUNDAY, { moves: 'day-off' }), {
+        christmas: ['2027-12-27', 'rest-day'],
+        boxing: ['2027-12-28', 'rest-day'],
+      });
+      assert.deepEqual(moves(days, SUNDAY, { moves: 'nearest' }), {
+        christmas: ['2027-12-24', 'rest-day'],
+        boxing: ['2027-12-27', 'rest-day'],
+      });
+    });
+
+    test("the gazette's own substitute day wins over the rule", function (assert) {
+      let day = {
+        ...holiday('juneteenth', '2027-06-19'),
+        movedTo: '2027-06-18',
+      };
+      assert.deepEqual(moves([day], SUNDAY, { moves: 'day-off' }), {
+        juneteenth: ['2027-06-18', 'moved'],
+      });
+      assert.deepEqual(moves([{ ...day, replacedOn: '2027-06-21' }], SUNDAY), {
+        juneteenth: ['2027-06-21', 'replaced'],
+      });
+    });
+
     test('it moves only past holidays the company gives', function (assert) {
       assert.deepEqual(moves([holiday('muharam', '2027-06-06')], SUNDAY), {
         muharam: ['2027-06-07', 'rest-day'],
