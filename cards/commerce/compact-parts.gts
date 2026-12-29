@@ -18,6 +18,5 @@ export function fmtDate(d?: Date | string | null, year = true): string {
     month: 'short',
     day: 'numeric',
     year: year ? 'numeric' : undefined,
-    timeZone: 'UTC',
   }).format(date);
 }
