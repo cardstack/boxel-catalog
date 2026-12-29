@@ -434,7 +434,11 @@ export class PolicyRule extends FieldDef {
     <template>
       <div class='policy-rule-edit' data-test-policy-rule-edit>
         {{#if this.sourceNote}}
-          <Alert @tone='info' data-test-policy-rule-source-note>
+          <Alert
+            @tone='info'
+            class='source-note'
+            data-test-policy-rule-source-note
+          >
             {{this.sourceNote}}
           </Alert>
         {{/if}}
@@ -515,6 +519,10 @@ export class PolicyRule extends FieldDef {
         .grants-edit {
           display: grid;
           gap: var(--boxel-sp);
+        }
+        .source-note {
+          /* The source is any string, such as a long tool identifier. */
+          overflow-wrap: anywhere;
         }
         .grants {
           list-style: none;
@@ -629,6 +637,8 @@ export class PolicyRule extends FieldDef {
         }
         .source-note {
           color: var(--muted-foreground);
+          /* The source is any string, such as a long tool identifier. */
+          overflow-wrap: anywhere;
         }
         .grants {
           list-style: none;
@@ -3079,6 +3089,8 @@ export class RealmPolicy extends CardDef {
         }
         .source-note {
           color: var(--muted-foreground);
+          /* The source is any string, such as a long tool identifier. */
+          overflow-wrap: anywhere;
         }
         .grant-warnings[open] {
           flex-basis: 100%;
