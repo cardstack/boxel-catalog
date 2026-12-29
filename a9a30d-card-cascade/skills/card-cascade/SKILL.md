@@ -1,6 +1,6 @@
 ---
 name: card-cascade
-description: Use when the user attaches a card and asks to "break it down", explain how it is put together, or show its parts; or when they ask you to build, wire, annotate or explain a Card Cascade board.
+description: Use when the user attaches a card and asks to "break it down", explain how it is put together, or show its parts; or when they ask you to build, wire, run, annotate or explain a Card Cascade board.
 boxel:
   kind: skill
   tools:
@@ -10,6 +10,10 @@ boxel:
     - codeRef:
         module: ../../commands/use-board
         name: default
+    - codeRef:
+        module: ../../commands/run-board
+        name: default
+      requiresApproval: true
 ---
 
 # Card Cascade
@@ -55,6 +59,25 @@ Check every board you build against these before you say it's done:
    - When you write a card type, give it `static cascadeLabels = { field:
      'plain words' }` for any field whose name isn't plain English, and
      `static cascadeMakes = ['…']` if it leaves files or cards behind.
+
+## Running a board ("run it", "try it", "what does it make?")
+
+The **Run board** tool presses ▶ Run for the user and waits for the run to
+finish. It opens the board on screen first if it isn't showing; the run
+happens there, in the user's browser. It returns the run log: one line per
+step (`ok:`, `fail:`, `held:`), then how it ended. Read that back in plain
+words, saying what each step made and where any step failed and why.
+
+- AI and picture steps spend the user's credits. Run when the user asks you
+  to; when you've just built or changed a board, offer to run it rather than
+  running it unasked.
+- `held: Held at …` means a Checkpoint is waiting for a person to decide.
+  Tell the user who needs to decide and where. Don't decide it for them.
+- If the tool says the board is already running somewhere else, ask the user
+  before running again with `anyway: true`. Two runs at once overwrite each
+  other's cards.
+- Don't run in a loop to push a score up. One run per request unless the
+  user asks for more.
 
 ## Sketch mode: drawing the structure
 

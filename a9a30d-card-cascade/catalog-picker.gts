@@ -123,10 +123,35 @@ async function anyOfType(
 
 // Make a new card of the entry's type in this workspace, copied from the
 // catalog's example when there is one. Returns the new card's id.
+// The search ranks by its own relevance, which can put a card from a package
+// with a matching name ahead of the card itself ("Post" → Journal Month).
+// Titles that match what was typed come first, in the search's order otherwise.
+export function rankByTitle<T extends { title: string }>(
+  list: T[],
+  typed: string,
+): T[] {
+  const words = typed.trim().toLowerCase();
+  if (!words) return list;
+  const tier = (t: string) => {
+    const title = (t ?? '').toLowerCase();
+    if (title === words) return 0;
+    if (title.startsWith(words)) return 1;
+    if (title.includes(words)) return 2;
+    if (words.split(/\s+/).every((w) => title.includes(w))) return 3;
+    return 4;
+  };
+  return list
+    .map((e, i) => ({ e, i, t: tier(e.title) }))
+    .sort((a, b) => a.t - b.t || a.i - b.i)
+    .map((x) => x.e);
+}
+
 export async function cardFromCatalog(
   entry: CatalogEntry,
   commandContext: any,
   here: string,
+  // the board's folder in the workspace ('' at the top), so its cards sit with it
+  folder = '',
 ): Promise<string> {
   if (!commandContext)
     throw new Error(
@@ -175,7 +200,7 @@ export async function cardFromCatalog(
       doc.data.attributes?.name ||
       entry.title,
   );
-  const path = `${entry.ref.name}/${slug(title)}-${Math.random().toString(36).slice(2, 6)}.json`;
+  const path = `${folder}${entry.ref.name}/${slug(title)}-${Math.random().toString(36).slice(2, 6)}.json`;
   await new WriteTextFileCommand(commandContext).execute({
     realm: here,
     path,
@@ -279,7 +304,7 @@ export class CatalogPicker extends GlimmerComponent<PickerSig> {
       seen.add(k2);
       out.push(e);
     }
-    return out;
+    return rankByTitle(out, this.text);
   }
   get loading() {
     return Boolean(this.cards?.isLoading);

@@ -380,7 +380,9 @@ export class Ledger extends CardDef {
 
   // the board ticks it while simulating
   cascadeTick(seconds: number) {
-    if (this.takings == null) this.startDay();
+    // a new card starts its first day; a day saved before takings were kept
+    // (it has elapsed time) carries on from 0 coins instead of starting over
+    if (this.takings == null && !(Number(this.elapsed) > 0)) this.startDay();
     this.takings = n0(this.takings) + newSales(seenBy(this), shopTakings());
     this.elapsed = (Number(this.elapsed) || 0) + seconds;
     const id = String((this as any).id ?? '');

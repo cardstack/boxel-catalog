@@ -50,5 +50,23 @@ export function runTests() {
         'closing the shop keeps the sale',
       );
     });
+
+    test('a day saved before takings were kept carries on instead of restarting', function (assert) {
+      // saved mid-day by an older version: elapsed time, no takings
+      const ledger = new Ledger({ goal: 100, daySeconds: 180, day: 3 });
+      ledger.elapsed = 41;
+      ledger.cascadeTick(1);
+      assert.strictEqual(ledger.elapsed, 42, 'the clock keeps going');
+      assert.strictEqual(ledger.day, 3, 'still the same day');
+      assert.strictEqual(ledger.coinsToday, 0, 'takings start from 0');
+    });
+
+    test('a brand-new ledger starts its first day', function (assert) {
+      const ledger = new Ledger({ goal: 100, daySeconds: 180 });
+      ledger.cascadeTick(1);
+      assert.strictEqual(ledger.day, 1);
+      assert.strictEqual(ledger.elapsed, 1);
+      assert.strictEqual(ledger.takings, 0);
+    });
   });
 }

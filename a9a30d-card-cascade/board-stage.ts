@@ -8,6 +8,20 @@ import { cardActions, type ActionCard, type CardEvent } from './card-actions';
 
 export type Box = { x: number; y: number; w: number; h: number };
 
+// The boards open on this page, for the agent's ▶ Run (commands/run-board).
+// Kept apart from the stage actions on purpose: a director card reading those
+// shouldn't start a run that spends AI credits.
+export type OpenBoard = {
+  title: string;
+  // runs the board and resolves with what the run log said
+  run: (anyway: boolean) => Promise<string>;
+};
+// One list for the whole page: a board copied with "Use this board" has its
+// own copy of this file, and the agent's Run must still find it.
+const OPEN = Symbol.for('card-cascade:open-boards');
+export const openBoards: Map<string, OpenBoard> = ((globalThis as any)[OPEN] ??=
+  new Map<string, OpenBoard>());
+
 // pan and zoom that fit these boxes in the viewport
 export function frameView(
   el: HTMLElement | null,

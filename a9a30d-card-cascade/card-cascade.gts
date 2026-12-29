@@ -64,6 +64,12 @@ import { WireSkin, ROAD_SKIN, skinOf, skinStyle, type Skin } from './wire-skin';
 import { SearchCardsByTypeAndTitleCommand } from '@cardstack/boxel-host/commands/search-cards';
 import { copyBoard, writableRealms, slug as folderSlug } from './copy-board';
 import {
+  cantAdd,
+  realmChoices,
+  recentCopyRealms,
+  rememberCopyRealm,
+} from './board-notes';
+import {
   CatalogPicker,
   type QuickItem,
   cardFromCatalog,
@@ -78,6 +84,8 @@ import {
   frameView,
   stageCard,
   onStageEvent,
+  openBoards,
+  type OpenBoard,
   type StageHost,
 } from './board-stage';
 
@@ -1187,6 +1195,13 @@ export async function breakDownLayout(
     root,
     picked,
     parts: items[0].parts,
+    // of those, how many sit stacked in a list card (a long list is one card
+    // on the board until it's spread out), and in how many lists
+    grouped: items
+      .filter((i) => i.group && !i.meta && i.parent === items[0])
+      .reduce((n, i) => n + (i.group?.length ?? 0), 0),
+    lists: items.filter((i) => i.group && !i.meta && i.parent === items[0])
+      .length,
     makes: makers.length,
     uses: uses.length,
   };
@@ -1300,6 +1315,8 @@ class CascadeBoard extends Component<typeof CardCascade> implements StageHost {
   private stage: ActionCard | null = null;
   private offStage: (() => void) | undefined;
   private offEvents: (() => void) | undefined;
+  // this board in the list of open boards the agent can Run
+  private openEntry: { id: string; entry: OpenBoard } | null = null;
 
   keepViewport = modifier((el: HTMLElement) => {
     this.viewportEl = el;
@@ -1319,6 +1336,12 @@ class CascadeBoard extends Component<typeof CardCascade> implements StageHost {
         if (this.stage && cardActions.isLatest(this.stage))
           onStageEvent(this, e).catch(() => undefined);
       });
+      const entry: OpenBoard = {
+        title: this.boardTitle,
+        run: this.runForAgent,
+      };
+      this.openEntry = { id: this.boardId, entry };
+      openBoards.set(this.boardId, entry);
     }
     return () => {
       this.viewportEl = null;
@@ -1327,6 +1350,12 @@ class CascadeBoard extends Component<typeof CardCascade> implements StageHost {
       this.offEvents?.();
       this.offStage = this.offEvents = undefined;
       this.stage = null;
+      if (
+        this.openEntry &&
+        openBoards.get(this.openEntry.id) === this.openEntry.entry
+      )
+        openBoards.delete(this.openEntry.id);
+      this.openEntry = null;
       clearTimeout(this.backTimer);
       clearTimeout(this.easeTimer);
     };
@@ -2965,8 +2994,12 @@ ${list}`);
         (this.args.context as any)?.commandContext,
       );
       const here = (this.args.model as any)?.[realmURL]?.href;
+      const lastUsed = recentCopyRealms().find((u) =>
+        this.copyRealms.some((r) => r.url === u && u !== here),
+      );
       this.copyRealm =
         this.copyRealms.find((r) => r.url === this.copyRealm)?.url ??
+        lastUsed ??
         this.copyRealms.find((r) => r.url !== here)?.url ??
         this.copyRealms[0]?.url ??
         '';
@@ -2979,6 +3012,28 @@ ${list}`);
   };
   setCopyRealm = (ev: Event) => {
     this.copyRealm = (ev.target as HTMLSelectElement).value;
+  };
+  // with many workspaces: a box to narrow the list, and the ones you copied
+  // into lately at the top (remembered on this computer only)
+  @tracked copyFilter = '';
+  get copyManyRealms() {
+    return this.copyRealms.length > 8;
+  }
+  get copyChoices() {
+    return realmChoices(
+      this.copyRealms,
+      this.copyFilter,
+      this.copyRealm,
+      recentCopyRealms(),
+    );
+  }
+  setCopyFilter = (ev: Event) => {
+    this.copyFilter = (ev.target as HTMLInputElement).value;
+    const words = this.copyFilter.trim().toLowerCase();
+    const first = this.copyRealms.find((r) =>
+      `${r.name} ${r.url}`.toLowerCase().includes(words),
+    );
+    if (words && first) this.copyRealm = first.url;
   };
   setCopyFolder = (ev: Event) => {
     this.copyFolder = (ev.target as HTMLInputElement).value;
@@ -2999,6 +3054,7 @@ ${list}`);
         keepResults: this.copyKeep,
         onProgress: (t) => (this.copyNote = t),
       });
+      rememberCopyRealm(this.copyRealm);
       this.copyNote = `Copied ${r.cards} cards and ${r.code} code files into ${r.folder}/. Opening it…`;
       const store = (this.args.context as any)?.store;
       let card: any;
@@ -3619,6 +3675,15 @@ ${list}`);
   get hereRealm(): string {
     return (this.args.model as any)?.[realmURL]?.href ?? '';
   }
+  // the folder the board sits in ('' at the top, 'mortgage-blog-post/' for a
+  // copy): cards made for the board are written there, beside it
+  get boardFolder(): string {
+    const here = this.hereRealm;
+    const id = this.boardId;
+    if (!here || !id.startsWith(here)) return '';
+    const parts = id.slice(here.length).split('/');
+    return parts.length > 2 ? `${parts.slice(0, -2).join('/')}/` : '';
+  }
   @tracked catalogTab: 'quick' | 'catalog' = 'quick';
   openCatalog = () => {
     this.catalogTab = 'catalog';
@@ -3970,7 +4035,7 @@ ${list}`);
     try {
       // @ts-expect-error import.meta is valid ESM but TS detects .gts as CJS
       const module = new URL(spec.module, import.meta.url).href;
-      const path = `${spec.name}/${spec.name.toLowerCase()}-${Date.now().toString(36).slice(-5)}.json`;
+      const path = `${this.boardFolder}${spec.name}/${spec.name.toLowerCase()}-${Date.now().toString(36).slice(-5)}.json`;
       const doc = {
         data: {
           type: 'card',
@@ -4034,6 +4099,7 @@ ${list}`);
         entry,
         (this.args.context as any)?.commandContext,
         here,
+        this.boardFolder,
       );
       const store = (this.args.context as any)?.store;
       let card: CardDef | undefined;
@@ -4094,18 +4160,37 @@ ${list}`);
     try {
       const store = (this.args.context as any)?.store;
       const isFile = /\.[a-z0-9]{2,5}$/i.test(id) && !/\.json$/i.test(id);
-      const thing = await store?.get?.(isFile ? id : id.replace(/\.json$/, ''));
+      // a broken card can leave the load hanging: give up and say so
+      let timer = 0;
+      const thing: any = await Promise.race([
+        store?.get?.(isFile ? id : id.replace(/\.json$/, '')),
+        new Promise((_, fail) => {
+          timer = window.setTimeout(
+            () => fail(new Error('it didn’t load within 20 seconds')),
+            20000,
+          );
+        }),
+      ]).finally(() => clearTimeout(timer));
       const card = thing instanceof CardDef ? thing : undefined;
       const file = thing instanceof FileDef ? thing : undefined;
       if (!card && !file) {
-        this.status = 'That link isn’t a card or file this workspace can open.';
+        // the store hands back an error instead of throwing for some cards
+        const why =
+          thing?.error?.message ??
+          thing?.errors?.[0]?.message ??
+          thing?.message ??
+          thing?.detail ??
+          (thing?.type === 'error' ? 'the card has an error' : '');
+        this.status = why
+          ? cantAdd(why)
+          : 'That link isn’t a card or file this workspace can open.';
         return;
       }
       this.place({ card, file }, at);
       this.draftUrl = '';
       this.status = '';
     } catch (err: any) {
-      this.status = `Couldn’t add that: ${err?.message ?? err}`;
+      this.status = cantAdd(err?.message ?? String(err));
     }
   };
 
@@ -4132,6 +4217,23 @@ ${list}`);
       scale: what.file || isPill ? 1 : 0.85,
     });
     this.args.model.nodes = [...this.nodes, node];
+    // placed past the edge of the view (no drop point): bring it into view
+    if (!at) setTimeout(() => this.showIfHidden(node.key ?? ''), 60);
+  }
+  // move the view to a card only if it isn't already in sight
+  private showIfHidden(key: string) {
+    const idx = this.indexOf(key);
+    const el = this.viewportEl;
+    if (idx < 0 || !el) return;
+    const b = this.boxFor(idx);
+    const left = b.x * this.zoom + this.panX;
+    const top = b.y * this.zoom + this.panY;
+    const inView =
+      left >= 0 &&
+      top >= 0 &&
+      left + b.w * this.zoom <= el.clientWidth &&
+      top + b.h * this.zoom <= el.clientHeight;
+    if (!inView) this.followNode(key);
   }
 
   // files dragged in from the computer are uploaded into this workspace
@@ -4329,6 +4431,27 @@ ${list}`);
   // a run started somewhere else (another tab, another person) in the last
   // 15 minutes: the board's runningAt says so. Press Run again to run anyway
   private runAnyway = 0;
+
+  // the agent's ▶ Run (commands/run-board): the same run as the button, then
+  // what the run log said, so the agent can read the result back
+  runForAgent = async (anyway: boolean): Promise<string> => {
+    if (this.running)
+      return 'This board is already running on this page; wait for it to finish, then ask again.';
+    if (anyway) this.runAnyway = Date.now();
+    const before = this.lineId;
+    this.status = '';
+    await this.run();
+    const lines = this.log
+      .filter((l) => l.id > before)
+      .map((l) => `${l.tag}: ${l.text}`);
+    if (!lines.length && this.runningElsewhere && !anyway)
+      return `This board was started somewhere else ${this.runningElsewhere} min ago (another tab or person), and two runs at once overwrite each other's cards. Ask the user, then run again with anyway: true.`;
+    if (!lines.length)
+      return (
+        this.status || 'Nothing ran: the board has no cards with work to do.'
+      );
+    return lines.join('\n');
+  };
   get runningElsewhere() {
     const v = this.args.model?.runningAt as unknown;
     const at = v instanceof Date ? v.getTime() : Date.parse(String(v ?? ''));
@@ -5648,11 +5771,12 @@ ${list}`);
         (m, n) => Math.max(m, (n.x ?? 0) + (n.w ?? 360)),
         -200,
       );
-      const { nodes, wires, parts, uses } = await breakDownLayout(card, {
-        x: right + 200,
-        y: 0,
-        stage: !this.hasStage,
-      });
+      const { nodes, wires, parts, grouped, lists, uses } =
+        await breakDownLayout(card, {
+          x: right + 200,
+          y: 0,
+          stage: !this.hasStage,
+        });
       if (nodes.length < 2) {
         this.status = `${card.cardTitle ?? 'That card'} has no linked cards to break it into.`;
         return;
@@ -5663,7 +5787,7 @@ ${list}`);
         this.args.model.name = `${card.cardTitle ?? 'A card'}, broken down`;
       this.draftUrl = '';
       this.status =
-        `${parts ? `${parts} part${parts === 1 ? '' : 's'}. ▶ Run plays how they come together.` : 'No linked parts.'}` +
+        `${parts ? `${parts} part${parts === 1 ? '' : 's'}${grouped ? ` (${grouped} of them stacked in ${lists === 1 ? 'a list card' : `${lists} list cards`}; spread one out to see each)` : ''}. ▶ Run plays how they come together.` : 'No linked parts.'}` +
         (uses
           ? ` The greyed steps are what it also does; this board shows them but won’t run them.`
           : '');
@@ -6195,9 +6319,18 @@ ${list}`);
           <strong>Use this board</strong>
           <span class='copy-what'>Copies the board, its cards and their code
             into a folder of yours. Your copy won’t change when this one does.</span>
+          {{#if this.copyManyRealms}}
+            <input
+              type='search'
+              placeholder='Find a workspace…'
+              aria-label='Find a workspace'
+              value={{this.copyFilter}}
+              {{on 'input' this.setCopyFilter}}
+            />
+          {{/if}}
           <label>Workspace
             <select {{on 'change' this.setCopyRealm}}>
-              {{#each this.copyRealms as |r|}}
+              {{#each this.copyChoices as |r|}}
                 <option
                   value={{r.url}}
                   selected={{eq r.url this.copyRealm}}
@@ -7636,6 +7769,7 @@ ${list}`);
         gap: 6px;
       }
       .copy-panel select,
+      .copy-panel input[type='search'],
       .copy-panel input[type='text'] {
         font: inherit;
         padding: 3px 6px;

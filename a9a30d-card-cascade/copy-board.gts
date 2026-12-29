@@ -2,13 +2,16 @@
 // way ComfyUI imports a workflow, except the "custom nodes" come along too.
 //
 // It copies a mirror of the board's corner of its workspace into one folder:
-//   - the board and the cards on it,
+//   - the board and the cards on it, and the cards they link to in the same
+//     workspace (a saved wire skin, a post's author), followed link by link,
 //   - the code they're made from, and everything that code imports from the
 //     same workspace (followed import by import), plus files the code points
 //     at (new URL('./…', import.meta.url)) and a skill's tool modules,
 //   - the files the board shows (a dropped-in photo).
-// Because the folder keeps the same layout, every relative link and import
-// still works without rewriting. The copy never changes when the original
+// Because the folder keeps the same layout, every relative import still works,
+// and links between copied cards are written relative so they point at the
+// copies (a link to the original would hold a card of the original's type,
+// which the copy's code rejects). The copy never changes when the original
 // does: it has its own code.
 //
 // Unless asked to keep results, fields a card lists in `static cascadeResults`
@@ -85,6 +88,21 @@ export function referencesIn(source: string) {
     for (const m of source.matchAll(re)) if (!m[1].endsWith('/')) out.add(m[1]);
   return [...out];
 }
+
+// a link from one card file to another, both given from the workspace root,
+// written relative the way the board's own links are ('../WireSkin/x')
+export function relativeLink(fromPath: string, toPath: string) {
+  const from = fromPath.split('/').slice(0, -1);
+  const to = toPath.split('/');
+  let same = 0;
+  while (same < from.length && same < to.length - 1 && from[same] === to[same])
+    same++;
+  const up = from.length - same;
+  return (up ? '../'.repeat(up) : './') + to.slice(same).join('/');
+}
+
+// a board rarely links to more cards than this; past it, links go to the originals
+const MAX_LINKED = 150;
 
 class CompiledError extends Error {}
 
@@ -171,6 +189,54 @@ export async function copyBoard(
     if (all.size) results.set(path, [...all]);
   }
 
+  // results go first, so the links they hold (cards a run made) aren't followed
+  const stripResults = (path: string, data: any) => {
+    for (const f of !opts.keepResults ? (results.get(path) ?? []) : []) {
+      // a port can be a dotted path into a contained field (cardInfo.title)
+      const steps = f.split('.');
+      let holder: any = data.attributes;
+      for (const step of steps.slice(0, -1))
+        holder =
+          holder && typeof holder === 'object' ? holder[step] : undefined;
+      if (holder && typeof holder === 'object')
+        delete holder[steps[steps.length - 1]];
+      for (const k of Object.keys(data.relationships ?? {}))
+        if (k === f || k.startsWith(`${f}.`)) delete data.relationships[k];
+    }
+  };
+
+  // 1b. the cards those cards link to in the same workspace (the board's saved
+  // wire skin, a post's author, a theme), and what those link to. Their types
+  // come from code the copy has its own copy of, so a link left pointing at
+  // the original would hold a card of the wrong type and the copy wouldn't load
+  say('Reading the cards it links to…');
+  const toFollow = [...docs.keys()];
+  const binaries = new Set<string>(); // path in the source workspace
+  while (toFollow.length) {
+    const path = toFollow.shift()!;
+    const data = docs.get(path)?.data ?? {};
+    stripResults(path, data);
+    for (const v of Object.values<any>(data.relationships ?? {})) {
+      const self = v?.links?.self;
+      if (typeof self !== 'string' || !self) continue;
+      const abs = new URL(self, from + path).href;
+      if (!inside(abs)) continue;
+      const target = rel(abs).replace(/\.json$/, '');
+      if (docs.has(target)) continue;
+      if (/\.[a-z0-9]+$/i.test(target)) {
+        binaries.add(target); // a file: copy it
+        continue;
+      }
+      if (docs.size >= MAX_LINKED) continue;
+      try {
+        docs.set(target, JSON.parse(await read(`${target}.json`)));
+        toFollow.push(target);
+      } catch {
+        /* gone or unreadable: the link stays pointed at the original */
+      }
+    }
+  }
+
   // 2. the code they're made from, and everything it imports
   say('Finding its code…');
   const code = new Map<string, string>(); // path → source
@@ -222,35 +288,25 @@ export async function copyBoard(
     for (const r of referencesIn(text)) want(new URL(r, from + found).href);
   }
 
-  // 3. drop results, note the files the copy needs
-  const binaries = new Set<string>(); // path in the source workspace
+  // 3. point each link at the copy when its card or file comes along (written
+  // relative, so it works in the copy's folder even if the original was a
+  // full URL), and at the original when it doesn't
   for (const [path, doc] of docs) {
     const data = doc?.data ?? {};
-    const strip = !opts.keepResults ? (results.get(path) ?? []) : [];
-    for (const f of strip) {
-      // a port can be a dotted path into a contained field (cardInfo.title)
-      const steps = f.split('.');
-      let holder: any = data.attributes;
-      for (const step of steps.slice(0, -1))
-        holder =
-          holder && typeof holder === 'object' ? holder[step] : undefined;
-      if (holder && typeof holder === 'object')
-        delete holder[steps[steps.length - 1]];
-      for (const k of Object.keys(data.relationships ?? {}))
-        if (k === f || k.startsWith(`${f}.`)) delete data.relationships[k];
-    }
     for (const [k, v] of Object.entries<any>(data.relationships ?? {})) {
       const self = v?.links?.self;
       if (typeof self !== 'string' || !self) continue;
       const abs = new URL(self, from + path).href;
       if (!inside(abs)) continue;
-      const target = rel(abs);
-      if (docs.has(target)) continue; // copied too: the relative link still works
-      if (/\.[a-z0-9]+$/i.test(target) && !target.endsWith('.json')) {
-        binaries.add(target); // a file: copy it
-      } else {
-        data.relationships[k] = { links: { self: abs } }; // a card left behind: link to the original
-      }
+      const target = rel(abs).replace(/\.json$/, '');
+      data.relationships[k] = {
+        links: {
+          self:
+            docs.has(target) || binaries.has(target)
+              ? relativeLink(path, target)
+              : abs,
+        },
+      };
     }
   }
 
@@ -303,12 +359,18 @@ export async function copyBoard(
       files++;
     } catch {
       // can't copy it: point at the original instead
-      for (const doc of docs.values())
+      for (const [docPath, doc] of docs)
         for (const [k, v] of Object.entries<any>(
           doc?.data?.relationships ?? {},
-        ))
-          if (typeof v?.links?.self === 'string' && v.links.self.endsWith(path))
+        )) {
+          const self = v?.links?.self;
+          if (
+            typeof self === 'string' &&
+            self &&
+            new URL(self, from + docPath).href === from + path
+          )
             doc.data.relationships[k] = { links: { self: from + path } };
+        }
     }
   }
   await new Promise((r) => setTimeout(r, 2500));
