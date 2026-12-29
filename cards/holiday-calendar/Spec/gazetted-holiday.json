@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Gazetted Holiday\n\nCorrect a date here and every calendar that gives the holiday offers to publish the change. `standing` says whether the law names it (`compulsory`), the employer may pick it (`choice`), or it was specially appointed (`appointed`). Set `tentative` when the gazette says the date may change.\n\n```ts\nimport { GazettedHoliday } from '@cardstack/catalog/cards/holiday-calendar/gazetted-holiday';\n```",
+      "ref": {
+        "module": "../gazetted-holiday",
+        "name": "GazettedHoliday"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Gazetted Holiday",
+      "cardDescription": "One public holiday on one date, in every state that keeps it, linked to its gazette.",
+      "cardInfo": {
+        "name": "Gazetted Holiday",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-awal-muharam"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-chinese-new-year"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

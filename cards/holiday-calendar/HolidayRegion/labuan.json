@@ -1,0 +1,41 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Labuan",
+      "code": "MY-15",
+      "country": {
+        "name": "Malaysia",
+        "code": "MY"
+      },
+      "restDay": "sunday",
+      "offDays": [
+        "saturday"
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "law": {
+        "links": {
+          "self": "../HolidayLaw/my-employment-act"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../holiday-region",
+        "name": "HolidayRegion"
+      }
+    }
+  }
+}

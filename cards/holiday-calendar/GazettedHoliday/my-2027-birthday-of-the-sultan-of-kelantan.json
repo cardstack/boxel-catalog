@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Birthday of the Sultan of Kelantan",
+      "date": "2027-09-29",
+      "standing": "compulsory",
+      "tentative": false,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "The official table lists two days for this birthday. The first is treated as the one the law names; the second is left to the employer."
+      }
+    },
+    "relationships": {
+      "gazette": {
+        "links": {
+          "self": "../Gazette/my-2027"
+        }
+      },
+      "regions.0": {
+        "links": {
+          "self": "../HolidayRegion/kelantan"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../gazetted-holiday",
+        "name": "GazettedHoliday"
+      }
+    }
+  }
+}

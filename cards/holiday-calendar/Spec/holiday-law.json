@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Holiday Law\n\n`minimumDays`, `compulsoryDays`, `compulsoryReplaceable`, `offDayOwed` and `noticeBeforeYear` drive the checks a company calendar runs.\n\n```ts\nimport { HolidayLaw } from '@cardstack/catalog/cards/holiday-calendar/holiday-region';\n```",
+      "ref": {
+        "module": "../holiday-region",
+        "name": "HolidayLaw"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Holiday Law",
+      "cardDescription": "What an employer must give under a place's employment law: how many paid holidays, which are fixed, and what may be replaced.",
+      "cardInfo": {
+        "name": "Holiday Law",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../HolidayLaw/my-employment-act"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../HolidayLaw/sg-employment-act"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

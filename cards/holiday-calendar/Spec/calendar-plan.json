@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Calendar Plan\n\n`planCalendar(calendar, holidays)` returns the days off, the holidays left to choose from, the ones that can be replaced, and what still stops the calendar being published.\n\n```ts\nimport { planCalendar } from '@cardstack/catalog/cards/holiday-calendar/calendar-plan';\n```",
+      "ref": {
+        "module": "../calendar-plan",
+        "name": "planCalendar"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Calendar Plan",
+      "cardDescription": "Puts a company's choices together with the gazette, and says whether they meet the holiday law.",
+      "cardInfo": {
+        "name": "Calendar Plan",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

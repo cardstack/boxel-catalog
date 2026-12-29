@@ -1,0 +1,167 @@
+// What a company's year looks like for the holidays it gives, and whether that
+// meets the law. The card's page and the publish command both read it here, so
+// they can't disagree.
+
+import {
+  isoDayOf,
+  longDay,
+  observedDays,
+  type HolidayInput,
+  type ObservedDay,
+  type Weekday,
+  type WorkWeek,
+  weekdayOf,
+} from './observed-days';
+
+export interface HolidayLike {
+  id?: string;
+  name?: string | null;
+  cardTitle?: string | null;
+  date?: Date | string | null;
+  standing?: string | null;
+  tentative?: boolean | null;
+}
+
+export interface CalendarLike {
+  restDay?: string | null;
+  offDays?: (string | null)[] | null;
+  chosen?: ({ id?: string } | undefined)[] | null;
+  ownDays?: { name?: string | null; date?: Date | string | null }[] | null;
+  replacements?:
+    | (
+        | { holiday?: { id?: string } | null; date?: Date | string | null }
+        | undefined
+      )[]
+    | null;
+  region?: {
+    restDay?: string | null;
+    offDays?: (string | null)[] | null;
+    law?: {
+      minimumDays?: number | null;
+      compulsoryDays?: number | null;
+      offDayOwed?: boolean | null;
+      compulsoryReplaceable?: boolean | null;
+    } | null;
+  } | null;
+}
+
+export interface CalendarPlan {
+  week: WorkWeek;
+  days: ObservedDay[];
+  /** holidays the law names, always given */
+  compulsory: HolidayLike[];
+  /** holidays the company may pick */
+  optional: HolidayLike[];
+  /** given holidays the law lets the company replace with another day */
+  replaceable: HolidayLike[];
+  /** gazetted holidays given, not counting the company's own days */
+  given: number;
+  minimum: number;
+  namedByLaw: number;
+  /** a compulsory holiday the gazette data lacks, or too few holidays given */
+  problems: string[];
+}
+
+export const slugOf = (id: string | undefined) =>
+  (id ?? '').split('/').pop() ?? '';
+
+// A company that sets its own rest day sets its whole week, so "we work
+// Saturdays" is a rest day with no other days off.
+export function workWeekOf(calendar: CalendarLike): WorkWeek {
+  let from = calendar.restDay ? calendar : calendar.region;
+  return {
+    restDay: (from?.restDay ?? 'sunday') as Weekday,
+    offDays: (from?.offDays ?? []).filter(Boolean) as Weekday[],
+  };
+}
+
+/** `holidays` is every holiday gazetted for the calendar's region and year. */
+export function planCalendar(
+  calendar: CalendarLike,
+  holidays: HolidayLike[],
+): CalendarPlan {
+  let law = calendar.region?.law;
+  let chosen = new Set((calendar.chosen ?? []).map((h) => h?.id));
+  let optional = holidays.filter((h) => h.standing === 'choice');
+  let compulsory = holidays.filter((h) => h.standing !== 'choice');
+  let given = [...compulsory, ...optional.filter((h) => chosen.has(h.id))];
+  let picked = new Map(
+    (calendar.replacements ?? []).map((r) => [
+      r?.holiday?.id,
+      isoDayOf(r?.date),
+    ]),
+  );
+  let replaceable = given.filter(
+    (h) => h.standing !== 'compulsory' || law?.compulsoryReplaceable,
+  );
+  let input = (h: HolidayLike): HolidayInput => ({
+    key: slugOf(h.id),
+    name: h.cardTitle || h.name || 'Holiday',
+    date: isoDayOf(h.date),
+    compulsory: h.standing !== 'choice',
+    tentative: h.tentative ?? false,
+    replacedOn: replaceable.includes(h) ? picked.get(h.id) : undefined,
+  });
+  let ownDays = (calendar.ownDays ?? []).map((d, i) => ({
+    key: `own-${isoDayOf(d.date)}-${i}`,
+    name: d.name?.trim() || 'Company holiday',
+    date: isoDayOf(d.date),
+  }));
+  let week = workWeekOf(calendar);
+  let minimum = law?.minimumDays ?? 0;
+  let namedByLaw = law?.compulsoryDays ?? 0;
+  let named = compulsory.filter((h) => h.standing === 'compulsory').length;
+  // A specially appointed day is owed on top of the yearly minimum.
+  let towardsMinimum = given.filter((h) => h.standing !== 'appointed').length;
+  let problems: string[] = [];
+  if (!law) {
+    problems.push('Pick a state whose holiday law is known.');
+  }
+  if (named < namedByLaw) {
+    problems.push(
+      `The gazette data has ${named} of the ${namedByLaw} compulsory holidays for this state and year.`,
+    );
+  } else if (towardsMinimum < minimum) {
+    let missing = minimum - towardsMinimum;
+    problems.push(
+      `Choose ${missing} more ${missing === 1 ? 'holiday' : 'holidays'} to reach the ${minimum} the law asks for.`,
+    );
+  }
+  let days = observedDays(given.map(input), week, {
+    ownDays,
+    offDayOwed: law?.offDayOwed ?? false,
+  });
+  for (let day of days.filter((d) => d.reason === 'replaced')) {
+    let weekday = weekdayOf(day.observedOn);
+    if (
+      weekday === week.restDay ||
+      week.offDays.includes(weekday) ||
+      days.some((d) => d !== day && d.observedOn === day.observedOn)
+    ) {
+      problems.push(
+        `Staff are already off on ${longDay(day.observedOn)}. Pick a working day to replace ${day.name}.`,
+      );
+    }
+  }
+  return {
+    week,
+    days,
+    replaceable,
+    compulsory,
+    optional,
+    given: towardsMinimum,
+    minimum,
+    namedByLaw,
+    problems,
+  };
+}
+
+/** One file per company and state, so a subscriber keeps it from year to year. */
+export function feedPathOf(calendar: {
+  company?: { id?: string } | null;
+  region?: { id?: string } | null;
+}): string | undefined {
+  let company = slugOf(calendar.company?.id);
+  let region = slugOf(calendar.region?.id);
+  return company && region ? `feeds/${company}-${region}.ics` : undefined;
+}

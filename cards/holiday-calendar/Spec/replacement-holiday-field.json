@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Replacement Holiday\n\n`holiday` links to the gazetted holiday and `date` is the day given for it. The replacements a law makes by itself, off a rest day or another holiday, are worked out and need no entry.\n\n```ts\nimport { ReplacementHolidayField } from '@cardstack/catalog/cards/holiday-calendar/company-calendar';\n```",
+      "ref": {
+        "module": "../company-calendar",
+        "name": "ReplacementHolidayField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Replacement Holiday",
+      "cardDescription": "A day a company gives in place of a gazetted holiday, agreed with its staff.",
+      "cardInfo": {
+        "name": "Replacement Holiday",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

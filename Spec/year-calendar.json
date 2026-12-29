@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Year Calendar\n\nTwelve small months in one view. It knows about days and marks and nothing about what they mean, so it fits holidays, school terms, releases or service dates. When a mark's date changes, the mark flies to its new day.\n\n```gts\nimport { YearCalendar } from '@cardstack/catalog/components/year-calendar';\n\n<YearCalendar @id={{@model.id}} @year={{2027}} @marks={{this.marks}} @weekStartsOn={{1}} @offDays={{this.weekend}}>\n  <:day as |marks|>{{#each marks as |mark|}}<p>{{mark.label}}</p>{{/each}}</:day>\n</YearCalendar>\n```\n\n| Argument | What it is |\n| --- | --- |\n| `id` | Unique on the page, such as the card's id. |\n| `year` | The year to draw. |\n| `marks` | `{ id, date: 'YYYY-MM-DD', label, tone?, ghost? }[]`. Keep `id` the same when the date changes. `tone` is `primary`, `accent` or `secondary`; `ghost` draws a dashed ring. |\n| `weekStartsOn` | 0 for Sunday (the default), 1 for Monday. |\n| `offDays` | Weekdays drawn as days off, 0 for Sunday. |\n| `locale` | For the month and weekday names; `en` when left out. |\n\nThe `:day` block is what a click on a marked day opens. Without it the days are plain.",
+      "ref": {
+        "module": "../components/year-calendar",
+        "name": "YearCalendar"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Year Calendar",
+      "cardDescription": "A whole year at a glance: twelve small months with marked days that fly to their new day when their date changes.",
+      "cardInfo": {
+        "name": "Year Calendar",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/YearCalendarExample/school-year"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

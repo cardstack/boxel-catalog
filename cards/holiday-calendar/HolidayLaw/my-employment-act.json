@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Employment Act 1955 (Malaysia)",
+      "section": "Section 60D",
+      "source": "https://jtksm.mohr.gov.my/",
+      "minimumDays": 11,
+      "compulsoryDays": 5,
+      "offDayOwed": false,
+      "compulsoryReplaceable": false,
+      "noticeBeforeYear": true,
+      "notes": "Five holidays are named by law. The employer picks at least six more from the gazetted list and tells staff before the year starts. A holiday on the rest day, or on another holiday, moves to the next working day. The employer and staff can agree another day for the ones the employer picked, but not for the five the law names. Covers Peninsular Malaysia and Labuan.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../holiday-region",
+        "name": "HolidayLaw"
+      }
+    }
+  }
+}

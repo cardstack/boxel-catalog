@@ -1,0 +1,52 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "year": 2027,
+      "marks": [
+        {
+          "label": "Term starts",
+          "date": "2027-01-11",
+          "tone": "primary"
+        },
+        {
+          "label": "Science fair",
+          "date": "2027-03-19",
+          "tone": "accent"
+        },
+        {
+          "label": "Term ends",
+          "date": "2027-05-28",
+          "tone": "primary"
+        },
+        {
+          "label": "Staff day",
+          "date": "2027-08-20",
+          "tone": "secondary"
+        },
+        {
+          "label": "Term starts",
+          "date": "2027-08-23",
+          "tone": "primary"
+        },
+        {
+          "label": "Winter concert",
+          "date": "2027-12-10",
+          "tone": "accent"
+        }
+      ],
+      "cardInfo": {
+        "name": "School year 2027",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../year-calendar-example",
+        "name": "YearCalendarExample"
+      }
+    }
+  }
+}

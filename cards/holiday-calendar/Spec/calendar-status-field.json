@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Calendar Status\n\n`draft` or `published`.\n\n```ts\nimport { CalendarStatusField } from '@cardstack/catalog/cards/holiday-calendar/company-calendar';\n```",
+      "ref": {
+        "module": "../company-calendar",
+        "name": "CalendarStatusField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Calendar Status",
+      "cardDescription": "Whether a company calendar is a draft or published to staff.",
+      "cardInfo": {
+        "name": "Calendar Status",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
