@@ -176,6 +176,11 @@
           "self": "../Screenshots/add-cards.png"
         }
       },
+      "images.4": {
+        "links": {
+          "self": "../Screenshots/fruit-run.png"
+        }
+      },
       "categories.0": {
         "links": {
           "self": "@cardstack/catalog/Category/ai-automation"

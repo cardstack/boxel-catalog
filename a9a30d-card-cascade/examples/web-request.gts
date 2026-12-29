@@ -334,6 +334,12 @@ export class WebRequest extends CardDef {
     },
   });
 
+  clearResult() {
+    this.status = undefined as unknown as number;
+    this.answer = '';
+    this.value = '';
+  }
+
   cascadeSummary() {
     if (!this.status) return '';
     const v = (this.value ?? '').split('\n')[0];
@@ -341,6 +347,9 @@ export class WebRequest extends CardDef {
   }
 
   async cascadeRun(_env: Env) {
+    // every try starts empty, so a failed request never shows (or sends on)
+    // the last one's answer
+    this.clearResult();
     const url = (this.url ?? '').trim();
     if (!/^https?:\/\//i.test(url))
       throw new Error(

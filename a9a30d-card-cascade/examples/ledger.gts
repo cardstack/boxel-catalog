@@ -23,18 +23,42 @@ import { cardActions, type ActionCard } from '../card-actions';
 
 const n0 = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
 
-// all the coins the shops on the page have taken, ever
-export function coinsOnPage() {
-  let total = 0;
+// what each shop on the page has taken, ever, by card id
+export function shopTakings(): Map<string, number> {
+  const out = new Map<string, number>();
   for (const c of cardActions.list()) {
     if (!/^shop\b/i.test(c.kind)) continue;
     try {
-      total += Number(c.state?.()?.earned) || 0;
+      out.set(c.id, Number(c.state?.()?.earned) || 0);
     } catch {
       // a shop that can't say sits this one out
     }
   }
-  return total;
+  return out;
+}
+
+// The coins taken since the ledger last looked. A shop it sees for the first
+// time only sets its starting point (its old takings aren't today's), and a
+// shop that leaves the page keeps what it was already credited with.
+export function newSales(
+  seen: Map<string, number>,
+  now: Map<string, number>,
+): number {
+  let sold = 0;
+  for (const [id, earned] of now) {
+    const before = seen.get(id);
+    if (before != null && earned > before) sold += earned - before;
+    seen.set(id, earned);
+  }
+  return sold;
+}
+
+// what each ledger last saw, kept off the card (it's only true for this page)
+const SEEN = new WeakMap<object, Map<string, number>>();
+function seenBy(ledger: object) {
+  let seen = SEEN.get(ledger);
+  if (!seen) SEEN.set(ledger, (seen = new Map()));
+  return seen;
 }
 const clock = (s: number) => {
   const m = Math.floor(s / 60);
@@ -307,7 +331,7 @@ export class Ledger extends CardDef {
     'daySeconds',
     'day',
     'elapsed',
-    'startCoins',
+    'takings',
     'best',
     'daysMet',
     'metToday',
@@ -321,8 +345,8 @@ export class Ledger extends CardDef {
   // where the day is (saved when the board pauses)
   @field day = contains(NumberField);
   @field elapsed = contains(NumberField);
-  // the shops' takings when the day began
-  @field startCoins = contains(NumberField);
+  // the coins the shops have taken so far today
+  @field takings = contains(NumberField);
   @field best = contains(NumberField);
   @field daysMet = contains(NumberField);
   @field metToday = contains(BooleanField);
@@ -340,11 +364,7 @@ export class Ledger extends CardDef {
     return Math.max(20, Number(this.daySeconds) || 180);
   }
   get coinsToday() {
-    if (this.startCoins == null) return 0;
-    return Math.max(
-      0,
-      Math.floor(coinsOnPage() - (Number(this.startCoins) || 0)),
-    );
+    return n0(this.takings);
   }
   get note() {
     const left = Math.max(0, this.dayLength - (Number(this.elapsed) || 0));
@@ -353,14 +373,15 @@ export class Ledger extends CardDef {
 
   startDay() {
     this.elapsed = 0;
-    this.startCoins = coinsOnPage();
+    this.takings = 0;
     this.metToday = false;
     if (!n0(this.day)) this.day = 1;
   }
 
   // the board ticks it while simulating
   cascadeTick(seconds: number) {
-    if (this.startCoins == null) this.startDay();
+    if (this.takings == null) this.startDay();
+    this.takings = n0(this.takings) + newSales(seenBy(this), shopTakings());
     this.elapsed = (Number(this.elapsed) || 0) + seconds;
     const id = String((this as any).id ?? '');
     const coins = this.coinsToday;
