@@ -44,6 +44,7 @@ import {
 } from '../../../catalog-app/resources/helpers/listing-action-resolver';
 
 import type { Listing } from '../../../catalog-app/listing/listing';
+import CollectSubmissionFilesCommand from '../../../commands/collect-submission-files';
 
 // The test file is served from the catalog realm, so its own URL tells us
 // where the realm is without needing an env var. This file lives in the
@@ -1244,6 +1245,30 @@ export function runTests() {
 
         await click('[data-test-listing-thumb="video"]');
         assert.dom('[data-test-listing-video]').exists();
+      });
+
+      test("a submission collects the listing's video and links it by a relative path", async function (assert) {
+        let result = await new CollectSubmissionFilesCommand(
+          getService('tool-service').commandContext,
+        ).execute({
+          listingId: clipListingId,
+          listingRealm: nonCatalogRealmURL,
+        });
+        let files = result.allFileContents ?? [];
+        let video = files.find((file) =>
+          file.filename?.endsWith('Video/stub.mp4'),
+        );
+        assert.ok(video?.isBinary, 'the video file is collected');
+        let listing = files.find((file) =>
+          file.filename?.endsWith('Listing/clip.json'),
+        );
+        let link: string =
+          JSON.parse(listing?.contents ?? '{}').data?.relationships?.video
+            ?.links?.self ?? '';
+        assert.ok(
+          link.endsWith('Video/stub.mp4') && !link.includes('://'),
+          `the listing links its video by a relative path (${link})`,
+        );
       });
 
       test('a video longer than the limit is left out', async function (assert) {

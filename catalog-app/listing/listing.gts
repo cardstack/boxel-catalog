@@ -324,6 +324,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     }
     let timer = setTimeout(() => {
       if (
+        this.videoAsked ||
         document.hidden ||
         el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA
       ) {
