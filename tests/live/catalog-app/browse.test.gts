@@ -739,8 +739,8 @@ export function runTests() {
             await waitUntil(() => /[0-9]/.test(pill('all') ?? ''), {
               timeout: 10_000,
             });
-            assert.strictEqual(pill('all'), 'All8', 'as many as the showcase');
-            assert.strictEqual(pill('card'), 'Card6');
+            assert.strictEqual(pill('all'), 'All11', 'as many as the showcase');
+            assert.strictEqual(pill('card'), 'Card9');
             assert.strictEqual(pill('field'), 'Field1');
             assert.strictEqual(pill('component'), 'Component0');
 
@@ -748,7 +748,7 @@ export function runTests() {
             await waitUntil(() => pill('skill'), { timeout: 10_000 });
             assert.strictEqual(
               pill('all'),
-              'All8',
+              'All11',
               'the same from another tab',
             );
             assert.strictEqual(pill('skill'), 'Skill2');
