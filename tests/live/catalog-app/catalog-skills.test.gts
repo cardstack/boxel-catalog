@@ -4,19 +4,6 @@ import { catalogSkillNames, skillFileURL } from '../../../commands/utils';
 
 import type { CommandContext } from '@cardstack/runtime-common';
 
-// The frontmatter that makes a markdown file a skill: `boxel:` with
-// `kind: skill` under it.
-function isSkillFile(source: string): boolean {
-  if (!source.startsWith('---\n')) {
-    return false;
-  }
-  let end = source.indexOf('\n---', 3);
-  let frontmatter = end === -1 ? '' : source.slice(0, end);
-  return /^boxel:\n(?:[ \t]+.*\n)*?[ \t]+kind: skill[ \t]*$/m.test(
-    frontmatter + '\n',
-  );
-}
-
 export function runTests() {
   module('Catalog | skills catalog commands attach', function () {
     // The skills realm is a separate repository that moves on its own, so a
@@ -33,8 +20,10 @@ export function runTests() {
           url.startsWith('http') && url.endsWith(`/${name}/SKILL.md`),
           `${name} resolves to an absolute SKILL.md URL: ${url}`,
         );
+        // The host reads a markdown file's metadata to decide whether it is
+        // a skill, and skips it when its kind isn't `skill`.
         let response = await fetch(url, {
-          headers: { Accept: 'application/vnd.card+source' },
+          headers: { Accept: 'application/vnd.card.file-meta+json' },
         });
         assert.strictEqual(
           response.status,
@@ -44,10 +33,11 @@ export function runTests() {
         if (!response.ok) {
           continue;
         }
-        let source = await response.text();
-        assert.ok(
-          isSkillFile(source),
-          `${url} declares boxel.kind: skill in its frontmatter`,
+        let { data } = await response.json();
+        assert.strictEqual(
+          data?.attributes?.kind,
+          'skill',
+          `${url} is a skill file`,
         );
       }
     });
