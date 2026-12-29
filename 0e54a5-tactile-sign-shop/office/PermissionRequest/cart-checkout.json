@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Approve cart checkout",
+      "reason": "Checkout now runs on the cart: the server builds the Stripe lines from the cart, so a visitor cannot change prices. The new operation needs the Stripe test key.",
+      "operations": [
+        "startCheckout"
+      ],
+      "keyName": "stripe-test",
+      "steps": "Press the button on the startCheckout row and approve it with your Stripe key. One approval covers every cart.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "target": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/site-tools"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../permission-request",
+        "name": "PermissionRequest"
+      }
+    }
+  }
+}

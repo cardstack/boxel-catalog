@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Checkout",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/tactile"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../checkout-page",
+        "name": "Checkout"
+      },
+      "_touched": 1796054447639
+    }
+  }
+}

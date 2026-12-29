@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Tactile Back Office\n\nThe seller's side of the Tactile sign shop, in the same workspace as the storefront.\n\n## What staff do\n- **Today**: what waits on staff, in the order to do it.\n- **Orders**: every paid order by step. Open one to make its proof, see the shopper's answer on each sign, and move it to printing and shipped.\n- **Prices**: custom designs whose shoppers asked for a price. Suggest one with AI, set it, and publish it as a Stripe Price.\n- **Products**: the sign styles, their sizes and their Stripe Prices.\n- **Clean up**: remove abandoned carts and unused designs after a dry run.\n\n## How orders arrive\nThe `paid-carts-to-orders` automation runs every 10 minutes. It asks Stripe about carts that went to checkout, makes an `Order` for each paid one, and emails the buyer and the shop through Resend. `clean-up-stale-carts` runs daily.\n\n## Setup after installing\nInstalling copies everything into a folder of your workspace (`<install folder>` below). Do these steps in order.\n\n1. **Point three cards back at the catalog's own definitions.** Installing also copies the catalog's `Automation` and `RealmPolicy` definitions, and Boxel only runs an automation or enforces a policy whose card adopts from the catalog's original. In code mode, open each card below and change one line, `meta.adoptsFrom.module`:\n   - `office/Automation/paid-carts-to-orders.json` and `office/Automation/clean-up-stale-carts.json`: `@cardstack/catalog/automation/automation`\n   - `policies/tactile.json`: `@cardstack/catalog/realm-policy/realm-policy`\n\n   In the same three cards, installing also wrote the shop's own card types as addresses back in the catalog. Point them at your copy: find every `\"module\"` value that ends in a path under `0e54a5-tactile-sign-shop/` (for example `.../0e54a5-tactile-sign-shop/office/sign-cart`) and replace everything up to and including `0e54a5-tactile-sign-shop/` with `../` in `policies/tactile.json`, and with `../../` in the two automations. Afterwards no `\"module\"` in these cards names the catalog except the two above.\n\n   Keep the rest of each card: its script, schedule, limits and rules carry over. The policy card's **Issues** list then shows only warnings.\n2. Share four keys into the workspace: Stripe (test mode first), OpenRouter, Resend and Firecrawl.\n3. Open each card under `office/PermissionRequest/` and approve it with the key it names. **Cart checkout** needs a cart to approve against: put one sign in the cart on the shop first, then link that cart as its target.\n4. In `realm.json`, set `\"policy\"` to `<install folder>/policies/tactile`, and set `senderEmail` (a Resend-verified address) and `staffAlertEmail`. If setting the site's address later rewrites `\"policy\"`, point it back.\n5. Open the Stripe desk and create the shop's Stripe Prices. It writes them to `ada/stripe-prices.ts`.\n6. Publish the workspace as a site, set its routes (home, `make-your-own-sign`, `team-orders`, `brand-kit`, `checkout`, `account`, `order`, `proof`, `signs/*`), and set `SITE_URL` in `ada/routes.ts` to the site's address. Until then, links between pages stay workspace links and the header hides **Open the live shop**.\n7. Turn on the two automations under `office/Automation/`.\n\n## Known limits of an installed copy\n- Each sign style keeps only its current program. The earlier versions listed in a style's history are not installed, so restoring one does nothing. The program file under `Signs/` is written again from the card the first time the owner opens the style.\n- The share image (`assets/share-v1.jpg`) is not installed. Upload your own to `assets/` if you want a link preview picture.\n",
+      "ref": {
+        "module": "../office/office-home",
+        "name": "TactileOffice"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Tactile Back Office",
+      "cardDescription": "The seller's back office: today's work, orders by step, designs waiting for a price, products, cleanup and setup.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Paid carts to orders",
+        "summary": "Every 10 minutes, checks carts that went to Stripe checkout, makes the order for each one Stripe says is paid at the saved total, and emails the buyer of each order the last run made."
+      },
+      "triggers": [
+        {
+          "kind": "cron",
+          "label": "every-10-min",
+          "expression": "*/10 * * * *",
+          "timeZone": "UTC",
+          "untilDate": null,
+          "untilTime": null,
+          "count": null,
+          "date": null,
+          "time": null,
+          "webhookPath": null
+        }
+      ],
+      "operations": [
+        {
+          "targetType": { "module": "../stripe-desk", "name": "StripeDesk" },
+          "operation": "getSession"
+        },
+        {
+          "targetType": { "module": "../order", "name": "Order" },
+          "operation": "emailReceived"
+        },
+        {
+          "targetType": { "module": "../order", "name": "Order" },
+          "operation": "emailShopNewOrder"
+        }
+      ],
+      "caps": {
+        "callApiCalls": 40,
+        "responseBytes": 5000000,
+        "resolveCalls": 0,
+        "aiCredits": 0,
+        "writes": 40,
+        "seconds": 180,
+        "dailyCredits": null,
+        "monthlyCredits": 5000
+      },
+      "params": [],
+      "batchedAI": false
+    },
+    "relationships": {
+      "script": { "links": { "self": "../automation-scripts/paid-carts-to-orders.js" } }
+    },
+    "meta": {
+      "adoptsFrom": { "module": "@cardstack/catalog/automation/automation", "name": "Automation" }
+    }
+  }
+}
+

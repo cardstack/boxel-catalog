@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Re-approve the sign maker",
+      "reason": "The designer\u2019s instructions changed (American English), and checkout changed earlier, so the sign maker asks again before it sends your keys.",
+      "operations": [
+        "designSign",
+        "fetchBrand",
+        "confirmCheckout"
+      ],
+      "keyName": "OpenRouter, tactile (Firecrawl) and stripe-test",
+      "steps": "Press the button on each row that isn\u2019t ready. One approval window covers every operation on the card."
+    },
+    "relationships": {
+      "target": {
+        "links": {
+          "self": "../../AdaSign/room-name"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/site-tools"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../permission-request",
+        "name": "PermissionRequest"
+      }
+    }
+  }
+}

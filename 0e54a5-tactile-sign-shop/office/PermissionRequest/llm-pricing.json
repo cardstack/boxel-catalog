@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Connect AI pricing to the back office",
+      "reason": "Staff press \u201cSuggest a price\u201d on a design waiting for a price. The AI suggests an amount from the shop\u2019s formula, and staff decide. Only the shop\u2019s own people can run it; visitors never reach it.",
+      "operations": [
+        "estimateSignPrice"
+      ],
+      "keyName": "OpenRouter",
+      "steps": "1. Pick the OpenRouter key, or save one named OpenRouter and press Share a key here to share it into this workspace.\n2. Press Approve. It needs no anonymous use: only signed-in staff run it.\n3. Open Designs waiting for a price and press Suggest a price."
+    },
+    "relationships": {
+      "target": {
+        "links": {
+          "self": "../StripeDesk/main"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/site-tools"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../permission-request",
+        "name": "PermissionRequest"
+      }
+    }
+  }
+}

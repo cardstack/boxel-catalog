@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Your account",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/tactile"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../my-account",
+        "name": "MyAccount"
+      },
+      "_touched": 1796054447897
+    }
+  }
+}

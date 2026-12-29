@@ -1,0 +1,728 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Tactile Sign Shop",
+      "summary": "Ordering signs for an office is fiddly: every room, restroom and exit needs raised letters and Braille that follow the ADA sign rules (\u00a7703 of the 2010 ADA Standards, which set letter height, Braille spacing and contrast). Tactile Sign Shop is a complete ADA sign store you run yourself: shoppers design each sign in a live 3D preview that checks every ADA rule as they go, put their company's colors and logo on it, and pay through Stripe Checkout, while you run orders, proofs and prices from a back office in the same workspace.\n\nOpen the demo to try it: pick the Room Name style, type a room and watch its Braille appear, then ask the AI designer to change the sign in your own words. Start a custom sign from one sentence on Make your own, read a brand from a company website, or order a whole floor of room signs from a list of rooms. Then open the Tactile Back Office to see paid orders arrive, send a proof, and price a custom design with an AI suggestion.",
+      "cardInfo": {
+        "name": "Tactile Sign Shop",
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/ada-account"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/ada-braille-vectors"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/ada-braille"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/ada-brand-add"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/ada-brand-lookup"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/ada-brand-offer"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/ada-buy-action"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/ada-cart-drawer"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/ada-cart-gate"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/ada-cart"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../Spec/ada-catalog"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../Spec/ada-checkout-check"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../Spec/ada-checks"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../Spec/ada-design-prices"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../Spec/ada-design-save"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../Spec/ada-designer-panel"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../Spec/ada-designer-reply"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../Spec/ada-document-scroll"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../Spec/ada-drawer-head"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../Spec/ada-empty-actions"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../Spec/ada-engine"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../Spec/ada-fonts"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../Spec/ada-geometry"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../Spec/ada-glyphs"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../Spec/ada-idea-bar"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../Spec/ada-layout"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../Spec/ada-order-status"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../Spec/ada-owner-notice"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../Spec/ada-owner"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../Spec/ada-page-intro"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../Spec/ada-palette-grid"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../Spec/ada-pay"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../Spec/ada-pictograms"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../Spec/ada-price-quote"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../Spec/ada-pricing"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../Spec/ada-program"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../Spec/ada-realm-root"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../Spec/ada-revise"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../Spec/ada-routes"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../Spec/ada-rules"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../Spec/ada-share-head"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../Spec/ada-shop-header"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../Spec/ada-sign-art"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../Spec/ada-sign-png"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../Spec/ada-sign"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../Spec/ada-site-icon"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../Spec/ada-stage"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../Spec/ada-starters"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../Spec/ada-stripe-prices"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../Spec/ada-style-edit"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../Spec/ada-tactile-mark"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../Spec/ada-templates"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../Spec/ada-tone-toaster"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../Spec/ada-word-lines"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../Spec/assets-inter-medium-typeface"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../Spec/assets-p2s-project-settings"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../Spec/boxel-logo-paths"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../Spec/brand-kit-page"
+        }
+      },
+      "specs.58": {
+        "links": {
+          "self": "../Spec/checkout-page"
+        }
+      },
+      "specs.59": {
+        "links": {
+          "self": "../Spec/logo-trace"
+        }
+      },
+      "specs.60": {
+        "links": {
+          "self": "../Spec/make-your-own"
+        }
+      },
+      "specs.61": {
+        "links": {
+          "self": "../Spec/my-account"
+        }
+      },
+      "specs.62": {
+        "links": {
+          "self": "../Spec/office-brand-kit"
+        }
+      },
+      "specs.63": {
+        "links": {
+          "self": "../Spec/office-cleanup-rule"
+        }
+      },
+      "specs.64": {
+        "links": {
+          "self": "../Spec/office-cleanup"
+        }
+      },
+      "specs.65": {
+        "links": {
+          "self": "../Spec/office-design-price"
+        }
+      },
+      "specs.66": {
+        "links": {
+          "self": "../Spec/office-office-home"
+        }
+      },
+      "specs.67": {
+        "links": {
+          "self": "../Spec/office-office-ui"
+        }
+      },
+      "specs.68": {
+        "links": {
+          "self": "../Spec/office-order-copy"
+        }
+      },
+      "specs.69": {
+        "links": {
+          "self": "../Spec/office-order-email"
+        }
+      },
+      "specs.70": {
+        "links": {
+          "self": "../Spec/office-order-proof"
+        }
+      },
+      "specs.71": {
+        "links": {
+          "self": "../Spec/office-order-status"
+        }
+      },
+      "specs.72": {
+        "links": {
+          "self": "../Spec/office-order"
+        }
+      },
+      "specs.73": {
+        "links": {
+          "self": "../Spec/office-orders-list"
+        }
+      },
+      "specs.74": {
+        "links": {
+          "self": "../Spec/office-orders"
+        }
+      },
+      "specs.75": {
+        "links": {
+          "self": "../Spec/office-permission-request"
+        }
+      },
+      "specs.76": {
+        "links": {
+          "self": "../Spec/office-price-queue"
+        }
+      },
+      "specs.77": {
+        "links": {
+          "self": "../Spec/office-price-suggestion"
+        }
+      },
+      "specs.78": {
+        "links": {
+          "self": "../Spec/office-products"
+        }
+      },
+      "specs.79": {
+        "links": {
+          "self": "../Spec/office-shopper-account"
+        }
+      },
+      "specs.80": {
+        "links": {
+          "self": "../Spec/office-sign-cart"
+        }
+      },
+      "specs.81": {
+        "links": {
+          "self": "../Spec/office-sign-design"
+        }
+      },
+      "specs.82": {
+        "links": {
+          "self": "../Spec/office-sign-submission"
+        }
+      },
+      "specs.83": {
+        "links": {
+          "self": "../Spec/office-stripe-desk"
+        }
+      },
+      "specs.84": {
+        "links": {
+          "self": "../Spec/office-today-desk"
+        }
+      },
+      "specs.85": {
+        "links": {
+          "self": "../Spec/order-page"
+        }
+      },
+      "specs.86": {
+        "links": {
+          "self": "../Spec/project-3mf"
+        }
+      },
+      "specs.87": {
+        "links": {
+          "self": "../Spec/proof-approval"
+        }
+      },
+      "specs.88": {
+        "links": {
+          "self": "../Spec/sign-3mf"
+        }
+      },
+      "specs.89": {
+        "links": {
+          "self": "../Spec/tactile-shop"
+        }
+      },
+      "specs.90": {
+        "links": {
+          "self": "../Spec/team-order"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../TactileShop/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../office/TactileOffice/main"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../AdaSign/desk-nameplate"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../AdaSign/door-nameplate"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../AdaSign/exit"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../AdaSign/exit-stair"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../AdaSign/fire-stairs"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../AdaSign/mothers-room"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../AdaSign/no-smoking"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../AdaSign/notice-plate"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../AdaSign/office-name"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../AdaSign/restroom-all-gender"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../AdaSign/restroom-family"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../AdaSign/restroom-men"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../AdaSign/restroom-women"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../AdaSign/room-name"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../AdaSign/room-number"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../AdaSign/room-strip"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../AdaSign/stairs"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../BrandKit/main"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../Checkout/main"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../MakeYourOwn/main"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../MyAccount/main"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../OrderPage/main"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../ProofApproval/main"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../TeamOrder/main"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../Theme/tactile"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../office/Automation/clean-up-stale-carts"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../office/Automation/paid-carts-to-orders"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../office/OfficeCleanup/main"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../office/Orders/main"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../office/PermissionRequest/cart-checkout"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../office/PermissionRequest/llm-pricing"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../office/PermissionRequest/make-your-own"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../office/PermissionRequest/sign-maker"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../office/PermissionRequest/stripe-back-office"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../office/StripeDesk/main"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../office/Theme/back-office"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../office/Theme/site-tools"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../policies/tactile"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../Tag/ai"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../Category/e-commerce-online-sales"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../Category/design-creative"
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/tactile-sign-shop-2b93e4d8.png"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/shop-home-d19f39ca.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/sign-page-a854abf0.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../Screenshots/make-your-own-e94acbe6.png"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../Screenshots/back-office-products-6a747463.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

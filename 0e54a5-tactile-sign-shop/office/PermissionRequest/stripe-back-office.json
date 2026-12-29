@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Connect Stripe to the back office",
+      "reason": "The back office creates one Stripe Price per sign SKU and looks up checkouts. Only the shop\u2019s own people can run these; visitors never reach them.",
+      "operations": [
+        "listPrices",
+        "listPricesAfter",
+        "createPrice",
+        "getSession",
+        "createProduct"
+      ],
+      "keyName": "stripe-backoffice",
+      "steps": "1. In Stripe (test mode), make a restricted key: Products write, Prices write, Checkout Sessions read.\n2. Save it as a key named stripe-backoffice, then press Share a key here and share it into this workspace.\n3. Press Approve once; the window approves all three operations together.\n4. Open the Stripe desk and press Check Stripe."
+    },
+    "relationships": {
+      "target": {
+        "links": {
+          "self": "../StripeDesk/main"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/site-tools"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../permission-request",
+        "name": "PermissionRequest"
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+// The site's tab icon, inline for the same reason as the Tactile mark.
+export const SITE_ICON = `data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"%3E%3Crect width="32" height="32" rx="7" fill="#121417"/%3E%3Crect x="4.5" y="8" width="23" height="16" rx="3.5" fill="none" stroke="#fff" stroke-width="2.2"/%3E%3Ccircle cx="12" cy="19.5" r="1.6" fill="#7d93ff"/%3E%3Ccircle cx="16.5" cy="19.5" r="1.6" fill="#7d93ff"/%3E%3Ccircle cx="16.5" cy="15" r="1.6" fill="#7d93ff"/%3E%3C/svg%3E`;

@@ -1,0 +1,106 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "template": "stairs",
+      "tactileText": "Stair A",
+      "visualText": "In case of fire, use stairs",
+      "pictogram": "",
+      "widthMm": 203.2,
+      "minHeightMm": 101.6,
+      "capHeightMm": 16,
+      "raisedDepthMm": 1,
+      "plateThicknessMm": 3.2,
+      "cornerRadiusMm": 4,
+      "letterGapMm": 3.4,
+      "lineSpacing": 1.4,
+      "align": "center",
+      "border": false,
+      "backingColor": "#BB3D43",
+      "raisedColor": "#FFFFFF",
+      "inlayColor": "#CBC6B8",
+      "brailleUnicode": "⠠⠌⠁⠊⠗⠀⠠⠁",
+      "adaReady": true,
+      "source": "// A sign design. It returns the sign as data: the builder adds contracted\n// (Grade 2) braille, keeps every ADA rule and makes the printable model, so\n// any choice here gives a sign that passes or says why it doesn't.\n// Shoppers see the labels below, so they stay in plain shop language.\n\nexport const meta = {\n  name: 'Stair',\n  description: 'Stair name, with the fire instruction printed underneath.',\n};\n\nexport const params = {\n  stair: 'Stair A',\n  note: 'In case of fire, use stairs',\n  letterSize: 'Standard',\n  spacing: 'Standard',\n  corners: 'Soft',\n  touch: 'bottom band',\n  frame: false,\n  size: '8 × 4 in',\n};\n\n// The sizes we sell this style in. Each is its own SKU.\nconst SIZES = { '8 × 4 in': [8, 4], '6 × 6 in': [6, 6] };\n\nexport function controls(gui) {\n  gui.add(params, 'stair').name('Stair');\n  gui.add(params, 'note').name('Note (printed, not raised)');\n  gui.add(params, 'size', Object.keys(SIZES)).name('Size');\n  gui.add(params, 'letterSize', Object.keys(LETTER_SIZES)).name('Letter size');\n  gui.add(params, 'spacing', Object.keys(SPACING)).name('Letter spacing');\n  gui.add(params, 'corners', Object.keys(CORNERS)).name('Corners');\n  gui.add(params, 'touch', TOUCHES).name('Finishing touch');\n  gui.add(params, 'frame').name('Raised frame');\n}\n\nconst IN = 25.4;\n\n// Letter sizes, all within ADA's 5/8 to 2 inches.\nconst LETTER_SIZES = {\n  Small: 16,\n  Standard: 19,\n  Large: 25.4,\n  'Extra large': 38,\n};\nconst SPACING = { Snug: 3.2, Standard: 3.6, Airy: 5 };\nconst CORNERS = { Square: 1, Soft: 5, Round: 14 };\n\n// Flush finishing touches in the third color. Never raised, so they can't\n// be mistaken for something to read by touch.\nconst TOUCHES = {\n  None: 'none',\n  Underline: 'rule',\n  'Color band, top': 'top band',\n  'Color band, bottom': 'bottom band',\n  'Color band, side': 'side band',\n};\n\nfunction touches(kind) {\n  if (kind === 'top band') return [{ kind: 'band', edge: 'top', size: 12 }];\n  if (kind === 'bottom band')\n    return [{ kind: 'band', edge: 'bottom', size: 12 }];\n  if (kind === 'side band') return [{ kind: 'band', edge: 'left', size: 14 }];\n  if (kind === 'rule') return [{ kind: 'rule', thickness: 1.4, length: 0.45 }];\n  return [];\n}\n\nexport default function sign(p) {\n  return {\n    width: (SIZES[p.size] ?? SIZES['8 × 4 in'])[0] * IN,\n    minHeight: (SIZES[p.size] ?? SIZES['8 × 4 in'])[1] * IN,\n    cornerRadius: CORNERS[p.corners] ?? 5,\n    capHeight: LETTER_SIZES[p.letterSize] ?? 19,\n    letterGap: SPACING[p.spacing] ?? 3.6,\n    border: p.frame,\n    accents: touches(p.touch),\n    tactile: [p.stair],\n    visual: [p.note],\n  };\n}\n",
+      "paramValues": "{\"frame\":true}",
+      "sliderLimits": "{\"for\":\"1twx2wt:2595\",\"ranges\":{},\"hidden\":[\"letterSize=Extra large\"]}",
+      "versions": [
+        {
+          "v": 1,
+          "minor": 0,
+          "at": "2026-11-04T00:49:30.996Z",
+          "note": "Started from Stair",
+          "values": "{}",
+          "file": "Signs/stairs/v1.sign.js"
+        },
+        {
+          "v": 1,
+          "minor": 1,
+          "at": "2026-11-04T00:49:30.996Z",
+          "note": "Raised border: true (restored)",
+          "values": "{\"border\": true}",
+          "file": "Signs/stairs/v1.sign.js"
+        },
+        {
+          "v": 2,
+          "minor": 0,
+          "at": "2026-11-04T04:04:47.444Z",
+          "note": "Sizes are now the variants we sell",
+          "values": "{\"frame\":true}",
+          "file": "Signs/stairs/v2.sign.js"
+        },
+        {
+          "v": 3,
+          "minor": 0,
+          "at": "2026-11-17T09:19:46.663Z",
+          "note": "Edited the style",
+          "values": "{\"frame\":true}",
+          "file": "Signs/stairs/v3.sign.js"
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": "Stair identification with the fire instruction in inlay.",
+        "notes": null,
+        "cardThumbnailURL": null
+      },
+      "role": "style",
+      "sku": "stairs",
+      "skuRevision": null,
+      "logoSvg": null,
+      "logoMode": null,
+      "logoSize": null,
+      "logoColor": null,
+      "brandKit": null,
+      "productName": "Stair",
+      "productGroup": "Exits & stairs",
+      "summary": "Stair name with the fire instruction printed underneath.",
+      "skuCode": "EX-STR",
+      "sizes": [
+        {
+          "widthIn": 8,
+          "heightIn": 4
+        },
+        {
+          "widthIn": 6,
+          "heightIn": 6
+        }
+      ],
+      "roomParam": null,
+      "listOrder": 11
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../ada-sign",
+        "name": "AdaSign"
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/tactile"
+        }
+      }
+    }
+  }
+}
