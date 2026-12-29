@@ -75,13 +75,27 @@ export function mediaFor(
   });
   return { items: out, media };
 }
-export function readMedia(raw: string | null | undefined): MediaMap {
+// relative paths (../Stimuli/…) resolve against the question card, not the page
+export function readMedia(
+  raw: string | null | undefined,
+  base?: string | null,
+): MediaMap {
+  let m: any;
   try {
-    const m = raw ? JSON.parse(raw) : {};
-    return m && typeof m === 'object' ? m : {};
+    m = raw ? JSON.parse(raw) : {};
   } catch {
     return {};
   }
+  if (!m || typeof m !== 'object') return {};
+  const out: MediaMap = {};
+  for (const [k, v] of Object.entries(m as Record<string, any>)) {
+    if (!v || typeof v !== 'object') continue;
+    out[k] = {
+      image: resolveUrl(v.image, base),
+      ...(v.video ? { video: resolveUrl(v.video, base) } : {}),
+    };
+  }
+  return out;
 }
 
 // where a region sits on the picture, in %

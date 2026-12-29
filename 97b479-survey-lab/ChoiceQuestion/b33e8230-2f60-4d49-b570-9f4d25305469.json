@@ -10,7 +10,7 @@
       "maxPicks": 1,
       "allowOther": true,
       "shuffle": true,
-      "media": "{\"Screen 15\":{\"image\":\"../Stimuli/s15-image.png\"},\"Screen 6\":{\"image\":\"../Stimuli/s6-image.jpg\"},\"Screen 16\":{\"image\":\"../Stimuli/s16-image.jpg\",\"video\":\"https://app.boxel.ai/chuanstack/survey-lab/Stimuli/s16-video.mp4\"}}",
+      "media": "{\"Screen 15\":{\"image\":\"../Stimuli/s15-image.png\"},\"Screen 6\":{\"image\":\"../Stimuli/s6-image.jpg\"},\"Screen 16\":{\"image\":\"../Stimuli/s16-image.jpg\"}}",
       "cardInfo": {
         "name": null,
         "summary": null,

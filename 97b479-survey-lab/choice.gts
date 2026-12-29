@@ -153,7 +153,10 @@ class Isolated extends Component<typeof ChoiceQuestion> {
     return this.max ? `Pick up to ${this.max}.` : 'Pick as many as apply.';
   }
   get media() {
-    return readMedia((this.args.model as any).media);
+    return readMedia(
+      (this.args.model as any).media,
+      (this.args.model as any).id,
+    );
   }
   get hasMedia() {
     return this.shown.some((o) => this.media[o]);

@@ -1406,6 +1406,8 @@ class InterviewView extends Component<typeof Interview> {
       toolDone: tn.who === 'tool' && tn.tool?.status !== 'open',
       toolLive: tn.who === 'tool' && tn.tool?.status === 'open' && i === last,
       toolName: tn.tool ? TOOL_NAMES[tn.tool.kind] : '',
+      // a saved picture path is relative to this interview card, not the page
+      toolImage: resolveUrl(tn.tool?.image, this.args.model.id),
       media: (tn.show?.ids ?? [])
         .map((id) => findStimulus(this.b.stimuli, id))
         .filter((x): x is Stimulus => Boolean(x))
@@ -1788,9 +1790,9 @@ class InterviewView extends Component<typeof Interview> {
               </div>
             {{else if tn.toolDone}}
               <div class='tool done'>
-                {{#if tn.tool.image}}<img
+                {{#if tn.toolImage}}<img
                     class='tthumb'
-                    src={{tn.tool.image}}
+                    src={{tn.toolImage}}
                     alt=''
                   />{{/if}}
                 <span class='tk'>{{tn.toolName}}</span>

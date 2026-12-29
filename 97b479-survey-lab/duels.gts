@@ -221,7 +221,10 @@ class Isolated extends Component<typeof DuelsQuestion> {
     return this.pair?.[0] ?? '';
   }
   get media() {
-    return readMedia((this.args.model as any).media);
+    return readMedia(
+      (this.args.model as any).media,
+      (this.args.model as any).id,
+    );
   }
   get picA() {
     return this.media[this.pairA] ?? null;
