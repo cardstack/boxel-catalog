@@ -51,7 +51,7 @@ interface Call {
 // The app with its calls held until the test answers them, in any order.
 function appWith(keys: Keys) {
   let calls: Call[] = [];
-  let app = new WeatherApp({ units: 'metric', locations: [lisbon, dubai] });
+  const app = new WeatherApp({ units: 'metric', locations: [lisbon, dubai] });
   let view!: HeldApp;
   class HeldApp extends WeatherAppView {
     constructor(owner: any, args: any) {
