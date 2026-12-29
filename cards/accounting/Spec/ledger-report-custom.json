@@ -5,7 +5,7 @@
       "readMe": "## Ledger Report Custom\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: DETAIL_COLUMNS, detailLines, dimensionOf, dimensionValues, customTable, csvText, formulaSafe, tableCells, elementCsv, downloadCsv, csvName, saveParams, settingsOfCard, statementCopy, failureText, focusOnInsert, SaveReportAs, reportBody, ReportActions, instancesOf, loadingOf, isMonth, thisMonth, PRESETS, presetLines, presetTable, presetCustomization, CustomReportRunner.",
       "ref": {
         "module": "../ledger-report-custom",
-        "name": "DETAIL_COLUMNS"
+        "name": "CustomReportRunner"
       },
       "specType": "component",
       "containedExamples": [],

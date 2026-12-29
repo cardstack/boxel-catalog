@@ -5,7 +5,7 @@
       "readMe": "## Ledger Report Lists\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: openDocOf, invoiceKey, billKey, settledAfter, openDocAsOf, openDocumentsTable, lotsTable, timeTable, projectTable, LIST_REPORTS, ListReport.",
       "ref": {
         "module": "../ledger-report-lists",
-        "name": "openDocOf"
+        "name": "ListReport"
       },
       "specType": "component",
       "containedExamples": [],

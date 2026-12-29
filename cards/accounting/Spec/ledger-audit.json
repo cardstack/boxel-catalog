@@ -5,7 +5,7 @@
       "readMe": "## Ledger Audit\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: AUDIT_KINDS, auditEvents, filterAudit, UNTIMED, NOT_RECORDED, journalMonthsFor, AuditLog.",
       "ref": {
         "module": "../ledger-audit",
-        "name": "AUDIT_KINDS"
+        "name": "AuditLog"
       },
       "specType": "component",
       "containedExamples": [],

@@ -5,7 +5,7 @@
       "readMe": "## Ledger Report Desk\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: isLibraryKind, libraryLabel, LibraryReport, savedOfEntry, MyReports.",
       "ref": {
         "module": "../ledger-report-desk",
-        "name": "isLibraryKind"
+        "name": "LibraryReport"
       },
       "specType": "component",
       "containedExamples": [],

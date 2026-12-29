@@ -5,7 +5,7 @@
       "readMe": "## Ledger Users\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: rulesOf, withRole, SharedGrantError, policyNamed, UsersPage.",
       "ref": {
         "module": "../ledger-users",
-        "name": "rulesOf"
+        "name": "UsersPage"
       },
       "specType": "component",
       "containedExamples": [],

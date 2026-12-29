@@ -7,7 +7,7 @@
         "module": "../ledger-vendor",
         "name": "Vendor"
       },
-      "specType": null,
+      "specType": "card",
       "containedExamples": [],
       "cardTitle": "Ledger Vendor",
       "cardDescription": "Ledger Vendor: a shared module in cards/accounting that exports Vendor.",

@@ -5,7 +5,7 @@
       "readMe": "## Record Kit\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: STAR, ACCORD, AccordMark, STATUS_TONE, toneFor, day, days, percent, partialNote, qtyText, money, Money, Sheet, Part, Facts, Lines, Strip, Fit.",
       "ref": {
         "module": "../record-kit",
-        "name": "STAR"
+        "name": "Sheet"
       },
       "specType": "component",
       "containedExamples": [],

@@ -5,7 +5,7 @@
       "readMe": "## Payroll Page\n\nA shared module of the catalog's `cards/accounting-desk` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: payrollLock, payrollPostSteps, payrollUnwindSteps, payrollTie, payrollPostGuard, PayrollPage.",
       "ref": {
         "module": "../payroll-page",
-        "name": "payrollLock"
+        "name": "PayrollPage"
       },
       "specType": "component",
       "containedExamples": [],

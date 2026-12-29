@@ -7,7 +7,7 @@
         "module": "../ledger-status",
         "name": "DocumentStatusField"
       },
-      "specType": null,
+      "specType": "field",
       "containedExamples": [],
       "cardTitle": "Ledger Status",
       "cardDescription": "Ledger Status: a shared module in cards/accounting that exports DocumentStatusField, ReconciliationStatusField, BankLineStatusField, MonthCloseStatusField, JournalMonthStatusField, YearCloseStatusField.",
