@@ -24,10 +24,12 @@ import {
   realmURL,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
+import LLMModelField from '@cardstack/base/llm-model';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
 import enumField from '@cardstack/base/enum';
+import DateTimeField from '@cardstack/base/datetime';
 import {
   operation,
   operations,
@@ -87,6 +89,26 @@ function jsonIn(text: string) {
   }
 }
 export const CHECKPOINT_MODES = ['', 'yesno', 'choose', 'answer'];
+// '' = not asked yet
+export const CHECKPOINT_DECISIONS = [
+  '',
+  'waiting',
+  'approved',
+  'changes',
+  'no',
+  'chose',
+  'answered',
+];
+// the realm's clock as an ISO time (NOW() alone is a spreadsheet number)
+const STAMP = bxl`. + { at: TEXT(NOW(); "yyyy-mm-dd") + "T" + TEXT(NOW(); "hh:mm:ss") + "Z" }`;
+// "2026-12-29 14:05 UTC"
+export function utcStamp(d: Date | string | null | undefined): string {
+  if (!d) return '';
+  const t = new Date(d as any);
+  return Number.isNaN(t.getTime())
+    ? String(d)
+    : `${t.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
 const shortId = (person: string | undefined) =>
   String(person ?? '').replace(/:.*$/, '') || 'someone';
 const realmOf = (card: any) => String(card?.[realmURL]?.href ?? '');
@@ -283,7 +305,7 @@ class CheckpointView extends Component<typeof Checkpoint> {
         <p class='who'>
           {{this.mark}}
           {{shortId @model.decidedBy}}
-          {{#if @model.decidedAt}}· {{@model.decidedAt}} UTC{{/if}}
+          {{#if @model.decidedAt}}· {{utcStamp @model.decidedAt}}{{/if}}
         </p>
         {{#if (eq this.state 'chose')}}
           <p class='picked'>{{@model.choice}}</p>
@@ -475,7 +497,12 @@ class CheckpointView extends Component<typeof Checkpoint> {
 export class Checkpoint extends CardDef {
   static displayName = 'Checkpoint';
   static icon = StampIcon;
+  // who decides and what they decided are set by the person (through the
+  // operations), never by a wire
   static cascadeHide = [
+    'person',
+    'approves',
+    'decision',
     'askedFor',
     'decidedBy',
     'decidedAt',
@@ -486,10 +513,8 @@ export class Checkpoint extends CardDef {
   ];
   static cascadeLabels = {
     options: 'the choices (one per line)',
-    person: 'who decides',
     about: 'what they decide on',
     notes: 'read this first',
-    approves: 'a yes approves it',
     comment: 'their note',
     answer: 'their answer',
   };
@@ -518,12 +543,13 @@ export class Checkpoint extends CardDef {
   // button words, when Yes / No (or Approve / Ask for changes) don't fit
   @field yesLabel = contains(StringField);
   @field noLabel = contains(StringField);
-  // '' (not asked) | waiting | approved | changes | no | chose | answered
-  @field decision = contains(StringField);
+  @field decision = contains(
+    enumField(StringField, { options: CHECKPOINT_DECISIONS }),
+  );
   @field comment = contains(TextAreaField);
   // written by the realm when someone decides: who, and when (UTC)
   @field decidedBy = contains(StringField);
-  @field decidedAt = contains(StringField);
+  @field decidedAt = contains(DateTimeField);
   // what was asked about last time: when it changes, they're asked again
   @field askedFor = contains(StringField);
   @field approved = contains(BooleanField, {
@@ -562,7 +588,7 @@ export class Checkpoint extends CardDef {
     base: 'transform',
     label: 'Approve at this checkpoint',
     params: { comment: StringField, at: StringField },
-    input: bxl`. + { at: TEXT(NOW(); "yyyy-mm-dd hh:mm") }`,
+    input: STAMP,
     set: {
       decision: 'approved',
       comment: params('comment'),
@@ -575,7 +601,7 @@ export class Checkpoint extends CardDef {
     base: 'transform',
     label: 'Ask for changes at this checkpoint',
     params: { comment: StringField, at: StringField },
-    input: bxl`. + { at: TEXT(NOW(); "yyyy-mm-dd hh:mm") }`,
+    input: STAMP,
     set: {
       decision: 'changes',
       comment: params('comment'),
@@ -589,7 +615,7 @@ export class Checkpoint extends CardDef {
     base: 'transform',
     label: 'Answer no at this checkpoint',
     params: { comment: StringField, at: StringField },
-    input: bxl`. + { at: TEXT(NOW(); "yyyy-mm-dd hh:mm") }`,
+    input: STAMP,
     set: {
       decision: 'no',
       comment: params('comment'),
@@ -603,7 +629,7 @@ export class Checkpoint extends CardDef {
     base: 'transform',
     label: 'Pick an option at this checkpoint',
     params: { choice: StringField, comment: StringField, at: StringField },
-    input: bxl`. + { at: TEXT(NOW(); "yyyy-mm-dd hh:mm") }`,
+    input: STAMP,
     set: {
       decision: 'chose',
       choice: params('choice'),
@@ -618,7 +644,7 @@ export class Checkpoint extends CardDef {
     base: 'transform',
     label: 'Answer at this checkpoint',
     params: { comment: StringField, at: StringField },
-    input: bxl`. + { at: TEXT(NOW(); "yyyy-mm-dd hh:mm") }`,
+    input: STAMP,
     set: {
       decision: 'answered',
       comment: params('comment'),
@@ -683,7 +709,7 @@ export class Checkpoint extends CardDef {
     this.comment = '';
     this.choice = '';
     this.decidedBy = '';
-    this.decidedAt = '';
+    this.decidedAt = undefined as unknown as Date;
     this.askedFor = now;
   }
   // the board holds the run while this says something
@@ -718,16 +744,13 @@ export class Checkpoint extends CardDef {
       });
       if (!res.ok) return;
       const a = (await res.json())?.data?.attributes ?? {};
-      for (const k of [
-        'decision',
-        'comment',
-        'choice',
-        'decidedBy',
-        'decidedAt',
-      ] as const) {
+      for (const k of ['decision', 'comment', 'choice', 'decidedBy'] as const) {
         const v = a[k] ?? '';
         if ((this[k] ?? '') !== v) (this as any)[k] = v;
       }
+      const at = a.decidedAt ? new Date(a.decidedAt) : undefined;
+      if (this.decidedAt?.getTime?.() !== at?.getTime())
+        this.decidedAt = at as unknown as Date;
     } catch {
       // try again on the next look
     }
@@ -820,7 +843,7 @@ export class AiReview extends CardDef {
   @field draft = contains(TextAreaField);
   // the house rules the draft is read against
   @field guidelines = contains(TextAreaField);
-  @field aiModel = contains(StringField);
+  @field aiModel = contains(LLMModelField);
   // ready | needs work
   @field verdict = contains(StringField);
   @field score = contains(NumberField);
@@ -1046,22 +1069,17 @@ class ApprovedView extends Component<typeof ApprovedPosts> {
     return (this.args.model.posts ?? []).filter(Boolean);
   }
   get canUndo() {
-    return Boolean(String(this.args.model.lastBatch ?? '').trim());
+    return (this.args.model.lastBatch ?? []).some(Boolean);
   }
   titleOf = (card: any) => textOf(card).title || 'Untitled';
   // the last batch goes back in, so the next run includes it again
   includeAgain = async () => {
     const m = this.args.model as ApprovedPosts;
     const back = new Set(
-      String(m.lastBatch ?? '')
-        .split('\n')
-        .filter(Boolean),
+      (m.lastBatch ?? []).filter(Boolean).map((c: any) => c.id),
     );
-    m.sentIds = String(m.sentIds ?? '')
-      .split('\n')
-      .filter((id) => id && !back.has(id))
-      .join('\n');
-    m.lastBatch = '';
+    m.sentPosts = (m.sentPosts ?? []).filter((c: any) => c && !back.has(c.id));
+    m.lastBatch = [];
     m.report = `${back.size} post${back.size === 1 ? '' : 's'} will go out again on the next run.`;
     const ctx = (this.args.context as any)?.commandContext;
     if (!ctx) return;
@@ -1152,7 +1170,7 @@ class ApprovedView extends Component<typeof ApprovedPosts> {
 export class ApprovedPosts extends CardDef {
   static displayName = 'Approved Posts';
   static icon = InboxIcon;
-  static cascadeHide = ['sentIds', 'lastBatch'];
+  static cascadeHide = ['sentPosts', 'lastBatch'];
   static cascadeLabels = {
     posts: 'approved posts',
     digest: 'posts to include',
@@ -1166,9 +1184,10 @@ export class ApprovedPosts extends CardDef {
   @field digest = contains(TextAreaField);
   @field count = contains(NumberField);
   @field report = contains(StringField);
-  // posts already in an edition (their ids, one per line)
-  @field sentIds = contains(TextAreaField);
-  @field lastBatch = contains(TextAreaField);
+  // posts already in an edition
+  @field sentPosts = linksToMany(CardDef);
+  // the ones the last run added (Include again puts them back)
+  @field lastBatch = linksToMany(CardDef);
   @field cardTitle = contains(StringField, {
     computeVia: function () {
       return 'Approved Posts';
@@ -1195,9 +1214,7 @@ export class ApprovedPosts extends CardDef {
       (c) => c?.approves && c?.decision === 'approved' && c?.about?.id,
     );
     const sent = new Set(
-      String(this.sentIds ?? '')
-        .split('\n')
-        .filter(Boolean),
+      (this.sentPosts ?? []).filter(Boolean).map((c: any) => c.id),
     );
     const fresh = new Map<string, { post: any; by: string; at: string }>();
     for (const c of found) {
@@ -1206,7 +1223,7 @@ export class ApprovedPosts extends CardDef {
       fresh.set(id, {
         post: c.about,
         by: shortId(c.decidedBy),
-        at: c.decidedAt ?? '',
+        at: utcStamp(c.decidedAt),
       });
     }
     const list = [...fresh.values()];
@@ -1218,8 +1235,11 @@ export class ApprovedPosts extends CardDef {
         return `## ${t.title || 'Untitled'}\n${t.body.slice(0, 1500)}\nLink: ${post.id}`;
       })
       .join('\n\n');
-    this.lastBatch = [...fresh.keys()].join('\n');
-    this.sentIds = [...sent, ...fresh.keys()].join('\n');
+    this.lastBatch = list.map((x) => x.post);
+    this.sentPosts = [
+      ...(this.sentPosts ?? []).filter(Boolean),
+      ...list.map((x) => x.post),
+    ];
     this.report = list.length
       ? `${list.length} new: approved by ${[...new Set(list.map((x) => x.by))].join(', ')}.`
       : `Nothing new approved since the last edition (${found.length} approved in all).`;
@@ -1291,7 +1311,7 @@ export class Newsletter extends CardDef {
   @field digest = contains(TextAreaField);
   @field count = contains(NumberField);
   @field voice = contains(StringField);
-  @field aiModel = contains(StringField);
+  @field aiModel = contains(LLMModelField);
   @field subject = contains(StringField);
   @field body = contains(TextAreaField);
   @field cardTitle = contains(StringField, {

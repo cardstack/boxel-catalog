@@ -19,6 +19,7 @@ import {
   realmURL,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
+import LLMModelField from '@cardstack/base/llm-model';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import { FileDef } from '@cardstack/base/file-api';
@@ -89,16 +90,13 @@ class AiCardGeneratorView extends Component<typeof AiCardGenerator> {
     }
   };
   key = (t: TypeOption) => `${t.module}#${t.name}`;
-  isPicked = (t: TypeOption) =>
-    t.module === this.args.model.typeModule &&
-    t.name === this.args.model.typeName;
+  isPicked = (t: TypeOption) => this.key(t) === this.args.model.type;
   pickType = (ev: Event) => {
     const t = this.types.find(
       (o) => this.key(o) === (ev.target as HTMLSelectElement).value,
     );
     if (!t) return;
-    this.args.model.typeModule = t.module;
-    this.args.model.typeName = t.name;
+    this.args.model.type = this.key(t);
   };
   pickModel = (ev: Event) => {
     this.args.model.model = (ev.target as HTMLSelectElement).value;
@@ -400,7 +398,7 @@ export class AiCardGenerator extends CardDef {
   static displayName = 'AI Card Generator';
   static icon = SparklesIcon;
   static cascadeKind = 'ai';
-  static cascadeHide = ['typeModule', 'typeName', 'by'];
+  static cascadeHide = ['by'];
   static cascadeResults = ['cards', 'count', 'titles', 'report'];
   static cascadeLabels = {
     mode: 'make or edit',
@@ -419,9 +417,7 @@ export class AiCardGenerator extends CardDef {
   };
 
   @field mode = contains(StringField);
-  @field typeModule = contains(StringField);
-  @field typeName = contains(StringField);
-  // a type from a Card Type card ("<module>#<Name>")
+  // the type to make, as "<module>#<Name>" (picked here, or from a Card Type)
   @field type = contains(StringField);
   @field example = linksTo(CardDef);
   @field howMany = contains(NumberField);
@@ -430,7 +426,7 @@ export class AiCardGenerator extends CardDef {
   @field picture = linksTo(FileDef);
   @field edit = linksTo(CardDef);
   @field editMany = linksToMany(CardDef);
-  @field model = contains(StringField);
+  @field model = contains(LLMModelField);
   // out
   @field cards = linksToMany(CardDef);
   @field count = contains(NumberField);
@@ -440,20 +436,13 @@ export class AiCardGenerator extends CardDef {
   @field cardTitle = contains(StringField, {
     computeVia: function (this: AiCardGenerator) {
       if (modeOf(this.mode) === 'edit') return 'AI edits cards';
-      return this.typeName
-        ? `AI makes ${this.typeName} cards`
-        : 'AI Card Generator';
+      const name = parseType(this.type)?.name;
+      return name ? `AI makes ${name} cards` : 'AI Card Generator';
     },
   });
 
   get typeRef(): Ref | undefined {
-    return (
-      refOf(this.example) ??
-      parseType(this.type) ??
-      (this.typeModule && this.typeName
-        ? { module: this.typeModule, name: this.typeName }
-        : undefined)
-    );
+    return refOf(this.example) ?? parseType(this.type);
   }
   get modelId() {
     return this.model && LLM_MODELS.some((m: any) => m.id === this.model)

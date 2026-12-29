@@ -7,7 +7,13 @@
       "score": 0.62,
       "focus": "camera",
       "feedback": "Focus: camera\n- Lower camera elevation angle by roughly 20 degrees toward eye level.\n- Adjust camera framing closer to match the reference view.\nKeep: Basic assembly of head, torso, limbs, and antenna is clearly recognisable.",
-      "scores": "{\"silhouette\":0.6,\"proportions\":0.58,\"placement\":0.62,\"colour\":0.65,\"detail\":0.55}",
+      "scores": {
+        "silhouette": 0.6,
+        "proportions": 0.58,
+        "placement": 0.62,
+        "colour": 0.65,
+        "detail": 0.55
+      },
       "cardInfo": {
         "name": null,
         "summary": null,

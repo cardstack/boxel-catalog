@@ -30,20 +30,20 @@ import {
   codeIn,
   homeOf,
   LLM_MODELS,
-  LlmModel,
   llmOf,
   loadCard,
   modelLabel,
   NEW_CARD_RULES,
   realmOf,
   sameModel,
-  Skill,
+  SkillSection,
   skillsText,
   slug,
   sourceOf,
   whyNot,
 } from './design-review';
 import StringField from '@cardstack/base/string';
+import LLMModelField from '@cardstack/base/llm-model';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import { on } from '@ember/modifier';
@@ -98,13 +98,13 @@ class NewCardView extends Component<typeof NewCard> {
     return LLM_MODELS;
   }
   get modelId() {
-    return this.args.model.aiModel || CODE_MODEL;
+    return this.args.model.llm || CODE_MODEL;
   }
   setMode = (m: string) => {
     this.args.model.mode = m;
   };
   setModel = (ev: Event) => {
-    this.args.model.aiModel = (ev.target as HTMLSelectElement).value;
+    this.args.model.llm = (ev.target as HTMLSelectElement).value;
   };
   editAsk = (ev: Event) => {
     this.args.model.feedback = (ev.target as HTMLTextAreaElement).value;
@@ -513,9 +513,8 @@ export class NewCard extends CardDef {
   // change (a loop brings the feedback back), the model and skills
   @field source = linksTo(CardDef);
   @field feedback = contains(TextAreaField);
-  @field llm = linksTo(LlmModel);
-  @field skills = linksToMany(Skill);
-  @field aiModel = contains(StringField);
+  @field llm = contains(LLMModelField);
+  @field skills = linksToMany(SkillSection);
   // out
   @field card = linksTo(CardDef);
   @field cards = linksToMany(CardDef);
@@ -548,7 +547,7 @@ export class NewCard extends CardDef {
         : 'writes a card';
   }
   get modelId() {
-    return llmOf(this.llm, this.aiModel || CODE_MODEL);
+    return llmOf(this.llm, CODE_MODEL);
   }
 
   cascadeSummary() {

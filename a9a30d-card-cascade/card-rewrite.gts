@@ -77,8 +77,10 @@ export async function rewriteInPlace(
       overwrite: true,
     } as any);
 
+  // a model id, or an LLM Model card from a board wired the old way
   const model: string =
-    llm?.modelId ?? llm?.model ?? 'anthropic/claude-haiku-5.5';
+    (typeof llm === 'string' ? llm : (llm?.modelId ?? llm?.model)) ||
+    'anthropic/claude-haiku-5.5';
   const system = `${NEW_CARD_RULES}\n\n${await skillsText((skills ?? []).filter((s) => typeof s?.text === 'function'))}`;
   const prompt = `CHANGES TO MAKE:\n${changes}\n\nTHE CARD'S CURRENT FILE (class ${src.className}):\n\`\`\`gts\n${src.code}\n\`\`\``;
   const meta: { model?: string } = {};

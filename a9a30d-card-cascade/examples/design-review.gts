@@ -3,9 +3,10 @@
 // a Synthesizer merges what they said; New Card writes an improved version;
 // the loop sends it back to be screenshotted and reviewed again.
 //
-// LLM Model   a toggle: which model a Persona, Synthesizer or New Card uses
-// Skill       a toggle: instructions taken from a skill file (one section of it,
-//             or the whole file)
+// LLM Model   a picker on the board: wire its model into a Persona, Synthesizer
+//             or New Card (they hold the model id as text)
+// Skill section  instructions taken from a skill file (one section of it, or
+//             the whole file)
 // Screenshot  card → its isolated, embedded and fitted views as pictures
 // Persona     one reviewer: a role, what it cares about, a model and skills →
 //             a score out of 10 and its fixes
@@ -19,7 +20,6 @@
 // roles and Skills and the same board reviews and rewrites any card.
 import {
   CardDef,
-  FileDef,
   Component,
   field,
   contains,
@@ -28,6 +28,8 @@ import {
   realmURL,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
+import MarkdownDef from '@cardstack/base/markdown-file-def';
+import LLMModelField from '@cardstack/base/llm-model';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
@@ -309,7 +311,7 @@ export class LlmModel extends CardDef {
   static displayName = 'LLM Model';
   static icon = BrainIcon;
   // an OpenRouter model id
-  @field model = contains(StringField);
+  @field model = contains(LLMModelField);
   @field cardTitle = contains(StringField, {
     computeVia: function (this: LlmModel) {
       return modelLabel(this.model || LLM_MODELS[0].id);
@@ -317,6 +319,10 @@ export class LlmModel extends CardDef {
   });
   get modelId() {
     return this.model || LLM_MODELS[0].id;
+  }
+  // wired into a text input (a Persona's model), it hands over its id
+  cascadeText() {
+    return this.modelId;
   }
   get info() {
     return LLM_MODELS.find((m) => m.id === this.modelId);
@@ -401,7 +407,7 @@ export class LlmModel extends CardDef {
   };
 }
 
-// ---- Skill ------------------------------------------------------------------------
+// ---- Skill section ------------------------------------------------------------------------
 
 // the part of a markdown file under one heading (to the next heading as big or bigger)
 export function sectionOf(md: string, heading: string | null | undefined) {
@@ -431,17 +437,19 @@ export function sectionOf(md: string, heading: string | null | undefined) {
   return lines.slice(start, end).join('\n').trim();
 }
 
-export class Skill extends CardDef {
-  static displayName = 'Skill';
+// One section of a skill file, for a prompt. Not Boxel's own Skill card (which
+// the AI assistant loads): this cuts a heading out of any markdown file.
+export class SkillSection extends CardDef {
+  static displayName = 'Skill section';
   static icon = BookIcon;
   // a skill file (markdown) in any workspace you can read
-  @field file = linksTo(FileDef);
+  @field file = linksTo(MarkdownDef);
   // which section to use (its heading); blank uses the whole file
   @field section = contains(StringField);
   // who wrote it, or where it came from
   @field source = contains(StringField);
   @field cardTitle = contains(StringField, {
-    computeVia: function (this: Skill) {
+    computeVia: function (this: SkillSection) {
       const s = (this.section ?? '').replace(/[⭐].*$/, '').trim();
       return (
         s || String((this.file as any)?.name ?? 'Skill').replace(/\.md$/, '')
@@ -463,7 +471,7 @@ export class Skill extends CardDef {
     return t.length > 16000 ? `${t.slice(0, 16000)}\n…(cut short)` : t;
   }
 
-  static embedded = class Embedded extends Component<typeof Skill> {
+  static embedded = class Embedded extends Component<typeof SkillSection> {
     <template>
       <div class='skill'>
         <strong>{{@model.cardTitle}}</strong>
@@ -490,14 +498,17 @@ export class Skill extends CardDef {
   static fitted = this.embedded;
 }
 
-export async function skillsText(skills: Skill[] | null | undefined) {
+export async function skillsText(skills: SkillSection[] | null | undefined) {
   const out: string[] = [];
   for (const s of (skills ?? []).filter(Boolean))
     out.push(`### Skill: ${s.cardTitle}\n\n${await s.text()}`);
   return out.join('\n\n');
 }
-export const llmOf = (l: LlmModel | null | undefined, fallback: string) =>
-  (l as LlmModel | undefined)?.modelId ?? fallback;
+// a model id, or (from a board wired the old way) an LLM Model card
+export const llmOf = (
+  l: string | LlmModel | null | undefined,
+  fallback: string,
+) => (typeof l === 'string' ? l : l?.modelId) || fallback;
 
 // ---- Persona -------------------------------------------------------------------------
 
@@ -514,8 +525,8 @@ export class Persona extends CardDef {
   @field focus = contains(TextAreaField);
   // a Screenshot of the card with every view (isolated, embedded, fitted)
   @field screenshot = linksTo(Screenshot);
-  @field llm = linksTo(LlmModel);
-  @field skills = linksToMany(Skill);
+  @field llm = contains(LLMModelField);
+  @field skills = linksToMany(SkillSection);
   // out: their score out of 10, and the review
   @field score = contains(NumberField);
   @field review = contains(TextAreaField);
@@ -738,8 +749,8 @@ export class Synthesizer extends CardDef {
   static displayName = 'Synthesizer';
   static icon = LayersIcon;
   @field personas = linksToMany(Persona);
-  @field llm = linksTo(LlmModel);
-  @field skills = linksToMany(Skill);
+  @field llm = contains(LLMModelField);
+  @field skills = linksToMany(SkillSection);
   // the average score (out of 10) that counts as done
   @field passMark = contains(NumberField);
   // out

@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Persona (with LLM Model, Skill and Synthesizer)\n\nA panel member for multi-agent review: it reads a card's screenshots and code and gives a score out of 10 and a review. The same module holds **LLM Model** (pick a model), **Skill** (a skill to follow) and **Synthesizer** (merges several reviews into one list of fixes).",
+      "readMe": "## Persona (with LLM Model, Skill section and Synthesizer)\n\nA panel member for multi-agent review: it reads a card's screenshots and code and gives a score out of 10 and a review. Its model is a plain model id (the base LLM model field). The same module holds **LLM Model** (a picker you can wire into a model input), **Skill section** (one section of a markdown skill file to follow) and **Synthesizer** (merges several reviews into one list of fixes).",
       "ref": {
         "module": "../examples/design-review",
         "name": "Persona"

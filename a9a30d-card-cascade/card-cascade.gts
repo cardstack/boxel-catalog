@@ -131,14 +131,7 @@ type Format = (typeof FORMATS)[number];
 // cards = a list of cards (a linksToMany, or links inside a list field)
 // files = a list of files (a linksToMany of files: a folder's contents)
 export type PortKind =
-  | 'text'
-  | 'number'
-  | 'flag'
-  | 'card'
-  | 'cards'
-  | 'image'
-  | 'file'
-  | 'files';
+  'text' | 'number' | 'flag' | 'card' | 'cards' | 'image' | 'file' | 'files';
 // rich: a rich-markdown field, read and written through its text
 // self: the file node's own file (reading gives the file; writing re-points the node)
 // nested: links inside a list field (nodes.card): readable, and wireable as
@@ -340,7 +333,7 @@ export const REWRITE_PORTS: Port[] = [
   {
     name: 'rewriteModel',
     label: '✎ model',
-    kind: 'card',
+    kind: 'text',
     computed: false,
     virtual: true,
   },
@@ -431,7 +424,11 @@ export function coerce(value: unknown, kind: PortKind): unknown {
           .map((c: any) => c?.cardTitle ?? c?.name ?? '')
           .filter(Boolean)
           .join(', ');
-      if (value instanceof CardDef) return value.cardTitle ?? '';
+      // a card can say what it stands for as text (an LLM Model card: its id)
+      if (value instanceof CardDef)
+        return typeof (value as any).cascadeText === 'function'
+          ? String((value as any).cascadeText() ?? '')
+          : (value.cardTitle ?? '');
       if (value instanceof RichMarkdownField) return value.content ?? '';
       if (value instanceof FileDef) return (value as any).url ?? '';
       if (typeof value === 'number')
@@ -524,6 +521,8 @@ type Stat = {
   save: number;
   wait: number;
   made?: string[];
+  // the same, opened: cards and files the run record links
+  madeThings?: (CardDef | FileDef)[];
   calls: number;
   tokensIn: number;
   tokensOut: number;
@@ -4623,8 +4622,18 @@ ${list}`);
         save: round3(stat.save),
         show: round3(show),
         wait: round3(stat.wait),
+        madeCards: (stat.madeThings ?? []).filter(
+          (t): t is CardDef => t instanceof CardDef,
+        ),
+        madeFiles: (stat.madeThings ?? []).filter(
+          (t): t is FileDef => t instanceof FileDef,
+        ),
+        // only what couldn't be opened stays as a path
         made:
-          (stat.made ?? []).map((f) => this.shortPath(f)).join('\n') || null,
+          (stat.made ?? [])
+            .filter((f) => !this.opened(f, stat.madeThings))
+            .map((f) => this.shortPath(f))
+            .join('\n') || null,
         calls: stat.calls,
         tokensIn: stat.tokensIn,
         tokensOut: stat.tokensOut,
@@ -4687,6 +4696,30 @@ ${list}`);
   private inThisWorkspace(url: string) {
     const realm = (this.args.model as any)?.[realmURL]?.href ?? '';
     return !!realm && url.startsWith(realm);
+  }
+  // the cards and files at these addresses, for the run record's links
+  private async openAll(urls: string[]) {
+    const store = (this.args.context as any)?.store;
+    const out: (CardDef | FileDef)[] = [];
+    for (const url of urls) {
+      try {
+        const isCard = /\.json$/i.test(url);
+        const thing = await store?.get?.(
+          isCard ? url.replace(/\.json$/i, '') : url,
+        );
+        if (thing instanceof CardDef || thing instanceof FileDef)
+          out.push(thing);
+      } catch {
+        // stays a path in the record
+      }
+    }
+    return out;
+  }
+  private opened(url: string, things: (CardDef | FileDef)[] | undefined) {
+    const bare = url.replace(/\.json$/i, '');
+    return (things ?? []).some(
+      (t) => (t as any).id === url || (t as any).id === bare,
+    );
   }
   private shortPath(url: string) {
     const realm = (this.args.model as any)?.[realmURL]?.href ?? '';
@@ -5170,6 +5203,7 @@ ${list}`);
         const made = await this.newFiles(before, card);
         if (made.length) {
           stat.made = made;
+          stat.madeThings = await this.openAll(made.slice(0, 40));
           const shown = made.slice(0, 4).map((f) => this.shortPath(f));
           this.say(
             'info',

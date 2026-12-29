@@ -18,6 +18,7 @@ import {
   realmURL,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
+import LLMModelField from '@cardstack/base/llm-model';
 import TextAreaField from '@cardstack/base/text-area';
 import ImageDef from '@cardstack/base/image-file-def';
 import { on } from '@ember/modifier';
@@ -37,7 +38,7 @@ import {
   ask,
   LLM_MODELS,
   modelLabel,
-  Skill,
+  SkillSection,
   skillsText,
 } from './design-review';
 import { MODELS as PICTURE_MODELS } from './image-generator';
@@ -508,9 +509,9 @@ export class AiAction extends CardDef {
   @field files = linksToMany(FileDef);
   // let the model search the web while it answers (it lists its sources)
   @field webSearch = contains(BooleanField);
-  @field skills = linksToMany(Skill);
+  @field skills = linksToMany(SkillSection);
   // an OpenRouter model id (text models, or picture models in picture mode)
-  @field model = contains(StringField);
+  @field model = contains(LLMModelField);
   // out
   @field answer = contains(TextAreaField);
   @field image = linksTo(ImageDef);

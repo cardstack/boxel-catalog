@@ -230,8 +230,8 @@ say what each part is *for*, and keep each one under about 40 words.
 ## The Design Review board (multi-agent + skills)
 
 Module `examples/design-review.gts`. Toggle nodes hold a choice and feed it to other cards through their `self` output:
-- **LLM Model** (`model`: an OpenRouter id, picked from a dropdown on the card) → a Persona's, Synthesizer's or New Card's `llm` input.
-- **Skill** (`file`: a markdown file, `section`: a heading, blank = the whole file) → any `skills` input (many Skills can feed one card; their text joins the system prompt).
+- **LLM Model** (`model`: an OpenRouter id, picked from a dropdown on the card) → a Persona's, Synthesizer's or New Card's `llm` input. `llm` is plain text (the base `llm-model` field), so you can also type a model id there; a wire from the LLM Model card hands over its id.
+- **Skill section** (`file`: a markdown file, `section`: a heading, blank = the whole file) → any `skills` input (many can feed one card; their text joins the system prompt). It is not Boxel's own Skill card (the kind the AI assistant loads): it cuts one heading out of any markdown file.
 
 Work nodes:
 - **Screenshot** (the shared node card, set to `view: "all"`): `card` in → `isolated`, `embedded`, `fitted` pictures. The Persona reads the card's code itself.
@@ -240,11 +240,11 @@ Work nodes:
 - **New Card** (the shared node card in `mode: "code"`): `source`, `feedback`, `llm`, `skills` → `card` (the newest version) and `code`. In a loop, round 1 passes the source through; later rounds write a new module + card under `design-review/versions/` (the source is never changed). If the new code doesn't load, the model gets two goes at fixing it.
 - **Rounds** (the shared node card): `picture` (the isolated shot), `picture2` (the tile), `score`, `feedback`, `card`; one frame per round.
 
-To review a different card: wire it into New Card's `source`. To change the panel: edit the Personas' role and focus, rewire Skills, or switch models. To add a reviewer: a new Persona with its own LLM Model and Skills, wired `self` → Synthesizer `personas`. When asked "which model is best at X", swap one LLM Model and compare Rounds.
+To review a different card: wire it into New Card's `source`. To change the panel: edit the Personas' role and focus, rewire Skill sections, or switch models. To add a reviewer: a new Persona with its own LLM Model and Skill sections, wired `self` → Synthesizer `personas`. When asked "which model is best at X", swap one LLM Model and compare Rounds.
 
 ## Rewriting a card in place (✎ rewrite)
 
-Every card on a board has three extra inputs the board adds (they aren't fields on the card): **✎ rewrite** (text: the changes to make), **✎ model** (an LLM Model card) and **✎ skills** (Skill cards). When text arrives on ✎ rewrite during a Run (usually on a ↻ loop wire from a Synthesizer's `feedback`), the board rewrites that card's own code with that model and skills (`card-rewrite.gts`): the new code goes in a new file next to the old one (`<name>-r<round>-xxxx.gts`) and the card's JSON is pointed at it, so the card keeps its id and values. It never overwrites the code file the card is running (Boxel would reload every card, the board included, mid-run). If the code doesn't compile after two fixes, the card is left on its old code. Dropping a cable on a card's body never picks a ✎ input; it has to be dropped on the port. Example: `CardCascade/design-review-in-place`.
+Every card on a board has three extra inputs the board adds (they aren't fields on the card): **✎ rewrite** (text: the changes to make), **✎ model** (a model id as text: wire an LLM Model card or type one) and **✎ skills** (Skill section cards). When text arrives on ✎ rewrite during a Run (usually on a ↻ loop wire from a Synthesizer's `feedback`), the board rewrites that card's own code with that model and skills (`card-rewrite.gts`): the new code goes in a new file next to the old one (`<name>-r<round>-xxxx.gts`) and the card's JSON is pointed at it, so the card keeps its id and values. It never overwrites the code file the card is running (Boxel would reload every card, the board included, mid-run). If the code doesn't compile after two fixes, the card is left on its old code. Dropping a cable on a card's body never picks a ✎ input; it has to be dropped on the port. Example: `CardCascade/design-review-in-place`.
 
 ## Adding catalog cards (the node library)
 
@@ -359,7 +359,11 @@ The board marks itself busy while it runs (`runningAt`). A second Run elsewhere 
 
 Any card can pause a run: give it `cascadeWaiting()` (return a sentence while it waits, '' when done), optionally `cascadeHalt()` (a reason to stop the run) and `async cascadeRefresh()` (re-read a decision made on another screen; the board calls it every 3 s while waiting). Waiting time is recorded separately in the run record ("Waiting for people").
 
-Decisions are the card operations `approve` / `requestChanges` / `answerNo` (yes/no mode) / `choose` / `reply`, stamped by the realm with `decidedBy` (actor) and `decidedAt`. `policies/editorial.json` grants them to `.person == actor()`, so a named person without write access can decide. It is **not linked** in realm.json yet (Chuan's call). A policy only adds access: workspace editors can always decide, and the card says when an editor decided instead of the named person. To build an approval flow, put a Checkpoint after the step a person must sign off, wire the work into `about`, and name the person.
+Decisions are the card operations `approve` / `requestChanges` / `answerNo` (yes/no mode) / `choose` / `reply`, stamped by the realm with `decidedBy` (actor) and `decidedAt` (a UTC time). `person`, `approves` and `decision` are not ports: wires never set who decides or what they decided. Anyone who can write the workspace can still decide (the card says so when someone other than the named person did).
+
+**Only the named person deciding (suggest it, don't set it up unasked).** Nothing ships to enforce this. If the user wants approvals to come only from the named person, offer a realm policy: a `RealmPolicy` card (`@cardstack/catalog/realm-policy/realm-policy`) with one rule for the Checkpoint type granting `read` and the five decision operations `where: ".person == actor()"`, named by the realm's `realm.json` `policy`. Then the named person can decide with read access only, and you can keep them out of the workspace's writers. A policy only adds access: people who can write the workspace can still change the card directly, so keep the deciders out of the writers. Explain this and ask before writing the policy or changing `realm.json`.
+
+To build an approval flow, put a Checkpoint after the step a person must sign off, wire the work into `about`, and name the person.
 
 
 ## The node cards (the add-card list)
@@ -370,7 +374,7 @@ Use these before writing a new card type. Each is in "+ Add card" (double-click 
 |---|---|---|---|
 | **AI Action** | AI | prompt, words, picture, cards → answer / list / fields / picture | the general AI step |
 | **Card Action** | STEP | cards → (writes into them) | set fields, or run their actions |
-| **Search** | STEP | type + conditions → cards | |
+| **Search** | STEP | type (`<module>#<Name>`, from its dropdown or a Card Type wire) + conditions → cards | |
 | **Web Request** | STEP | address → what came back | open APIs |
 | **Screenshot** | STEP | `card` → `image`, plus `isolated` / `embedded` / `fitted` | `view`: isolated (whole card), embedded (small view), fitted (tile), or `all` (every view). Each setting is also an input, so a card upstream (an AI Action, a Checkpoint) can decide it. |
 | **AI Card Generator** | AI | instructions → cards | fills field values only, never code |

@@ -10,7 +10,10 @@ import {
   contains,
   containsMany,
   linksTo,
+  linksToMany,
+  FileDef,
 } from '@cardstack/base/card-api';
+import { CardCascade } from './card-cascade';
 import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
@@ -34,7 +37,10 @@ export class RunStep extends FieldDef {
   @field show = contains(NumberField);
   /** waiting for a person to decide at a Checkpoint (seconds) */
   @field wait = contains(NumberField);
-  /** files this step left in the workspace (side products), one per line */
+  /** the cards and files this step left in the workspace (side products) */
+  @field madeCards = linksToMany(CardDef);
+  @field madeFiles = linksToMany(FileDef);
+  /** older runs (and anything that couldn't be opened): paths, one per line */
   @field made = contains(TextAreaField);
   @field calls = contains(NumberField);
   @field tokensIn = contains(NumberField);
@@ -63,6 +69,11 @@ type Row = {
   skipped: boolean;
 };
 
+// a file or card id, short: the part after the workspace's top folder
+const shortOf = (id: unknown) =>
+  String(id ?? '')
+    .replace(/^https?:\/\/[^/]+\/[^/]+\/[^/]+\//, '')
+    .replace(/\.json$/, '');
 const secs = (n: number) =>
   n >= 60
     ? `${Math.floor(n / 60)}m ${Math.round(n % 60)}s`
@@ -107,13 +118,21 @@ class RunView extends Component<typeof CascadeRun> {
   // side products: what each step left in the workspace
   get leftBehind() {
     return this.steps
-      .filter((s) => (s.made ?? '').trim())
       .map((s) => ({
         title:
           (s.title || s.key || '?') +
           ((s.round ?? 1) > 1 ? ` · round ${s.round}` : ''),
-        files: String(s.made).split('\n').filter(Boolean),
-      }));
+        files: [
+          ...(s.madeCards ?? []).filter(Boolean).map((c) => shortOf(c.id)),
+          ...(s.madeFiles ?? [])
+            .filter(Boolean)
+            .map((f) => shortOf((f as any).id ?? (f as any).url)),
+          ...String(s.made ?? '')
+            .split('\n')
+            .filter(Boolean),
+        ],
+      }))
+      .filter((s) => s.files.length);
   }
   get waitText() {
     return secs(this.waited);
@@ -380,7 +399,8 @@ class RunLine extends Component<typeof CascadeRun> {
 export class CascadeRun extends CardDef {
   static displayName = 'Card Cascade run';
   static icon = TimerIcon;
-  @field board = linksTo(CardDef);
+  // always a Card Cascade (a thunk: the board's module imports this one)
+  @field board = linksTo(() => CardCascade);
   @field previous = linksTo(() => CascadeRun);
   @field startedAt = contains(DateTimeField);
   @field seconds = contains(NumberField);

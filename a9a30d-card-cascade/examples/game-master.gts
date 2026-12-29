@@ -16,6 +16,7 @@
 // page-wide card registry, so it works on any board with pieces like these.
 import { CardDef, Component, field, contains } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
+import LLMModelField from '@cardstack/base/llm-model';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
 import TextAreaField from '@cardstack/base/text-area';
@@ -513,7 +514,7 @@ export class GameMaster extends CardDef {
   // deck (built-in events) or ai (a language model picks and words them)
   @field mode = contains(StringField);
   // the model for ai mode (an OpenRouter id)
-  @field model = contains(StringField);
+  @field model = contains(LLMModelField);
   // seconds of play between events
   @field every = contains(NumberField);
   // how it talks, in ai mode ("a grumpy old farmer", "a sports commentator")

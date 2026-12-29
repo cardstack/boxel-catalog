@@ -22,6 +22,7 @@ import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
 import { identifyCard } from '@cardstack/runtime-common';
+import { parseType, typeText } from './card-shapes';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { tracked } from '@glimmer/tracking';
@@ -162,8 +163,7 @@ class SearchView extends Component<typeof Search> {
     const v = (ev.target as HTMLSelectElement).value;
     const t = this.types.find((o) => `${o.module}#${o.name}` === v);
     if (!t) return;
-    this.args.model.typeModule = t.module;
-    this.args.model.typeName = t.name;
+    this.args.model.type = typeText(t);
   };
   edit = (name: 'conditions' | 'sortBy', ev: Event) => {
     (this.args.model as any)[name] = (ev.target as HTMLInputElement).value;
@@ -176,9 +176,7 @@ class SearchView extends Component<typeof Search> {
     (this.args.model as any)[name] = !(this.args.model as any)[name];
   };
   key = (t: TypeOption) => `${t.module}#${t.name}`;
-  isPicked = (t: TypeOption) =>
-    t.module === this.args.model.typeModule &&
-    t.name === this.args.model.typeName;
+  isPicked = (t: TypeOption) => this.key(t) === this.args.model.type;
   searchNow = async () => {
     this.busy = 'Searching…';
     this.problem = '';
@@ -444,9 +442,9 @@ export class Search extends CardDef {
   static displayName = 'Search';
   static icon = SearchIcon;
   static cascadeKind = 'step';
-  static cascadeHide = ['typeModule', 'typeName'];
   static cascadeResults = ['results', 'count', 'titles'];
   static cascadeLabels = {
+    type: 'the type (from a Card Type)',
     example: 'cards like this one',
     conditions: 'conditions (one per line)',
     sortBy: 'sort by',
@@ -459,8 +457,8 @@ export class Search extends CardDef {
   };
 
   // what kind of card: chosen from the dropdown, or taken from an example card
-  @field typeModule = contains(StringField);
-  @field typeName = contains(StringField);
+  // as "<module>#<Name>", the same line a Card Type sends down a wire
+  @field type = contains(StringField);
   @field example = linksTo(CardDef);
   @field conditions = contains(TextAreaField);
   @field sortBy = contains(StringField);
@@ -473,7 +471,7 @@ export class Search extends CardDef {
   @field titles = contains(TextAreaField);
   @field cardTitle = contains(StringField, {
     computeVia: function (this: Search) {
-      const t = this.typeName;
+      const t = parseType(this.type)?.name;
       return t ? `Find ${t} cards` : 'Search';
     },
   });
@@ -483,9 +481,7 @@ export class Search extends CardDef {
       const r: any = identifyCard((this.example as any).constructor);
       if (r?.module && r?.name) return { module: r.module, name: r.name };
     }
-    if (this.typeModule && this.typeName)
-      return { module: this.typeModule, name: this.typeName };
-    return undefined;
+    return parseType(this.type);
   }
 
   cascadeSummary() {

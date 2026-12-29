@@ -14,6 +14,8 @@ import {
   linksTo,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
+import { JsonField } from '@cardstack/base/json-field';
+import LLMModelField from '@cardstack/base/llm-model';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
@@ -78,12 +80,16 @@ class CriticView extends Component<typeof Critic> {
     return Math.round((this.args.model.passMark ?? 0.8) * 100);
   }
   get rows() {
-    let s: Record<string, number> = {};
-    try {
-      s = JSON.parse(this.args.model.scores ?? '{}');
-    } catch {
-      /* none yet */
-    }
+    let s: Record<string, unknown> = {};
+    const raw: unknown = this.args.model.scores;
+    if (raw && typeof raw === 'object') s = raw as Record<string, unknown>;
+    else if (typeof raw === 'string')
+      try {
+        // saved before scores were JSON
+        s = JSON.parse(raw);
+      } catch {
+        /* none yet */
+      }
     return Object.entries(s).map(([k, v]) => ({
       k,
       bar: htmlSafe(`width:${Math.round((Number(v) || 0) * 100)}%`),
@@ -260,12 +266,13 @@ export class Critic extends CardDef {
   // the score that counts as a pass (0 to 1)
   @field passMark = contains(NumberField);
   // which AI judges (an OpenRouter model id)
-  @field aiModel = contains(StringField);
+  @field aiModel = contains(LLMModelField);
   // out
   @field score = contains(NumberField);
   @field focus = contains(StringField);
   @field feedback = contains(TextAreaField);
-  @field scores = contains(StringField);
+  // one score (0 to 1) per aspect; the aspects depend on the criteria
+  @field scores = contains(JsonField);
   @field by = contains(StringField);
   // good enough: ends a loop that waits for it
   @field passed = contains(BooleanField, {
@@ -323,9 +330,8 @@ export class Critic extends CardDef {
     );
     this.score = Math.max(0, Math.min(1, Number(out?.score) || 0));
     this.focus = clip(out?.focus, 40);
-    this.scores = JSON.stringify(
-      out?.scores && typeof out.scores === 'object' ? out.scores : {},
-    );
+    this.scores =
+      out?.scores && typeof out.scores === 'object' ? out.scores : {};
     const fixes = (Array.isArray(out?.fixes) ? out.fixes : [])
       .slice(0, 4)
       .map((f: unknown) => `- ${clip(f, 240)}`);

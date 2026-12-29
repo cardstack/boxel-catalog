@@ -28,6 +28,7 @@ import {
   realmURL,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
+import LLMModelField from '@cardstack/base/llm-model';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
@@ -1389,7 +1390,7 @@ export class Forge extends CardDef {
   // how to build it: parts | three | babylon
   @field method = contains(StringField);
   // which AI writes it (an OpenRouter model id)
-  @field aiModel = contains(StringField);
+  @field aiModel = contains(LLMModelField);
   // the model it made: a parts list (JSON) or code starting with its library line
   @field shape = contains(TextAreaField);
   // what this round built or changed
