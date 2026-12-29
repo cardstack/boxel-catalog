@@ -22,7 +22,7 @@ import { eq, or } from '@cardstack/boxel-ui/helpers';
 import ShapesIcon from '@cardstack/boxel-icons/puzzle';
 import UseAiAssistantTool from '@cardstack/boxel-host/commands/ai-assistant';
 import WriteBinaryFileTool from '@cardstack/boxel-host/commands/write-binary-file';
-import { GameJsonField } from './fields';
+import { GameJsonField, resolveImage } from './fields';
 import { Game, startMatch } from './game';
 import type { CompDef, Kind } from './engine';
 import { Part } from './parts';
@@ -178,14 +178,17 @@ const VERBS = [
 const uid = () => Math.random().toString(36).slice(2, 8);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-function partDef(it: Extract<SketchItem, { type: 'part' }>): CompDef {
+function partDef(
+  it: Extract<SketchItem, { type: 'part' }>,
+  cardId: string | undefined,
+): CompDef {
   let base = TRAY.find((t) => t.kind === it.kind)?.def ?? {
     id: 'x',
     kind: it.kind,
   };
   let look = { ...(base.look ?? {}) } as any;
   if (it.colour && it.kind !== 'token') look.fill = it.colour;
-  if (it.image) look.imageUrl = it.image;
+  if (it.image) look.imageUrl = resolveImage(it.image, cardId);
   let d: CompDef = { ...base, id: it.id, name: it.label, look };
   if (it.kind === 'card' && it.label && it.label.length <= 3)
     d = { ...d, rank: it.label, suit: '' };
@@ -373,7 +376,9 @@ class PlaygroundIsolated extends Component<typeof Playground> {
         id: it.id,
         it: it as any,
         style: this.boxStyle(it),
-        def: (it.type === 'part' ? partDef(it) : undefined) as CompDef,
+        def: (it.type === 'part'
+          ? partDef(it, this.model.id)
+          : undefined) as CompDef,
         sel: this.selected === it.id,
         taps: this.items
           .filter(
@@ -565,8 +570,10 @@ class PlaygroundIsolated extends Component<typeof Playground> {
     }
   }
   // the host's session covers workspace files, so a saved image's URL shows
-  // directly; the local copy stands in while it uploads
-  srcFor = (it: any) => this.srcs[it.id] ?? it.url ?? '';
+  // directly; the local copy stands in while it uploads. A relative url (as
+  // in shipped sketches) resolves against this card, not the host page.
+  srcFor = (it: any): string =>
+    this.srcs[it.id] ?? resolveImage(it.url, this.model.id);
   pasteHandler = (e: ClipboardEvent) => {
     let files = Array.from(e.clipboardData?.files ?? []).filter((f) =>
       f.type.startsWith('image/'),
@@ -894,7 +901,7 @@ class PlaygroundIsolated extends Component<typeof Playground> {
         attachedCardIds: [this.model.id],
         attachedFileIdentifiers: this.items
           .filter((i: any) => i.type === 'image' && i.file && i.url)
-          .map((i: any) => i.url),
+          .map((i: any) => resolveImage(i.url, this.model.id)),
         skillCardIds: skills,
         prompt: this.prompt,
       } as any);

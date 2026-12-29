@@ -24,9 +24,12 @@ import {
   LookField,
   defToPlain,
   lookToPlain,
+  resolveDef,
+  resolveImage,
+  resolveLook,
 } from './fields';
 import { Opponent } from './opponent';
-import type { GameData, Seat } from './engine';
+import type { GameData, Layout, Seat } from './engine';
 import { validateGame, smokeTest } from './validate';
 import type { BotSpec } from './bots';
 import { Part } from './parts';
@@ -54,6 +57,9 @@ const KIND_LABEL: Record<string, string> = {
 class GameIsolated extends Component<typeof Game> {
   get game() {
     return this.args.model as unknown as Game;
+  }
+  get lidArt() {
+    return resolveImage(this.args.model.lidArt, this.args.model.id);
   }
   @tracked testRun: ReturnType<typeof smokeTest> | null = null;
   @tracked starting = false;
@@ -160,11 +166,7 @@ class GameIsolated extends Component<typeof Game> {
         class='lid s-{{if @model.surface @model.surface "felt"}}'
         style={{this.lidStyle}}
       >
-        {{#if @model.lidArt}}<img
-            class='art'
-            src={{@model.lidArt}}
-            alt=''
-          />{{/if}}
+        {{#if this.lidArt}}<img class='art' src={{this.lidArt}} alt='' />{{/if}}
         <div class='lid-text'>
           <p class='eyebrow'>Rainy Day Table</p>
           <h1>{{@model.title}}</h1>
@@ -599,21 +601,35 @@ export class Game extends CardDef {
     },
   });
 
+  // image strings come out resolved against this card's id, so every view of
+  // the data (table, parts, seats) can bind them to src as they are
   toData(): GameData {
+    let base = this.id;
+    let layout: Layout = (this.layout as any) ?? { zones: [] };
+    let cardLook = resolveLook(lookToPlain(this.cardLook), base);
     return {
       title: this.title ?? 'Untitled',
-      components: (this.components ?? []).map(defToPlain),
-      layout: (this.layout as any) ?? { zones: [] },
+      components: (this.components ?? []).map((d) =>
+        resolveDef(defToPlain(d), base),
+      ),
+      layout: {
+        ...layout,
+        zones: (layout.zones ?? []).map((z) =>
+          z.image ? { ...z, image: resolveImage(z.image, base) } : z,
+        ),
+      },
       ruleset: (this.ruleset as any) ?? {},
       ...(this.ruleModule ? { ruleModule: this.ruleModule } : {}),
-      ...(lookToPlain(this.cardLook)
-        ? { cardLook: lookToPlain(this.cardLook) }
-        : {}),
+      ...(cardLook ? { cardLook } : {}),
     };
   }
   seatTemplates(): SeatTemplate[] {
     let s = (this.defaultSeats as any) ?? [];
-    return Array.isArray(s) ? s : [];
+    if (!Array.isArray(s)) return [];
+    let base = this.id;
+    return s.map((t: SeatTemplate) =>
+      t.image ? { ...t, image: resolveImage(t.image, base) } : t,
+    );
   }
 
   static isolated = GameIsolated;
@@ -625,7 +641,7 @@ export class Game extends CardDef {
     get kinds() {
       let seen = new Map<string, any>();
       for (let d of this.args.model.components ?? []) {
-        let p = defToPlain(d);
+        let p = resolveDef(defToPlain(d), this.args.model.id);
         if (!seen.has(p.kind) && p.kind !== 'board') seen.set(p.kind, p);
       }
       return [...seen.values()].slice(0, 4);
@@ -636,7 +652,10 @@ export class Game extends CardDef {
       return a === b || !b ? `${a ?? '?'}p` : `${a}–${b}p`;
     }
     get cardLook() {
-      return lookToPlain(this.args.model.cardLook);
+      return resolveLook(
+        lookToPlain(this.args.model.cardLook),
+        this.args.model.id,
+      );
     }
     <template>
       <div
@@ -847,7 +866,7 @@ export async function startMatch(
           label: s.label,
           occupant: s.occupant,
           colour: s.colour ?? null,
-          image: s.image ?? null,
+          image: s.image ? resolveImage(s.image, game.id) : null,
           resources: s.resources ?? {},
         })),
       },

@@ -207,6 +207,35 @@ const clean = <T extends Record<string, any>>(o: T): T => {
   return out;
 };
 
+// Image strings in card data may be relative to the card that holds them
+// ("../Playground/images/x.jpg"). A relative src would resolve against the
+// host page, so resolve it against that card's id first; absolute URLs pass
+// through, and without an id the value is returned as it is.
+export const resolveImage = (
+  v: string | null | undefined,
+  base: string | null | undefined,
+): string => {
+  if (!v) return '';
+  if (!base || /^(https?|data|blob):/i.test(v)) return v;
+  try {
+    return new URL(v, base).href;
+  } catch {
+    return v;
+  }
+};
+
+export const resolveLook = (
+  l: Look | undefined,
+  base: string | null | undefined,
+): Look | undefined =>
+  l?.imageUrl ? { ...l, imageUrl: resolveImage(l.imageUrl, base) } : l;
+
+export const resolveDef = (
+  d: CompDef,
+  base: string | null | undefined,
+): CompDef =>
+  d.look?.imageUrl ? { ...d, look: resolveLook(d.look, base) } : d;
+
 export function lookToPlain(l: any): Look | undefined {
   if (!l) return undefined;
   let o = clean({

@@ -31,6 +31,7 @@ import {
   TurnField,
   copyToPlain,
   logToPlain,
+  resolveImage,
   seatToPlain,
   writeCopies,
   writeLog,
@@ -219,7 +220,7 @@ class MatchIsolated extends Component<typeof Match> {
         colour: f.colour ?? f.opponent?.colour ?? '#b9a685',
         // a match started before the game had portraits still shows them
         image:
-          f.image ||
+          resolveImage(f.image, this.model.id) ||
           this.gameCard?.seatTemplates?.().find((t: any) => t.id === id)
             ?.image ||
           '',
