@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Game Master",
+      "mode": "deck",
+      "model": null,
+      "every": 40,
+      "voice": "a warm, wry village announcer who loves a good harvest",
+      "cardInfo": {
+        "notes": null,
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      },
+      "quiet": false
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/game-master",
+        "name": "GameMaster"
+      }
+    }
+  }
+}

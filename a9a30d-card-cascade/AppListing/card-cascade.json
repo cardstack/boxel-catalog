@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Card Cascade",
-      "summary": "Wire cards into a workflow, press Run, watch each one do its part. Card Cascade is a board of cards joined by wires: every field of a card is a port, and a wire sends one card's value into another's. Run lights each step up in turn, with its time and cost, and saves a record of the run. It comes with its own steps: AI Action, Image Generator, Text Template, Screenshot, Search, Web Request, Card Action, New Card (from values, or an AI writes a new kind of card), Read Document, Save File, the Boxel commands, and Checkpoint, which holds the run for a person to approve, answer, or pick one option. Loops repeat steps until a Critic says the work passes, with Rounds keeping every try. Add any catalog card, break a card down into the cards it is made of, or ask the AI assistant to build and wire a board for you. Three samples: a bakery poster, the same poster with the owner picking the tagline, and a photo turned into a 3D model in a Forge → Render → Critic loop (adapted from img2threejs), whose best model you can keep, carry on from, or download as a .glb file."
+      "summary": "Wire cards into a workflow, press Run, watch each one do its part. Card Cascade is a board of cards joined by wires: every field of a card is a port, and a wire sends one card's value into another's. Run lights each step up in turn, with its time and cost, and saves a record of the run. It comes with its own steps: AI Action, Image Generator, Text Template, Screenshot, Search, Web Request, Card Action, New Card (from values, or an AI writes a new kind of card), Read Document, Save File, the Boxel commands, and Checkpoint, which holds the run for a person to approve, answer, or pick one option. Loops repeat steps until a Critic says the work passes, with Rounds keeping every try. Add any catalog card, break a card down into the cards it is made of, or ask the AI assistant to build and wire a board for you. Four samples: a bakery poster, the same poster with the owner picking the tagline, a photo turned into a 3D model in a Forge → Render → Critic loop (adapted from img2threejs), whose best model you can keep, carry on from, or download as a .glb file, and Fruit Run, a small supply chain you can play. In Fruit Run the wires are drawn as roads, trucks carry crates from orchards to depots to shops, and you press Simulate and play the day: a way to turn something like a delivery route into an interactive demo."
     },
     "relationships": {
       "specs.0": {
@@ -219,6 +219,41 @@
       "specs.26": {
         "links": {
           "self": "../Spec/forged-model"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../samples/fruit-run/CardCascade/fruit-run"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../Spec/orchard"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../Spec/depot"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../Spec/shop"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../Spec/scenery"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../Spec/ledger"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../Spec/game-master"
         }
       }
     },

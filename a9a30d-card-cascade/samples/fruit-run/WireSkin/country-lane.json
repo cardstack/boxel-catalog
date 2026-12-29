@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Country lane",
+      "shape": "road",
+      "baseColor": "#a8814f",
+      "baseWidth": 24,
+      "lineColor": "#7d5d38",
+      "lineWidth": 4,
+      "dash": "1 10",
+      "background": "#6f9a57",
+      "vehicle": "",
+      "flipVehicle": false
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../wire-skin",
+        "name": "WireSkin"
+      }
+    }
+  }
+}

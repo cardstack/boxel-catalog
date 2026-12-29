@@ -1,0 +1,26 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Sunny Grove",
+      "product": "oranges",
+      "colour": "#f0932b",
+      "rate": 1.4,
+      "capacity": 60,
+      "stock": 10,
+      "grown": 0,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/supply-chain",
+        "name": "Orchard"
+      }
+    }
+  }
+}

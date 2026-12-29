@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Old Town Store",
+      "awning": "#7b5cc4",
+      "shelfSize": 25,
+      "demand": 0.7,
+      "shelf": 10,
+      "sold": 0,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "price": null,
+      "earned": 0
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/supply-chain",
+        "name": "Shop"
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Central Hub",
+      "capacity": 160,
+      "stock": 20,
+      "handled": 0,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "hold": false,
+      "favour": "north"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/supply-chain",
+        "name": "Depot"
+      }
+    }
+  }
+}

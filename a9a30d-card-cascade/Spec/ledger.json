@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ledger\n\nA chalkboard sign that keeps the day: how many coins the shops on the page have taken, against a goal, with a sun crossing the top as the day runs out. Its day only runs while the board simulates.\n\nWhen a day ends it tells the page, so a **Game Master** (or anything else) can react.",
+      "ref": {
+        "module": "../examples/ledger",
+        "name": "Ledger"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Ledger",
+      "cardDescription": "The scoreboard: coins earned today against a goal, as a chalkboard sign."
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../samples/fruit-run/Ledger/fruit-run"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

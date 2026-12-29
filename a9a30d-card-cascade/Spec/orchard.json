@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Orchard\n\nA plot of trees seen from above, for a board played in **▶ Simulate**. It grows crates of one fruit up to its capacity; a goods wire from its **stock** sends them off in trucks.\n\n- Hover it to **rush a harvest**.\n- Put it in a node with Frame: Bare so it sits on the board's grass.",
+      "ref": {
+        "module": "../examples/supply-chain",
+        "name": "Orchard"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Orchard",
+      "cardDescription": "A game piece that grows crates of fruit for trucks to carry off."
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../samples/fruit-run/Orchard/red-hill"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

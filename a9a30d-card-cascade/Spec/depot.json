@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Depot\n\nA warehouse roof seen from above. It takes crates in on one goods wire and sends them on along others, up to its capacity.\n\n- Hover it to **hold** its stock or **favour** one of its roads.\n- Each control is also a card action, so an AI host or another player can make the same moves.",
+      "ref": {
+        "module": "../examples/supply-chain",
+        "name": "Depot"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Depot",
+      "cardDescription": "A warehouse that stores crates and passes them on along its roads."
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../samples/fruit-run/Depot/central-hub"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

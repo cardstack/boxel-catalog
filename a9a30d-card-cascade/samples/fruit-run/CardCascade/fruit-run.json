@@ -1,0 +1,649 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Fruit run",
+      "liveWires": false,
+      "wireStyle": "road",
+      "truckSize": 10,
+      "truckSpeed": 110,
+      "nodes": [
+        {
+          "key": "farm-barn",
+          "label": null,
+          "x": -430,
+          "y": -20,
+          "w": 330,
+          "h": 250,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "old-mill",
+          "label": null,
+          "x": -380,
+          "y": 300,
+          "w": 240,
+          "h": 240,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "wheat-field",
+          "label": null,
+          "x": 10,
+          "y": 262,
+          "w": 250,
+          "h": 140,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "hay-bales",
+          "label": null,
+          "x": -40,
+          "y": 720,
+          "w": 380,
+          "h": 200,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "duck-pond",
+          "label": null,
+          "x": 330,
+          "y": -260,
+          "w": 330,
+          "h": 210,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "boulders",
+          "label": null,
+          "x": 720,
+          "y": -200,
+          "w": 200,
+          "h": 140,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "pasture-fence",
+          "label": null,
+          "x": 480,
+          "y": 520,
+          "w": 420,
+          "h": 40,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "sheep",
+          "label": null,
+          "x": 480,
+          "y": 570,
+          "w": 420,
+          "h": 300,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "wildflowers",
+          "label": null,
+          "x": 1120,
+          "y": 262,
+          "w": 270,
+          "h": 140,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "north-woods",
+          "label": null,
+          "x": 1060,
+          "y": -330,
+          "w": 420,
+          "h": 260,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "dairy-cows",
+          "label": null,
+          "x": 1080,
+          "y": 720,
+          "w": 400,
+          "h": 250,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "east-woods",
+          "label": null,
+          "x": 2020,
+          "y": -160,
+          "w": 300,
+          "h": 1120,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "red",
+          "label": null,
+          "x": 0,
+          "y": 0,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "sunny",
+          "label": null,
+          "x": 0,
+          "y": 420,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "hub",
+          "label": null,
+          "x": 560,
+          "y": 210,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "north",
+          "label": null,
+          "x": 1120,
+          "y": 0,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "south",
+          "label": null,
+          "x": 1120,
+          "y": 420,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "harbour",
+          "label": null,
+          "x": 1680,
+          "y": -130,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "corner",
+          "label": null,
+          "x": 1680,
+          "y": 150,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "station",
+          "label": null,
+          "x": 1680,
+          "y": 430,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "oldtown",
+          "label": null,
+          "x": 1680,
+          "y": 710,
+          "w": 270,
+          "h": 243,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "ledger",
+          "label": null,
+          "x": -10,
+          "y": -340,
+          "w": 300,
+          "h": 250,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "game-master",
+          "label": null,
+          "x": 565,
+          "y": -50,
+          "w": 260,
+          "h": 240,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        },
+        {
+          "key": "clouds",
+          "label": null,
+          "x": -520,
+          "y": -480,
+          "w": 260,
+          "h": 160,
+          "format": "embedded",
+          "scale": 1,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "onClick": null,
+          "frame": "bare"
+        }
+      ],
+      "wires": [
+        {
+          "from": "red",
+          "fromPort": "stock",
+          "to": "hub",
+          "toPort": "stock",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null
+        },
+        {
+          "from": "sunny",
+          "fromPort": "stock",
+          "to": "hub",
+          "toPort": "stock",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null
+        },
+        {
+          "from": "hub",
+          "fromPort": "stock",
+          "to": "north",
+          "toPort": "stock",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null
+        },
+        {
+          "from": "hub",
+          "fromPort": "stock",
+          "to": "south",
+          "toPort": "stock",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null
+        },
+        {
+          "from": "north",
+          "fromPort": "stock",
+          "to": "harbour",
+          "toPort": "shelf",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null
+        },
+        {
+          "from": "north",
+          "fromPort": "stock",
+          "to": "corner",
+          "toPort": "shelf",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null
+        },
+        {
+          "from": "south",
+          "fromPort": "stock",
+          "to": "station",
+          "toPort": "shelf",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null
+        },
+        {
+          "from": "south",
+          "fromPort": "stock",
+          "to": "oldtown",
+          "toPort": "shelf",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null
+        }
+      ],
+      "view": null,
+      "fresh": false,
+      "activity": [],
+      "background": "#5f8d4e",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "about": "A small supply chain you can play. Orchards grow fruit, trucks carry it along the roads to depots, and depots send it on to shops, which sell it for coins. Press Simulate to start the day. Hover a piece for its controls: rush a harvest, hold or favour a depot's road, or set a shop's price. The Ledger keeps score against the day's goal, and the Game Master throws in weather, market days and road works.",
+      "runningAt": null
+    },
+    "relationships": {
+      "skin": {
+        "links": {
+          "self": "../WireSkin/country-lane"
+        }
+      },
+      "nodes.0.card": {
+        "links": {
+          "self": "../Scenery/farm-barn"
+        }
+      },
+      "nodes.1.card": {
+        "links": {
+          "self": "../Scenery/old-mill"
+        }
+      },
+      "nodes.2.card": {
+        "links": {
+          "self": "../Scenery/wheat-field"
+        }
+      },
+      "nodes.3.card": {
+        "links": {
+          "self": "../Scenery/hay-bales"
+        }
+      },
+      "nodes.4.card": {
+        "links": {
+          "self": "../Scenery/duck-pond"
+        }
+      },
+      "nodes.5.card": {
+        "links": {
+          "self": "../Scenery/boulders"
+        }
+      },
+      "nodes.6.card": {
+        "links": {
+          "self": "../Scenery/pasture-fence"
+        }
+      },
+      "nodes.7.card": {
+        "links": {
+          "self": "../Scenery/sheep"
+        }
+      },
+      "nodes.8.card": {
+        "links": {
+          "self": "../Scenery/wildflowers"
+        }
+      },
+      "nodes.9.card": {
+        "links": {
+          "self": "../Scenery/north-woods"
+        }
+      },
+      "nodes.10.card": {
+        "links": {
+          "self": "../Scenery/dairy-cows"
+        }
+      },
+      "nodes.11.card": {
+        "links": {
+          "self": "../Scenery/east-woods"
+        }
+      },
+      "nodes.12.card": {
+        "links": {
+          "self": "../Orchard/red-hill"
+        }
+      },
+      "nodes.13.card": {
+        "links": {
+          "self": "../Orchard/sunny-grove"
+        }
+      },
+      "nodes.14.card": {
+        "links": {
+          "self": "../Depot/central-hub"
+        }
+      },
+      "nodes.15.card": {
+        "links": {
+          "self": "../Depot/north"
+        }
+      },
+      "nodes.16.card": {
+        "links": {
+          "self": "../Depot/south"
+        }
+      },
+      "nodes.17.card": {
+        "links": {
+          "self": "../Shop/harbour-market"
+        }
+      },
+      "nodes.18.card": {
+        "links": {
+          "self": "../Shop/corner-grocer"
+        }
+      },
+      "nodes.19.card": {
+        "links": {
+          "self": "../Shop/station-kiosk"
+        }
+      },
+      "nodes.20.card": {
+        "links": {
+          "self": "../Shop/old-town-store"
+        }
+      },
+      "nodes.21.card": {
+        "links": {
+          "self": "../Ledger/fruit-run"
+        }
+      },
+      "nodes.22.card": {
+        "links": {
+          "self": "../GameMaster/fruit-run"
+        }
+      },
+      "nodes.23.card": {
+        "links": {
+          "self": "../Scenery/clouds"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../card-cascade",
+        "name": "CardCascade"
+      }
+    }
+  }
+}
