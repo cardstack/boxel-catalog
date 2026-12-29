@@ -2,17 +2,16 @@ import { module, test } from 'qunit';
 
 import { WebRequest } from './web-request';
 
-// swaps the page's fetch for the length of one run
+// swaps the card's fetch for the length of one run
 async function withFetch(
   fake: typeof fetch,
   run: () => Promise<unknown>,
 ): Promise<unknown> {
-  const real = globalThis.fetch;
-  globalThis.fetch = fake;
+  WebRequest.fetchWith = fake;
   try {
     return await run();
   } finally {
-    globalThis.fetch = real;
+    WebRequest.fetchWith = undefined;
   }
 }
 

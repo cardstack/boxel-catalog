@@ -304,6 +304,9 @@ export class WebRequest extends CardDef {
   static icon = GlobeIcon;
   static cascadeKind = 'step';
   static cascadeResults = ['status', 'answer', 'value'];
+  // the fetch it calls (tests swap in a fake; card code gets the host's own
+  // fetch, so replacing the page's doesn't reach it)
+  static fetchWith: typeof fetch | undefined;
   static cascadeLabels = {
     method: 'method (GET, POST…)',
     url: 'web address',
@@ -369,7 +372,11 @@ export class WebRequest extends CardDef {
         : 'text/plain';
     let res: Response;
     try {
-      res = await fetch(url, { method, headers, body });
+      res = await (WebRequest.fetchWith ?? fetch)(url, {
+        method,
+        headers,
+        body,
+      });
     } catch {
       throw new Error(
         'that site doesn’t take requests from other sites (or the address is wrong). Open APIs usually do; others need a service card run by Card Action',
