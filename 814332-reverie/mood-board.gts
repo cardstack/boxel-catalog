@@ -43,6 +43,7 @@ import { BoardImage, ColourBar } from './board-image';
 import { Story } from './story';
 import {
   BOARD_IMAGE_PAGE,
+  groupNameOf,
   hueOrder,
   ruleLines,
   safeColour,
@@ -96,8 +97,10 @@ class BoardView extends Component<typeof MoodBoard> {
       (a, b) => (a.order ?? 0) - (b.order ?? 0),
     );
   }
+  /** The group an image is in now: by key, so a renamed group keeps it. */
+  groupNameFor = (im: BoardImage) => groupNameOf(im, this.b.groups ?? []);
   get unplaced() {
-    return this.images.filter((im) => !im.group);
+    return this.images.filter((im) => !this.groupNameFor(im));
   }
   get columns(): KanbanColumnConfig[] {
     let cols: KanbanColumnConfig[] = this.groups.map((g, i) => ({
@@ -122,9 +125,8 @@ class BoardView extends Component<typeof MoodBoard> {
     return cols;
   }
   get placements(): KanbanPlacement[] {
-    let known = new Set(this.groups.map((g) => g.name));
     return this.images.map((im, index) => ({
-      columnId: im.group && known.has(im.group) ? im.group : NEW,
+      columnId: this.groupNameFor(im) || NEW,
       index,
       sortOrder: im.position ?? index,
     })) as any;
@@ -157,7 +159,10 @@ class BoardView extends Component<typeof MoodBoard> {
     return this.sorting.size;
   }
   imageAt = (index: number) => this.images[index];
-  isLatestGroup = (g: string) => g === this.latest?.group;
+  get latestGroup() {
+    return this.latest ? this.groupNameFor(this.latest) : '';
+  }
+  isLatestGroup = (g: string) => g === this.latestGroup;
 
   open = (card: CardDef | undefined) => {
     if (card)
@@ -210,12 +215,15 @@ class BoardView extends Component<typeof MoodBoard> {
     let toolContext = this.args.context?.toolContext;
     if (!toolContext || !isLiveRender()) return;
     for (let im of images) {
-      if (im.group || !im.imageUrl || this.tried.has(im.id)) continue;
+      // an image whose group is gone (renamed before keys, or deleted)
+      // counts as new and gets placed again
+      if (this.groupNameFor(im) || !im.imageUrl || this.tried.has(im.id))
+        continue;
       this.tried.add(im.id);
       this.sorting = new Set([...this.sorting, im.id]);
       sortImage(toolContext, im, this.b)
         .then(() => {
-          this.status = `Reverie put “${im.title || 'the new image'}” in ${im.group}.`;
+          this.status = `Reverie put “${im.title || 'the new image'}” in ${this.groupNameFor(im)}.`;
         })
         .catch((e: any) => {
           this.error = `Reverie could not place “${im.title || 'an image'}”: ${e?.message ?? e}`;
@@ -237,7 +245,7 @@ class BoardView extends Component<typeof MoodBoard> {
       let im = images[p.index];
       if (!im) continue;
       let to = p.columnId === NEW ? '' : p.columnId;
-      if (to && to !== im.group) {
+      if (to && to !== this.groupNameFor(im)) {
         try {
           let rule = await moveImage(toolContext, im, this.b, to);
           this.status = rule
@@ -362,7 +370,7 @@ class BoardView extends Component<typeof MoodBoard> {
             {{else if this.latest}}
               <span>
                 Last placed: “{{this.latest.title}}” in
-                <strong>{{this.latest.group}}</strong>{{#if this.latest.reason}}
+                <strong>{{this.latestGroup}}</strong>{{#if this.latest.reason}}
                   —
                   {{this.latest.reason}}{{/if}}.
               </span>

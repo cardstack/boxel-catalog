@@ -1,7 +1,7 @@
 import { module, test } from 'qunit';
 
 import { moveImage } from './actions';
-import { BOARD_IMAGE_PAGE } from './reverie';
+import { BOARD_IMAGE_PAGE, groupNameOf } from './reverie';
 import { STAGED_IMAGES, fitsTutorial } from './tutorial';
 
 // Plain objects stand in for cards: with no tool context nothing is saved,
@@ -44,6 +44,46 @@ export function runTests() {
         names(board),
         ['Blues', 'Mine', 'Timeline'],
         'the board may hold Blues images this load did not read',
+      );
+    });
+
+    test('one image short of a page, the emptied group goes', async function (assert) {
+      let { board, moved } = boardWith(BOARD_IMAGE_PAGE - 2);
+      assert.strictEqual(board.images.length, BOARD_IMAGE_PAGE - 1);
+      await moveImage(undefined, moved, board, 'Timeline');
+      assert.deepEqual(
+        names(board),
+        ['Mine', 'Timeline'],
+        'a board under a full page has been read whole',
+      );
+    });
+
+    test('a move records the group key, so a rename keeps the image', async function (assert) {
+      let { board, moved } = boardWith(1);
+      await moveImage(undefined, moved, board, 'Mine');
+      let mine = board.groups.find((g: any) => g.name === 'Mine') as any;
+      assert.ok(mine.key, 'a group without a key gets one');
+      assert.strictEqual((moved as any).groupKey, mine.key);
+      mine.name = 'Keepers';
+      assert.strictEqual(
+        groupNameOf(moved, board.groups),
+        'Keepers',
+        'the image follows the renamed group',
+      );
+    });
+
+    test('an image placed before keys still finds its group by name', function (assert) {
+      let { board, moved } = boardWith(0);
+      assert.strictEqual(groupNameOf(moved, board.groups), 'Blues');
+      assert.strictEqual(
+        groupNameOf({ group: 'Gone' }, board.groups),
+        '',
+        'a group that is gone counts as none',
+      );
+      assert.strictEqual(
+        groupNameOf({ group: 'Blues' }, undefined),
+        'Blues',
+        'without the board loaded, the saved name is trusted',
       );
     });
 

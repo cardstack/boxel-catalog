@@ -20,6 +20,7 @@
         "#736950"
       ],
       "group": "Greens",
+      "groupKey": "g-greens",
       "position": 0,
       "placedBy": "me",
       "aiGroup": "Whites",

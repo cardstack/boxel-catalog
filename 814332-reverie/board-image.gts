@@ -27,7 +27,13 @@ import { Textarea } from '@cardstack/pretui/components/textarea';
 // @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { motion, to, tween } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
-import { colourName, formatDay, hexToHsl, safeColour } from './lib/reverie';
+import {
+  colourName,
+  formatDay,
+  groupNameOf,
+  hexToHsl,
+  safeColour,
+} from './lib/reverie';
 import { moveImage, saveNotes, sortImage } from './lib/actions';
 import { modifier } from 'ember-modifier';
 import { MoodBoard } from './mood-board';
@@ -145,7 +151,11 @@ class ImageView extends Component<typeof BoardImage> {
   get canWrite() {
     return Boolean(this.args.context?.toolContext);
   }
-  isHere = (g: string) => g === this.im.group;
+  /** The group it is in now: found by key, so a rename doesn't lose it. */
+  get groupName() {
+    return groupNameOf(this.im, this.im.board?.groups);
+  }
+  isHere = (g: string) => g === this.groupName;
 
   /** The board's films that use this image in any scene. */
   get stories() {
@@ -171,13 +181,13 @@ class ImageView extends Component<typeof BoardImage> {
     let toolContext = this.args.context?.toolContext;
     let im = this.im;
     if (this.tried || !toolContext || !isLiveRender()) return;
-    if (im.group || !im.imageUrl || !im.board) return;
+    if (this.groupName || !im.imageUrl || !im.board) return;
     this.tried = true;
     this.placing = true;
     sortImage(toolContext, im, im.board)
       .then(
         () =>
-          (this.message = `Reverie put it in ${im.group}${im.reason ? `: ${im.reason}` : '.'}`),
+          (this.message = `Reverie put it in ${this.groupName}${im.reason ? `: ${im.reason}` : '.'}`),
       )
       .catch(
         (e: any) =>
@@ -203,7 +213,7 @@ class ImageView extends Component<typeof BoardImage> {
       this.draft = undefined;
       this.message = [
         out.moved
-          ? `Reverie moved it to ${this.im.group}.`
+          ? `Reverie moved it to ${this.groupName}.`
           : 'Saved. Reverie read the note.',
         out.rule ? `New rule: “${out.rule}”` : '',
       ]
@@ -274,10 +284,10 @@ class ImageView extends Component<typeof BoardImage> {
           <h1 class='img__title'><@fields.title /></h1>
 
           <div class='img__where'>
-            {{#if this.im.group}}
+            {{#if this.groupName}}
               <p class='where'>
                 In
-                <strong>{{this.im.group}}</strong>
+                <strong>{{this.groupName}}</strong>
                 <span class='where__why'>
                   {{#if this.placedByMe}}
                     You put it here.
@@ -536,6 +546,9 @@ class ImageEmbedded extends Component<typeof BoardImage> {
   get im() {
     return this.args.model as BoardImage;
   }
+  get groupName() {
+    return groupNameOf(this.im, this.im.board?.groups);
+  }
   <template>
     <div class='ie'>
       <span class='ie__photo'>
@@ -549,7 +562,7 @@ class ImageEmbedded extends Component<typeof BoardImage> {
       <span class='ie__body'>
         <span class='ie__title'>{{this.im.title}}</span>
         <span class='ie__where'>
-          {{#if this.im.group}}{{this.im.group}}
+          {{#if this.groupName}}{{this.groupName}}
             ·
             {{if
               (eq this.im.placedBy 'me')
@@ -620,6 +633,9 @@ class ImageFitted extends Component<typeof BoardImage> {
   get im() {
     return this.args.model as BoardImage;
   }
+  get groupName() {
+    return groupNameOf(this.im, this.im.board?.groups);
+  }
   <template>
     <FittedCard
       class='imf'
@@ -627,7 +643,7 @@ class ImageFitted extends Component<typeof BoardImage> {
       @imageAlt={{this.im.title}}
     >
       <:placeholder><PhotoIcon width='24' height='24' /></:placeholder>
-      <:eyebrow>{{if this.im.group this.im.group 'Not placed yet'}}</:eyebrow>
+      <:eyebrow>{{if this.groupName this.groupName 'Not placed yet'}}</:eyebrow>
       <:title><span class='imf__title'>{{this.im.title}}</span></:title>
       <:subtitle>{{this.im.notes}}</:subtitle>
       <:footer><span class='imf__bar'><ColourBar
@@ -661,6 +677,8 @@ export class BoardImage extends CardDef {
   @field tags = containsMany(StringField);
   @field mainColours = containsMany(ColorField);
   @field group = contains(StringField);
+  // the key of the group it is in: survives the group being renamed
+  @field groupKey = contains(StringField);
   @field position = contains(NumberField);
   @field placedBy = contains(enumField(StringField, { options: ['ai', 'me'] }));
   @field aiGroup = contains(StringField);

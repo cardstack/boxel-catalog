@@ -20,6 +20,7 @@
         "#904d30"
       ],
       "group": "Timeline",
+      "groupKey": "g-timeline",
       "position": 1,
       "placedBy": "me",
       "aiGroup": "Blues",

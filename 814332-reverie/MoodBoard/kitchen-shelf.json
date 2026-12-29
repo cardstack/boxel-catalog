@@ -9,6 +9,7 @@
       "groups": [
         {
           "name": "Browns",
+          "key": "g-browns",
           "description": "Wood and grain",
           "colour": "#9A6B3F",
           "madeBy": "ai",
@@ -16,6 +17,7 @@
         },
         {
           "name": "Whites",
+          "key": "g-whites",
           "description": "Tile and wall",
           "colour": "#EDEBE6",
           "madeBy": "ai",
@@ -23,6 +25,7 @@
         },
         {
           "name": "Plans & tools",
+          "key": "g-plans-tools",
           "description": "Hardware, drawings, measurements",
           "colour": "#6B6F73",
           "madeBy": "me",

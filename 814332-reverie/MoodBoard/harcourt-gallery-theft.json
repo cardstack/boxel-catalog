@@ -9,6 +9,7 @@
       "groups": [
         {
           "name": "Ambers",
+          "key": "g-ambers",
           "description": "Warm lamp-lit rooms",
           "colour": "#B8742F",
           "madeBy": "ai",
@@ -16,6 +17,7 @@
         },
         {
           "name": "Greys",
+          "key": "g-greys",
           "description": "Concrete, steel, monochrome",
           "colour": "#8A8A86",
           "madeBy": "ai",
@@ -23,6 +25,7 @@
         },
         {
           "name": "Timeline",
+          "key": "g-timeline",
           "description": "What happened, in order",
           "colour": "#C9B07A",
           "madeBy": "me",
@@ -30,6 +33,7 @@
         },
         {
           "name": "Evidence",
+          "key": "g-evidence",
           "description": "What was found at the scene",
           "colour": "#9C4A3A",
           "madeBy": "me",

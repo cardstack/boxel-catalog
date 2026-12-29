@@ -108,6 +108,8 @@ export class PlayHead {
   @tracked playing = false;
   private raf = 0;
   private last = 0;
+  // resting on a poster frame (restAfter): the first Play starts from 0
+  private rested = false;
 
   private opts: PlayHeadOptions;
   constructor(opts: PlayHeadOptions) {
@@ -154,13 +156,15 @@ export class PlayHead {
       clearTimeout(this.raf);
       return;
     }
-    if (this.done) this.t = 0;
+    if (this.done || this.rested) this.t = 0;
+    this.rested = false;
     this.playing = true;
     this.last = performance.now();
     this.raf = nextFrame(this.frame);
   };
 
   scrub = (value: number) => {
+    this.rested = false;
     this.t = Math.min(Math.max(0, value), this.end);
     this.opts.clock().seek(this.t);
   };
@@ -176,6 +180,7 @@ export class PlayHead {
   /**
    * For a player that doesn't play by itself: after `ms` (once the score
    * has compiled), rest on frame `t` instead of the empty first frame.
+   * It's a poster: the first Play still starts from the beginning.
    */
   restAfter(ms: number, t: number) {
     // the score may not have compiled yet: try again until it has (about
@@ -186,6 +191,7 @@ export class PlayHead {
       if (this.playing || this.t !== 0) return;
       if (this.opts.clock().run) {
         this.scrub(t);
+        this.rested = true;
       } else if (tries++ < 30) {
         id = window.setTimeout(rest, 100);
       }

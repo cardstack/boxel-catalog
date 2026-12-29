@@ -182,6 +182,51 @@ export function formatDay(d: Date | string | null | undefined): string {
 /** How many of a board's images one load reads (the images query's page). */
 export const BOARD_IMAGE_PAGE = 200;
 
+interface GroupLike {
+  name?: string | null;
+  key?: string | null;
+}
+interface PlacedLike {
+  group?: string | null;
+  groupKey?: string | null;
+}
+
+/** A fresh group key: short, random, never shown. */
+export function newGroupKey(): string {
+  return 'g' + Math.random().toString(36).slice(2, 10);
+}
+
+/**
+ * The group an image is in. Its key comes first, so a renamed group keeps
+ * its images; the name is the fallback for images placed before keys.
+ */
+export function groupOf<G extends GroupLike>(
+  image: PlacedLike | null | undefined,
+  groups: readonly (G | null | undefined)[] | null | undefined,
+): G | undefined {
+  if (!image) return undefined;
+  let list = (groups ?? []).filter((g): g is G => Boolean(g));
+  let key = image.groupKey;
+  if (key) {
+    let byKey = list.find((g) => g.key === key);
+    if (byKey) return byKey;
+  }
+  let name = image.group;
+  return name ? list.find((g) => g.name === name) : undefined;
+}
+
+/**
+ * The name of the group an image is in now, or '' when it is in none.
+ * Without the board's groups (not loaded) it trusts the saved name.
+ */
+export function groupNameOf(
+  image: PlacedLike | null | undefined,
+  groups: readonly (GroupLike | null | undefined)[] | null | undefined,
+): string {
+  if (!groups) return image?.group ?? '';
+  return groupOf(image, groups)?.name ?? '';
+}
+
 export const STAGE_W = 960;
 export const STAGE_H = 540;
 

@@ -21,6 +21,7 @@
         "#332917"
       ],
       "group": "Venue",
+      "groupKey": "g-venue",
       "position": 0,
       "placedBy": "me",
       "aiGroup": "Golds",

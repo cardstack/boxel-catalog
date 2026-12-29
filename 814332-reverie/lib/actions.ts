@@ -3,8 +3,10 @@
 import { BoardGroup } from '../fields/board-group';
 import {
   BOARD_IMAGE_PAGE,
+  groupNameOf,
   learnFromMove,
   learnFromNote,
+  newGroupKey,
   placeImage,
   readMainColours,
   saveCard,
@@ -54,6 +56,7 @@ async function ensureGroup(
     ...groups,
     new BoardGroup({
       name,
+      key: newGroupKey(),
       colour: colour ?? null,
       madeBy,
       order: groups.length,
@@ -61,6 +64,22 @@ async function ensureGroup(
   ];
   await saveCard(toolContext, board);
   return name;
+}
+
+/**
+ * Puts an image in the named group, recording the group's key as well as
+ * its name so a later rename keeps the image there. A group made in the
+ * edit form has no key yet: it gets one here.
+ */
+function setGroup(board: any, image: any, name: string) {
+  image.group = name || null;
+  if (!name) {
+    image.groupKey = null;
+    return;
+  }
+  let group = (board?.groups ?? []).find((g: any) => g?.name === name);
+  if (group && !group.key) group.key = newGroupKey();
+  image.groupKey = group?.key ?? null;
 }
 
 /** A group the AI made that no image is in any more goes away. */
@@ -77,8 +96,9 @@ async function dropIfEmpty(
   // a full page means the board may hold images this load didn't read, so
   // an AI group that looks empty here might not be: keep it
   if (images.length >= BOARD_IMAGE_PAGE) return;
+  let groups = board.groups ?? [];
   let left = images.some(
-    (i: any) => i && i.id !== moved.id && i.group === name,
+    (i: any) => i && i.id !== moved.id && groupNameOf(i, groups) === name,
   );
   if (left) return;
   board.groups = (board.groups ?? []).filter((g: any) => g.name !== name);
@@ -99,13 +119,13 @@ export async function sortImage(toolContext: unknown, image: any, board: any) {
     image.mainColours?.[0],
     'ai',
   );
-  image.group = name;
+  setGroup(board, image, name);
   image.aiGroup = name;
   image.placedBy = 'ai';
   image.reason = placed.reason;
   if (!image.title) image.title = placed.title || 'Untitled image';
   image.position = (board.images ?? []).filter(
-    (i: any) => i?.group === name,
+    (i: any) => groupNameOf(i, board.groups) === name,
   ).length;
   image.lastMovedAt = new Date();
   await saveCard(toolContext, image);
@@ -121,9 +141,9 @@ export async function moveImage(
   board: any,
   to: string,
 ): Promise<string | undefined> {
-  let from = image.group ?? '';
+  let from = groupNameOf(image, board?.groups) || image.group || '';
   if (!to || from === to) return undefined;
-  image.group = to;
+  setGroup(board, image, to);
   image.placedBy = 'me';
   image.lastMovedAt = new Date();
   await saveCard(toolContext, image);
@@ -133,7 +153,9 @@ export async function moveImage(
   let skill = board?.preferencesSkill;
   if (!skill) return undefined;
   let groupNotes = (board.images ?? [])
-    .filter((i: any) => i && i.id !== image.id && i.group === to)
+    .filter(
+      (i: any) => i && i.id !== image.id && groupNameOf(i, board.groups) === to,
+    )
     .map((i: any) => `- ${i.title}${i.notes ? `: ${i.notes}` : ''}`)
     .join('\n');
   let lesson = await learnFromMove(toolContext, {
@@ -168,7 +190,8 @@ export async function saveNotes(
   if (!board) return { moved: false, rule: '' };
   let out = await learnFromNote(toolContext, placeInput(image, board));
   let moved = false;
-  if (out.group && out.group !== image.group && image.placedBy !== 'me') {
+  let current = groupNameOf(image, board.groups) || image.group;
+  if (out.group && out.group !== current && image.placedBy !== 'me') {
     let name = await ensureGroup(
       toolContext,
       board,
@@ -176,7 +199,7 @@ export async function saveNotes(
       image.mainColours?.[0],
       'ai',
     );
-    image.group = name;
+    setGroup(board, image, name);
     image.aiGroup = name;
     image.placedBy = 'ai';
     image.reason = out.reason;

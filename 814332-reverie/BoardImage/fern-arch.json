@@ -21,6 +21,7 @@
         "#d3d2cd"
       ],
       "group": "Greens",
+      "groupKey": "g-greens",
       "position": 1,
       "placedBy": "ai",
       "aiGroup": "Greens",

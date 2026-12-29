@@ -21,6 +21,7 @@
         "#959488"
       ],
       "group": "Greens",
+      "groupKey": "g-greens",
       "position": 0,
       "placedBy": "ai",
       "aiGroup": "Greens",

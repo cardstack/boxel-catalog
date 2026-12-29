@@ -20,6 +20,7 @@
         "#8f8879"
       ],
       "group": "Whites",
+      "groupKey": "g-whites",
       "position": 0,
       "placedBy": "ai",
       "aiGroup": "Whites",

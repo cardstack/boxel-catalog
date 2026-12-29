@@ -646,7 +646,6 @@ export class Tutorial extends Component<TutorialSignature> {
     };
   }
 
-  /** Whether the linked film is the sample one the chapters are staged on. */
   /** A film is linked, but not the one the chapters are staged on. */
   get wrongFilm() {
     return Boolean(this.data) && !fitsTutorial(this.data?.pics ?? {});
