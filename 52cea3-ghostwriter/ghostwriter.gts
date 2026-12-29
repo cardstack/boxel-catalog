@@ -857,7 +857,13 @@ export class Ghostwriter extends CardDef {
 
   @field cardTitle = contains(StringField, {
     computeVia: function (this: Ghostwriter) {
-      return this.title?.trim() || this.fileName?.trim() || 'Ghostwriter';
+      // the card's own name wins, so renaming it in Card Info renames it
+      return (
+        this.cardInfo?.name?.trim() ||
+        this.title?.trim() ||
+        this.fileName?.trim() ||
+        'Ghostwriter'
+      );
     },
   });
 
