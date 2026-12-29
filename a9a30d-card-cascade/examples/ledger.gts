@@ -70,6 +70,7 @@ class LedgerView extends Component<typeof Ledger> {
   }
   newDay = () => this.m?.startDay();
   register = modifier(() => {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     const me = this;
     const model = this.m;
     const id = String((model as any)?.id ?? '');

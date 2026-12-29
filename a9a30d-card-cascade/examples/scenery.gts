@@ -12,6 +12,7 @@
 import { CardDef, Component, field, contains } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import NumberField from '@cardstack/base/number';
+import GlimmerComponent from '@glimmer/component';
 import { htmlSafe } from '@ember/template';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import TreesIcon from '@cardstack/boxel-icons/trees';
@@ -85,7 +86,7 @@ const rnd = (seed: number, i: number, k: number) => {
   return v - Math.floor(v);
 };
 
-class Scene extends Component<typeof Scenery> {
+class Scene extends GlimmerComponent<{ Args: { model?: Partial<Scenery> } }> {
   get look() {
     return lookOf(this.args.model?.look);
   }

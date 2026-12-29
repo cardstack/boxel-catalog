@@ -166,6 +166,7 @@ class OrchardView extends Component<typeof Orchard> {
   }
   rush = () => (this.args.model as any)?.rush?.();
   register = modifier(() => {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     const me = this;
     const model = this.args.model as any;
     const id = idOf(model);
@@ -584,6 +585,7 @@ class DepotView extends Component<typeof Depot> {
   };
   short = (t: string) => t.split(/\s+/)[0];
   register = modifier(() => {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     const me = this;
     const model = this.args.model as any;
     const id = idOf(model);
@@ -669,6 +671,7 @@ class DepotView extends Component<typeof Depot> {
                       `no road to ${a.road}; roads go to ${me.play.routes.map((x) => x.title).join(', ') || 'nowhere yet'}`,
                     );
                   model.favour = r.key;
+                  return undefined;
                 },
               },
             ],
@@ -996,6 +999,7 @@ class ShopView extends Component<typeof Shop> {
   cheaper = () => this.setPrice(-1);
   dearer = () => this.setPrice(1);
   register = modifier(() => {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     const me = this;
     const model = this.args.model as any;
     const id = idOf(model);
