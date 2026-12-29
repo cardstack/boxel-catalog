@@ -379,7 +379,7 @@ function sourceNote(source: string | null | undefined): string | undefined {
     return undefined;
   }
   if (source === 'host-urls-dialog') {
-    return 'Written by the Host URLs dialog. Saving the dialog again may replace this rule.';
+    return 'Written by the Host URLs dialog, which can replace or remove it. If you edit it, the dialog may stop managing it. To grant more access, add a separate rule instead.';
   }
   return `Written by a tool (${source}). The tool may replace this rule.`;
 }
