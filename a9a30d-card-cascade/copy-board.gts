@@ -60,7 +60,8 @@ export async function writableRealms(
     .filter((r: any) => r?.canWrite)
     .map((r: any) => ({
       url: String(r.realmIdentifier ?? r.url ?? ''),
-      name: String(r.info?.name ?? r.realmIdentifier ?? ''),
+      // a workspace with an empty name shows its address, not a blank line
+      name: String(r.info?.name || r.realmIdentifier || r.url || ''),
     }))
     .filter((r: { url: string }) => r.url);
 }

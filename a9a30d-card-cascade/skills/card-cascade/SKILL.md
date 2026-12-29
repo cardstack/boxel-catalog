@@ -73,6 +73,10 @@ words, saying what each step made and where any step failed and why.
   running it unasked.
 - `held: Held at …` means a Checkpoint is waiting for a person to decide.
   Tell the user who needs to decide and where. Don't decide it for them.
+- If the run stops (a `fail:` line, or it ends "Stopped after…"), say which
+  step stopped, the reason the log gives, and how to fix it (a blank step:
+  fill in what it needs or remove it; a missing input: wire one in), then
+  offer to fix it and run again. Never end on the failure alone.
 - If the tool says the board is already running somewhere else, ask the user
   before running again with `anyway: true`. Two runs at once overwrite each
   other's cards.
