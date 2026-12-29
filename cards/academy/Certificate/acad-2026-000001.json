@@ -20,6 +20,11 @@
       }
     },
     "relationships": {
+      "enrollment": {
+        "links": {
+          "self": "../Enrollment/amara-paf-101-spring"
+        }
+      },
       "authority": {
         "links": {
           "self": "../../audit/CertificationAuthority/northwind-academy"
@@ -32,7 +37,7 @@
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-academy"
         }
       }
     },

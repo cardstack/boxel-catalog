@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "playerName": "Ethan Brooks",
+      "flight": "Flight B",
+      "club": "Saujana Golf Club"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../golf-entry",
+        "name": "GolfEntry"
+      }
+    }
+  }
+}

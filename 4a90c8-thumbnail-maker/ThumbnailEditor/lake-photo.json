@@ -1,0 +1,172 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Moraine Lake cover",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "format": "x-post",
+      "fit": "fill",
+      "backdrop": "#101418",
+      "zoom": 1.35,
+      "focusX": 61.358647285671914,
+      "focusY": 50,
+      "layers": [
+        {
+          "kind": null,
+          "shape": null,
+          "x": 70.4,
+          "y": 40.4,
+          "scale": 0.523,
+          "cutout": false,
+          "cutoutUrl": null,
+          "cutoutOf": null,
+          "cropL": null,
+          "cropT": null,
+          "cropR": null,
+          "cropB": null,
+          "tone": null,
+          "rimColor": null,
+          "rimGlow": null,
+          "softEdge": null,
+          "text": null,
+          "font": null,
+          "color": null,
+          "letterSpacing": null,
+          "lineHeight": null,
+          "textEffect": null,
+          "effectColor": null,
+          "align": null,
+          "accentOn": null,
+          "accentColor": null,
+          "fill": false,
+          "fillType": null,
+          "color2": null,
+          "angle": null,
+          "glowColor": null,
+          "glowSize": null,
+          "rotation": null,
+          "opacity": null,
+          "blend": null,
+          "fileUrl": null,
+          "fileOf": null
+        },
+        {
+          "kind": null,
+          "shape": null,
+          "x": 24,
+          "y": 60,
+          "scale": 0.48,
+          "cutout": false,
+          "cutoutUrl": null,
+          "cutoutOf": null,
+          "cropL": null,
+          "cropT": null,
+          "cropR": null,
+          "cropB": null,
+          "tone": null,
+          "rimColor": null,
+          "rimGlow": null,
+          "softEdge": null,
+          "text": null,
+          "font": null,
+          "color": null,
+          "letterSpacing": null,
+          "lineHeight": null,
+          "textEffect": null,
+          "effectColor": null,
+          "align": null,
+          "accentOn": null,
+          "accentColor": null,
+          "fill": false,
+          "fillType": null,
+          "color2": null,
+          "angle": null,
+          "glowColor": null,
+          "glowSize": null,
+          "rotation": null,
+          "opacity": null,
+          "blend": null,
+          "fileUrl": null,
+          "fileOf": null
+        },
+        {
+          "kind": "text",
+          "shape": null,
+          "x": 50,
+          "y": 84,
+          "scale": 0.14,
+          "cutout": false,
+          "cutoutUrl": null,
+          "cutoutOf": null,
+          "cropL": null,
+          "cropT": null,
+          "cropR": null,
+          "cropB": null,
+          "tone": null,
+          "rimColor": null,
+          "rimGlow": null,
+          "softEdge": null,
+          "text": "She wrote the code\nthat landed us on the Moon",
+          "font": null,
+          "color": "#ffffff",
+          "letterSpacing": null,
+          "lineHeight": null,
+          "textEffect": null,
+          "effectColor": null,
+          "align": null,
+          "accentOn": null,
+          "accentColor": null,
+          "fill": false,
+          "fillType": null,
+          "color2": null,
+          "angle": null,
+          "glowColor": null,
+          "glowSize": null,
+          "rotation": null,
+          "opacity": null,
+          "blend": null,
+          "fileOf": "text|#ffffff|She wrote the code\nthat landed us on the Moon"
+        }
+      ],
+      "customWidth": null,
+      "customHeight": null
+    },
+    "relationships": {
+      "media": {
+        "links": {
+          "self": "../media/moraine-lake.jpg"
+        }
+      },
+      "layers.0.image": {
+        "links": {
+          "self": "../cutouts/margaret-hamilton-cutout.png"
+        }
+      },
+      "layers.1.image": {
+        "links": {
+          "self": "../cutouts/katherine-johnson-864us5.png"
+        }
+      },
+      "output": {
+        "links": {
+          "self": "../thumbnails/lake-photo.png"
+        }
+      },
+      "layers.2.file": {
+        "links": {
+          "self": "../layers/text-she-wrote-the-code-that-landed-u-k3e77c.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../thumbnail-editor",
+        "name": "ThumbnailEditor"
+      }
+    }
+  }
+}

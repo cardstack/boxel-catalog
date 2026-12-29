@@ -17,6 +17,7 @@ import { Button } from '@cardstack/pretui/components/button';
 import { Board } from '@cardstack/pretui/components/board';
 import { offerStatusLabel } from '../../hr/offer';
 import { ApproveOfferCommand } from '../../hr/commands/approve-offer-command';
+import HireCandidateCommand from '../../hr/commands/hire-candidate-command';
 import { ExtendOfferCommand } from '../../hr/commands/extend-offer-command';
 import { AdvanceToOfferCommand } from '../../hr/commands/advance-to-offer-command';
 import { daysBetween, toLocalDate } from '../dates';
@@ -120,6 +121,23 @@ export class PipelineTab extends GlimmerComponent<Signature> {
 
   handleKanbanChange = (newPlacements: KanbanPlacement[]) => {
     let reordered: Candidate[] = [];
+    // A drop renumbers the cards around it too. A drop that is refused, or
+    // whose save fails, puts every position it changed back.
+    let previousOrders = new Map<Candidate, Candidate['boardOrder']>();
+    let place = (candidate: Candidate, order: number) => {
+      previousOrders.set(candidate, candidate.boardOrder);
+      candidate.boardOrder = order;
+    };
+    let undo = () =>
+      previousOrders.forEach((order, candidate) => {
+        candidate.boardOrder = order;
+      });
+    let settle = async (saved: Promise<boolean>) => {
+      if (!(await saved)) {
+        undo();
+      }
+    };
+    let refused = false;
     for (let placement of newPlacements) {
       let candidate = this.args.tracker.candidates[placement.index];
       if (!candidate) {
@@ -130,7 +148,7 @@ export class PipelineTab extends GlimmerComponent<Signature> {
       // Same column: a pure re-sort, so only the position needs persisting.
       if (candidate.status === targetStage) {
         if (candidate.boardOrder !== placement.sortOrder) {
-          candidate.boardOrder = placement.sortOrder;
+          place(candidate, placement.sortOrder);
           reordered.push(candidate);
         }
         continue;
@@ -138,31 +156,33 @@ export class PipelineTab extends GlimmerComponent<Signature> {
       // Hired is terminal — leave the card where it is and let the board
       // re-render it back into its column.
       if (candidate.status === 'hired') {
+        refused = true;
         continue;
       }
       if (targetStage === 'hired' && candidate.status !== 'offer') {
         this.args.tracker.actionError = `Only candidates at the "offer" stage can be approved.`;
+        refused = true;
         continue;
       }
       // The stage commands below save the candidate, which carries the new
       // position along with the new status.
-      let previousOrder = candidate.boardOrder;
-      candidate.boardOrder = placement.sortOrder;
+      place(candidate, placement.sortOrder);
       if (targetStage === 'hired') {
-        if (!this.approveOrReviewChain(candidate)) {
-          candidate.boardOrder = previousOrder;
-        }
+        void settle(this.approveOrReviewChain(candidate));
         continue;
       }
       if (targetStage === 'rejected') {
-        void this.reject(candidate);
+        // The dialog can be cancelled, which must leave the board untouched;
+        // Reject Candidate saves the candidate when it is confirmed.
+        refused = true;
+        this.reject(candidate);
         continue;
       }
       // Dropping into `offer` runs the same command the button does, so the
       // draft Offer gets created either way — the three meaningful drops are
       // symmetric now instead of two running commands and one not.
       if (targetStage === 'offer' && candidate.status === 'interviewing') {
-        void this.advanceToOffer(candidate);
+        void settle(this.advanceToOffer(candidate));
         continue;
       }
       // Dragging backwards past a live offer must reconcile the offer too,
@@ -178,47 +198,52 @@ export class PipelineTab extends GlimmerComponent<Signature> {
           this.args.tracker.actionError = `${
             candidate.name ?? 'This candidate'
           } already accepted the offer — drag to Hired, or rescind it on the Offer card first.`;
+          refused = true;
           continue;
         }
-        void this.moveBackPastOffer(candidate, targetStage);
+        void settle(this.moveBackPastOffer(candidate, targetStage));
         continue;
       }
-      void this.moveCandidateStage(candidate, targetStage);
+      void settle(this.moveCandidateStage(candidate, targetStage));
     }
-    if (reordered.length) {
-      this.saveCandidates(reordered).catch(() => undefined);
+    if (refused) {
+      undo();
+    } else if (reordered.length) {
+      void settle(this.saveCandidates(reordered));
     }
   };
 
-  private async saveCandidates(candidates: Candidate[]) {
+  // Each save below answers whether it went through, so the drop that asked
+  // for it can put the board back.
+  private async saveCandidates(candidates: Candidate[]): Promise<boolean> {
     let commandContext = this.args.tracker.args.context?.commandContext;
     if (!commandContext) {
       this.args.tracker.actionError = 'Commands are unavailable in this mode';
-      return;
+      return false;
     }
     let saveCard = new SaveCardCommand(commandContext);
-    let before = candidates.map((candidate) => snapshotCandidate(candidate));
     try {
       for (let candidate of candidates) {
         await saveCard.execute({ card: candidate } as any);
       }
+      return true;
     } catch (error: any) {
-      candidates.forEach((candidate, i) =>
-        restoreCandidate(candidate, before[i]!),
-      );
       this.args.tracker.actionError = error?.message ?? String(error);
-      throw error;
+      return false;
     }
   }
 
-  private async moveCandidateStage(candidate: Candidate, status: string) {
+  private async moveCandidateStage(
+    candidate: Candidate,
+    status: string,
+  ): Promise<boolean> {
     let before = snapshotCandidate(candidate);
     candidate.status = status as Candidate['status'];
-    try {
-      await this.saveCandidates([candidate]);
-    } catch {
+    let saved = await this.saveCandidates([candidate]);
+    if (!saved) {
       restoreCandidate(candidate, before);
     }
+    return saved;
   }
 
   // A backward drag past a live offer withdraws it on the record: a draft
@@ -227,11 +252,14 @@ export class PipelineTab extends GlimmerComponent<Signature> {
   // the candidate — either way the pipeline card resets cleanly and the
   // Offer card keeps the honest history. Accepted offers never reach here
   // (blocked in handleKanbanChange).
-  private async moveBackPastOffer(candidate: Candidate, targetStage: string) {
+  private async moveBackPastOffer(
+    candidate: Candidate,
+    targetStage: string,
+  ): Promise<boolean> {
     let commandContext = this.args.tracker.args.context?.commandContext;
     if (!commandContext) {
       this.args.tracker.actionError = 'Commands are unavailable in this mode';
-      return;
+      return false;
     }
     // Resolve via the live offers query by denormalized id — never the
     // `candidate.offer` linksTo (render/click race, see openCandidateOffer).
@@ -253,6 +281,7 @@ export class PipelineTab extends GlimmerComponent<Signature> {
       candidate.offerState = '';
       candidate.status = targetStage as Candidate['status'];
       await saveCard.execute({ card: candidate } as any);
+      return true;
     } catch (error: any) {
       restoreCandidate(candidate, before);
       if (rescind && rescind.status !== offerStatus) {
@@ -260,6 +289,7 @@ export class PipelineTab extends GlimmerComponent<Signature> {
         await saveCard.execute({ card: rescind } as any).catch(() => undefined);
       }
       this.args.tracker.actionError = error?.message ?? String(error);
+      return false;
     }
   }
 
@@ -279,12 +309,19 @@ export class PipelineTab extends GlimmerComponent<Signature> {
     this.args.tracker.scheduleDialogCandidate = candidate;
   };
 
-  approve = async (candidate: Candidate) => {
-    await this.args.tracker.runCommand(candidate, async (commandContext) => {
-      await new ApproveOfferCommand(commandContext).execute({
-        candidate,
-      } as any);
-    });
+  // Approve Offer accepts an extended offer and hires; an offer already
+  // accepted on its own card has only the hire left to do.
+  approve = async (candidate: Candidate): Promise<boolean> => {
+    return await this.args.tracker.runCommand(
+      candidate,
+      async (commandContext) => {
+        let Command =
+          candidate.offerState === 'accepted'
+            ? HireCandidateCommand
+            : ApproveOfferCommand;
+        await new Command(commandContext).execute({ candidate } as any);
+      },
+    );
   };
 
   // The offer's approvalChain link is dereferenced here, inside the click
@@ -294,8 +331,8 @@ export class PipelineTab extends GlimmerComponent<Signature> {
   // is blocked (ApproveOfferCommand enforces this server-side too); the
   // click instead surfaces a message and opens the Offer so the chain can be
   // reviewed/decided there.
-  // Returns whether the approval started.
-  approveOrReviewChain = (candidate: Candidate): boolean => {
+  // Answers whether the hire went through.
+  approveOrReviewChain = async (candidate: Candidate): Promise<boolean> => {
     let chain = candidate.offer?.approvalChain;
     if (chain?.steps?.length && chain.status !== 'approved') {
       this.args.tracker.actionError =
@@ -303,8 +340,7 @@ export class PipelineTab extends GlimmerComponent<Signature> {
       this.openCandidateOffer(candidate);
       return false;
     }
-    void this.approve(candidate);
-    return true;
+    return await this.approve(candidate);
   };
 
   // Opens the structured reject dialog. The reason drives the Offers
@@ -327,8 +363,8 @@ export class PipelineTab extends GlimmerComponent<Signature> {
     );
   };
 
-  advanceToOffer = async (candidate: Candidate) => {
-    await this.args.tracker.runCommand(
+  advanceToOffer = async (candidate: Candidate): Promise<boolean> => {
+    return await this.args.tracker.runCommand(
       candidate,
       async (commandContext) => {
         await new AdvanceToOfferCommand(commandContext).execute({

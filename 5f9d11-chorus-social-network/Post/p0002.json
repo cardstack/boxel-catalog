@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0002",
+      "network": "main",
+      "authorHandle": "robin",
+      "authorName": "Robin Vale",
+      "authorHue": 11,
+      "body": "Who wants to split gas to the crag on Saturday #crag",
+      "createdAt": "2026-11-01T07:50:28Z",
+      "reactions": [],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

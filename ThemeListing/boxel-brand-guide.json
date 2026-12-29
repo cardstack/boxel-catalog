@@ -36,6 +36,11 @@
         "links": {
           "self": "./ListingThumbnails/boxel-brand-guide.webp"
         }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
       }
     },
     "meta": {

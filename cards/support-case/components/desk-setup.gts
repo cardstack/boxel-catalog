@@ -290,9 +290,10 @@ export class DeskSetup extends GlimmerComponent<Signature> {
                   @placeholder='Asia/Kuala_Lumpur'
                 />
               </Field>
-              <p class='wiz-hint'>Working windows and holidays are edited on the
-                desk's edit view — this step sets the zone every clock runs in.
-                Empty windows mean always-on (24/7).</p>
+              <p class='wiz-hint'>The desk's own time zone, shown on its tile.
+                SLA clocks do not read it: each clock runs in the time zone,
+                working windows and holidays of the Schedule card its SLA Policy
+                links to.</p>
             {{/if}}
             {{#if (eq i 1)}}
               <h3 class='wiz-h'>Case ID pattern</h3>

@@ -15,7 +15,9 @@
         "name": "Asset Status",
         "summary": "Service-life status for an asset, with the legal transition graph the commands enforce."
       },
-      "containedExamples": []
+      "containedExamples": [],
+      "cardDescription": "Service-life status for an asset, with the legal transition graph the commands enforce.",
+      "cardTitle": "Asset Status"
     },
     "meta": {
       "adoptsFrom": {

@@ -220,9 +220,9 @@ class AcademyDeskIsolated extends Component<typeof AcademyDesk> {
       case 'cohorts':
         return `${this.cohorts.length} cohorts across every course`;
       case 'learners':
-        return `${this.learners.length} learners enrolled or invited`;
+        return `${this.learners.length} learners on file`;
       default:
-        return `${this.certificates.length} certificates issued by this academy`;
+        return `${this.certificates.length} certificates, issued and revoked`;
     }
   }
 
@@ -684,12 +684,6 @@ class AcademyDeskIsolated extends Component<typeof AcademyDesk> {
       .head {
         display: grid;
         gap: var(--boxel-sp-5xs);
-      }
-      h1 {
-        font-weight: 400;
-        font-size: var(--boxel-font-size-2xl);
-        line-height: var(--boxel-line-height-xl);
-        text-transform: uppercase;
       }
       .sub {
         margin: 0;

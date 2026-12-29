@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Generate thumbnails\n\nMake several contrasting thumbnail variants for a Thumbnail Generator with AI.\n\n## Input\n- `brief`: the Thumbnail Generator\n- `count`: how many, 6 by default, 12 at most\n- `llmModel`: OpenRouter model id\n\n## Returns\n`ids`, `made`, `failed`. Runs in the signed-in app only, and uses AI credits.\n\n## Use\n```ts\nimport GenerateThumbnailCommand from '../commands/generate-thumbnail';\n\nlet ctx = this.args.context?.toolContext ?? this.args.context?.commandContext;\nlet result = await new GenerateThumbnailCommand(ctx).execute({ brief, count: 6 });\n```\n",
+      "ref": {
+        "module": "../commands/generate-thumbnail",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "Generate thumbnails",
+      "cardDescription": "Make several contrasting thumbnail variants for a Thumbnail Generator with AI.",
+      "cardInfo": {
+        "name": "Generate thumbnails",
+        "summary": "Make several contrasting thumbnail variants for a Thumbnail Generator with AI."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

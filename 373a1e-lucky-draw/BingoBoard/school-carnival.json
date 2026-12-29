@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "School carnival bingo: board",
+        "summary": "Every number called so far, with the latest ball on top."
+      }
+    },
+    "relationships": {
+      "draw": {
+        "links": {
+          "self": "../LuckyDraw/school-carnival-bingo"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/carnival"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bingo",
+        "name": "BingoBoard"
+      }
+    }
+  }
+}

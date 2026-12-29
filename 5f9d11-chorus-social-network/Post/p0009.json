@@ -1,0 +1,60 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0009",
+      "network": "main",
+      "authorHandle": "lion",
+      "authorName": "Lio Novak",
+      "authorHue": 326,
+      "body": "Seed swap on Sunday, bring your weird squash #seedswap",
+      "createdAt": "2026-11-01T13:13:23Z",
+      "reactions": [
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "kind": "like",
+          "at": "2026-11-01T15:01:35Z"
+        },
+        {
+          "actor": "otism",
+          "actorName": "Otis Marsh",
+          "actorHue": 150,
+          "kind": "like",
+          "at": "2026-11-01T18:32:32Z"
+        },
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "love",
+          "at": "2026-11-01T19:19:23Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "text": "Same here honestly",
+          "at": "2026-11-01T17:41:19Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

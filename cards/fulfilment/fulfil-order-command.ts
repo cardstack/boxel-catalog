@@ -129,6 +129,13 @@ export default class FulfilOrderCommand extends Command<
       return result;
     }
 
+    // Only an order that is out with its parcel completes. One that was
+    // cancelled, returned or put on hold keeps its status and its lines: the
+    // delivery is already recorded on the shipment above.
+    if (order.status !== 'shipped' && order.status !== 'delivered') {
+      return result;
+    }
+
     // Marking every line fulfilled in the same write as the date keeps the two
     // from disagreeing — the outstanding count is what the returns and partial-
     // ship views read.

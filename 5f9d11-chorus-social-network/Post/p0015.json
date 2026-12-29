@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0015",
+      "network": "main",
+      "authorHandle": "delphinev",
+      "authorName": "Delphine Vale",
+      "authorHue": 115,
+      "body": "Starter doubled in four hours, it is alive #levain",
+      "createdAt": "2026-10-30T14:45:37Z",
+      "reactions": [
+        {
+          "actor": "viky",
+          "actorName": "Vik Yilmaz",
+          "actorHue": 216,
+          "kind": "love",
+          "at": "2026-10-30T19:23:09Z"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "laugh",
+          "at": "2026-10-30T21:17:39Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

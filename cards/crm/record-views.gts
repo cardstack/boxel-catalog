@@ -298,14 +298,19 @@ export function shortDate(d: Date | string | null | undefined, year = false) {
 }
 
 /** Whole-dollar money, "$24,000". */
-export function usd(amount: number | undefined, code = 'USD') {
-  return typeof amount === 'number'
-    ? new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: code,
-        maximumFractionDigits: 0,
-      }).format(amount)
-    : '';
+/** "$1,200" in the given currency, USD when it has none; a bare number for a code Intl can't read, which would otherwise throw while rendering. */
+export function usd(amount: number | undefined, code?: string) {
+  if (typeof amount !== 'number') return '';
+  let format = (currency?: Intl.NumberFormatOptions) =>
+    new Intl.NumberFormat('en-US', {
+      ...currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  try {
+    return format({ style: 'currency', currency: code || 'USD' });
+  } catch {
+    return format();
+  }
 }
 
 // Cards that point at a record (deals of an account, activity about a deal).
@@ -363,7 +368,7 @@ export const RelatedList: TemplateOnlyComponent<{ Args: RelatedArgs }> =
     <section class='rl'>
       {{#if @title}}<h2 class='rl-h'>{{@title}}</h2>{{/if}}
       {{#each @cards as |card|}}
-        <div class='rl-row'>
+        <div class='rl-row' data-test-related-row>
           <span class='rl-atom'>{{#let (atomOf card) as |A|}}<A
                 @format='atom'
                 @displayContainer={{false}}

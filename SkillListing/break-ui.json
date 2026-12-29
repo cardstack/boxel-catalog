@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Break My UI",
+      "summary": "Find out what breaks in your design before your users do. Point it at something you built, and it tries the longest names, missing photos, empty lists and odd numbers a real person could enter. You get a list of what broke, worst first, with a fix for each one. It works on test copies, so your real data is never touched, and it changes your design only when you say so.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "skills.0": {
+        "links": {
+          "self": "../Skill/break-ui"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../Tag/skill"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../Category/ui-components-design"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../Category/quality-assurance"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "./ListingThumbnails/break-ui.webp"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "./ListingThumbnails/break-ui.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "SkillListing"
+      }
+    }
+  }
+}

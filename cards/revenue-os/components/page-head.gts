@@ -5,7 +5,7 @@ interface Signature {
   Element: HTMLElement;
 }
 
-// Eyebrow, Anton title and one grey line: the head of every tab.
+// Eyebrow, page title and one grey line: the head of every tab.
 export class PageHead extends Component<Signature> {
   <template>
     <header class='head' ...attributes>
@@ -26,13 +26,6 @@ export class PageHead extends Component<Signature> {
         letter-spacing: 0.13em;
         text-transform: uppercase;
         color: var(--muted-foreground);
-      }
-      h1 {
-        font-family: var(--boxel-heading-font-family, var(--font-sans));
-        font-weight: 400;
-        font-size: 2.5rem;
-        line-height: 1;
-        text-transform: uppercase;
       }
       .sub {
         font-size: var(--boxel-font-size-2xs);

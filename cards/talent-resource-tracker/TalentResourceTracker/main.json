@@ -2,7 +2,6 @@
   "data": {
     "type": "card",
     "attributes": {
-      "name": "Talent & Resource Tracker",
       "cardInfo": {
         "name": "Talent & Resource Tracker",
         "summary": null,
@@ -19,7 +18,7 @@
     "relationships": {
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-people"
         }
       }
     }

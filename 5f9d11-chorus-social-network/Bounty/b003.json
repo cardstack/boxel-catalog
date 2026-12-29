@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main",
+      "authorHandle": "robin",
+      "authorName": "Robin Vale",
+      "authorHue": 11,
+      "body": "Best rest-day finger stretch routine? My A2 pulley is complaining after Kalymnos. #crag #bouldering",
+      "reward": 50,
+      "createdAt": "2026-11-05T07:30:00Z",
+      "answers": [
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "text": "Hangboard repeaters at 40% bodyweight, no crimping for two weeks.",
+          "at": "2026-11-05T09:02:00Z"
+        },
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "text": "Rice bucket every evening, then light open-hand on jugs only.",
+          "at": "2026-11-05T11:48:00Z"
+        }
+      ],
+      "awards": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Bounty"
+      }
+    }
+  }
+}

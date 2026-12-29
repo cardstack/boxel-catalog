@@ -32,7 +32,7 @@ import FileTextIcon from '@cardstack/boxel-icons/file-text';
 import CartIcon from '@cardstack/boxel-icons/shopping-cart';
 import ReceiptIcon from '@cardstack/boxel-icons/receipt';
 
-import { VendorProfile } from '../procurement/vendor-profile';
+import { VendorProfile, isPastDay } from '../procurement/vendor-profile';
 import { Vendor, contractFacts } from '../procurement/vendor';
 import { Rfq, RFQ_STATUS_LABELS } from '../procurement/rfq';
 import {
@@ -216,19 +216,20 @@ const complianceCell = (p: VendorProfile): Cell =>
 
 // Every credential on the profile that has run out, insurance included.
 // Missing insurance counts too (on: null): VendorProfile.complianceOk treats
-// absence as non-compliance, so this list must match the lapsed count.
+// absence as non-compliance, so this list must match the lapsed count. It
+// reads the profile's own expiry test (isPastDay, isExpired) so the two can
+// never disagree about the day a credential lapses.
 function expiredCredentials(p: VendorProfile) {
-  let now = today();
   let out: { name: string; issuer: string; on: Date | null }[] = [];
-  if (!p.insuranceExpiry || p.insuranceExpiry < now) {
+  if (!p.insuranceExpiry || isPastDay(p.insuranceExpiry)) {
     out.push({ name: 'Insurance', issuer: '—', on: p.insuranceExpiry ?? null });
   }
   for (let c of (p.certifications ?? []).filter(Boolean)) {
-    if (c.expiresOn && c.expiresOn < now) {
+    if (c.isExpired) {
       out.push({
         name: c.name ?? 'Certification',
         issuer: c.issuer ?? '—',
-        on: c.expiresOn,
+        on: c.expiresOn ?? null,
       });
     }
   }
@@ -393,7 +394,7 @@ export class VendorOnboardingConsole extends Component<
         return `${plural(this.waiting.length, 'profile')} waiting on your review · oldest has waited ${plural(oldest, 'day')}`;
       }
       case 'lapsed':
-        return `${plural(this.lapsed.length, 'profile')} with a missing or expired credential · approval and RFQ awards are blocked`;
+        return `${plural(this.lapsed.length, 'profile')} with a missing or expired credential · onboarding and RFQ awards are blocked`;
       case 'vendors':
         return `${plural(this.vendors.length, 'active vendor')} · ${plural(this.approved.length, 'approved profile')} ready to onboard`;
       case 'rfqs': {
@@ -456,7 +457,7 @@ export class VendorOnboardingConsole extends Component<
           {
             label: 'Blocked by compliance',
             value: n(blocked.length),
-            hint: "can't be approved yet",
+            hint: "can't be onboarded yet",
             tone: 'bad',
           },
         ];
@@ -778,7 +779,10 @@ export class VendorOnboardingConsole extends Component<
 
   daysWaiting = (p: VendorProfile) => {
     let created = p.lifecycle?.createdAt;
-    return created ? Math.max(0, daysBetween(created, today())) : 0;
+    // createdAt carries a time of day; count calendar days, not hours
+    return created
+      ? Math.max(0, daysBetween(new Date(created.toDateString()), today()))
+      : 0;
   };
 
   // ---- table tabs ------------------------------------------------------
@@ -832,10 +836,10 @@ export class VendorOnboardingConsole extends Component<
     return {
       id: 'review',
       title: 'Review queue',
-      hint: 'Oldest first. Open a profile to approve or reject it.',
+      hint: 'Oldest first. Approve or reject by editing the profile status.',
       columns: [
         { label: 'Vendor' },
-        { label: 'Owner' },
+        { label: 'Contact' },
         { label: 'Stage' },
         { label: 'Compliance' },
         { label: 'Insurance until' },
@@ -881,10 +885,10 @@ export class VendorOnboardingConsole extends Component<
     return {
       id: 'lapsed',
       title: 'Expired credentials',
-      hint: 'Approval and RFQ awards stay blocked until each one is renewed.',
+      hint: 'Onboarding and RFQ awards stay blocked until each is renewed.',
       columns: [
         { label: 'Vendor' },
-        { label: 'Owner' },
+        { label: 'Contact' },
         { label: 'Stage' },
         { label: 'Credential' },
         { label: 'Issuer' },
@@ -959,30 +963,32 @@ export class VendorOnboardingConsole extends Component<
   }
 
   private get readySection(): Section {
-    let rows = this.approved.map((p) => ({
-      id: p.id,
-      card: p as CardDef,
-      cells: [
-        { text: name(p), kind: 'name' },
-        { text: p.contactName || '—', kind: 'meta' },
-        complianceCell(p),
-        {
-          text:
-            (p.certifications ?? [])[0]?.name ||
-            (p.insuranceExpiry
-              ? `Insurance until ${fmtDate(p.insuranceExpiry)}`
-              : '—'),
-        },
-        { text: 'Open to run Onboard Vendor' },
-      ] as Cell[],
-    }));
+    let rows = this.approved
+      .filter((p) => this.matches(`${name(p)} ${p.contactName ?? ''}`, 'all'))
+      .map((p) => ({
+        id: p.id,
+        card: p as CardDef,
+        cells: [
+          { text: name(p), kind: 'name' },
+          { text: p.contactName || '—', kind: 'meta' },
+          complianceCell(p),
+          {
+            text:
+              (p.certifications ?? [])[0]?.name ||
+              (p.insuranceExpiry
+                ? `Insurance until ${fmtDate(p.insuranceExpiry)}`
+                : '—'),
+          },
+          { text: 'Open to run Onboard Vendor' },
+        ] as Cell[],
+      }));
     return {
       id: 'ready',
       title: 'Ready to onboard',
       hint: 'Approved profiles. Onboard Vendor creates the vendor record.',
       columns: [
         { label: 'Vendor' },
-        { label: 'Owner' },
+        { label: 'Contact' },
         { label: 'Compliance' },
         { label: 'Credential' },
         { label: 'Action' },
@@ -1150,7 +1156,14 @@ export class VendorOnboardingConsole extends Component<
     this.args.createCard?.(ref, undefined, {
       realmURL: realm,
       doc: {
-        data: { attributes: { status: 'intake' }, meta: { adoptsFrom: ref } },
+        data: {
+          // createdAt starts the review queue's "days waiting" clock
+          attributes: {
+            status: 'intake',
+            lifecycle: { createdAt: new Date().toISOString() },
+          },
+          meta: { adoptsFrom: ref },
+        },
       },
     });
   };
@@ -1245,7 +1258,7 @@ export class VendorOnboardingConsole extends Component<
                   @label='Search'
                   as |form|
                 >
-                  <label class='search'>
+                  <label class='search' data-test-search>
                     <VisuallyHidden>Search {{this.noun}}</VisuallyHidden>
                     <SearchInput
                       @display={{if (eq form 'collapsed') 'collapsed' 'field'}}
@@ -1283,6 +1296,7 @@ export class VendorOnboardingConsole extends Component<
                     <Button
                       @icon={{PlusIcon}}
                       {{on 'click' this.addProfile}}
+                      data-test-add-profile
                     >Add profile</Button>
                   </lc.Slot>
                 {{/if}}
@@ -1292,8 +1306,8 @@ export class VendorOnboardingConsole extends Component<
                 <section class='block' aria-labelledby='h-pipe'>
                   <div class='sh'>
                     <h2 id='h-pipe'>Vetting pipeline</h2>
-                    <span class='meta hint'>Open a profile to move it.
-                      Onboarding happens from the profile.</span>
+                    <span class='meta hint'>Open a profile and edit its status
+                      to move it. Onboarding happens from the profile.</span>
                     <span
                       class='mono end-auto'
                       data-test-profile-count
@@ -1361,7 +1375,11 @@ export class VendorOnboardingConsole extends Component<
               {{/if}}
 
               {{#each this.sections key='id' as |sec|}}
-                <section class='block' aria-labelledby='h-{{sec.id}}'>
+                <section
+                  class='block'
+                  aria-labelledby='h-{{sec.id}}'
+                  data-test-section={{sec.id}}
+                >
                   <div class='sh'>
                     <h2 id='h-{{sec.id}}'>{{sec.title}}</h2>
                     <span class='meta hint'>{{sec.hint}}</span>
@@ -1387,7 +1405,7 @@ export class VendorOnboardingConsole extends Component<
                         </:head>
                         <:body>
                           {{#each sec.rows key='id' as |row|}}
-                            <tr>
+                            <tr data-test-row>
                               {{#each row.cells as |cell i|}}
                                 {{#if (eq i 0)}}
                                   <th scope='row' class='rh'>
@@ -1449,7 +1467,7 @@ export class VendorOnboardingConsole extends Component<
         font-size: var(--boxel-font-size-xs);
         line-height: 1.35;
         --control-height: 1.625rem;
-        /* shortcut: Pret UI parts ignore --control-height until CS-14733 merges, then drop the two lines below. */
+        /* shortcut: Pret UI parts ignore --control-height for now; drop the two lines below once they read it. */
         --pretui-button-h: 1.625rem;
         --pretui-seg-h: 1.625rem;
       }
@@ -1480,13 +1498,6 @@ export class VendorOnboardingConsole extends Component<
       .head {
         display: grid;
         gap: var(--boxel-sp-5xs);
-      }
-      h1 {
-        font-family: var(--boxel-heading-font-family, var(--font-sans));
-        font-weight: 400;
-        font-size: 2.5rem;
-        line-height: 1;
-        text-transform: uppercase;
       }
       h2 {
         font-size: var(--boxel-font-size-xs);

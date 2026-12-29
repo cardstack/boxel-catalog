@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "viky",
+      "name": "Vik Yilmaz",
+      "bio": "Patch cables, not patch notes.",
+      "location": "Berlin",
+      "hue": 216,
+      "community": "synth",
+      "joinedAt": "2025-06-29T16:34:18Z",
+      "network": "main",
+      "followingHandles": [
+        "felixa"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

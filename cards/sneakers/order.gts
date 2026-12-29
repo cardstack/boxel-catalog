@@ -448,8 +448,8 @@ function statusMeta(v?: string | null) {
   return STATUS_META[v as OrderStatus] ?? '';
 }
 
-function lower(s: string) {
-  return s.toLowerCase();
+function lower(s?: string) {
+  return (s ?? '').toLowerCase();
 }
 
 function orderTitle(m: Partial<Order>) {

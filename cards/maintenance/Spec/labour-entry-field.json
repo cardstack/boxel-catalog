@@ -17,7 +17,7 @@
       },
       "containedExamples": [
         {
-          "workerId": "../Employee/marcus-webb",
+          "workerId": "../../hr/Employee/marcus-webb",
           "workerName": "Marcus Webb",
           "startedAt": "2026-09-14T00:30:00.000Z",
           "endedAt": "2026-09-14T03:00:00.000Z",
@@ -39,7 +39,9 @@
           },
           "note": "Diagnosis only"
         }
-      ]
+      ],
+      "cardDescription": "Time one person spent on one job and what it cost — start/end or typed hours × rate.",
+      "cardTitle": "Labour Entry"
     },
     "relationships": {
       "cardInfo.theme": {

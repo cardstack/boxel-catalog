@@ -227,6 +227,10 @@ class PropertyListingIsolated extends Component<typeof PropertyListing> {
     return new ListingFacts(this.args.model as PropertyListing);
   }
 
+  // Shown beside the publish button, before the agent commits.
+  simulatedNote =
+    'Publishing is simulated: no channel is contacted. The listing is marked published, and gets a sample MLS number if it has none.';
+
   get photoRows() {
     let m = this.args.model;
     let count = m?.photoCount ?? 0;
@@ -352,6 +356,7 @@ class PropertyListingIsolated extends Component<typeof PropertyListing> {
             <div class='pl-sect'>
               <h2 class='pl-h'>Pre-publish checklist</h2>
               <PublishChecklist @model={{@model}} />
+              <Alert @tone='info'>{{this.simulatedNote}}</Alert>
               <Button
                 @tone='primary'
                 @appearance='accent'
@@ -701,8 +706,9 @@ export class PropertyListing extends CardDef {
   @field mlsNumber = contains(StringField);
   @field hoaFee = contains(AmountWithCurrency);
   // Which photo fronts the property page and every card face. Ordered by
-  // `photos.images`; captions ride in a parallel array kept in step by the
-  // photo organizer, never edited on their own.
+  // `photos.images`; captions ride in a parallel array matched to the photos
+  // by position. Nothing keeps the two in step: whoever adds, removes or
+  // reorders a photo edits the captions (and the hero index) to match.
   @field heroIndex = contains(NumberField);
   @field photoCaptions = containsMany(StringField);
 

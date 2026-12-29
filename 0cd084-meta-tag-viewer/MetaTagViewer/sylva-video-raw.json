@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "url": "https://community.boxel.site/sylva-demo.mp4",
+      "mode": "fetch",
+      "accept": "*/*",
+      "pastedHtml": null,
+      "fetchedUrl": "https://community.boxel.site/sylva-demo.mp4",
+      "fetchedStatus": 200,
+      "fetchedContentType": "video/mp4",
+      "fetchedContentLength": 22957377,
+      "fetchedHead": "",
+      "fetchedAccept": "*/*",
+      "fetchedAt": "2026-11-02T05:15:47.401Z",
+      "fetchError": "",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../meta-tag-viewer",
+        "name": "MetaTagViewer"
+      }
+    }
+  }
+}

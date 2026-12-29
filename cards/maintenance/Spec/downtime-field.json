@@ -27,7 +27,9 @@
           "planned": true,
           "reason": "Quarterly service"
         }
-      ]
+      ],
+      "cardDescription": "An interval something was unavailable — planned or unplanned, open-ended while running; feeds availability.",
+      "cardTitle": "Downtime"
     },
     "relationships": {
       "cardInfo.theme": {

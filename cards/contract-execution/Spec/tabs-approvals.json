@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Approvals\n\nA shared module of the catalog's `cards/contract-execution` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: ApprovalsTab.",
+      "ref": {
+        "module": "../tabs/approvals",
+        "name": "ApprovalsTab"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Approvals",
+      "cardDescription": "Approvals: a shared module in cards/contract-execution that exports ApprovalsTab.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

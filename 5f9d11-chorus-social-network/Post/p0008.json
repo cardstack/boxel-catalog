@@ -1,0 +1,52 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0008",
+      "network": "main",
+      "authorHandle": "lion",
+      "authorName": "Lio Novak",
+      "authorHue": 326,
+      "body": "Slugs won this round #growyourown",
+      "createdAt": "2026-11-01T00:15:04Z",
+      "reactions": [
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "kind": "love",
+          "at": "2026-11-01T02:11:02Z"
+        },
+        {
+          "actor": "adab",
+          "actorName": "Ada Brennan",
+          "actorHue": 302,
+          "kind": "like",
+          "at": "2026-11-01T03:23:05Z"
+        },
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "kind": "like",
+          "at": "2026-11-01T07:48:47Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

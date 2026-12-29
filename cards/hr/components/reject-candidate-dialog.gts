@@ -120,6 +120,7 @@ export class RejectCandidateDialog extends GlimmerComponent<RejectCandidateDialo
         <Button
           @tone='neutral'
           @appearance='outlined'
+          data-test-reject-cancel
           {{on 'click' this.cancel}}
         >Cancel</Button>
         <Button

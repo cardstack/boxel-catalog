@@ -1,0 +1,51 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main",
+      "viewerHandle": "robin",
+      "followingHandles": [
+        "arloh",
+        "delphinev",
+        "irisi",
+        "junoo",
+        "taliar",
+        "viky"
+      ]
+    },
+    "relationships": {
+      "viewer": {
+        "links": {
+          "self": "../Person/robin"
+        }
+      },
+      "viewerProfile": {
+        "links": {
+          "self": "../Profile/robin"
+        }
+      },
+      "analytics": {
+        "links": {
+          "self": "../Analytics/network"
+        }
+      },
+      "feed": {
+        "links": {
+          "self": "../Feed/robin"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "SocialHome"
+      }
+    }
+  }
+}

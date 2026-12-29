@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Compact Parts\n\nA shared module of the catalog's `cards/commerce` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: orEmpty, fmtDate.",
+      "ref": {
+        "module": "../compact-parts",
+        "name": "orEmpty"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Compact Parts",
+      "cardDescription": "Compact Parts: a shared module in cards/commerce that exports orEmpty, fmtDate.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

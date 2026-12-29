@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0001",
+      "network": "main",
+      "authorHandle": "robin",
+      "authorName": "Robin Vale",
+      "authorHue": 11,
+      "body": "Dawn session at the crag, nobody else there #crag #bouldering",
+      "createdAt": "2026-10-31T16:06:03Z",
+      "reactions": [
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "kind": "like",
+          "at": "2026-10-31T21:34:06Z"
+        },
+        {
+          "actor": "lion",
+          "actorName": "Lio Novak",
+          "actorHue": 326,
+          "kind": "love",
+          "at": "2026-10-31T23:30:37Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

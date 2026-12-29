@@ -152,6 +152,33 @@ export function quoteService(
   return Math.round((base + perKg * weight) * 100) / 100;
 }
 
+// The weight a carrier bills a parcel at: the greater of what it weighs and its
+// volume over the carrier's divisor (the parcel's own divisor when the carrier
+// names none). One function, so the rate the ship desk shows and the cost
+// dispatch records cannot disagree.
+export function billableWeightFor(
+  parcel:
+    | {
+        length?: number | null;
+        width?: number | null;
+        height?: number | null;
+        weight?: number | null;
+        dimDivisor?: number | null;
+      }
+    | undefined
+    | null,
+  carrierDivisor?: number | null,
+): number {
+  let divisor = carrierDivisor ?? parcel?.dimDivisor ?? null;
+  let volume =
+    parcel?.length && parcel?.width && parcel?.height
+      ? parcel.length * parcel.width * parcel.height
+      : undefined;
+  let volumetric =
+    volume && divisor ? Math.round((volume / divisor) * 100) / 100 : 0;
+  return Math.max(parcel?.weight ?? 0, volumetric);
+}
+
 export class Carrier extends CardDef {
   static displayName = 'Carrier';
   static icon = TruckIcon;

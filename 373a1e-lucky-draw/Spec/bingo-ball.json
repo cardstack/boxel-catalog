@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Bingo Ball\n\nAn entry with one field, `call`, such as `G-52`. Make one per ball (75 for a standard game), set the draw's entry card type to Bingo Ball and its key field to `call`, and set the number of winners to the number of balls. Each spin then calls one ball, and no ball is called twice.\n",
+      "ref": {
+        "module": "../bingo",
+        "name": "BingoBall"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Bingo Ball",
+      "cardDescription": "One ball in a bingo game. The entry type a bingo draw gathers.",
+      "cardInfo": {
+        "name": "Bingo Ball",
+        "summary": "One ball in a bingo game. The entry type a bingo draw gathers."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../BingoBall/b-1"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

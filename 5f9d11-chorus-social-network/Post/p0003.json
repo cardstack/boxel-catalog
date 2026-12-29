@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0003",
+      "network": "main",
+      "authorHandle": "robin",
+      "authorName": "Robin Vale",
+      "authorHue": 11,
+      "body": "Finally sent the arete I have been projecting for three weeks #bouldering #sendit",
+      "createdAt": "2026-10-30T15:22:54Z",
+      "reactions": [
+        {
+          "actor": "junoo",
+          "actorName": "Juno Orsini",
+          "actorHue": 131,
+          "kind": "like",
+          "at": "2026-10-30T17:40:37Z"
+        },
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "kind": "wow",
+          "at": "2026-10-30T22:14:23Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

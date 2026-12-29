@@ -24,7 +24,7 @@
         "teamName": "Facilities",
         "since": "2026-08-11T01:00:00.000Z",
         "how": "assigned",
-        "ownerId": "../Employee/priya-nair"
+        "ownerId": "../../hr/Employee/priya-nair"
       },
       "checklist": {
         "title": "Fire extinguisher round \u2014 Floor 2",
@@ -101,7 +101,7 @@
       },
       "labour": [
         {
-          "workerId": "../Employee/priya-nair",
+          "workerId": "../../hr/Employee/priya-nair",
           "workerName": "Priya Nair",
           "hours": 2,
           "rate": {
@@ -133,7 +133,7 @@
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-maintenance"
         }
       }
     },

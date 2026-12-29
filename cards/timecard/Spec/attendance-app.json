@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Time Card\n\nThe app for the attendance cards. Everyone sees their own Attendance Record with its check-in button, their leave balances and requests, and a form to ask for time off. Someone who manages people also sees who is in, out, away or late today, and the leave waiting on them.\n\nSet `name`, and `timezone` to the organization's IANA time zone, such as `America/New_York`. It decides what counts as today, late and early. Without it the app uses UTC.\n\n```ts\nimport { AttendanceApp } from '@cardstack/catalog/cards/timecard/attendance-app';\n```\n\n### Setting it up\n1. Create an Attendance Record for each person for the year, with their `userId`, their manager's `managerUserId`, a schedule and leave allowances.\n2. Add a realm policy so people reach only their own records and managers their team's.\n3. To require being on site, set up a Reception Display.\n\nThe app stores no records of its own. It asks the workspace for the cards that belong to whoever is signed in, so two people see different pages.\n\n### Non-goals\nNo payroll, overtime or shift planning. It doesn't create the yearly records.\n\n### Example\n`AttendanceApp/time-card`. The sample records belong to made-up people, so it opens empty for you.",
+      "ref": {
+        "module": "../attendance-app",
+        "name": "AttendanceApp"
+      },
+      "specType": "app",
+      "containedExamples": [],
+      "cardTitle": "Time Card",
+      "cardDescription": "One page for checking in and out and asking for leave. Managers also see who is in today and what needs their approval.",
+      "cardInfo": {
+        "name": "Time Card",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../AttendanceApp/time-card"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

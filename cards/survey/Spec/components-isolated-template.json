@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Isolated Template\n\nA shared module of the catalog's `cards/survey` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: SurveyIsolated.",
+      "ref": {
+        "module": "../components/isolated-template",
+        "name": "SurveyIsolated"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Isolated Template",
+      "cardDescription": "Isolated Template: a shared module in cards/survey that exports SurveyIsolated.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ticketNumber": "R-107",
+      "buyer": "Daniel",
+      "className": "6 Teratai"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../raffle-ticket",
+        "name": "RaffleTicket"
+      }
+    }
+  }
+}

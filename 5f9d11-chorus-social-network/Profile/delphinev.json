@@ -1,0 +1,47 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main"
+    },
+    "relationships": {
+      "person": {
+        "links": {
+          "self": "../Person/delphinev"
+        }
+      },
+      "posts.0": {
+        "links": {
+          "self": "../Post/p0015"
+        }
+      },
+      "posts.1": {
+        "links": {
+          "self": "../Post/p0016"
+        }
+      },
+      "posts.2": {
+        "links": {
+          "self": "../Post/p0017"
+        }
+      },
+      "posts.3": {
+        "links": {
+          "self": "../Post/p0014"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Profile"
+      }
+    }
+  }
+}

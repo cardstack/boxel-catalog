@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## AI Copilot\n\nAsks an AI model for a draft about one support case and returns it. It never saves a card: an agent edits the draft and saves it as their own reply.\n\n```ts\nimport AiCopilotCommand from '@cardstack/catalog/cards/support-case/commands/ai-copilot-command';\n```\n\nInput:\n- `case`: required.\n- `intent`: `draft-reply` (the default), `summarize-thread` or `suggest-next-action`. Anything else is refused.\n- `replies` and `articles`: the case's thread and the knowledge-base articles to draw on. The caller loads both; the command doesn't look for more.\n- `llmModel`: the model to ask. A default is used when it is empty.\n\nThe result has the `draft` and `citations`, the titles of the articles the model says it used.\n\n### What leaves Boxel\nThe case's subject, status, severity and problem statement, the text of each reply, and the title and text of each article go to the model. Customer addresses and agent names are not sent, except where they appear in that text.\n\n### Non-goals\nDoesn't send anything to a customer, and doesn't check the draft or its citations.",
+      "ref": {
+        "module": "../commands/ai-copilot-command",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "AI Copilot",
+      "cardDescription": "Drafts a reply, a thread summary or next steps for a support case with an AI model. A person reviews every draft.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

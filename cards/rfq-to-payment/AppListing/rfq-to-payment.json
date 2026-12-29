@@ -1,0 +1,518 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "RFQ to Payment",
+      "summary": "Run purchasing from the first request to the approved vendor bill. Bring your vendors, what your team asks to buy and each vendor's quote, and every order moves through quote comparison, approval by amount, goods receipt and a three-way match of order, receipt and invoice. You get one dashboard that counts what is waiting at each stage, shows committed and actual spend against each budget, and opens exactly the records behind every number. An award is refused when the quote has expired or the vendor's insurance has lapsed. It stops at approved for payment; paying the bill happens outside this app.\n\nShown here with a sample laptop refresh, four purchase orders and three vendor invoices from made-up companies. Replace them with your own.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/rfq-to-payment-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/rfq-to-payment-console"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/rfq-to-payment-data"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../commerce/Spec/approve-invoice-for-payment-command"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../commerce/Spec/compact-parts"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../commerce/Spec/deal"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../commerce/Spec/invoice-number-field"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../commerce/Spec/invoice"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../commerce/Spec/line-item-totals"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../commerce/Spec/line-item"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../commerce/Spec/order"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../commerce/Spec/payment-method-field"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../commerce/Spec/payment-status"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../commerce/Spec/payment-terms-field"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../commerce/Spec/payment"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../commerce/Spec/proposal"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../commerce/Spec/quote"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../commerce/Spec/record-payment"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../commerce/Spec/subscription"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../commerce/Spec/tax-breakdown-field"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../commerce/Spec/tax-jurisdiction"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../crm/Spec/account"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../crm/Spec/close-won"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../crm/Spec/contact"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../crm/Spec/money"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../crm/Spec/opportunity"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../crm/Spec/pipeline-stage"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../crm/Spec/record-views"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../crm/Spec/user"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../crm/Spec/utils"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../hr/Spec/approval-chain-field"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../hr/Spec/approval-step-field"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../hr/Spec/approve-chain-step-command"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../hr/Spec/hr-ui"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../hr/Spec/scorecard-field"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../../legal/Spec/compact-card"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../../legal/Spec/contract-status-field"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../../legal/Spec/contract-type"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../../legal/Spec/contract"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../../legal/Spec/governing-law-field"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../../legal/Spec/legal-entity"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../../legal/Spec/legal-party-role-field"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../../legal/Spec/legal-ui"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../../legal/Spec/risk-rating-field"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../../legal/Spec/signatory"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../../legal/Spec/signature-block-field"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../../procurement/Spec/approve-purchase-order-command"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../../procurement/Spec/award-rfq-command"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../../procurement/Spec/budget-utilization-field"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../../procurement/Spec/goods-receipt"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../../procurement/Spec/onboard-vendor-command"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../../procurement/Spec/po-number-field"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../../procurement/Spec/po-status-field"
+        }
+      },
+      "specs.58": {
+        "links": {
+          "self": "../../procurement/Spec/procurement-budget"
+        }
+      },
+      "specs.59": {
+        "links": {
+          "self": "../../procurement/Spec/purchase-requisition"
+        }
+      },
+      "specs.60": {
+        "links": {
+          "self": "../../procurement/Spec/receive-goods-command"
+        }
+      },
+      "specs.61": {
+        "links": {
+          "self": "../../procurement/Spec/resolve-variance-command"
+        }
+      },
+      "specs.62": {
+        "links": {
+          "self": "../../procurement/Spec/rfq-status-field"
+        }
+      },
+      "specs.63": {
+        "links": {
+          "self": "../../procurement/Spec/send-rfq-command"
+        }
+      },
+      "specs.64": {
+        "links": {
+          "self": "../../procurement/Spec/three-way-match-panel"
+        }
+      },
+      "specs.65": {
+        "links": {
+          "self": "../../procurement/Spec/three-way-match"
+        }
+      },
+      "specs.66": {
+        "links": {
+          "self": "../../procurement/Spec/vendor-profile"
+        }
+      },
+      "specs.67": {
+        "links": {
+          "self": "../../procurement/Spec/vendor-quote"
+        }
+      },
+      "specs.68": {
+        "links": {
+          "self": "../../procurement/Spec/vendor"
+        }
+      },
+      "specs.69": {
+        "links": {
+          "self": "../../shared/Spec/compact-format"
+        }
+      },
+      "specs.70": {
+        "links": {
+          "self": "../../shared/Spec/compact-parts"
+        }
+      },
+      "specs.71": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.72": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../RfqToPaymentApp/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../procurement/Rfq/q1-laptop-refresh"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../procurement/PurchaseRequisition/laptop-refresh"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../procurement/VendorQuote/acme-laptop-refresh"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../procurement/VendorQuote/techsource-laptop-refresh"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../procurement/PurchaseOrder/po-2026-0029"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../procurement/PurchaseOrder/po-2026-0038"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../procurement/PurchaseOrder/po-2026-0042"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../procurement/PurchaseOrder/po-2026-0051"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../procurement/GoodsReceipt/gr-aug-1"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../procurement/GoodsReceipt/gr-po-2026-0038"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../procurement/ProcurementBudget/it-hardware-fy26q1"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../procurement/VendorProfile/acme-supply"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../procurement/VendorProfile/norvik-ltd"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../procurement/VendorProfile/techsource"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../procurement/Vendor/acme-supply"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../procurement/Vendor/techsource"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-n-4466"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-n-4471"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../commerce/Invoice/inv-n-4480"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/operations-supply-chain"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/accounting-finance"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/rfq-to-payment.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/rfq-to-payment.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

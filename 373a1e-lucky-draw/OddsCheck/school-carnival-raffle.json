@@ -1,0 +1,28 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Raffle odds check"
+      }
+    },
+    "relationships": {
+      "draw": {
+        "links": {
+          "self": "../LuckyDraw/school-carnival-raffle"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/carnival"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../odds-check",
+        "name": "OddsCheck"
+      }
+    }
+  }
+}

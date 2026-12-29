@@ -139,7 +139,11 @@ export const CeTable: TemplateOnlyComponent<{
         {{#let (if @isSelected (@isSelected row)) as |selected|}}
           <tr data-selected={{if selected 'true'}}>
             {{#each @columns as |col|}}
-              <td data-align={{col.align}} data-kind={{col.kind}}>
+              <td
+                data-align={{col.align}}
+                data-kind={{col.kind}}
+                data-test-cell={{col.label}}
+              >
                 {{#if (eq col.kind 'custom')}}
                   {{yield row col to='cell'}}
                 {{else if (eq col.kind 'dot')}}

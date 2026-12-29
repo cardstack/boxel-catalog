@@ -15,7 +15,9 @@
         "name": "Complete Work Order",
         "summary": "The single writer of Work Order completion — checklist and labour gated, plan advanced on success."
       },
-      "containedExamples": []
+      "containedExamples": [],
+      "cardDescription": "The single writer of Work Order completion — checklist and labour gated, plan advanced on success.",
+      "cardTitle": "Complete Work Order"
     },
     "meta": {
       "adoptsFrom": {

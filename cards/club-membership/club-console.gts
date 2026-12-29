@@ -40,7 +40,7 @@ import { SurveyResponse } from '../survey/survey-response';
 import { PointsTransaction } from '../loyalty/loyalty-account';
 import { tierOption } from '../loyalty/loyalty-tier-field';
 import { Member, MemberTierField } from './member';
-import { Match } from './match';
+import { Match, paymentLabel } from './match';
 import RecordAttendanceCommand from './commands/record-attendance-command';
 import type { ClubMembership } from './club-membership';
 
@@ -250,6 +250,14 @@ export class ClubConsole extends Component<typeof ClubMembership> {
   get tab() {
     return TABS[this.activeTab];
   }
+  get clubInitials() {
+    return (this.args.model?.clubName?.trim() || 'Club Membership')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word.charAt(0).toUpperCase())
+      .join('');
+  }
   get eyebrow() {
     return 'Membership & Ticketing · Club';
   }
@@ -346,7 +354,10 @@ export class ClubConsole extends Component<typeof ClubMembership> {
   // ---- bookings -----------------------------------------------------------
 
   get unpaid(): Booking[] {
-    return this.bookings.filter((b) => b.paymentStatus !== 'Paid');
+    // Waived and Refunded owe nothing.
+    return this.bookings.filter(
+      (b) => paymentLabel(b.paymentStatus) === 'Unpaid',
+    );
   }
 
   get visibleBookings(): Booking[] {
@@ -369,7 +380,11 @@ export class ClubConsole extends Component<typeof ClubMembership> {
     return this.activeTab === 'dashboard' || this.activeTab === 'operations';
   }
   paymentTone = (b: Booking): Tone =>
-    b.paymentStatus === 'Paid' ? 'ok' : 'warn';
+    b.paymentStatus === 'Paid'
+      ? 'ok'
+      : paymentLabel(b.paymentStatus) === 'Unpaid'
+        ? 'warn'
+        : 'neutral';
 
   // ---- dashboard ----------------------------------------------------------
 
@@ -491,17 +506,6 @@ export class ClubConsole extends Component<typeof ClubMembership> {
       this.matches[this.matches.length - 1]
     );
   }
-
-  bookedFor = (match: Match): number =>
-    (match.ticketsSold ?? 0) +
-    this.bookings
-      .filter((b) => b.event?.id === match.id)
-      .reduce((sum, b) => sum + (b.quantity ?? 1), 0);
-
-  bookedPct = (match: Match): number => {
-    let total = match.capacity?.total;
-    return total ? Math.min(100, (this.bookedFor(match) / total) * 100) : 0;
-  };
 
   matchWhen = (match?: Match) =>
     match?.startsAt
@@ -727,7 +731,9 @@ export class ClubConsole extends Component<typeof ClubMembership> {
       : m.status === 'Cancelled'
         ? 'bad'
         : 'neutral';
-  booked = (m: Match) => num(this.bookedFor(m));
+  // ticketsSold is the box office's whole tally (see Match), so bookings
+  // are not added on top of it.
+  sold = (m: Match) => num(m.ticketsSold ?? 0);
   soldOf = (m: Match) =>
     `${num(m.ticketsSold ?? 0)} / ${num(m.capacity?.total ?? 0)} tickets`;
   soldPct = (m: Match) =>
@@ -788,7 +794,11 @@ export class ClubConsole extends Component<typeof ClubMembership> {
         >
           <:header as |bar|>
             <div class='brand'>
-              <span class='brand-mark' aria-hidden='true'>NF</span>
+              <span
+                class='brand-mark'
+                aria-hidden='true'
+                data-test-club-mark
+              >{{this.clubInitials}}</span>
               {{#unless bar.collapsed}}
                 <span class='brand-name'>{{if
                     @model.clubName
@@ -891,7 +901,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
               {{#if (eq this.activeTab 'dashboard')}}
                 <section class='strip n6' aria-label='Key numbers'>
                   {{#each this.stats as |s|}}
-                    <div class='stat'>
+                    <div class='stat' data-test-stat={{s.label}}>
                       <span class='st'><span class='dot {{s.tone}}'></span><span
                           class='cap'
                         >{{s.label}}</span></span>
@@ -1220,7 +1230,7 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                             <th scope='col'>Kick-off</th>
                             <th scope='col'>Competition</th>
                             <th scope='col'>Venue</th>
-                            <th scope='col' class='end'>Booked</th>
+                            <th scope='col' class='end'>Sold</th>
                             <th scope='col'>Status</th>
                           </tr>
                         </:head>
@@ -1241,9 +1251,10 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                               <td>{{m.homeAway}}</td>
                               <td class='end'><span class='booked'><span
                                     class='mono'
-                                  >{{this.booked m}}</span><ProgressBar
-                                    aria-label='{{this.fixtureName m}} booked'
-                                    @value={{this.bookedPct m}}
+                                    data-test-sold={{this.fixtureName m}}
+                                  >{{this.sold m}}</span><ProgressBar
+                                    aria-label='{{this.fixtureName m}} sold'
+                                    @value={{this.soldPct m}}
                                     @max={{100}}
                                   /></span></td>
                               <td><span class='st strong'><span
@@ -1316,7 +1327,9 @@ export class ClubConsole extends Component<typeof ClubMembership> {
                                   <td>{{if b.rsvp b.rsvp '—'}}</td>
                                   <td><span class='st strong'><span
                                         class='dot {{this.paymentTone b}}'
-                                      ></span>{{b.paymentStatus}}</span></td>
+                                      ></span>{{paymentLabel
+                                        b.paymentStatus
+                                      }}</span></td>
                                 </tr>
                               {{/each}}
                             </:body>
@@ -1521,13 +1534,6 @@ export class ClubConsole extends Component<typeof ClubMembership> {
       .head {
         display: grid;
         gap: var(--boxel-sp-5xs);
-      }
-      h1 {
-        font-family: var(--font-heading);
-        font-weight: 400;
-        font-size: 2.5rem; /* ladder 40px page title: no Boxel display token */
-        line-height: 1;
-        text-transform: uppercase;
       }
       h2 {
         font-size: var(--boxel-font-size-xs);

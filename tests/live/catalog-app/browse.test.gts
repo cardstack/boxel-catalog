@@ -1,6 +1,8 @@
 import {
+  blur,
   click,
   find,
+  focus,
   waitFor,
   waitUntil,
   fillIn,
@@ -519,6 +521,80 @@ export function runTests() {
             .hasText('CardListing - Author');
         });
 
+        // The host marks a search result it has swapped for the live card.
+        function assertPrerendered(assert: Assert, tile: string) {
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+          assert
+            .dom(tile)
+            .hasAttribute('data-hydration', 'none', 'the tile is prerendered');
+        }
+
+        // A native button turns Enter into a click, so these cover the keyboard
+        // as well as a click made before the tile has hydrated.
+        test('clicking "Remix" on a tile before it is hydrated opens the listing details with the remix panel', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assertPrerendered(assert, tile);
+          await click(`${tile} [data-test-listing-fitted-remix]`);
+          await waitForCardOnStack(authorListingId);
+          assert
+            .dom(
+              `[data-test-stack-card="${authorListingId}"] [data-remix-panel].is-focused`,
+            )
+            .exists('the detail view opens with its remix panel focused');
+        });
+
+        test('clicking "Preview" on a tile before it is hydrated opens the first example', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          assertPrerendered(assert, tile);
+          await click(`${tile} [data-test-listing-fitted-preview]`);
+          await waitForCardOnStack(
+            `${nonCatalogRealmURL}author/Author/example`,
+          );
+          assert
+            .dom(`[data-test-stack-card="${authorListingId}"]`)
+            .doesNotExist('the listing details stay closed');
+        });
+
+        test('a tile does not hydrate while one of its buttons has focus', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          await focus(`${tile} [data-test-listing-fitted-details]`);
+          await triggerEvent(tile, 'mouseenter');
+          await getService('store').loaded();
+          await settled();
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+          assert
+            .dom(`${tile} [data-test-listing-fitted-details]`)
+            .isFocused('the button keeps the focus');
+
+          await blur(`${tile} [data-test-listing-fitted-details]`);
+          await waitFor(`${tile}[data-test-hydrated-card]`);
+        });
+
+        test('a tile does not hydrate between the press and the release of a click', async function (assert) {
+          let tile = `[data-test-cards-grid-item="${authorListingId}"]`;
+          await selectTab('card');
+          await waitForGrid();
+          await waitForCardOnGrid(authorListingId, 'Author');
+          await triggerEvent(tile, 'pointerdown');
+          await triggerEvent(tile, 'mouseenter');
+          await getService('store').loaded();
+          await settled();
+          assert.dom(`${tile}[data-test-hydrated-card]`).doesNotExist();
+
+          await triggerEvent(tile, 'click');
+          await waitForCardOnStack(authorListingId);
+          assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
+        });
+
         test('fitted card shows a screenshot when present and a monogram cover when not', async function (assert) {
           await selectTab('card');
           await waitForGrid();
@@ -617,13 +693,13 @@ export function runTests() {
               .dom(`[data-test-cards-grid-item="${pirateSkillListingId}"]`)
               .doesNotExist('no skill in the showcase grid');
             assert
-              .dom('[data-test-type-pill="card"]')
+              .dom('[data-test-type-pills] input[value="card"]')
               .exists('showcase shows a pill for a type it lists');
             assert
-              .dom('[data-test-type-pill="skill"]')
+              .dom('[data-test-type-pills] input[value="skill"]')
               .doesNotExist('showcase shows no Skills pill');
             assert
-              .dom('[data-test-type-pill="theme"]')
+              .dom('[data-test-type-pills] input[value="theme"]')
               .doesNotExist('showcase shows no Themes pill');
 
             await fillIn('[data-test-storefront-search]', 'Pirate');
@@ -634,8 +710,8 @@ export function runTests() {
           });
 
           test('a type pill filters the gallery to that listing type', async function (assert) {
-            await click('[data-test-type-pill="card"]');
-            await click('[data-test-type-pill="skill"]');
+            await click('[data-test-type-pills] input[value="card"]');
+            await click('[data-test-type-pills] input[value="skill"]');
             await waitUntil(
               () =>
                 document.querySelectorAll(
@@ -654,6 +730,29 @@ export function runTests() {
               .hasClass('is-active', 'the type pills mirror the nav tabs');
           });
 
+          test('type pills show how many listings each type has', async function (assert) {
+            let pill = (key: string) =>
+              find(`[data-test-type-pills] input[value="${key}"]`)
+                ?.closest('label')
+                ?.textContent?.replace(/\s+/g, '');
+            await waitUntil(() => /[0-9]/.test(pill('all') ?? ''), {
+              timeout: 10_000,
+            });
+            assert.strictEqual(pill('all'), 'All8', 'as many as the showcase');
+            assert.strictEqual(pill('card'), 'Card6');
+            assert.strictEqual(pill('field'), 'Field1');
+            assert.strictEqual(pill('component'), 'Component0');
+
+            await selectTab('skill');
+            await waitUntil(() => pill('skill'), { timeout: 10_000 });
+            assert.strictEqual(
+              pill('all'),
+              'All8',
+              'the same from another tab',
+            );
+            assert.strictEqual(pill('skill'), 'Skill2');
+          });
+
           test('a tab and a search combine', async function (assert) {
             await selectTab('skill');
             await fillIn('[data-test-storefront-search]', 'Pirate');
@@ -667,6 +766,89 @@ export function runTests() {
             assert
               .dom(`[data-test-cards-grid-item="${pirateSkillListingId}"]`)
               .exists('only the skill matching the search remains');
+          });
+
+          let tileIds = () =>
+            [...document.querySelectorAll('[data-test-cards-grid-item]')].map(
+              (tile) => tile.getAttribute('data-test-cards-grid-item'),
+            );
+
+          let chooseSort = async (label: string) => {
+            await click('[data-test-catalog-sort]');
+            let option = [
+              ...document.querySelectorAll('[role="menuitemradio"]'),
+            ].find((item) => item.textContent?.trim() === label);
+            await click(option!);
+          };
+
+          test('Newest first puts the newest listing at the front', async function (assert) {
+            // Neither first nor last by title, so only its age puts it first.
+            let newestListingId = `${nonCatalogRealmURL}Listing/middle`;
+            // The suite's clock stands still, so it has to move on for this
+            // listing to be created later than the fixtures.
+            let clock = globalThis as { __boxelNow?: number };
+            let pinned = clock.__boxelNow!;
+            clock.__boxelNow = pinned + 60_000;
+            try {
+              await getService('card-service').saveSource(
+                new URL(`${newestListingId}.json`),
+                JSON.stringify({
+                  data: {
+                    type: 'card',
+                    attributes: { name: 'Middle', cardTitle: 'Middle' },
+                    meta: {
+                      adoptsFrom: {
+                        module: `${catalogRealmURL}catalog-app/listing/listing`,
+                        name: 'CardListing',
+                      },
+                    },
+                  },
+                }),
+                'create-file',
+              );
+            } finally {
+              clock.__boxelNow = pinned;
+            }
+            await waitForCardOnGrid(newestListingId);
+
+            // A live update appends a new card without moving the ones on
+            // screen, so choose the sort again to search in its order.
+            await chooseSort('A-Z');
+            await waitUntil(() => tileIds().indexOf(newestListingId) > 0, {
+              timeout: 10_000,
+            });
+            await chooseSort('Newest first');
+            await waitUntil(() => tileIds()[0] === newestListingId, {
+              timeout: 10_000,
+            });
+            assert.strictEqual(tileIds()[0], newestListingId);
+          });
+
+          test('the sort menu orders the gallery by title in either direction', async function (assert) {
+            let authorIsBeforePerson = () => {
+              let ids = tileIds();
+              let author = ids.indexOf(authorListingId);
+              let person = ids.indexOf(personListingId);
+              return author === -1 || person === -1
+                ? undefined
+                : author < person;
+            };
+
+            assert
+              .dom('[data-test-catalog-sort]')
+              .hasText('Newest first', 'the menu starts on Newest first');
+
+            await chooseSort('Z-A');
+            await waitUntil(() => authorIsBeforePerson() === false, {
+              timeout: 10_000,
+            });
+            assert.dom('[data-test-catalog-sort]').hasText('Z-A');
+
+            await chooseSort('A-Z');
+            await waitUntil(() => authorIsBeforePerson() === true, {
+              timeout: 10_000,
+            });
+            assert.dom('[data-test-catalog-sort]').hasText('A-Z');
           });
 
           test('a non-matching search shows no results and "Show everything" resets', async function (assert) {

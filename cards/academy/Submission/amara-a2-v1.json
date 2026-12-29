@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "version": 1,
+      "submittedAt": "2026-05-31T21:05:00.000Z",
+      "submissionStatus": "graded",
+      "text": "Monthly cohorts Jan\u2013Apr. Month-2 retention fell from 61% to 48% after the pricing change; the drop sits entirely in single-depot accounts.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "enrollment": {
+        "links": {
+          "self": "../Enrollment/amara-paf-101-spring"
+        }
+      },
+      "assignment": {
+        "links": {
+          "self": "../Assignment/a2-cohort-analysis"
+        }
+      },
+      "grade": {
+        "links": {
+          "self": "../Grade/amara-a2"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-academy"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../submission",
+        "name": "Submission"
+      }
+    }
+  }
+}

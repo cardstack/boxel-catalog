@@ -269,6 +269,7 @@ class PairsView extends GlimmerComponent<{
           <li><button
               type='button'
               class='pv-row'
+              data-test-pair={{r.title}}
               {{on 'click' (fn @onOpen r.card)}}
             >
               {{#if r.photo}}<img
@@ -295,6 +296,7 @@ class PairsView extends GlimmerComponent<{
           <li><button
               type='button'
               class='pv-tile'
+              data-test-pair={{r.title}}
               {{on 'click' (fn @onOpen r.card)}}
             >
               {{#if r.photo}}<img
@@ -547,16 +549,19 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
   openCard = (card: CardDef) => this.args.viewCard?.(card, 'isolated');
   selectOrder = (row: OrderRow) => (this.selectedOrderId = row.card.id);
 
-  private create(cardClass: typeof CardDef) {
+  private create(cardClass: typeof CardDef, attributes?: Record<string, any>) {
     let ref = identifyCard(cardClass);
     let realm = this.realms?.[0];
     if (ref && realm) {
-      this.args.createCard?.(ref, undefined, { realmURL: new URL(realm) });
+      this.args.createCard?.(ref, undefined, {
+        realmURL: new URL(realm),
+        doc: { data: { attributes, meta: { adoptsFrom: ref } } },
+      });
     }
   }
   addItem = () => this.create(CollectionItem);
   addSet = () => this.create(CompletionSet);
-  addListing = () => this.create(Listing);
+  addListing = () => this.create(Listing, { listingStatus: 'active' });
 
   // --- sidebar counts ---
   badge = (tab: TabId) =>
@@ -609,8 +614,23 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
     } as any);
     return `${diff >= 0 ? '+' : '−'}${label} ${diff >= 0 ? 'over' : 'under'} paid`;
   }
+  // A pair is for sale when an active Listing points at it. The item's own
+  // `listedAt` is a second copy of that fact, and New listing never sets it.
+  @cached
+  get listedItemIds() {
+    return new Set(this.activeListings.map((l) => l.collectionItem?.id));
+  }
+  isForSale = (i: any) => this.listedItemIds.has(i.id);
+  @cached
+  get pendingItemIds() {
+    return new Set(
+      this.authRecords
+        .filter((a) => a.outcome === 'pending')
+        .map((a) => a.item?.id),
+    );
+  }
   get forSaleCount() {
-    return this.items.filter((i) => i.forSale).length;
+    return this.items.filter(this.isForSale).length;
   }
   get verifiedCount() {
     return this.items.filter((i) => i.verified).length;
@@ -625,8 +645,10 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
     marks: [
       i.verified
         ? { label: 'Verified', hue: 'green' }
-        : { label: 'Authenticating', hue: 'slate' },
-      ...(i.forSale ? [{ label: 'For sale', hue: 'orange' }] : []),
+        : this.pendingItemIds.has(i.id)
+          ? { label: 'Authenticating', hue: 'amber' }
+          : { label: 'Not verified', hue: 'slate' },
+      ...(this.isForSale(i) ? [{ label: 'For sale', hue: 'orange' }] : []),
     ],
   });
 
@@ -645,7 +667,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
       .filter(
         (i) =>
           (this.chip === 'all' ||
-            (this.chip === 'for-sale' ? i.forSale : !i.forSale)) &&
+            this.isForSale(i) === (this.chip === 'for-sale')) &&
           has([i.itemTitle, i.variantLabel, i.condition?.code], this.search),
       )
       .map(this.itemRow);
@@ -665,7 +687,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
       )
       .map((l) => ({
         card: l,
-        title: l.productTitle ?? 'Untitled listing',
+        title: l.productTitle || 'Untitled listing',
         meta: [l.variantLabel, l.conditionCode].filter(Boolean).join(' · '),
         price: formatMoney(l.price) || '—',
         photo: l.photos?.primaryUrl,
@@ -815,6 +837,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
   <template>
     <Sidebar
       class='sc'
+      data-test-app='sneaker-collection'
       @label='Sneaker Collection'
       @collapsible='rail'
       @railBreakpoint={{1100}}
@@ -848,6 +871,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
               @active={{eq this.tab t.id}}
               @collapsed={{bar.collapsed}}
               @onClick={{fn this.selectTab t.id}}
+              data-test-tab={{t.id}}
             />
           {{/each}}
         </SidebarGroup>
@@ -904,10 +928,10 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
                       'checks pending'
                     }}
                   /></div>
-                <div class='sc-stat'><Stat
+                <div class='sc-stat' data-test-stat='for-sale'><Stat
                     @label='For sale'
                     @value={{this.forSaleCount}}
-                    @hint='pairs marked for sale'
+                    @hint='pairs with an active listing'
                   /></div>
               </section>
               {{#let
@@ -1213,6 +1237,7 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
                         @size='s'
                         @display={{if (eq form 'icon') 'icon' 'label'}}
                         @label='New listing'
+                        data-test-new-listing
                         {{on 'click' this.addListing}}
                       >New listing</Button>
                     </lc.Slot>
@@ -1541,10 +1566,10 @@ class SneakerCollectionIsolated extends Component<typeof SneakerCollectionApp> {
       }
       .sc-h1 {
         font-family: var(--boxel-heading-font-family);
-        font-weight: 400;
-        font-size: var(--boxel-font-size-2xl);
-        line-height: 1;
-        text-transform: uppercase;
+        font-size: var(--boxel-heading-font-size);
+        font-weight: var(--boxel-heading-font-weight);
+        line-height: var(--boxel-heading-line-height);
+        letter-spacing: var(--boxel-heading-letter-spacing);
       }
       .sc-sub,
       .sc-meta {
@@ -1779,7 +1804,6 @@ export class SneakerCollectionApp extends CardDef {
         pairs: String(items.length),
         value: sumByCurrency(items.map((i) => i.lastKnownValue)),
         verified: String(items.filter((i) => i.verified).length),
-        forSale: String(items.filter((i) => i.forSale).length),
         listings: String(
           this.rows(this.listings).filter((l) => l.listingStatus === 'active')
             .length,
@@ -1799,7 +1823,6 @@ export class SneakerCollectionApp extends CardDef {
         <:details>{{#if this.s}}
             <Detail @label='Collection value' @value={{this.s.value}} />
             <Detail @label='Authenticated' @value={{this.s.verified}} />
-            <Detail @label='For sale' @value={{this.s.forSale}} />
             <Detail @label='Active listings' @value={{this.s.listings}} />
           {{/if}}</:details>
       </RichFittedCard>

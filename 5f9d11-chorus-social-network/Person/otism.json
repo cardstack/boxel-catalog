@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "otism",
+      "name": "Otis Marsh",
+      "bio": "Levain whisperer.",
+      "location": "Lyon",
+      "hue": 150,
+      "community": "bakers",
+      "joinedAt": "2026-03-03T07:28:24Z",
+      "network": "main",
+      "followingHandles": [
+        "junoo"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}
