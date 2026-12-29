@@ -86,7 +86,6 @@ function resolveRef(from, ref) {
 /** The files a preview of `changed` needs, relative to the current directory. */
 export function previewPaths(changed) {
   let out = new Set();
-  let queue = [];
   let add = (path) => {
     path = normalize(path);
     if (
@@ -97,7 +96,6 @@ export function previewPaths(changed) {
     )
       return;
     out.add(path);
-    queue.push(path);
   };
   let addTree = (path) => {
     let s = stat(path);
@@ -113,8 +111,8 @@ export function previewPaths(changed) {
   for (let unit of new Set(changed.map(unitOf))) {
     if (unit) addTree(unit);
   }
-  while (queue.length) {
-    let file = queue.shift();
+  // Set iteration visits paths added along the way, once per path.
+  for (let file of out) {
     let source = readFileSync(file, 'utf8');
     let patterns = /\.(gts|ts|js)$/.test(file)
       ? CODE_REFS
