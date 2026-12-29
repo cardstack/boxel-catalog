@@ -1,6 +1,20 @@
 import { module, test } from 'qunit';
+import { click, settled } from '@ember/test-helpers';
+import { tracked } from '@glimmer/tracking';
 
-import { sampleWeather, WeatherLocation } from './weather-app';
+import { renderComponent } from '@cardstack/host/tests/helpers/render-component';
+import { setupBaseRealm } from '@cardstack/host/tests/helpers/base-realm';
+import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
+
+import type { CardContext } from '@cardstack/base/card-api';
+import type { KeyReadiness } from '@cardstack/runtime-common';
+
+import {
+  sampleWeather,
+  WeatherApp,
+  WeatherAppView,
+  WeatherLocation,
+} from './weather-app';
 
 const lisbon = new WeatherLocation({
   name: 'Lisbon',
@@ -8,6 +22,133 @@ const lisbon = new WeatherLocation({
   latitude: 38.7,
   longitude: -9.1,
 });
+
+const dubai = new WeatherLocation({
+  name: 'Dubai',
+  country: 'AE',
+  latitude: 25.3,
+  longitude: 55.3,
+});
+
+// What each key can do, as the host would answer it.
+class Keys {
+  @tracked shared: KeyReadiness = 'needs-admin';
+  @tracked own: KeyReadiness = 'needs-connect';
+  context = {
+    canInvoke: () => true,
+    keyReadiness: (operation: string) =>
+      operation.endsWith('Own') ? this.own : this.shared,
+  } as unknown as CardContext;
+}
+
+interface Call {
+  family: string;
+  source: string;
+  payload: Record<string, unknown>;
+  answer: (celsius: number) => Promise<void>;
+}
+
+// The app with its calls held until the test answers them, in any order.
+function appWith(keys: Keys) {
+  let calls: Call[] = [];
+  let app = new WeatherApp({ units: 'metric', locations: [lisbon, dubai] });
+  let view!: HeldApp;
+  class HeldApp extends WeatherAppView {
+    constructor(owner: any, args: any) {
+      super(owner, args);
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      view = this;
+    }
+    call<T>(
+      family: string,
+      source: string,
+      payload: Record<string, unknown>,
+    ): Promise<T> {
+      return new Promise((resolve) => {
+        calls.push({
+          family,
+          source,
+          payload,
+          answer: async (celsius) => {
+            resolve(answerTo(family, payload, celsius) as T);
+            await flush();
+          },
+        });
+      });
+    }
+  }
+  return {
+    app,
+    calls,
+    get view() {
+      return view;
+    },
+    render: async () => {
+      await renderComponent(
+        <template>
+          <HeldApp @model={{app}} @context={{keys.context}} @canEdit={{true}} />
+        </template>,
+      );
+      await flush();
+    },
+    // Answers every call for a place in those units.
+    answer: async (
+      place: WeatherLocation,
+      units: string,
+      celsius: number,
+      from: Call[] = calls,
+    ) => {
+      for (let call of from.filter(
+        ({ payload }) =>
+          payload.lat === place.latitude && payload.units === units,
+      )) {
+        await call.answer(celsius);
+      }
+    },
+  };
+}
+
+function answerTo(
+  family: string,
+  { units }: Record<string, unknown>,
+  celsius: number,
+) {
+  if (family === 'airQuality') {
+    return { list: [{ main: { aqi: 1 } }] };
+  }
+  let temp = units === 'imperial' ? (celsius * 9) / 5 + 32 : celsius;
+  let dt = Date.UTC(2026, 3, 15, 9) / 1000;
+  let weather = [
+    { id: 800, main: 'Clear', description: 'clear sky', icon: '01d' },
+  ];
+  let main = { temp, temp_min: temp, temp_max: temp };
+  return family === 'forecast'
+    ? {
+        list: [{ dt: dt + 10800, main, weather, pop: 0 }],
+        city: { timezone: 0 },
+      }
+    : {
+        dt,
+        timezone: 0,
+        weather,
+        main: { ...main, feels_like: temp, pressure: 1015, humidity: 50 },
+        visibility: 10000,
+        wind: { speed: 1, deg: 0 },
+        clouds: { all: 0 },
+        sys: { sunrise: dt - 10800, sunset: dt + 36000 },
+      };
+}
+
+async function flush() {
+  await new Promise((r) => setTimeout(r, 0));
+  await settled();
+}
+
+function tile(name: string) {
+  return `[data-test-weather-place="${name}"] .place-temp`;
+}
+
+const SAMPLE = '[data-test-weather-sample]';
 
 export function runTests() {
   module('Unit | weather app sample data', function () {
@@ -37,6 +178,150 @@ export function runTests() {
     test('a place with no sample gets none, even with a sample’s name', function (assert) {
       let elsewhere = new WeatherLocation({ name: 'Lisbon', country: 'US' });
       assert.strictEqual(sampleWeather(elsewhere, 'metric'), undefined);
+    });
+  });
+
+  module('Rendering | weather app', function (hooks) {
+    setupRenderingTest(hooks);
+    setupBaseRealm(hooks);
+
+    test('sample weather gives way to live weather once a key is ready', async function (assert) {
+      let keys = new Keys();
+      let held = appWith(keys);
+      await held.render();
+      assert.dom(SAMPLE).exists();
+      assert.strictEqual(held.calls.length, 0, 'nothing is called for it');
+
+      keys.own = 'ready';
+      await flush();
+      assert.dom(SAMPLE).doesNotExist();
+      await held.answer(lisbon, 'metric', 11);
+      assert.dom(tile('Lisbon')).hasText('11°');
+      assert.dom(tile('Dubai')).hasText('—', 'not answered yet');
+    });
+
+    test('sample weather never hides a key that failed', async function (assert) {
+      let keys = new Keys();
+      let held = appWith(keys);
+      await held.render();
+
+      keys.own = 'over-budget';
+      await flush();
+      assert.dom(SAMPLE).doesNotExist();
+      assert
+        .dom('[data-test-weather-state="rate-limited"]')
+        .includesText('Today’s limit for your key is used up');
+
+      keys.shared = 'credential-rejected';
+      keys.own = 'needs-connect';
+      await flush();
+      assert.dom(SAMPLE).doesNotExist();
+      assert
+        .dom('[data-test-weather-state="needs-key"]')
+        .includesText('OpenWeatherMap rejected the workspace’s key');
+
+      keys.shared = 'over-budget';
+      await flush();
+      assert.dom(SAMPLE).doesNotExist();
+      assert
+        .dom('[data-test-weather-state="needs-key"]')
+        .includesText('Today’s weather limit for this workspace is used up');
+    });
+
+    test('a late answer never shows for another place', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      await click('[data-test-weather-remove="Lisbon"]');
+      await held.answer(lisbon, 'metric', 11);
+      assert.dom(tile('Dubai')).hasText('—');
+      await held.answer(dubai, 'metric', 33);
+      assert.dom(tile('Dubai')).hasText('33°');
+    });
+
+    test('a late answer never shows in the wrong units', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      held.view.setUnits('imperial');
+      await flush();
+      await held.answer(lisbon, 'imperial', 10);
+      await held.answer(lisbon, 'metric', 10);
+      assert.dom(tile('Lisbon')).hasText('50°');
+    });
+
+    test('an earlier load never replaces a refresh', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      let first = held.calls.splice(0);
+      // Loads are ordered by when they started, to the millisecond.
+      await new Promise((r) => setTimeout(r, 5));
+      held.view.refresh();
+      await flush();
+      await held.answer(lisbon, 'metric', 12);
+      await held.answer(lisbon, 'metric', 11, first);
+      assert.dom(tile('Lisbon')).hasText('12°');
+    });
+
+    test('every call uses the key that is ready now', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      await held.answer(lisbon, 'metric', 11);
+      await held.answer(dubai, 'metric', 33);
+
+      held.calls.length = 0;
+      keys.shared = 'ready';
+      await flush();
+      assert.strictEqual(held.calls.length, 4, 'loads with the shared key');
+      held.view.setUnits('imperial');
+      await flush();
+      await click('[data-test-weather-place="Lisbon"]');
+      await flush();
+      held.view.setQuery('Porto');
+      held.view.findCity.perform();
+      await flush();
+      let families = new Set(held.calls.map((c) => c.family));
+      assert.true(families.has('airQuality') && families.has('findCity'));
+      assert.deepEqual(
+        [...new Set(held.calls.map((c) => c.source))],
+        ['shared'],
+      );
+    });
+
+    test('only a place without weather is asked for', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      await held.answer(lisbon, 'metric', 11);
+      await held.answer(dubai, 'metric', 33);
+
+      held.calls.length = 0;
+      held.view.addCity({ name: 'Porto', country: 'PT', lat: 41.1, lon: -8.6 });
+      await flush();
+      assert.deepEqual(
+        held.calls.map((c) => [c.family, c.payload.lat]),
+        [
+          ['current', 41.1],
+          ['forecast', 41.1],
+        ],
+      );
+
+      held.calls.length = 0;
+      await click('[data-test-weather-remove="Porto"]');
+      await flush();
+      assert.strictEqual(held.calls.length, 0, 'removing asks for nothing');
+      assert.dom(tile('Lisbon')).hasText('11°');
+
+      held.view.refresh();
+      await flush();
+      assert.strictEqual(held.calls.length, 4, 'a refresh asks for them all');
     });
   });
 }

@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Weather",
-      "summary": "For keeping an eye on the weather in the places you care about: home, family, the next trip. See each one's temperature at a glance, then open it for the next day hour by hour, the 5-day forecast, air quality and a rain radar map. It opens with sample weather. For live weather, connect your own free OpenWeatherMap key, or share one key with everyone in your workspace. Your key is entered in Boxel's secure window and is never saved in the card.",
+      "summary": "For keeping an eye on the weather in the places you care about: home, family, the next trip. See each one's temperature at a glance, then open it for the next day hour by hour, the 5-day forecast, air quality and a rain radar map. It opens with sample weather. For live weather, connect your own free OpenWeatherMap key, or share one key with everyone who can edit your workspace. Your key is entered in Boxel's secure window and is never saved in the card.",
       "cardInfo": {
         "name": null,
         "summary": null,
