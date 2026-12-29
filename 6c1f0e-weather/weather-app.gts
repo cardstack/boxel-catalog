@@ -23,6 +23,7 @@ import {
 import { realmURL, type KeyReadiness } from '@cardstack/runtime-common';
 import { Alert } from '@cardstack/pretui/components/alert';
 import { Button } from '@cardstack/pretui/components/button';
+import { Chip } from '@cardstack/pretui/components/chip';
 import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { Input as TextInput } from '@cardstack/pretui/components/input';
 import { VisuallyHidden } from '@cardstack/pretui/components/visually-hidden';
@@ -611,12 +612,36 @@ class WeatherAppView extends GlimmerComponent<ViewSignature> {
   get selectedWeather(): PlaceWeather | undefined {
     return this.selected === undefined
       ? undefined
-      : this.places.get(this.selected);
+      : this.weatherFor(this.selected);
+  }
+
+  // Whether made-up weather stands in for the places that have some, so the
+  // app can be looked at before there is a key: in the catalog, or right
+  // after a remix. Only once readiness has answered for both keys that
+  // neither can be used, so a reader whose key works never sees it, and never
+  // in place of a rejected key, a used-up limit or a failed call.
+  get showsSample(): boolean {
+    return (
+      this.sharedReadiness !== undefined &&
+      this.ownReadiness !== undefined &&
+      !this.source &&
+      !this.loadedFrom &&
+      !this.problem &&
+      !this.ownRejected &&
+      !this.blockedRateLimited &&
+      this.args.model.locations.some((l) => sampleOf(l) !== undefined)
+    );
+  }
+
+  weatherFor(index: number): PlaceWeather | undefined {
+    return this.showsSample
+      ? sampleWeather(this.args.model.locations[index], this.units)
+      : this.places.get(index);
   }
 
   get rows() {
     return this.args.model.locations.map((location, index) => {
-      let weather = this.places.get(index)?.weather;
+      let weather = this.weatherFor(index)?.weather;
       let today = weather?.days[0];
       let country = countryOf(location);
       return {
@@ -1008,9 +1033,10 @@ class WeatherAppView extends GlimmerComponent<ViewSignature> {
         operation: this.ownOperation,
         reason: `${KEY_USE} Any OpenWeatherMap key works, even a free one.`,
         title: 'Weather needs an OpenWeatherMap key',
-        message:
-          'Add your key to see the weather here. Any OpenWeatherMap key works, even a free one.',
-        action: 'Add a key',
+        message: this.showsSample
+          ? 'This is sample weather. Connect your own OpenWeatherMap key to see it live. Any key works, even a free one.'
+          : 'Connect your key to see the weather here. Any OpenWeatherMap key works, even a free one.',
+        action: 'Connect your key',
       };
     }
     if (own === 'needs-reapproval') {
@@ -1030,7 +1056,9 @@ class WeatherAppView extends GlimmerComponent<ViewSignature> {
   // Opens the secure window for the key request as soon as the card sees
   // one, once per request: a reader who closes the window gets the prompt's
   // button instead of another window. A browser that blocks the popup gets
-  // the host's button that opens it.
+  // the host's button that opens it. While the app shows sample weather it
+  // waits for the button instead: someone looking at the app in the catalog
+  // hasn't asked to connect anything.
   askForKey = modifier(
     (_element: Element, [request]: [KeyRequest | undefined]) => {
       if (!request) {
@@ -1203,7 +1231,7 @@ class WeatherAppView extends GlimmerComponent<ViewSignature> {
       data-test-weather-app
       {{this.watchShares}}
       {{this.loadWhenReady this.source this.problem}}
-      {{this.askForKey this.keyRequest}}
+      {{this.askForKey (unless this.showsSample this.keyRequest)}}
     >
       <header class='app-bar'>
         {{#if this.selectedLocation}}
@@ -1217,6 +1245,9 @@ class WeatherAppView extends GlimmerComponent<ViewSignature> {
           <h1>{{@model.cardTitle}}</h1>
         {{/if}}
         <div class='app-bar-tools'>
+          {{#if this.showsSample}}
+            <Chip @tone='warning' data-test-weather-sample>Sample data</Chip>
+          {{/if}}
           {{#if this.canAddCity}}
             <Button
               @size='sm'
@@ -1308,8 +1339,13 @@ class WeatherAppView extends GlimmerComponent<ViewSignature> {
               @title='The weather isn’t available to you here'
               data-test-weather-state='not-allowed'
             >
-              This workspace doesn’t let you get the weather here. Whoever
-              manages it can allow it.
+              {{#if this.showsSample}}
+                This is sample weather. To see it live, remix the card into your
+                own workspace and connect an OpenWeatherMap key.
+              {{else}}
+                This workspace doesn’t let you get the weather here. Whoever
+                manages it can allow it.
+              {{/if}}
             </Alert>
           {{else if this.blockedRateLimited}}
             <Alert
@@ -1497,7 +1533,11 @@ class WeatherAppView extends GlimmerComponent<ViewSignature> {
       {{/if}}
 
       <footer class='app-footer'>
-        <span>Weather data from OpenWeatherMap.</span>
+        <span>{{if
+            this.showsSample
+            'Sample weather, not a real forecast.'
+            'Weather data from OpenWeatherMap.'
+          }}</span>
         {{#if this.updatedText}}<span>{{this.updatedText}}</span>{{/if}}
       </footer>
     </div>
@@ -2722,6 +2762,174 @@ function toWeather(
       };
     });
   return { offset, current, steps, days };
+}
+
+// ---------------------------------------------------------------------------
+// Sample weather
+// ---------------------------------------------------------------------------
+
+interface Sample {
+  // Hours ahead of UTC.
+  utc: number;
+  // Degrees Celsius.
+  low: number;
+  high: number;
+  // Local hours.
+  sunrise: number;
+  sunset: number;
+  humidity: number;
+  // Meters a second, and degrees.
+  wind: [speed: number, from: number];
+  aqi: number;
+  // The conditions for today and the days after it.
+  days: (keyof typeof SAMPLE_CONDITIONS)[];
+}
+
+// The service's condition id, group, description and icon, less the icon's
+// day or night letter.
+const SAMPLE_CONDITIONS = {
+  clear: [800, 'Clear', 'clear sky', '01'],
+  fewClouds: [801, 'Clouds', 'few clouds', '02'],
+  clouds: [803, 'Clouds', 'broken clouds', '04'],
+  rain: [500, 'Rain', 'light rain', '10'],
+  storm: [211, 'Thunderstorm', 'thunderstorm', '11'],
+  snow: [600, 'Snow', 'light snow', '13'],
+} as const;
+
+// Made up, in the range each place has in the middle of April. By name and
+// country code, as the example card saves them.
+const SAMPLES: Record<string, Sample> = {
+  'Lisbon, PT': {
+    utc: 1,
+    low: 12,
+    high: 20,
+    sunrise: 7,
+    sunset: 20,
+    humidity: 68,
+    wind: [5, 315],
+    aqi: 1,
+    days: ['fewClouds', 'clear', 'clouds', 'rain', 'clear', 'clear'],
+  },
+  'Dubai, AE': {
+    utc: 4,
+    low: 24,
+    high: 35,
+    sunrise: 6,
+    sunset: 18.75,
+    humidity: 42,
+    wind: [4, 290],
+    aqi: 3,
+    days: ['clear', 'clear', 'clear', 'fewClouds', 'clear', 'clear'],
+  },
+  'Sydney, AU': {
+    utc: 10,
+    low: 14,
+    high: 23,
+    sunrise: 6.25,
+    sunset: 17.5,
+    humidity: 63,
+    wind: [6, 160],
+    aqi: 1,
+    days: ['clear', 'fewClouds', 'rain', 'rain', 'fewClouds', 'clear'],
+  },
+  'Singapore, SG': {
+    utc: 8,
+    low: 26,
+    high: 32,
+    sunrise: 7,
+    sunset: 19,
+    humidity: 84,
+    wind: [2, 200],
+    aqi: 2,
+    days: ['storm', 'rain', 'storm', 'clouds', 'storm', 'rain'],
+  },
+  'Tromsø, NO': {
+    utc: 2,
+    low: -3,
+    high: 3,
+    sunrise: 5,
+    sunset: 20.5,
+    humidity: 77,
+    wind: [7, 225],
+    aqi: 1,
+    days: ['snow', 'snow', 'clouds', 'fewClouds', 'snow', 'clouds'],
+  },
+};
+
+// The moment every sample is read at: 9:00 UTC on April 15, 2026.
+const SAMPLE_NOW = Date.UTC(2026, 3, 15, 9) / 1000;
+
+function sampleOf(location: WeatherLocation): Sample | undefined {
+  return SAMPLES[`${location.name}, ${location.country}`];
+}
+
+// A place's sample as the service would answer it, read the way a live answer
+// is, so the app draws both with the same code.
+export function sampleWeather(
+  location: WeatherLocation,
+  units: Units,
+): PlaceWeather | undefined {
+  let sample = sampleOf(location);
+  if (!sample) {
+    return undefined;
+  }
+  let { utc, low, high, sunrise, sunset } = sample;
+  let offset = utc * 3600;
+  let midnight = Math.floor((SAMPLE_NOW + offset) / 86400) * 86400 - offset;
+  let imperial = units === 'imperial';
+  let degrees = (celsius: number) =>
+    imperial ? (celsius * 9) / 5 + 32 : celsius;
+  let speed = (metric: number) => (imperial ? metric * 2.237 : metric);
+  let at = (dt: number) => {
+    let hours = (dt - midnight) / 3600;
+    let hour = hours % 24;
+    // Warmest at 3 in the afternoon, coldest twelve hours from it.
+    let warmth = (1 + Math.cos(((hour - 15) / 12) * Math.PI)) / 2;
+    let kind = sample.days[Math.floor(hours / 24)] ?? 'clear';
+    let [id, main, description, icon] = SAMPLE_CONDITIONS[kind];
+    let night = hour < sunrise || hour >= sunset;
+    return {
+      temp: degrees(low + (high - low) * warmth),
+      kind,
+      condition: { id, main, description, icon: `${icon}${night ? 'n' : 'd'}` },
+    };
+  };
+  let now = at(SAMPLE_NOW);
+  let current: CurrentResponse = {
+    dt: SAMPLE_NOW,
+    timezone: offset,
+    weather: [now.condition],
+    main: {
+      temp: now.temp,
+      feels_like: now.temp,
+      temp_min: now.temp,
+      temp_max: now.temp,
+      pressure: 1015,
+      humidity: sample.humidity,
+    },
+    visibility: 10000,
+    wind: { speed: speed(sample.wind[0]), deg: sample.wind[1] },
+    clouds: { all: now.kind === 'clear' ? 0 : 60 },
+    sys: {
+      sunrise: midnight + sunrise * 3600,
+      sunset: midnight + sunset * 3600,
+    },
+  };
+  let list = Array.from({ length: 40 }, (_, i) => {
+    let dt = SAMPLE_NOW + (i + 1) * 3 * 3600;
+    let { temp, kind, condition } = at(dt);
+    let wet = kind === 'rain' || kind === 'storm' || kind === 'snow';
+    return {
+      dt,
+      main: { temp, temp_min: temp, temp_max: temp },
+      weather: [condition],
+      pop: wet ? 0.6 : 0,
+    };
+  });
+  return {
+    weather: toWeather(current, { list, city: { timezone: offset } }),
+    airQuality: { list: [{ main: { aqi: sample.aqi } }] },
+  };
 }
 
 function compass(degrees: number): string {

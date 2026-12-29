@@ -1,0 +1,73 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Weather",
+      "summary": "For keeping an eye on the weather in the places you care about: home, family, the next trip. See each one's temperature at a glance, then open it for the next day hour by hour, the 5-day forecast, air quality and a rain radar map. It opens with sample weather. For live weather, connect your own free OpenWeatherMap key, or share one key with everyone in your workspace. Your key is entered in Boxel's secure window and is never saved in the card.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/weather-app"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../WeatherApp/my-places"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/dashboard"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/api-integration"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/travel-experiences"
+        }
+      },
+      "license": {
+        "links": {
+          "self": "@cardstack/catalog/License/open-remix"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/places.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../ListingImages/singapore.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/weather.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}
