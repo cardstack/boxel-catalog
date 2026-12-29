@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Policy Predicate Field\n\nThe `where` of an `OperationGrant` in a realm policy: a yes-or-no BXL expression about the caller and the card.\n\nThe value has two parts:\n- `source`: the expression, such as `.ownerId == actor()`.\n- `snapshot`: true when the condition reads a computed field or a linked card on purpose. Those exist only in the search index, which can lag the saved card.\n\nIn a policy card's JSON it is a bare string, or an object when `snapshot` is on:\n\n```json\n\"where\": \".ownerId == actor()\"\n```\n\n```json\n\"where\": { \"bxl\": \".team.leadId == actor()\", \"snapshot\": true }\n```\n\n```ts\nimport PolicyPredicateField from '@cardstack/catalog/fields/policy-predicate/policy-predicate';\n\n@field where = contains(PolicyPredicateField);\n```\n\nThe read views show the expression in code type with a snapshot tag when it applies, and say *empty condition* for one with no source.\n\n### Non-goals\nDoesn't parse, check or run the expression: it stores and shows what was written. To learn whether a condition compiles, use `validate` on the Realm Policy card, whose spec and the Operation Grant spec cover what a condition may read.",
+      "ref": {
+        "module": "../policy-predicate",
+        "name": "default"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Policy Predicate Field",
+      "cardDescription": "The condition on a realm policy grant: a BXL expression kept exactly as written, with a flag for reading snapshot values.",
+      "cardInfo": {
+        "name": "Policy Predicate Field",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

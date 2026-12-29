@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Wholesale profit and loss detail, Q4 2026",
+      "kind": "pnl-detail",
+      "kindLabel": "Profit and loss detail",
+      "fromMonth": "2026-10",
+      "toMonth": "2026-12",
+      "asOfMonth": "",
+      "basis": "",
+      "columns": "",
+      "compare": "",
+      "account": "",
+      "statement": "",
+      "columnKeys": "date,doc,party,account,amount",
+      "filters": [
+        {
+          "dimension": "cls",
+          "value": "Wholesale B2B"
+        }
+      ],
+      "groupBy": "account",
+      "sortBy": "date",
+      "sortDir": "asc",
+      "visibility": "shared",
+      "savedBy": "@demo-reports:example.com",
+      "cardInfo": {
+        "name": "Wholesale profit and loss detail, Q4 2026"
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../ledger-saved-report",
+        "name": "SavedReport"
+      }
+    }
+  }
+}
