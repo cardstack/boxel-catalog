@@ -300,7 +300,7 @@ class CartView extends Component<typeof SignCart> {
   get order(): any {
     return ((this.orderSearch?.instances ?? []) as any[])[0];
   }
-  openOrder = (event: MouseEvent) =>
+  openOrder = (event: Event) =>
     openCard((this.args as any).viewCard, this.order?.id, event);
   get ordered() {
     return this.args.model.paymentCheck === 'ordered' || Boolean(this.order);
@@ -344,7 +344,7 @@ class CartView extends Component<typeof SignCart> {
     return breakdownFacts(this.totals.breakdown, this.totals.recorded);
   }
   // the Stripe checkout to ask about: the paid one, or the one checkout started
-  get session() {
+  get session(): any {
     return this.args.model.stripeSession || this.breakdown?.session || '';
   }
 

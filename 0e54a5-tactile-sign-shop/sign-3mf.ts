@@ -1,4 +1,6 @@
+// @ts-expect-error esm.sh serves this library without types
 import * as THREE from 'https://esm.sh/three@0.160.0';
+// @ts-expect-error esm.sh serves this library without types
 import JSZip from 'https://esm.sh/jszip@3.10.1';
 
 export interface Sign3MFPart {

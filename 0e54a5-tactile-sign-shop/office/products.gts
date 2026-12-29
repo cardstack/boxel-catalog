@@ -82,7 +82,8 @@ export class ProductsDesk extends Component<{
   rowKey = (row: StyleRow) => row.key;
   rowLabel = (row: StyleRow) => row.name;
   pick = (row: StyleRow) => (this.picked = row.key);
-  pickKeys = (keys: string[]) => (this.picked = keys[0] ?? this.picked);
+  pickKeys = (keys: unknown[]) =>
+    (this.picked = (keys[0] as string | undefined) ?? this.picked);
 
   <template>
     <PageHead @eyebrow='The shop' @title='Products'>
@@ -114,7 +115,7 @@ export class ProductsDesk extends Component<{
           >
             <:item as |row|>
               <Item @title={{row.name}} @description={{row.sizes}}>
-                <:trailing>{{#if row.retired}}<Chip @size='sm'>Hidden from shop</Chip>{{/if}}</:trailing>
+                <:trailing>{{#if row.retired}}<Chip>Hidden from shop</Chip>{{/if}}</:trailing>
               </Item>
             </:item>
           </List>

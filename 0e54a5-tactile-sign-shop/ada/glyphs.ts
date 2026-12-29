@@ -4,7 +4,9 @@
 // them wrongly (an N with a wedge cut out). So each glyph's contours are
 // unioned under non-zero with Clipper first, then rebuilt as outers + holes.
 
+// @ts-expect-error esm.sh serves this library without types
 import * as THREE from 'https://esm.sh/three@0.160.0';
+// @ts-expect-error esm.sh serves this library without types
 import ClipperLib from 'https://esm.sh/clipper-lib@6.4.2';
 import INTER from '../assets/inter-medium.typeface';
 

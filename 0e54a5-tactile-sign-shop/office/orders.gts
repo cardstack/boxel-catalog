@@ -18,7 +18,7 @@ class OrdersView extends Component<typeof TactileOrders> {
   get officeHref() {
     return `${APP_ROOT}office/TactileOffice/main`;
   }
-  openOffice = (event: MouseEvent) =>
+  openOffice = (event: Event) =>
     openCard((this.args as any).viewCard, this.officeHref, event);
 
   <template>

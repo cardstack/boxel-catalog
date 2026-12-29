@@ -3,13 +3,17 @@
 // one color each. World space is millimeters, x right, y up, z out of the
 // plate's face; the plate's back sits on the print bed at z = 0.
 
+// @ts-expect-error esm.sh serves this library without types
 import * as THREE from 'https://esm.sh/three@0.160.0';
+// @ts-expect-error esm.sh serves this library without types
 import { SVGLoader } from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/SVGLoader.js';
+// @ts-expect-error esm.sh serves this library without types
 import { mergeGeometries } from 'https://esm.sh/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   Brush,
   Evaluator,
   SUBTRACTION,
+  // @ts-expect-error esm.sh serves this library without types
 } from 'https://esm.sh/three-bvh-csg@0.0.16?deps=three@0.160.0';
 import { glyphShapes, intersectPolygons } from './glyphs';
 import { BUILD, logoInk } from './rules';

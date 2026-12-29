@@ -167,8 +167,8 @@ export class ShopHeader extends GlimmerComponent<Signature> {
     this.menuTrigger?.focus();
   }
   // the drawer closes on Escape by itself; this keeps the key from also closing the card around the page in the workspace
-  stopEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') e.stopPropagation();
+  stopEscape = (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Escape') e.stopPropagation();
   };
   // checkout is the cart itself: no cart button, no drawer
   get onCheckout() {

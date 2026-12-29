@@ -1,5 +1,6 @@
 import type { TemplateOnlyComponent } from '@ember/component/template-only';
 import Component from '@glimmer/component';
+import type { Format } from '@cardstack/base/card-api';
 import { on } from '@ember/modifier';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import { Stat } from '@cardstack/pretui/components/stat';
@@ -78,7 +79,7 @@ export const Eyebrow: TemplateOnlyComponent<{
 </template>;
 
 export const PageHead: TemplateOnlyComponent<{
-  Args: { eyebrow: string; title: string };
+  Args: { eyebrow: string; title?: string };
   Blocks: { default: [] };
 }> = <template>
   <header class='page-head'>
@@ -329,10 +330,11 @@ export const SignStage: TemplateOnlyComponent<{
 // Opens a record in the host's stack on a plain click; a modified or middle
 // click (or no host) stays a normal link.
 export function openCard(
-  viewCard: ((card: URL, format: string) => void) | undefined,
+  viewCard: ((card: URL, format: Format) => void) | undefined,
   href: string,
-  event: MouseEvent,
+  e: Event,
 ) {
+  let event = e as MouseEvent;
   if (
     !viewCard ||
     !href ||
@@ -351,12 +353,11 @@ export function openCard(
 // nearest positioned ancestor: the row sets `position: relative`). Controls in
 // the row go inside RowAction so they sit above the stretched area.
 export class RowLink extends Component<{
-  Args: { href: string; viewCard?: (card: URL, format: string) => void };
+  Args: { href: string; viewCard?: (card: URL, format: Format) => void };
   Element: HTMLAnchorElement;
   Blocks: { default: [] };
 }> {
-  open = (event: MouseEvent) =>
-    openCard(this.args.viewCard, this.args.href, event);
+  open = (event: Event) => openCard(this.args.viewCard, this.args.href, event);
   <template>
     <a
       class='row-link'

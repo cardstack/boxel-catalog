@@ -1,4 +1,5 @@
 import { Component } from '@cardstack/base/card-api';
+import type { TemplateOnlyComponent } from '@ember/component/template-only';
 import { tracked } from '@glimmer/tracking';
 import { registerDestructor } from '@ember/destroyable';
 import { fn } from '@ember/helper';
@@ -44,7 +45,9 @@ const MIN_IN = 2;
 const MAX_IN = 24;
 
 // One size of the style: its picture, size (editable until it has a Stripe Price), SKU, price, state and shop toggle.
-const SizeRow = <template>
+const SizeRow: TemplateOnlyComponent<{
+  Args: { r: any; ed: StyleEdit };
+}> = <template>
   <li class='size' data-locked={{if @r.locked 'true'}}>
     <span class='thumb'>{{#if @r.img}}<img
           src={{@r.img}}
@@ -469,7 +472,8 @@ export class StyleEdit extends Component<any> {
     return this.rows.filter((r) => r.sku && !r.locked && !r.retired).length;
   }
   // Prices are made on the back office's Pricing page, which holds the Stripe key.
-  openPricing = (event: MouseEvent) => {
+  openPricing = (e: Event) => {
+    let event = e as MouseEvent;
     let view = this.args.viewCard;
     if (
       !view ||
@@ -485,7 +489,8 @@ export class StyleEdit extends Component<any> {
   toggleStyle = () => {
     this.model.retired = !this.model.retired;
   };
-  openDesigner = (event: MouseEvent) => {
+  openDesigner = (e: Event) => {
+    let event = e as MouseEvent;
     let view = this.args.viewCard;
     if (
       !view ||
@@ -504,8 +509,8 @@ export class StyleEdit extends Component<any> {
     <article class='style-edit'>
       <header class='head'>
         <h2 class='title'>{{if
-            @model.productName
-            @model.productName
+            this.model.productName
+            this.model.productName
             'Untitled style'
           }}</h2>
       </header>
@@ -532,7 +537,7 @@ export class StyleEdit extends Component<any> {
             >Open Pricing</Button></div>
         </Callout>
       {{/if}}
-      {{#if @model.retired}}
+      {{#if this.model.retired}}
         <Callout
           @tone='warning'
           @title='This style is hidden from the shop.'
@@ -546,7 +551,7 @@ export class StyleEdit extends Component<any> {
           <Field @label='Name' as |id|>
             <TextInput
               @controlId={{id}}
-              @value={{@model.productName}}
+              @value={{this.model.productName}}
               @onInput={{fn this.setText 'productName'}}
             />
           </Field>
@@ -554,14 +559,14 @@ export class StyleEdit extends Component<any> {
             <Select
               @controlId={{id}}
               @options={{GROUP_OPTIONS}}
-              @value={{@model.productGroup}}
+              @value={{this.model.productGroup}}
               @onValueChange={{fn this.setText 'productGroup'}}
             />
           </Field>
           <Field @label='Summary' as |id|>
             <TextArea
               @controlId={{id}}
-              @value={{@model.summary}}
+              @value={{this.model.summary}}
               @onInput={{fn this.setText 'summary'}}
               rows='2'
             />
@@ -574,7 +579,7 @@ export class StyleEdit extends Component<any> {
             >
               <NumberInput
                 @controlId={{id}}
-                @value={{@model.listOrder}}
+                @value={{this.model.listOrder}}
                 @min={{1}}
                 @onInput={{this.setOrder}}
               />
@@ -586,7 +591,7 @@ export class StyleEdit extends Component<any> {
             >
               <TextInput
                 @controlId={{id}}
-                @value={{@model.skuCode}}
+                @value={{this.model.skuCode}}
                 @disabled={{this.codeLocked}}
                 @onInput={{fn this.setText 'skuCode'}}
                 class='mono'
@@ -595,7 +600,7 @@ export class StyleEdit extends Component<any> {
           </div>
           <div>
             <Button @appearance='outlined' {{on 'click' this.toggleStyle}}>{{if
-                @model.retired
+                this.model.retired
                 'Show this style in the shop'
                 'Hide this style from the shop'
               }}</Button>
@@ -610,7 +615,7 @@ export class StyleEdit extends Component<any> {
             {{#if this.preview}}
               <div class='stage'><img
                   src={{this.preview.src}}
-                  alt='{{@model.productName}} sign, {{this.preview.label}}'
+                  alt='{{this.model.productName}} sign, {{this.preview.label}}'
                 /></div>
             {{else}}
               <p class='note'>Add a size to see the sign.</p>
@@ -715,13 +720,13 @@ export class StyleEdit extends Component<any> {
 
           <section class='panel' aria-labelledby='se-look'>
             <h3 id='se-look' class='eyebrow'>Appearance · revision
-              {{revisionOf @model.versions}}</h3>
+              {{revisionOf this.model.versions}}</h3>
             <p class='note'>Words, colours, symbol, logo and the sign’s program
               are edited in the designer. Saving there makes a new revision; it
               never changes a size or a price.</p>
             <div><Button
                 @appearance='outlined'
-                @href={{@model.id}}
+                @href={{this.model.id}}
                 {{on 'click' this.openDesigner}}
               >Open the designer</Button></div>
           </section>

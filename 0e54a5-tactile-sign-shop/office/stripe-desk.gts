@@ -264,6 +264,37 @@ const PRICE_TABLE_MIN = `calc(${PRICE_COLUMNS.map((c) => c.width).join(' + ')})`
 // the same page length as the back office's other lists
 const PAGE_ROWS = 25;
 const priceRowKey = (row: any) => String(row.key);
+// one row of the All prices table; each kind fills only the fields it has
+type PriceRow = {
+  key: string;
+  kind: string;
+  type: string;
+  name: string;
+  sub: string;
+  sku: string;
+  formulaCents: number | null;
+  formula: string;
+  priceCents: number | null;
+  price: string;
+  stripe: string;
+  status: string;
+  tone: string;
+  img?: string;
+  designUrl?: string;
+  href?: string;
+  edit?: string;
+  detail?: any;
+  waiting?: boolean;
+  order?: any;
+  orderLabel?: string;
+  hidden?: boolean;
+  styleId?: any;
+  blocked?: string;
+  canPrice?: boolean;
+  error?: any;
+  variant?: any;
+  addOn?: any;
+};
 
 // The price list is read at most this many pages deep (100 Prices a page).
 const MOST_PAGES = 20;
@@ -981,7 +1012,7 @@ class DeskView extends Component<typeof StripeDesk> {
     openCard(this.viewCard, id, event);
 
   // waiting designs, catalog sizes and add-ons in one shape, for the All prices table
-  get priceRows() {
+  get priceRows(): PriceRow[] {
     let waiting = this.waitingDesigns.map((d) => {
       let formula = formulaFor(d).priceCents;
       return {

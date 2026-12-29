@@ -206,7 +206,7 @@ const ShareBody: TemplateOnlyComponent<{
     onDone: () => void;
     canEmail?: boolean;
     emailing?: boolean;
-    onEmail?: () => void;
+    onEmail: () => void;
   };
 }> = <template>
   <div class='share-body'>

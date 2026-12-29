@@ -43,8 +43,8 @@ export class CartDrawer extends GlimmerComponent<Signature> {
     document.querySelector<HTMLElement>('[data-cart-button]')?.focus();
   }
   // the drawer closes on Escape by itself; this keeps the key from also closing the card around the page in the workspace
-  stopEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') e.stopPropagation();
+  stopEscape = (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Escape') e.stopPropagation();
   };
   setQty = (id: string, qty: number) => this.shop.setQty(id, qty);
 

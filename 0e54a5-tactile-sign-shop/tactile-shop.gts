@@ -2,7 +2,7 @@ import { CardDef, Component, contains, field } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
-import { fn, get } from '@ember/helper';
+import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { realmURL } from '@cardstack/runtime-common';
 import { LoadFonts } from './ada/fonts';
@@ -430,7 +430,8 @@ class Storefront extends Component<typeof TactileShop> {
       window.history.pushState(null, '', url);
   };
   // the row is single-select and never empty: clearing it shows every sign
-  pickFilter = (value: string | null) => this.setFilter(value ?? 'All');
+  pickFilter = (value: string | null | undefined) =>
+    this.setFilter(value ?? 'All');
   // the design's signs the shop sells, each with its style's link
   private onSale = <T extends { id?: string }>(list: T[]) =>
     list.flatMap((s) =>
@@ -590,6 +591,9 @@ class Storefront extends Component<typeof TactileShop> {
   get lobbyBig() {
     return this.lobbySigns.filter((l) => l.big);
   }
+  get lobbyArt() {
+    return this.lobbyBig[0]?.art;
+  }
   get logoSigns() {
     return this.lobbySigns.filter((l) => !l.big);
   }
@@ -721,7 +725,7 @@ class Storefront extends Component<typeof TactileShop> {
           {{#if this.lobbySigns.length}}
             <a class='aisle' href='#lobby'>
               <span class='aisle-art'><img
-                  src={{get this.lobbyBig '0.art'}}
+                  src={{this.lobbyArt}}
                   alt=''
                 /></span>
               <span class='aisle-name'>Logo and lobby</span>

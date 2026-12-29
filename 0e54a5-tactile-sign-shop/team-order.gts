@@ -295,16 +295,16 @@ class TeamOrderPage extends Component<typeof TeamOrder> {
   get verdict() {
     if (this.pendingCount)
       return {
-        tone: 'info',
+        tone: 'info' as const,
         title: `Checking ${this.pendingCount} ${this.pendingCount === 1 ? 'sign' : 'signs'}…`,
       };
     if (this.needCount)
       return {
-        tone: 'danger',
+        tone: 'danger' as const,
         title: `${this.needCount} ${this.needCount === 1 ? 'room needs' : 'rooms need'} a fix`,
       };
     return {
-      tone: 'success',
+      tone: 'success' as const,
       title: `All ${this.readyRows.length} rooms ready`,
     };
   }

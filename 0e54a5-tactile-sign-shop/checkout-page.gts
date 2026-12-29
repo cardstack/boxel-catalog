@@ -16,6 +16,7 @@ import { checkoutProblems } from './ada/checkout-check';
 import { Stepper } from '@cardstack/pretui/components/stepper';
 import { DatePicker } from '@cardstack/pretui/components/date-picker';
 import { RadioCard } from '@cardstack/pretui/components/radio-card';
+import type { ChoiceCardOption } from '@cardstack/pretui/internal/choice-cards';
 import { ToggleGroup } from '@cardstack/pretui/components/toggle-group';
 import { Toaster, ToastStore } from '@cardstack/pretui/components/toaster';
 import { ToneToaster, ToneToastStore } from './ada/tone-toaster';
@@ -99,6 +100,9 @@ const SURFACES = [
 ]
   .filter((o) => o.value in MOUNTING_CENTS)
   .map((o) => ({ ...o, price: `${dollars(MOUNTING_CENTS[o.value])} a sign` }));
+// RadioCard yields plain ChoiceCardOptions; these options also carry a price
+const priceOf = (opt: ChoiceCardOption) =>
+  (opt as ChoiceCardOption & { price?: string }).price;
 const STEPS = [
   { label: 'Paid' },
   { label: 'Being prepared' },
@@ -224,7 +228,7 @@ class CheckoutPage extends Component<typeof Checkout> {
     this.tried || this.touched.includes(key)
       ? this.problems.find((p) => p.key === key)?.message
       : undefined;
-  touch = (event: FocusEvent) => {
+  touch = (event: Event) => {
     let key = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       '[data-check]',
     )?.dataset.check;
@@ -367,6 +371,10 @@ class CheckoutPage extends Component<typeof Checkout> {
   }
   get rushOn() {
     return this.rushOffered && this.rush;
+  }
+  // rushOn implies RUSH_CENTS is set (rushOffered checks it)
+  get rushPrice() {
+    return dollars(RUSH_CENTS ?? 0);
   }
   get speed() {
     return this.rushOn ? 'rush' : 'standard';
@@ -703,7 +711,7 @@ class CheckoutPage extends Component<typeof Checkout> {
                           class='muted'
                         >{{opt.description}}</span></span><span
                         class='opt-price'
-                      >{{opt.price}}</span></span>
+                      >{{priceOf opt}}</span></span>
                   </RadioCard>
                   <div class='grid'>
                     {{! the calendar opens in a popup, so leaving the button is not leaving the field: the date is checked on pay only }}
@@ -765,7 +773,7 @@ class CheckoutPage extends Component<typeof Checkout> {
                             class='muted'
                           >{{opt.description}}</span></span><span
                           class='opt-price'
-                        >{{opt.price}}</span></span>
+                        >{{priceOf opt}}</span></span>
                     </RadioCard>
                     <p class='muted small' id='rush-note'>{{this.rushNote}}</p>
                   {{/if}}
@@ -936,9 +944,8 @@ class CheckoutPage extends Component<typeof Checkout> {
                   <dt>{{this.mountingLabel}}</dt><dd>{{money
                       this.mountingCents
                     }}</dd>
-                  {{#if this.rushOn}}<dt>Rush</dt><dd>{{dollars
-                        RUSH_CENTS
-                      }}</dd>{{/if}}
+                  {{#if this.rushOn}}<dt>Rush</dt><dd
+                    >{{this.rushPrice}}</dd>{{/if}}
                   {{! the Stripe checkout charges exactly this total, with no shipping added }}
                   <dt>Shipping</dt><dd>Free</dd>
                   <dt>Digital proof</dt><dd>Free</dd>

@@ -38,7 +38,7 @@ interface Signature {
     custom?: boolean;
     // the brand's logo, if it has one (only its presence is read)
     withLogo?: string;
-    onBack?: () => void;
+    onBack: () => void;
     manageHref: string;
   };
   Blocks: { default: [] };

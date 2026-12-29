@@ -100,7 +100,8 @@ export class DesignerPanel extends Component<Signature> {
     this.args.onAsk(text);
     this.draft = '';
   };
-  sendOnEnter = (event: KeyboardEvent) => {
+  sendOnEnter = (e: Event) => {
+    let event = e as KeyboardEvent;
     if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
     this.send();

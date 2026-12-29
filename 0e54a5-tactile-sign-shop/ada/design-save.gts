@@ -137,6 +137,7 @@ export class DesignSave {
 interface SaveRowSignature {
   Args: { save: DesignSave };
   Element: HTMLParagraphElement;
+  Blocks: { default: [] };
 }
 
 // "Saved", or "Unsaved changes" with Save changes / Save as a new design, or "Save to my designs"

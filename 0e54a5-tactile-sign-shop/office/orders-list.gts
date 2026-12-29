@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import type { Format } from '@cardstack/base/card-api';
 import { DrawerHead } from '../ada/drawer-head';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
@@ -56,7 +57,7 @@ export class OrdersList extends Component<{
   Args: {
     realm: string;
     context?: any;
-    viewCard?: (card: URL, format: string) => void;
+    viewCard?: (card: URL, format: Format) => void;
   };
 }> {
   columns = COLUMNS;
@@ -125,7 +126,7 @@ export class OrdersList extends Component<{
     this.drawerOpen = false;
   };
   // the drawer closes first: a record opened behind an open drawer can't be used
-  openRecord = (event: MouseEvent) => {
+  openRecord = (event: Event) => {
     openCard(this.args.viewCard, this.openId, event);
     if (event.defaultPrevented) this.close();
   };

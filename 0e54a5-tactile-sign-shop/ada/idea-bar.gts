@@ -39,7 +39,8 @@ export class IdeaBar extends Component<Signature> {
     if (this.sendOff) return;
     this.args.onDesign(this.idea.trim());
   };
-  sendOnEnter = (event: KeyboardEvent) => {
+  sendOnEnter = (e: Event) => {
+    let event = e as KeyboardEvent;
     if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
     this.send();

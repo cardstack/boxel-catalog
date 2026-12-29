@@ -52,7 +52,10 @@ import { SegmentedControl } from '@cardstack/pretui/components/segmented-control
 import { Button } from '@cardstack/pretui/components/button';
 import PlusIcon from '@cardstack/boxel-icons/plus';
 import { AlertDialog } from '@cardstack/pretui/components/alert-dialog';
-import { Timeline } from '@cardstack/pretui/components/timeline';
+import {
+  Timeline,
+  type TimelineEvent,
+} from '@cardstack/pretui/components/timeline';
 import { SwatchChip } from '@cardstack/pretui/components/swatch-chip';
 import { Stat } from '@cardstack/pretui/components/stat';
 import { Field } from '@cardstack/pretui/components/field';
@@ -625,6 +628,10 @@ console.assert(
 function newDesignId() {
   return `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
+
+// Timeline yields plain TimelineEvents; a revision tile also carries these
+const asTile = (event: TimelineEvent) =>
+  event as TimelineEvent & { current: boolean; version: any; label: string };
 
 class StylePage extends Component<typeof AdaSign> {
   @tracked gates: Gate[] = [];
@@ -4107,15 +4114,17 @@ class StylePage extends Component<typeof AdaSign> {
                       @now={{this.now}}
                       @density={{this.historyDensity}}
                     >
-                      <:default as |event|>
-                        {{event.body}}
-                        {{#unless event.current}}
-                          <Button
-                            @size='s'
-                            @appearance='outlined'
-                            {{on 'click' (fn this.goToVersion event.version)}}
-                          >Go back to revision {{event.label}}</Button>
-                        {{/unless}}
+                      <:default as |item|>
+                        {{#let (asTile item) as |event|}}
+                          {{event.body}}
+                          {{#unless event.current}}
+                            <Button
+                              @size='s'
+                              @appearance='outlined'
+                              {{on 'click' (fn this.goToVersion event.version)}}
+                            >Go back to revision {{event.label}}</Button>
+                          {{/unless}}
+                        {{/let}}
                       </:default>
                     </Timeline>
                   {{else}}
@@ -4707,15 +4716,20 @@ class StylePage extends Component<typeof AdaSign> {
                         @now={{this.now}}
                         @density={{this.historyDensity}}
                       >
-                        <:default as |event|>
-                          {{event.body}}
-                          {{#unless event.current}}
-                            <Button
-                              @size='s'
-                              @appearance='outlined'
-                              {{on 'click' (fn this.goToVersion event.version)}}
-                            >Go back to revision {{event.label}}</Button>
-                          {{/unless}}
+                        <:default as |item|>
+                          {{#let (asTile item) as |event|}}
+                            {{event.body}}
+                            {{#unless event.current}}
+                              <Button
+                                @size='s'
+                                @appearance='outlined'
+                                {{on
+                                  'click'
+                                  (fn this.goToVersion event.version)
+                                }}
+                              >Go back to revision {{event.label}}</Button>
+                            {{/unless}}
+                          {{/let}}
                         </:default>
                       </Timeline>
                     {{else}}
@@ -5533,7 +5547,12 @@ class SignFace extends Component<typeof AdaSign> {
 class Embedded extends Component<typeof AdaSign> {
   <template>
     <article class='row'>
-      <div class='thumb'><SignFace @model={{@model}} /></div>
+      <div class='thumb'><SignFace
+          @model={{@model}}
+          @fields={{@fields}}
+          @set={{@set}}
+          @fieldName={{@fieldName}}
+        /></div>
       <div class='meta'>
         <h3>{{if @model.cardTitle @model.cardTitle 'ADA sign'}}</h3>
         <p>{{@model.widthMm}} mm wide{{if @model.pictogram ' · pictogram'}}</p>
@@ -5580,7 +5599,12 @@ class Embedded extends Component<typeof AdaSign> {
 class Fitted extends Component<typeof AdaSign> {
   <template>
     <div class='fit'>
-      <div class='art'><SignFace @model={{@model}} /></div>
+      <div class='art'><SignFace
+          @model={{@model}}
+          @fields={{@fields}}
+          @set={{@set}}
+          @fieldName={{@fieldName}}
+        /></div>
       <div class='label'>{{if
           @model.cardTitle
           @model.cardTitle
@@ -5656,6 +5680,9 @@ class Isolated extends Component<typeof AdaSign> {
       <div class='ada-shell' {{FillHeight}}>
         <StylePage
           @model={{@model}}
+          @fields={{@fields}}
+          @set={{@set}}
+          @fieldName={{@fieldName}}
           @context={{@context}}
           @viewCard={{this.viewCard}}
         />
@@ -5663,6 +5690,9 @@ class Isolated extends Component<typeof AdaSign> {
     {{else}}
       <StylePage
         @model={{@model}}
+        @fields={{@fields}}
+        @set={{@set}}
+        @fieldName={{@fieldName}}
         @context={{@context}}
         @viewCard={{this.viewCard}}
       />

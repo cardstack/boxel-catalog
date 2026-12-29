@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import type { Format } from '@cardstack/base/card-api';
 import type { TemplateOnlyComponent } from '@ember/component/template-only';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
@@ -9,7 +10,10 @@ import { Field } from '@cardstack/pretui/components/field';
 import { NumberInput } from '@cardstack/pretui/components/number-input';
 import { SwatchChip } from '@cardstack/pretui/components/swatch-chip';
 import { Skeleton } from '@cardstack/pretui/components/skeleton';
-import { KeyValue } from '@cardstack/pretui/components/key-value';
+import {
+  KeyValue,
+  type KeyValueItem,
+} from '@cardstack/pretui/components/key-value';
 import WriteTextFileCommand from '@cardstack/boxel-host/commands/write-text-file';
 import { Panel, Status, openCard } from './office-ui';
 import { designPicture } from '../ada/sign-art';
@@ -71,7 +75,7 @@ interface Signature {
       text: string,
       saved: { key: string; id: string; cents: number },
     ) => void;
-    viewCard?: (card: URL, format: string) => void;
+    viewCard?: (card: URL, format: Format) => void;
   };
 }
 
@@ -116,6 +120,12 @@ export const waitsForPrice = (d: any, published: Set<string> | null) =>
     ));
 const swatch = (c?: string | null) =>
   /^#[0-9a-f]{3,8}$/i.test(c ?? '') ? (c as string) : 'transparent';
+// KeyValue yields plain KeyValueItems; a sign's facts also carry these
+type Fact = KeyValueItem & {
+  mono?: boolean;
+  colors?: { role: string; hex: string; chip: string }[];
+};
+const asFact = (item: KeyValueItem) => item as Fact;
 
 // Everything staff type and everything the AI says about a row is for one
 // revision of the design at one formula price: a design saved again, or one
@@ -252,21 +262,23 @@ const QueueList: TemplateOnlyComponent<{ Args: { q: any; bare?: boolean } }> =
                   @items={{r.facts}}
                   @labelStyle='eyebrow'
                 >
-                  <:value as |f|>
-                    {{#if f.colors}}
-                      <span class='roles'>
-                        {{#each f.colors as |c|}}
-                          <span class='role' title={{c.hex}}><SwatchChip
-                              @color={{c.chip}}
-                              @shape='square'
-                            /><span>{{c.role}}</span><span
-                              class='visually-hidden'
-                            >{{c.hex}}</span></span>
-                        {{/each}}
-                      </span>
-                    {{else}}
-                      <span class={{if f.mono 'mono'}}>{{f.value}}</span>
-                    {{/if}}
+                  <:value as |item|>
+                    {{#let (asFact item) as |f|}}
+                      {{#if f.colors}}
+                        <span class='roles'>
+                          {{#each f.colors as |c|}}
+                            <span class='role' title={{c.hex}}><SwatchChip
+                                @color={{c.chip}}
+                                @shape='square'
+                              /><span>{{c.role}}</span><span
+                                class='visually-hidden'
+                              >{{c.hex}}</span></span>
+                          {{/each}}
+                        </span>
+                      {{else}}
+                        <span class={{if f.mono 'mono'}}>{{f.value}}</span>
+                      {{/if}}
+                    {{/let}}
                   </:value>
                 </KeyValue>
                 {{#if r.logo}}<Status @tone='off'>{{r.logo}}</Status>{{/if}}
