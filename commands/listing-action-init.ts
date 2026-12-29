@@ -2,7 +2,7 @@ import type * as BaseCommandModule from 'https://cardstack.com/base/command';
 
 import { Command, DEFAULT_REMIX_LLM } from '@cardstack/runtime-common';
 
-import { skillCardURL, loadCommandModule } from './utils';
+import { skillFileURL, loadCommandModule } from './utils';
 
 import CreateAiAssistantRoomCommand from '@cardstack/boxel-host/commands/create-ai-assistant-room';
 import OpenAiAssistantRoomCommand from '@cardstack/boxel-host/commands/open-ai-assistant-room';
@@ -61,14 +61,12 @@ export default class ListingActionInitCommand extends Command<
       name: roomName,
     });
 
-    const listingSkillCardId = skillCardURL('catalog-listing');
-
-    if (listingSkillCardId) {
-      await new UpdateRoomSkillsCommand(this.commandContext).execute({
-        roomId,
-        skillCardIdsToActivate: [listingSkillCardId],
-      });
-    }
+    await new UpdateRoomSkillsCommand(this.commandContext).execute({
+      roomId,
+      skillCardIdsToActivate: [
+        skillFileURL(this.commandContext, 'catalog-listing'),
+      ],
+    });
 
     let prompt = `I would like to create a new listing`;
     if (actionType !== 'create') {
