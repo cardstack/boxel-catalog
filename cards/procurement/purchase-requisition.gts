@@ -73,8 +73,7 @@ const usd = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 
-// DateField yields local midnight, so format in local time (compact-parts'
-// fmtDate formats in UTC and shows the day before east of UTC).
+// DateField holds local midnight, so format in local time.
 function fmtDate(d?: Date | string | null, year = true): string {
   if (!d) return '';
   let date = d instanceof Date ? d : new Date(d);

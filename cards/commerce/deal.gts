@@ -55,12 +55,13 @@ function facts(m?: Deal) {
   ]
     .filter(Boolean)
     .join(' · ');
+  let lead = m?.stage ? [{ label: m.stage, tone: stageTone(m.stage) }] : [];
   let tags = [
-    ...(m?.stage ? [{ label: m.stage, tone: stageTone(m.stage) }] : []),
+    ...lead,
     ...(hasNumber(p) ? [{ label: `${p}%`, tone: 'neutral' as const }] : []),
   ];
   return {
-    lead: tags.slice(0, 1),
+    lead,
     amount,
     code,
     p,
@@ -301,18 +302,19 @@ export class Deal extends Opportunity {
       return facts(this.args.model as Deal);
     }
     get weightedHint() {
-      if (!hasNumber(this.f.p)) return undefined;
+      let p = this.args.model?.effectiveProbability;
+      if (!hasNumber(p)) return undefined;
       let source =
         typeof this.args.model?.probability === 'number'
           ? 'set by hand'
           : 'stage default';
-      return `at ${this.f.p}%, ${source}`;
+      return `at ${p}%, ${source}`;
     }
     <template>
       <IsoFrame>
         <article class='deal'>
           <header>
-            <div class='title'>
+            <div class='title' data-test-deal-title>
               <h1>{{@model.cardTitle}}</h1>
               {{#each this.f.lead as |t|}}<Chip
                   @label={{t.label}}
