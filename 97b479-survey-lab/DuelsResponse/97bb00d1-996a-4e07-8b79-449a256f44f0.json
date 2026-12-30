@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "respondent": "Sample participant",
+      "takenAt": "2026-11-10T05:07:40.874Z",
+      "data": "{\"items\":[\"Screen 1\",\"Screen 9\",\"Screen 15\",\"Screen 7\",\"Screen 6\"],\"picks\":[{\"a\":\"Screen 7\",\"b\":\"Screen 9\",\"won\":\"b\",\"ms\":1871},{\"a\":\"Screen 1\",\"b\":\"Screen 15\",\"won\":\"a\",\"ms\":427},{\"a\":\"Screen 7\",\"b\":\"Screen 6\",\"won\":\"a\",\"ms\":358},{\"a\":\"Screen 15\",\"b\":\"Screen 6\",\"won\":\"b\",\"ms\":363},{\"a\":\"Screen 1\",\"b\":\"Screen 7\",\"won\":\"a\",\"ms\":343},{\"a\":\"Screen 9\",\"b\":\"Screen 1\",\"won\":\"a\",\"ms\":426},{\"a\":\"Screen 6\",\"b\":\"Screen 1\",\"won\":\"b\",\"ms\":360},{\"a\":\"Screen 7\",\"b\":\"Screen 15\",\"won\":\"a\",\"ms\":394}],\"scores\":{\"Screen 1\":66,\"Screen 9\":78,\"Screen 15\":20,\"Screen 7\":50,\"Screen 6\":36},\"ranking\":[\"Screen 9\",\"Screen 1\",\"Screen 7\",\"Screen 6\",\"Screen 15\"],\"closeCalls\":[],\"loops\":[]}",
+      "summary": "Ranked: 1. Screen 9 (78), 2. Screen 1 (66), 3. Screen 7 (50), 4. Screen 6 (36), 5. Screen 15 (20). Scores are the chance of beating an average item. 8 picks.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "question": {
+        "links": {
+          "self": "../DuelsQuestion/74b4b5f8-4f27-4176-b897-bb00d1996a8e"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../duels",
+        "name": "DuelsResponse"
+      }
+    }
+  }
+}

@@ -1637,7 +1637,12 @@ class InterviewView extends Component<typeof Interview> {
   };
   toggleNotes = () => (this.notesOpen = !this.notesOpen);
   openCard = (id: string | undefined) => {
-    if (id) this.args.viewCard?.(new URL(id) as any, 'isolated');
+    // bundled samples store relative ids: resolve them against this interview
+    if (id)
+      this.args.viewCard?.(
+        new URL(id, this.args.model.id || undefined) as any,
+        'isolated',
+      );
   };
 
   // keep the newest message in view: scroll whenever the chat grows (a new

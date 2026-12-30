@@ -2,7 +2,7 @@
 // plain numbers and readings, and the tools' data pooled across people. Tiles
 // draw from this, never from numbers an AI typed, so a chart can be trusted;
 // the analyst only chooses which tiles to show and writes the words.
-import { parseJson } from './tool-kit';
+import { parseJson, resolveUrl } from './tool-kit';
 import { fit } from './duels';
 import type { Turn, Verdict } from './interviewer-ai';
 import type { StudyProtocol } from './study';
@@ -106,8 +106,12 @@ export function rowsOf(interviews: any[], p: StudyProtocol): Row[] {
             kind: t.tool!.kind,
             status: t.tool!.status,
             summary: t.tool!.summary ?? '',
-            responseId: t.tool!.responseId,
-            image: t.tool!.image,
+            // relative paths (bundled samples) resolve against the interview,
+            // the same way the chat resolves them
+            responseId: t.tool!.responseId
+              ? resolveUrl(t.tool!.responseId, iv.id)
+              : undefined,
+            image: t.tool!.image ? resolveUrl(t.tool!.image, iv.id) : undefined,
           })),
         offered: offerAt >= 0,
         keptGoing: /keep going/i.test(after?.text ?? ''),
@@ -124,6 +128,29 @@ export function rowsOf(interviews: any[], p: StudyProtocol): Row[] {
         dossier: String(iv.dossier ?? ''),
       };
     });
+}
+
+// This or that rounds that finished and saved their picks: the response cards
+// to load for the pooled ranking
+export function duelsResponseIds(rows: Row[]): string[] {
+  return rows.flatMap((r) =>
+    r.tools
+      .filter((t) => t.kind === 'duels' && t.status === 'done' && t.responseId)
+      .map((t) => t.responseId!),
+  );
+}
+
+// What the ranking tile says when there is no pooled ranking to draw
+export function duelsEmptyNote(rows: Row[], loading: boolean): string {
+  const done = rows.reduce(
+    (n, r) =>
+      n +
+      r.tools.filter((t) => t.kind === 'duels' && t.status === 'done').length,
+    0,
+  );
+  if (!done) return 'No This-or-that rounds yet.';
+  if (loading) return 'Loading the This-or-that picks…';
+  return `${done} This-or-that round${done === 1 ? '' : 's'} finished, but the picks couldn’t be loaded.`;
 }
 
 // ─── features to compare groups by ───────────────────────────────────────

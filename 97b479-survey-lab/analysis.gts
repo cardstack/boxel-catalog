@@ -32,6 +32,8 @@ import {
   rowsOf,
   compare,
   poolDuels,
+  duelsEmptyNote,
+  duelsResponseIds,
   digest,
   FEATURES,
   type Row,
@@ -62,6 +64,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
   @tracked busy = false;
   @tracked error = '';
   @tracked duels: { items: string[]; picks: any[] }[] = [];
+  @tracked duelsLoading = false;
   private loadedKey = '';
 
   // ─── the data ──────────────────────────────────────────────────────────
@@ -111,22 +114,20 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
   loadTools = modifier((_el: Element, [key]: [string]) => {
     if (!key || key === this.loadedKey) return;
     this.loadedKey = key;
-    const ids = this.rows.flatMap((r) =>
-      r.tools
-        .filter(
-          (t) => t.kind === 'duels' && t.status === 'done' && t.responseId,
-        )
-        .map((t) => t.responseId!),
-    );
+    const ids = duelsResponseIds(this.rows);
     const store = (this.args.context as any)?.store;
     if (!store?.get || !ids.length) return;
-    Promise.all(ids.map((id) => store.get(id).catch(() => null))).then(
-      (cards: any[]) => {
+    this.duelsLoading = true;
+    Promise.all(ids.map((id) => store.get(id).catch(() => null)))
+      .then((cards: any[]) => {
+        if (this.loadedKey !== key) return; // a newer set started loading
         this.duels = cards
           .map((c) => parseJson<any>(c?.data, null))
           .filter((d) => d?.items?.length && d?.picks?.length);
-      },
-    );
+      })
+      .finally(() => {
+        if (this.loadedKey === key) this.duelsLoading = false;
+      });
   });
   get rowsKey() {
     return this.rows.map((r) => `${r.id}:${r.tools.length}`).join('|');
@@ -338,7 +339,11 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
     }
     if (t.kind === 'duels') {
       const d = this.pooled;
-      if (!d) return { isNote: true, text: 'No This-or-that rounds yet.' };
+      if (!d)
+        return {
+          isNote: true,
+          text: duelsEmptyNote(this.rows, this.duelsLoading),
+        };
       const top = d.ranking.slice(0, 8);
       return {
         isDuels: true,

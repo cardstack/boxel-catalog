@@ -159,16 +159,18 @@ class Isolated extends Component<typeof ChoiceQuestion> {
     );
   }
   get hasMedia() {
-    return this.shown.some((o) => this.media[o]);
+    const media = this.media; // read once: each read parses and resolves the whole map
+    return this.shown.some((o) => media[o]);
   }
   get tiles() {
+    const media = this.media;
     return this.shown.map((o) => {
       const on = this.picks.includes(o);
       return {
         o,
         on,
         off: !on && this.full,
-        pic: this.media[o]?.image ?? null,
+        pic: media[o]?.image ?? null,
       };
     });
   }
