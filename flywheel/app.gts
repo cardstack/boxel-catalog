@@ -149,6 +149,9 @@ function lastViews(): Partial<Record<Group, SectionId>> {
 }
 
 const ref = (path: string, name: string) => codeRef(here, path, name);
+/** The most cards a search answers at once. */
+const PAGE = 100;
+const countOf = (search: any): number => search?.meta?.page?.total ?? 0;
 const all = (
   path: string,
   name: string,
@@ -161,8 +164,8 @@ const all = (
     ...(sortBy
       ? { sort: [{ on: ref(path, name), by: sortBy, direction }] }
       : {}),
-    page: { size: 100, number },
-  }) as never;
+    page: { size: PAGE, number },
+  }) as any;
 
 class AppIsolated extends Component<typeof FlywheelApp> implements FwData {
   @tracked section: SectionId = initialSection();
@@ -174,41 +177,69 @@ class AppIsolated extends Component<typeof FlywheelApp> implements FwData {
     let r = (this.args.model as any)?.[realmURL]?.href;
     return r ? [r] : [];
   }
+  /** A live search over this realm. An undefined query searches nothing until there is one. */
+  search = (query: () => any) =>
+    this.args.context?.getCards(this, query, () => this.realms, {
+      isLive: true,
+    });
   load = (
     path: string,
     name: string,
     sortBy?: string,
     direction: 'asc' | 'desc' = 'asc',
-  ) =>
-    this.args.context?.getCards(
-      this,
-      () => all(path, name, sortBy, direction),
-      () => this.realms,
-      { isLive: true },
-    );
-  /** A search answers at most 100 cards a page: collections that outgrow that load several pages. */
+  ) => this.search(() => all(path, name, sortBy, direction));
+  /**
+   * A search answers at most a page of cards: collections that outgrow that load several. The pages
+   * after the first wait for its count, so a small campaign runs one search here.
+   */
   loadPaged = (
     path: string,
     name: string,
     sortBy: string,
     direction: 'asc' | 'desc',
     pages: number,
-  ) =>
-    Array.from({ length: pages }, (_v, n) =>
-      this.args.context?.getCards(
-        this,
-        () => all(path, name, sortBy, direction, n),
-        () => this.realms,
-        { isLive: true },
+  ) => {
+    let first = this.load(path, name, sortBy, direction);
+    let rest = Array.from({ length: pages - 1 }, (_v, i) =>
+      this.search(() =>
+        countOf(first) > (i + 1) * PAGE
+          ? all(path, name, sortBy, direction, i + 1)
+          : undefined,
       ),
     );
+    return [first, ...rest];
+  };
+  /**
+   * One page of a collection, and when there is more than a page, the cards still in an `open`
+   * state as well: finished work never pushes something waiting out of sight.
+   * ponytail: one page of open cards; use loadPaged's pages here if a campaign holds over 100 open.
+   */
+  loadOpen = (
+    path: string,
+    name: string,
+    sortBy: string,
+    direction: 'asc' | 'desc',
+    open: string[],
+  ) => {
+    let first = this.load(path, name, sortBy, direction);
+    let waiting = this.search(() =>
+      countOf(first) > PAGE
+        ? {
+            ...all(path, name, sortBy, direction),
+            filter: { on: ref(path, name), in: { status: open } },
+          }
+        : undefined,
+    );
+    return [first, waiting];
+  };
 
   convData = this.load('./research', 'Conversation', 'rank');
-  requestData = this.load(
+  requestData = this.loadOpen(
     './research',
     'ResearchRequest',
     'requestedAt',
     'desc',
+    ['Draft', 'Ready', 'Claimed', 'Needs clarification', 'Delivered'],
   );
   sampleData = this.loadPaged(
     './research',
@@ -226,8 +257,13 @@ class AppIsolated extends Component<typeof FlywheelApp> implements FwData {
   );
   engagerData = this.loadPaged('./research', 'Engager', 'followers', 'desc', 8);
   readData = this.load('./research', 'Interpretation', 'interpretedAt', 'desc');
-  draftData = this.load('./plan', 'PostDraft', 'scheduledFor');
-  ideaData = this.load('./plan', 'Idea', 'heardAt', 'desc');
+  draftData = this.loadOpen('./plan', 'PostDraft', 'scheduledFor', 'asc', [
+    'Drafting',
+    'Needs review',
+    'Changes requested',
+    'Approved',
+  ]);
+  ideaData = this.loadOpen('./plan', 'Idea', 'heardAt', 'desc', ['Heard']);
   playData = this.load('./playbook', 'Play', 'code');
   accountData = this.load('./network', 'Account', 'handle');
   creatorData = this.load('./network', 'Creator', 'name');
@@ -325,10 +361,8 @@ class AppIsolated extends Component<typeof FlywheelApp> implements FwData {
     return this.list<Todo>(this.todoData);
   }
   get loading() {
-    return !!(
-      this.convData?.isLoading ||
-      this.draftData?.isLoading ||
-      this.requestData?.isLoading
+    return [this.convData, ...this.draftData, ...this.requestData].some(
+      (r) => r?.isLoading,
     );
   }
 
