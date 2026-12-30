@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { isDestroyed, isDestroying } from '@ember/destroyable';
+import { uniqueId } from '@ember/helper';
 import { on } from '@ember/modifier';
 import { modifier } from 'ember-modifier';
 import PhotoPlusIcon from '@cardstack/boxel-icons/photo-plus';
@@ -127,15 +128,17 @@ export default class ImageSourceEditor extends Component<ImageSourceEditorSignat
             <div class='empty-url'>
               <span class='empty-url-title'>Add image URL</span>
               <form class='url-form' {{on 'submit' this.addUrl}}>
-                <label class='visually-hidden' for='is-url-input'>Image URL</label>
-                <div class='url-input' data-test-image-source-url-input>
-                  <Input
-                    @controlId='is-url-input'
-                    @placeholder='Paste image URL…'
-                    @value={{this.urlDraft}}
-                    @onInput={{this.onUrlInput}}
-                  />
-                </div>
+                {{#let (uniqueId) as |urlId|}}
+                  <label class='visually-hidden' for={{urlId}}>Image URL</label>
+                  <div class='url-input' data-test-image-source-url-input>
+                    <Input
+                      @controlId={{urlId}}
+                      @placeholder='Paste image URL…'
+                      @value={{this.urlDraft}}
+                      @onInput={{this.onUrlInput}}
+                    />
+                  </div>
+                {{/let}}
                 <PretButton
                   type='submit'
                   @tone='primary'
@@ -160,9 +163,6 @@ export default class ImageSourceEditor extends Component<ImageSourceEditorSignat
          resolved values every rule below reads. */
       .image-source-root {
         --img-accent-bg: color-mix(in oklch, var(--primary) 8%, transparent);
-        /* the input group's focus ring reads var(--ring);
-           re-point both locally so focus matches the accent */
-        --boxel-highlight: var(--primary);
 
         background-color: var(--card);
         font-family: var(--font-sans);

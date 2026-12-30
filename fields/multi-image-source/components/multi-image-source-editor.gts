@@ -1,6 +1,6 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { fn } from '@ember/helper';
+import { fn, uniqueId } from '@ember/helper';
 import { on } from '@ember/modifier';
 import { modifier } from 'ember-modifier';
 import type { TemplateOnlyComponent } from '@ember/component/template-only';
@@ -26,15 +26,17 @@ interface UrlAddFormSignature {
 // branches below, so it's factored out once instead of copy-pasted twice.
 const UrlAddForm: TemplateOnlyComponent<UrlAddFormSignature> = <template>
   <form class='url-form' {{on 'submit' @onSubmit}}>
-    <label class='visually-hidden' for='multi-url-input'>Image URL</label>
-    <div class='url-input' data-test-multi-image-source-url-input>
-      <Input
-        @controlId='multi-url-input'
-        @placeholder='Paste image URL…'
-        @value={{@urlDraft}}
-        @onInput={{@onUrlInput}}
-      />
-    </div>
+    {{#let (uniqueId) as |urlId|}}
+      <label class='visually-hidden' for={{urlId}}>Image URL</label>
+      <div class='url-input' data-test-multi-image-source-url-input>
+        <Input
+          @controlId={{urlId}}
+          @placeholder='Paste image URL…'
+          @value={{@urlDraft}}
+          @onInput={{@onUrlInput}}
+        />
+      </div>
+    {{/let}}
     <PretButton
       type='submit'
       @tone='primary'
@@ -253,10 +255,6 @@ export default class MultiImageSourceEditor extends Component<MultiImageSourceEd
            the single-image editor's --boxel-purple */
 
         --img-accent-bg: color-mix(in oklch, var(--primary) 8%, transparent);
-        /* the input group's focus ring reads var(--ring);
-           re-point both locally so focus matches the accent instead of the
-           app's global highlight green */
-        --boxel-highlight: var(--primary);
         display: flex;
         flex-direction: column;
         gap: var(--boxel-sp-2xs);
