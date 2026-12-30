@@ -1,4 +1,4 @@
-import { click, render, waitUntil } from '@ember/test-helpers';
+import { click, fillIn, render, waitUntil } from '@ember/test-helpers';
 import { getService } from '@universal-ember/test-support';
 import { module, test } from 'qunit';
 
@@ -243,6 +243,88 @@ export function runTests() {
           text('[data-test-sentence]'),
           'If you see a , don’t forget to !',
         );
+      });
+
+      module('with only an online voice', function (hooks) {
+        const names = ['speechSynthesis', 'SpeechSynthesisUtterance'] as const;
+        let said: string[];
+        let originals: (PropertyDescriptor | undefined)[];
+
+        hooks.beforeEach(function () {
+          said = [];
+          const fakes = [
+            {
+              getVoices: () => [voice('Google US English', 'en-US', false)],
+              cancel() {},
+              speak(utterance: { text: string; onend?: () => void }) {
+                said.push(utterance.text);
+                utterance.onend?.();
+              },
+            },
+            class {
+              text: string;
+              constructor(text: string) {
+                this.text = text;
+              }
+            },
+          ];
+          originals = names.map((name) =>
+            Object.getOwnPropertyDescriptor(window, name),
+          );
+          names.forEach((name, i) =>
+            Object.defineProperty(window, name, {
+              configurable: true,
+              value: fakes[i],
+            }),
+          );
+        });
+
+        hooks.afterEach(function () {
+          names.forEach((name, i) => {
+            const original = originals[i];
+            if (original) Object.defineProperty(window, name, original);
+            else Reflect.deleteProperty(window, name);
+          });
+        });
+
+        function favourite(openEnded: boolean) {
+          return new AacChoiceBoard({
+            question: 'Who is your friend?',
+            sentenceFrame: 'My friend is ___.',
+            choices: [new AacChoiceField({ label: 'a dog' })],
+            openEnded,
+          });
+        }
+
+        // Longer than the ding that plays before the answer is read.
+        const afterTheDing = () =>
+          new Promise((resolve) => setTimeout(resolve, 700));
+
+        test('picking a choice never sends typed words to it', async function (assert) {
+          const board = favourite(true);
+          await render(
+            <template><ChoiceBoardPlayer @board={{board}} /></template>,
+          );
+          await fillIn('[data-test-choice-board] textarea', 'Sam');
+          await click('[data-test-choice="a dog"]');
+          await afterTheDing();
+          assert.strictEqual(
+            text('[data-test-sentence]'),
+            'My friend is Sam.',
+            'the sentence holds the typed word',
+          );
+          assert.deepEqual(said, []);
+        });
+
+        test('a picked answer with nothing typed is still read', async function (assert) {
+          const board = favourite(false);
+          await render(
+            <template><ChoiceBoardPlayer @board={{board}} /></template>,
+          );
+          await click('[data-test-choice="a dog"]');
+          await waitUntil(() => said.length > 0);
+          assert.deepEqual(said, ['My friend is a dog.']);
+        });
       });
     });
 

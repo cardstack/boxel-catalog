@@ -29,7 +29,12 @@ import {
   symbolImage,
   symbolSpeech,
 } from './aac-symbol';
-import { canSpeakPrivately, speak, stopSpeaking } from './speech';
+import {
+  canSpeakPrivately,
+  speak,
+  stopSpeaking,
+  type SpeakOptions,
+} from './speech';
 import { playDing, playWrong } from './sounds';
 
 const BLANK = '___';
@@ -136,11 +141,15 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
     return ++this.turn;
   }
 
-  private async sayAfter(sound: () => Promise<void>, text: string) {
+  private async sayAfter(
+    sound: () => Promise<void>,
+    text: string,
+    options?: SpeakOptions,
+  ) {
     const turn = this.newTurn();
     stopSpeaking();
     await sound();
-    if (turn === this.turn) speak(text);
+    if (turn === this.turn) speak(text, options);
   }
 
   get board() {
@@ -220,6 +229,8 @@ export class ChoiceBoardPlayer extends GlimmerComponent<PlayerSignature> {
     this.sayAfter(
       playDing,
       `${this.answeredRight ? 'Yes! ' : ''}${this.finishedSentence}`,
+      // On an open question the sentence holds what the child typed.
+      { onDeviceOnly: this.isOpen },
     );
   };
 

@@ -1684,7 +1684,11 @@ class ActivityIsolated extends Component<typeof AacActivity> {
                   {{/each}}
                 </span>
                 {{#if this.nextIsReady}}
-                  <span class='great' role='status'>Great job! Turn the page
+                  <span class='great' role='status'>{{if
+                      this.buildPageIsEmpty
+                      'Nothing to place here. Turn the page'
+                      'Great job! Turn the page'
+                    }}
                     <ArrowRightIcon
                       width='18'
                       height='18'
