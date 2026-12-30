@@ -64,6 +64,7 @@ import { WireSkin, ROAD_SKIN, skinOf, skinStyle, type Skin } from './wire-skin';
 import { SearchCardsByTypeAndTitleCommand } from '@cardstack/boxel-host/commands/search-cards';
 import { copyBoard, writableRealms, slug as folderSlug } from './copy-board';
 import {
+  agentRun,
   cantAdd,
   realmChoices,
   recentCopyRealms,
@@ -3706,13 +3707,10 @@ ${list}`);
       el.removeEventListener('cascade-kept', kept);
     };
   });
-  // A card on the board kept something as a new card (Rounds: "Keep the best
-  // as a model"). Like loading a flow's output back in as an input: the new
-  // card takes the place of the one already feeding that input (same spot,
-  // same wire), or, with none, takes the place of an earlier kept card of
-  // the same kind (a board's sample result), or lands beside the card that
-  // kept it; then it's wired in. The card sends { id, port, into, kind? }
-  // and learns it was handled.
+  // A card kept something as a new card (Rounds: "Keep the best"). It takes
+  // the place of the card feeding that input, or of an earlier kept card of
+  // its kind, or lands beside the keeper, then is wired in.
+  // Event detail: { id, port, into, kind? }.
   onKept = (ev: Event) => {
     const d = (ev as CustomEvent).detail as {
       id: string;
@@ -4431,27 +4429,26 @@ ${list}`);
   // a run started somewhere else (another tab, another person) in the last
   // 15 minutes: the board's runningAt says so. Press Run again to run anyway
   private runAnyway = 0;
+  // the agent's run hears when a Checkpoint starts waiting for a person
+  private onWait?: (why: string) => void;
 
   // the agent's ▶ Run (commands/run-board): the same run as the button, then
   // what the run log said, so the agent can read the result back
-  runForAgent = async (anyway: boolean): Promise<string> => {
-    if (this.running)
-      return 'This board is already running on this page; wait for it to finish, then ask again.';
-    if (anyway) this.runAnyway = Date.now();
-    const before = this.lineId;
-    this.status = '';
-    await this.run();
-    const lines = this.log
-      .filter((l) => l.id > before)
-      .map((l) => `${l.tag}: ${l.text}`);
-    if (!lines.length && this.runningElsewhere && !anyway)
-      return `This board was started somewhere else ${this.runningElsewhere} min ago (another tab or person), and two runs at once overwrite each other's cards. Ask the user, then run again with anyway: true.`;
-    if (!lines.length)
-      return (
-        this.status || 'Nothing ran: the board has no cards with work to do.'
-      );
-    return lines.join('\n');
-  };
+  runForAgent = (anyway: boolean) =>
+    agentRun({
+      anyway,
+      here: this.running,
+      elsewhere: this.runningElsewhere,
+      start: () => {
+        this.status = '';
+        return this.startRun();
+      },
+      onWait: (cb) => (this.onWait = cb),
+      lineId: () => this.lineId,
+      lines: (after) =>
+        this.log.filter((l) => l.id > after).map((l) => `${l.tag}: ${l.text}`),
+      status: () => this.status,
+    });
   get runningElsewhere() {
     const v = this.args.model?.runningAt as unknown;
     const at = v instanceof Date ? v.getTime() : Date.parse(String(v ?? ''));
@@ -4459,6 +4456,7 @@ ${list}`);
       ? Math.max(1, Math.round((Date.now() - at) / 60000))
       : 0;
   }
+  // the ▶ Run button: a second press within 8 seconds runs anyway
   run = async () => {
     if (this.running) return;
     const busy = this.runningElsewhere;
@@ -4468,6 +4466,10 @@ ${list}`);
       return;
     }
     this.runAnyway = 0;
+    await this.startRun();
+  };
+  private startRun = async () => {
+    if (this.running) return;
     this.args.model.runningAt = new Date();
     this.runSteps = [];
     this.stepStats = {};
@@ -5288,6 +5290,7 @@ ${list}`);
           this.setNode(key, 'waiting');
           const waitLine = this.say('info', `  ⏸ ${why}`);
           this.caption = `⏸ ${why}`;
+          this.onWait?.(`${title}: ${why}`);
           this.amend(line, 'run', `${title}  ⏸ waiting for a person…`);
           let looks = 0;
           while (why && !this.stopAsked) {
@@ -5399,12 +5402,9 @@ ${list}`);
   };
 
   // ---- live wires --------------------------------------------------------------
-  // While live wires are on, the board checks every wire a few times a second.
-  // When what an output holds differs from what its input holds, the value
-  // flows across (the wire flashes) and the changed card is saved a moment
-  // later. A computed output that changes as a result flows on at the next
-  // check, so a change ripples down the board one step at a time. Cards that
-  // do slow work (cascadeRun) only do it on ▶ Run.
+  // A few times a second, an output that differs from its input flows across
+  // (the wire flashes) and the card is saved; changes ripple one step per
+  // check. Slow work (cascadeRun) waits for ▶ Run.
 
   private pulseTimers: Record<number, number> = {};
   private liveSaveTimers = new Map<CardDef, number>();
@@ -5798,12 +5798,9 @@ ${list}`);
   };
 
   // ---- simulate: goods move along goods wires, in trucks ------------------------
-  // Cards keep their own stock in number fields. A card can grow or use stock
-  // over time (cascadeTick(seconds)), say how much it can take
-  // (cascadeWants(port, onTheWay)) and decide what a delivery does
-  // (cascadeReceive(port, amount)); otherwise a delivery just adds. A sender
-  // can cap what goes down each road (cascadeGives(port, { key, title })). Stock lives
-  // in memory while simulating and is saved when you pause.
+  // Stock lives in number fields. Hooks: cascadeTick(seconds),
+  // cascadeWants(port, onTheWay), cascadeReceive(port, amount) (else a
+  // delivery adds), cascadeGives(port, to). Saved when you pause.
 
   @tracked simulating = false;
   @tracked simSpeed = 1;

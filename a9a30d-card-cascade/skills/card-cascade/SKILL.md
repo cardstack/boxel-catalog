@@ -63,16 +63,20 @@ Check every board you build against these before you say it's done:
 ## Running a board ("run it", "try it", "what does it make?")
 
 The **Run board** tool presses ▶ Run for the user and waits for the run to
-finish. It opens the board on screen first if it isn't showing; the run
-happens there, in the user's browser. It returns the run log: one line per
-step (`ok:`, `fail:`, `held:`), then how it ended. Read that back in plain
+finish, or for a Checkpoint to pause it. It opens the board on screen first
+if it isn't showing; the run happens there, in the user's browser. It returns
+the run log: one line per step (`ok:`, `fail:`, `held:`, `waiting:`), then
+how it ended. Read that back in plain
 words, saying what each step made and where any step failed and why.
 
 - AI and picture steps spend the user's credits. Run when the user asks you
   to; when you've just built or changed a board, offer to run it rather than
   running it unasked.
-- `held: Held at …` means a Checkpoint is waiting for a person to decide.
-  Tell the user who needs to decide and where. Don't decide it for them.
+- `waiting:` means a Checkpoint is waiting for a person to decide. The run
+  is paused on the board, not over, and carries on by itself once they
+  decide. Tell the user who needs to decide and where. Don't decide for them.
+- `held:` means the person decided and asked for changes; the line gives
+  their reason. Pass it on, offer to make the changes, then run again.
 - If the run stops (a `fail:` line, or it ends "Stopped after…"), say which
   step stopped, the reason the log gives, and how to fix it (a blank step:
   fill in what it needs or remove it; a missing input: wire one in), then

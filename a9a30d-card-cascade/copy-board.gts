@@ -102,8 +102,80 @@ export function relativeLink(fromPath: string, toPath: string) {
   return (up ? '../'.repeat(up) : './') + to.slice(same).join('/');
 }
 
+// a card instance document, as opposed to any other JSON file in the workspace
+export function isCardDoc(doc: any) {
+  const d = doc?.data;
+  return (
+    !!d &&
+    typeof d === 'object' &&
+    d.type === 'card' &&
+    typeof d.meta?.adoptsFrom?.module === 'string'
+  );
+}
+
 // a board rarely links to more cards than this; past it, links go to the originals
 const MAX_LINKED = 150;
+
+// the board's run history (lastRun → previous → each step's made cards and
+// files) is a result: a copy without results drops it before links are followed
+export function dropRunHistory(boardDoc: any) {
+  const rels = boardDoc?.data?.relationships ?? {};
+  for (const k of Object.keys(rels))
+    if (k === 'lastRun' || k.startsWith('lastRun.')) delete rels[k];
+}
+
+// follows links from the docs to cards in the same workspace (`from`), adding
+// each card read to docs; returns the files to copy. A path is read once,
+// failed or not, and a .json file that isn't a card is a file, not a card
+export async function followLinks(
+  docs: Map<string, any>,
+  opts: {
+    from: string;
+    read: (path: string) => Promise<string>;
+    strip?: (path: string, data: any) => void;
+    max?: number;
+  },
+): Promise<Set<string>> {
+  const { from, read } = opts;
+  const max = opts.max ?? MAX_LINKED;
+  const inside = (abs: string) => abs.startsWith(from);
+  const rel = (abs: string) => abs.slice(from.length);
+  const toFollow = [...docs.keys()];
+  const binaries = new Set<string>(); // path in the source workspace
+  const tried = new Set<string>(); // each linked path is read at most once
+  while (toFollow.length) {
+    const path = toFollow.shift()!;
+    const data = docs.get(path)?.data ?? {};
+    opts.strip?.(path, data);
+    for (const v of Object.values<any>(data.relationships ?? {})) {
+      const self = v?.links?.self;
+      if (typeof self !== 'string' || !self) continue;
+      const abs = new URL(self, from + path).href;
+      if (!inside(abs)) continue;
+      const raw = rel(abs);
+      const target = raw.replace(/\.json$/, '');
+      if (docs.has(target) || binaries.has(raw) || tried.has(raw)) continue;
+      if (/\.[a-z0-9]+$/i.test(target)) {
+        binaries.add(raw); // a file: copy it
+        continue;
+      }
+      if (docs.size >= max) continue;
+      tried.add(raw);
+      try {
+        const doc = JSON.parse(await read(`${target}.json`));
+        if (raw.endsWith('.json') && !isCardDoc(doc)) {
+          binaries.add(raw); // a .json file that isn't a card: copy it as is
+          continue;
+        }
+        docs.set(target, doc);
+        toFollow.push(target);
+      } catch {
+        /* gone or unreadable: the link stays pointed at the original */
+      }
+    }
+  }
+  return binaries;
+}
 
 class CompiledError extends Error {}
 
@@ -167,6 +239,9 @@ export async function copyBoard(
   const results = new Map<string, string[]>();
   const boardPath = rel(String(board.id));
   docs.set(boardPath, JSON.parse(await read(`${boardPath}.json`)));
+  // the board's run history (lastRun → previous → each step's made cards and
+  // files) is a result too: without results it isn't followed or copied
+  if (!opts.keepResults) dropRunHistory(docs.get(boardPath));
   const nodes: any[] = (board as any).nodes ?? [];
   // inputs a wire fills are results too: the next Run fills them again
   const wired = new Map<string, string[]>(); // node key → input ports
@@ -211,32 +286,11 @@ export async function copyBoard(
   // come from code the copy has its own copy of, so a link left pointing at
   // the original would hold a card of the wrong type and the copy wouldn't load
   say('Reading the cards it links to…');
-  const toFollow = [...docs.keys()];
-  const binaries = new Set<string>(); // path in the source workspace
-  while (toFollow.length) {
-    const path = toFollow.shift()!;
-    const data = docs.get(path)?.data ?? {};
-    stripResults(path, data);
-    for (const v of Object.values<any>(data.relationships ?? {})) {
-      const self = v?.links?.self;
-      if (typeof self !== 'string' || !self) continue;
-      const abs = new URL(self, from + path).href;
-      if (!inside(abs)) continue;
-      const target = rel(abs).replace(/\.json$/, '');
-      if (docs.has(target)) continue;
-      if (/\.[a-z0-9]+$/i.test(target)) {
-        binaries.add(target); // a file: copy it
-        continue;
-      }
-      if (docs.size >= MAX_LINKED) continue;
-      try {
-        docs.set(target, JSON.parse(await read(`${target}.json`)));
-        toFollow.push(target);
-      } catch {
-        /* gone or unreadable: the link stays pointed at the original */
-      }
-    }
-  }
+  const binaries = await followLinks(docs, {
+    from,
+    read: (path) => read(path),
+    strip: stripResults,
+  });
 
   // 2. the code they're made from, and everything it imports
   say('Finding its code…');
@@ -299,7 +353,8 @@ export async function copyBoard(
       if (typeof self !== 'string' || !self) continue;
       const abs = new URL(self, from + path).href;
       if (!inside(abs)) continue;
-      const target = rel(abs).replace(/\.json$/, '');
+      const raw = rel(abs);
+      const target = binaries.has(raw) ? raw : raw.replace(/\.json$/, '');
       data.relationships[k] = {
         links: {
           self:
