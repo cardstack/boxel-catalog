@@ -5,6 +5,7 @@ import { on } from '@ember/modifier';
 import { modifier } from 'ember-modifier';
 import type { TemplateOnlyComponent } from '@ember/component/template-only';
 import { eq } from '@cardstack/boxel-ui/helpers';
+import LinkIcon from '@cardstack/boxel-icons/link';
 import PhotoPlusIcon from '@cardstack/boxel-icons/photo-plus';
 import type { BoxComponent } from '@cardstack/base/card-api';
 import { Button } from '@cardstack/boxel-ui/components';
@@ -28,37 +29,41 @@ const UrlAddForm: TemplateOnlyComponent<UrlAddFormSignature> = <template>
   <form class='url-form' {{on 'submit' @onSubmit}}>
     {{#let (uniqueId) as |urlId|}}
       <label class='visually-hidden' for={{urlId}}>Image URL</label>
-      <div class='url-input' data-test-multi-image-source-url-input>
+      <div data-test-multi-image-source-url-input>
         <Input
           @controlId={{urlId}}
           @placeholder='Paste image URL…'
           @value={{@urlDraft}}
           @onInput={{@onUrlInput}}
-        />
+        >
+          <:prefix>
+            <LinkIcon
+              class='url-icon'
+              width='14'
+              height='14'
+              aria-hidden='true'
+            />
+          </:prefix>
+          <:suffix>
+            <PretButton
+              type='submit'
+              @tone='primary'
+              @appearance='plain'
+              data-test-multi-image-source-url-add
+            >
+              Add
+            </PretButton>
+          </:suffix>
+        </Input>
       </div>
     {{/let}}
-    <PretButton
-      type='submit'
-      @tone='primary'
-      @appearance='outlined'
-      data-test-multi-image-source-url-add
-    >
-      Add
-    </PretButton>
   </form>
   <style scoped>
     .url-form {
-      /* as tall as the field beside it */
-      --pretui-button-h: var(--boxel-form-control-height-sm);
-
-      display: flex;
-      align-items: flex-start;
-      gap: var(--boxel-sp-4xs);
       margin: 0;
     }
-    .url-input {
-      flex: 1;
-      min-width: 0;
+    .url-icon {
+      color: var(--primary-ink);
     }
     .visually-hidden {
       position: absolute;
