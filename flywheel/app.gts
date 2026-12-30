@@ -951,8 +951,8 @@ export class FlywheelApp extends CardDef {
 
   /**
    * Claude's draft. Lands as Needs review; only a person approves it. Link params can't be null,
-   * so only the account is linked here: add conversation, play, idea, series, format or evidence
-   * with the card's base `update` in the same batch (fw draft does this).
+   * so only the account is linked here: PostDraft's link operations and `addEvidence` add the rest
+   * in a second batch, since a batch can't target a card it is minting (`fw draft` does this).
    */
   @operation static proposeDraft = {
     base: 'create',
@@ -963,6 +963,7 @@ export class FlywheelApp extends CardDef {
       shape: StringField,
       scheduledFor: StringField,
       mediaNote: StringField,
+      move: StringField,
       rationale: StringField,
       account: linkTo(Account),
       at: StringField,
@@ -974,6 +975,7 @@ export class FlywheelApp extends CardDef {
       shape: params('shape'),
       scheduledFor: params('scheduledFor'),
       mediaNote: params('mediaNote'),
+      move: params('move'),
       rationale: params('rationale'),
       account: params('account'),
       status: 'Needs review',

@@ -18,7 +18,7 @@ Open `FlywheelApp/home` and work top to bottom:
 | `research.gts`, `plan.gts`, `playbook.gts`, `network.gts`, `craft.gts`, `launch.gts`, `channels.gts`, `todo.gts` | The card types |
 | `sections/` | One component per section of the app |
 | `kit/` | Shared components and helpers; `kit/plot/` is a vendored Observable Plot bundle with its licences |
-| `tools/fw.mjs` | A command line for agents |
+| `tools/fw.mjs` | A command line for agents, with its test beside it |
 | `FlywheelApp/`, `Conversation/`, `PostSample/` and the other card folders | Sample data. Every post, person and number in it is invented |
 
 ## Sample data
@@ -37,6 +37,14 @@ node fw.mjs help --realm <url of the folder that holds FlywheelApp/home>
 node fw.mjs status --realm <url>  # what is waiting, and for whom
 ```
 
+`--realm` is the app's folder, not always the realm itself: an installed listing sits in a folder of its own inside your realm, and `fw` finds the realm's root from there. The cards that operations create land at that root, so `fw` prints them by their full URL; pass it back as it is.
+
 `FW_REALM` works in place of `--realm`. `--code` / `FW_CODE` names the folder that holds the card definitions when it is not the same one.
 
 Installing the listing copies the card definitions and the sample cards. It does not copy `fw.mjs`; take it from this folder.
+
+### What an agent may do
+
+`fw` sends the operations an agent needs and refuses the rest: approving, sending back, dropping or recording a post, deciding ideas, planning the week, and raw updates and deletes. **That is a guard against mistakes, not a security boundary.** Whoever can write the realm can call any operation without `fw`, and an approval is recorded under whichever account made it.
+
+To enforce the split, give the agent its own account, let it read the realm but not write it, and link a realm policy that grants that account only the operations `fw` lists under `fw help`. A policy does not limit accounts that can write the realm, so an agent signed in as you can always approve as you. Flywheel does not ship a policy.

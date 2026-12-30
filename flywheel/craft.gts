@@ -762,12 +762,14 @@ export class MediaAsset extends CardDef {
     `,
   } satisfies OperationDeclaration;
 
+  /** `url` is where the rendered file lives, when it is outside the realm; null keeps what is there. */
   @operation static markReady = {
     base: 'transform',
-    params: { at: StringField },
+    params: { url: StringField, at: StringField },
     input: NOW_ISO,
     transformations: bxl`
       .status = "Ready";
+      .externalUrl = (params("url") // .externalUrl);
       .renderedAt = params("at");
     `,
   } satisfies OperationDeclaration;

@@ -885,6 +885,7 @@ export class ComposeSection extends Component<SectionSignature> {
             mediaNote: media
               ? `${media.title}${media.spec ? ` · ${media.spec}` : ''}`
               : null,
+            move: null,
             rationale: `${note}${move ? ` A variant of “${move.move}” for @${acct.handle}.` : ''}`,
             account: acct.id,
             at: null,

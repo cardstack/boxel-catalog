@@ -317,7 +317,7 @@ export class MediaSection extends Component<SectionSignature> {
   markReady = (m: MediaAsset) =>
     this.fw.run(
       `media-${m.id}`,
-      () => (operations(m) as any).markReady({ at: null }),
+      () => (operations(m) as any).markReady({ url: null }),
       `${m.title ?? 'Media'} marked ready.`,
     );
   copyRecipe = async (m: MediaAsset) => {

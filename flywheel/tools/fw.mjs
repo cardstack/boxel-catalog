@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // fw: the Flywheel command line for agents (and people). Every write is a card operation, the
-// same one the app's buttons call, so the realm checks it the same way.
+// same one the app's buttons call, so the realm checks it the same way. It sends the operations in
+// AGENT_OPS and no others. That guards against a mistake, not against the account it acts as: see
+// the README for what does.
 //
 //   node fw.mjs status --realm <url of the folder holding FlywheelApp/home>   # or FW_REALM=<url>
 //   node fw.mjs help
@@ -16,6 +18,7 @@ import os from 'node:os';
 
 /* global process, console, URL, Buffer */
 
+const CARD = 'application/vnd.card+json';
 const OPS = 'application/vnd.api+json;ext="https://boxel.ai/ext/operations"';
 const argv = process.argv.slice(2);
 const flags = {};
@@ -35,13 +38,14 @@ if (!realmFlag || realmFlag === true) {
   );
   process.exit(2);
 }
-const REALM = String(realmFlag).replace(/\/?$/, '/');
+// The app's folder: the realm itself, or the folder inside it that an install made.
+const FOLDER = String(realmFlag).replace(/\/?$/, '/');
 // Where the card definitions live. They sit beside the cards unless --code / FW_CODE says otherwise.
-const CODE = String(flags.code ?? process.env.FW_CODE ?? REALM).replace(
+const CODE = String(flags.code ?? process.env.FW_CODE ?? FOLDER).replace(
   /\/?$/,
   '/',
 );
-const APP = REALM + 'FlywheelApp/home';
+const APP = FOLDER + 'FlywheelApp/home';
 
 function loadCli() {
   let candidates = [];
@@ -95,17 +99,17 @@ function client() {
   let id = flags.profile;
   if (!id) {
     let active = pm.config.activeProfile;
-    if (origin(profiles[active]?.realmServerUrl) === origin(REALM))
+    if (origin(profiles[active]?.realmServerUrl) === origin(FOLDER))
       return new BoxelCLIClient();
     let here = Object.keys(profiles).filter(
-      (k) => origin(profiles[k].realmServerUrl) === origin(REALM),
+      (k) => origin(profiles[k].realmServerUrl) === origin(FOLDER),
     );
     let withToken = here.filter((k) =>
       Object.keys(profiles[k].realmTokens ?? {}).some((r) =>
-        REALM.startsWith(r),
+        FOLDER.startsWith(r),
       ),
     );
-    let owner = new URL(REALM).pathname.split('/')[1];
+    let owner = new URL(FOLDER).pathname.split('/')[1];
     let owners = here.filter(
       (k) => k.replace(/^@/, '').split(':')[0] === owner,
     );
@@ -130,8 +134,17 @@ function client() {
 }
 const c = client();
 
-const url = (p) =>
-  /^https?:/.test(p) ? p : REALM + p.replace(/^\//, '').replace(/\.json$/, '');
+// Operations and searches are answered at the realm's root, which every response from a realm names.
+let rootFound;
+const realmRoot = () =>
+  (rootFound ??= (async () => {
+    let r = await c.authedFetch(APP, { headers: { Accept: CARD } });
+    let root = r.headers.get('x-boxel-realm-url');
+    if (!root || !FOLDER.startsWith(root))
+      throw new Error(`No realm answered for ${APP} (HTTP ${r.status}).`);
+    return root;
+  })());
+
 const TYPE_DIR = {
   request: 'ResearchRequest',
   sample: 'PostSample',
@@ -149,19 +162,77 @@ const TYPE_DIR = {
   series: 'Series',
   format: 'Format',
 };
-// "christse" → Account/christse when the context knows the type.
-const card = (type, v) =>
-  v == null || v === true
-    ? undefined
-    : /\//.test(v) || /^https?:/.test(v)
-      ? url(v)
-      : url(`${TYPE_DIR[type]}/${v}`);
+// The URL of a card: "christse" → Account/christse when the context knows the type. An installed app
+// has cards in two places, its own folder and the realm's root, where its operations create them.
+async function card(type, v) {
+  if (v == null || v === true) return undefined;
+  let name = v.replace(/^\//, '').replace(/\.json$/, '');
+  if (/^https?:/.test(name)) return name;
+  let path = name.includes('/') ? name : `${TYPE_DIR[type]}/${name}`;
+  let root = await realmRoot();
+  if (root !== FOLDER) {
+    for (let at of [FOLDER, root]) {
+      let r = await c.authedFetch(at + path, { headers: { Accept: CARD } });
+      if (r.ok) return at + path;
+    }
+  }
+  return FOLDER + path;
+}
+// The operations an agent runs. Approving, posting, deciding ideas and planning the week are a
+// person's, and the built-in update, create and delete would reach any field, so none are here.
+const AGENT_OPS = new Set([
+  // FlywheelApp
+  'newRequest',
+  'newConversation',
+  'addIdea',
+  'addShipped',
+  'proposeDraft',
+  // ResearchRequest
+  'submit',
+  'claim',
+  'progress',
+  'askClarification',
+  'answerClarification',
+  'recordSample',
+  'recordReading',
+  'recordEngager',
+  'deliverPartial',
+  'deliver',
+  'fail',
+  'writeInterpretation',
+  'markInterpreted',
+  // PostDraft
+  'revise',
+  'schedule',
+  'linkConversation',
+  'linkPlay',
+  'linkIdea',
+  'linkSeries',
+  'linkFormat',
+  // PostDraft, Conversation, Play, Interpretation, PostSample, Engager, Shipped, MediaAsset
+  'addEvidence',
+  'setVerdict',
+  'cite',
+  'keep',
+  'ignore',
+  'assess',
+  'triage',
+  'markReady',
+]);
+// The links `fw draft` and `fw link` set, each by its own operation.
+const DRAFT_LINKS = {
+  conversation: 'linkConversation',
+  play: 'linkPlay',
+  idea: 'linkIdea',
+  series: 'linkSeries',
+  format: 'linkFormat',
+};
 const text = (v, file) =>
   file ? fs.readFileSync(file, 'utf8') : v === true ? undefined : v;
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 
 async function ops(entries) {
-  let r = await c.authedFetch(REALM + '_operations', {
+  let r = await c.authedFetch((await realmRoot()) + '_operations', {
     method: 'POST',
     headers: { 'Content-Type': OPS, Accept: OPS },
     body: JSON.stringify({ 'boxel:operations': entries }),
@@ -181,17 +252,37 @@ async function ops(entries) {
   }
   return json;
 }
-const invoke = (href, name, data) => ({
-  op: 'invoke',
-  'boxel:name': name,
-  href,
-  ...(data ? { data: clean(data) } : {}),
-});
+function invoke(href, name, data) {
+  if (!AGENT_OPS.has(name))
+    throw new Error(
+      `"${name}" is not an operation an agent runs, so nothing was sent. If it is a person's step, they do it in the app.`,
+    );
+  return {
+    op: 'invoke',
+    'boxel:name': name,
+    href,
+    ...(data ? { data: clean(data) } : {}),
+  };
+}
 const clean = (o) =>
   Object.fromEntries(
     Object.entries(o).map(([k, v]) => [k, v === undefined ? null : v]),
   );
 
+/** Each link flag as [operation, payload]. */
+async function draftLinks() {
+  let links = [];
+  for (let [type, op] of Object.entries(DRAFT_LINKS)) {
+    let to = await card(type, flags[type]);
+    if (to) links.push([op, { [type]: to }]);
+  }
+  for (let id of String(flags.evidence ?? '').split(','))
+    if (id && id !== 'true')
+      links.push(['addEvidence', { post: await card('sample', id) }]);
+  return links;
+}
+
+/** Every match, a page at a time. `filter` maps a field to a value, or to a list of them. */
 async function search(type, filter = {}, sort) {
   let mod = {
     ResearchRequest: 'research',
@@ -210,24 +301,30 @@ async function search(type, filter = {}, sort) {
     Shipped: 'launch',
   }[type];
   let ref = { module: CODE + mod, name: type };
+  let values = Object.values(filter);
   let q = {
-    filter: Object.keys(filter).length
-      ? { on: ref, eq: filter }
+    filter: values.length
+      ? { on: ref, [values.some(Array.isArray) ? 'in' : 'eq']: filter }
       : { type: ref },
-    page: { size: 100 },
   };
   if (sort) q.sort = [{ on: ref, by: sort, direction: 'desc' }];
-  let r = await c.search(REALM, q);
-  if (!r?.ok || !Array.isArray(r.data))
-    throw new Error(
-      `search for ${type} failed: ${r?.status ?? ''} ${r?.error ?? ''}`.trim(),
-    );
-  return r.data.map((d) => ({ id: d.id.replace(REALM, ''), ...d.attributes }));
+  let root = await realmRoot();
+  let rows = [];
+  for (let size = 100, number = 0; ; number++) {
+    let r = await c.search(root, { ...q, page: { size, number } });
+    if (!r?.ok || !Array.isArray(r.data))
+      throw new Error(
+        `search for ${type} failed: ${r?.status ?? ''} ${r?.error ?? ''}`.trim(),
+      );
+    rows.push(...r.data);
+    if (r.data.length < size) break;
+  }
+  return rows.map((d) => ({ id: d.id.replace(FOLDER, ''), ...d.attributes }));
 }
 const out = (v) =>
   console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 
-const HELP = `fw — Flywheel CLI (realm ${REALM})
+const HELP = `fw — Flywheel CLI (app ${FOLDER})
 
 Read
   fw status                                   what needs doing, by role
@@ -253,6 +350,7 @@ Claude (interpretation and drafts)
   fw draft --account christse --text-file post.txt [--title ..] [--shape Thread] [--at ISO]
            [--conversation slug] [--play slug] [--idea slug] [--series slug] [--move "Counter-thesis"]
            [--format slug] [--evidence id,id] [--media ".."] [--why ".."]
+  fw link <draft> [--conversation slug] [--play slug] [--idea slug] [--series slug] [--format slug] [--evidence id,id]
   fw revise <draft> --text-file post.txt [--note "what changed"]
   fw schedule <draft> --at ISO
   fw ship-triage <shipped> [--skip] [--kind Feature|Technique|Demo|…] [--tier 1-3] [--summary ".."]   triage the Ship feed
@@ -260,10 +358,12 @@ Claude (interpretation and drafts)
   fw rendered <media> [--url <where the file lives>]   after rendering a queued asset (status shows forClaude.render)
   fw verdict <play> --verdict "Holds up|Challenged|Untested|Parked|Always on" [--note ".."]
 
-Any operation
+Any agent operation
   fw op <path> <operation> ['{"json":"payload"}']
+  One of: ${[...AGENT_OPS].join(', ')}
 
-People only (never agents): approve, posted, accept/skip ideas. Use the app.
+People only (never agents): approving, sending back, dropping or recording a post, deciding ideas, planning the week. Use the app.
+A card is named by its slug, its path in the app's folder, or its URL, as fw prints it.
 Options: --realm <url> (or FW_REALM), --profile <boxel profile id>.`;
 
 const [cmd, a1, a2] = pos;
@@ -276,8 +376,19 @@ try {
 
     case 'status': {
       let [reqs, drafts, samples, ideas, media, cands] = await Promise.all([
-        search('ResearchRequest'),
-        search('PostDraft'),
+        // Only what is still open: finished work is most of a long campaign.
+        search('ResearchRequest', {
+          status: [
+            'Draft',
+            'Ready',
+            'Claimed',
+            'Needs clarification',
+            'Delivered',
+          ],
+        }),
+        search('PostDraft', {
+          status: ['Drafting', 'Needs review', 'Changes requested'],
+        }),
         search('PostSample', { triage: 'New' }),
         search('Idea', { status: 'Heard' }),
         search('MediaAsset', { status: 'Rendering' }),
@@ -289,7 +400,7 @@ try {
           {},
         );
       out({
-        realm: REALM,
+        realm: FOLDER,
         requests: by(reqs, 'status'),
         forGrok: reqs
           .filter(
@@ -381,7 +492,9 @@ try {
     }
 
     case 'get': {
-      let r = await c.read(REALM, a1.endsWith('.json') ? a1 : `${a1}.json`);
+      let root = await realmRoot();
+      let href = await card(undefined, a1);
+      let r = await c.read(root, `${href.replace(root, '')}.json`);
       if (r.ok === false || (r.content == null && r.bytes == null))
         throw new Error(`get ${a1}: ${r.error ?? r.status ?? 'not found'}`);
       out(r.content ?? Buffer.from(r.bytes ?? []).toString('utf8'));
@@ -392,7 +505,7 @@ try {
       // The Ship feed's candidates: keep one (Ready, with kind/tier/summary) or skip it.
       out(
         await ops([
-          invoke(card('shipped', a1), 'triage', {
+          invoke(await card('shipped', a1), 'triage', {
             status: flags.skip ? 'Skipped' : 'Ready',
             kind: flags.kind ?? 'Feature',
             tier: flags.tier ? Number(flags.tier) : 3,
@@ -406,7 +519,7 @@ try {
       // Claude's call on an engager (people vs bots on Our posts); overrides the signal rules.
       out(
         await ops([
-          invoke(card('engager', a1), 'assess', {
+          invoke(await card('engager', a1), 'assess', {
             assessment: flags.as,
             note: flags.note ?? '',
           }),
@@ -414,35 +527,37 @@ try {
       );
       break;
 
-    case 'rendered': {
-      // The render landed: optionally record where the file lives, then mark the asset ready.
-      if (flags.url) {
-        let f = `${card('media', a1).replace(REALM, '')}.json`;
-        let doc = JSON.parse((await c.read(REALM, f)).content);
-        doc.data.attributes.externalUrl = flags.url;
-        let w = await c.write(REALM, f, JSON.stringify(doc, null, 2));
-        if (!w.ok) throw new Error(`write ${f}: ${w.error}`);
-      }
-      out(await ops([invoke(card('media', a1), 'markReady', { at: null })]));
+    case 'rendered':
+      // The render landed: mark the asset ready, with where the file lives when that is given.
+      out(
+        await ops([
+          invoke(await card('media', a1), 'markReady', {
+            url: flags.url === true ? null : flags.url,
+          }),
+        ]),
+      );
       break;
-    }
 
     case 'op':
       out(
         await ops([
-          invoke(url(a1), a2, pos[3] ? JSON.parse(pos[3]) : undefined),
+          invoke(
+            await card(undefined, a1),
+            a2,
+            pos[3] ? JSON.parse(pos[3]) : undefined,
+          ),
         ]),
       );
       break;
 
     // ── Grok ──────────────────────────────────────────────────────────────
     case 'claim':
-      out(await ops([invoke(card('request', a1), 'claim', {})]));
+      out(await ops([invoke(await card('request', a1), 'claim', {})]));
       break;
     case 'progress':
       out(
         await ops([
-          invoke(card('request', a1), 'progress', {
+          invoke(await card('request', a1), 'progress', {
             callsUsed: Number(flags.calls ?? 0),
             nextAttemptAt: flags.next,
             botNotes: flags.notes,
@@ -453,7 +568,7 @@ try {
     case 'ask-back':
       out(
         await ops([
-          invoke(card('request', a1), 'askClarification', {
+          invoke(await card('request', a1), 'askClarification', {
             question: flags.question,
           }),
         ]),
@@ -462,12 +577,12 @@ try {
     case 'fail':
       out(
         await ops([
-          invoke(card('request', a1), 'fail', { botNotes: flags.notes }),
+          invoke(await card('request', a1), 'fail', { botNotes: flags.notes }),
         ]),
       );
       break;
     case 'deliver': {
-      let href = card('request', a1);
+      let href = await card('request', a1);
       let rows = JSON.parse(fs.readFileSync(flags.samples, 'utf8'));
       if (!Array.isArray(rows)) rows = rows.samples ?? rows.rows ?? [];
       let keys = [
@@ -543,21 +658,21 @@ try {
     case 'read':
       out(
         await ops([
-          invoke(card('request', a1), 'writeInterpretation', {
+          invoke(await card('request', a1), 'writeInterpretation', {
             headline: flags.headline,
             findings: text(flags.findings, flags['findings-file']),
             recommendations: text(flags.recs, flags['recs-file']),
             confidence: flags.confidence ?? 'Medium',
           }),
-          invoke(card('request', a1), 'markInterpreted'),
+          invoke(await card('request', a1), 'markInterpreted'),
         ]),
       );
       break;
     case 'tag':
       out(
         await ops([
-          invoke(card('conversation', a1), 'addEvidence', {
-            post: card('sample', a2),
+          invoke(await card('conversation', a1), 'addEvidence', {
+            post: await card('sample', a2),
           }),
         ]),
       );
@@ -565,15 +680,17 @@ try {
     case 'cite':
       out(
         await ops([
-          invoke(card('read', a1), 'cite', { post: card('sample', a2) }),
+          invoke(await card('read', a1), 'cite', {
+            post: await card('sample', a2),
+          }),
         ]),
       );
       break;
     case 'rerank':
       out(
         await ops([
-          invoke(card('conversation', a1), 'revise', {
-            rank: Number(flags.rank),
+          invoke(await card('conversation', a1), 'revise', {
+            rank: flags.rank ? Number(flags.rank) : null,
             stage: flags.stage,
             note: flags.note ?? '',
           }),
@@ -599,7 +716,7 @@ try {
     case 'ignore':
       out(
         await ops([
-          invoke(card('sample', a1), cmd, { note: flags.note ?? '' }),
+          invoke(await card('sample', a1), cmd, { note: flags.note ?? '' }),
         ]),
       );
       break;
@@ -618,26 +735,8 @@ try {
       break;
     case 'draft': {
       let lid = `draft-${Date.now().toString(36)}`;
-      let rels = {};
-      for (let [k, type] of [
-        ['conversation', 'conversation'],
-        ['play', 'play'],
-        ['idea', 'idea'],
-        ['series', 'series'],
-        ['format', 'format'],
-      ]) {
-        let u = card(type, flags[k]);
-        if (u) rels[k] = { links: { self: u } };
-      }
-      String(flags.evidence ?? '')
-        .split(',')
-        .filter((x) => x && x !== 'true')
-        .forEach(
-          (id, i) =>
-            (rels[`evidence.${i}`] = { links: { self: card('sample', id) } }),
-        );
-      if (flags.move) flags.move = String(flags.move);
-      let entries = [
+      let links = await draftLinks();
+      let made = await ops([
         invoke(APP, 'proposeDraft', {
           lid,
           title: flags.title,
@@ -645,32 +744,46 @@ try {
           shape: flags.shape ?? 'Single',
           scheduledFor: flags.at,
           mediaNote: flags.media,
+          move: flags.move === true ? null : flags.move,
           rationale: text(flags.why, flags['why-file']),
-          account: card('account', flags.account),
+          account: await card('account', flags.account),
         }),
-      ];
-      let made = await ops(entries);
+      ]);
       let id = made?.['atomic:results']?.[0]?.data?.id;
-      // A batch can't target a card it is minting, so the links go in a second call.
-      if (id && (Object.keys(rels).length || flags.move)) {
-        let path = id.replace(REALM, '') + '.json';
-        let raw = await c.read(REALM, path);
-        let doc = JSON.parse(
-          raw.content ?? Buffer.from(raw.bytes ?? []).toString('utf8'),
-        );
-        Object.assign((doc.data.relationships ??= {}), rels);
-        if (flags.move) doc.data.attributes.move = flags.move;
-        let w = await c.write(REALM, path, JSON.stringify(doc, null, 2));
-        if (!w.ok)
-          throw new Error(`Created ${id} but linking failed: ${w.error}`);
+      // A batch can't target a card it is minting, so the links go in a second one. All of them land
+      // or none do, so a failed one is safe to send again.
+      if (links.length) {
+        try {
+          await ops(links.map(([op, data]) => invoke(id, op, data)));
+        } catch (e) {
+          let again = [...Object.keys(DRAFT_LINKS), 'evidence']
+            .filter((k) => typeof flags[k] === 'string')
+            .map((k) => `--${k} ${flags[k]}`)
+            .join(' ');
+          throw new Error(
+            `The draft was created, but linking it failed: ${e.message}\n    Don't draft it again. Link it with: fw link ${id} ${again}`,
+          );
+        }
       }
-      out({ id, linked: Object.keys(rels) });
+      out({ id, linked: links.map(([op]) => op) });
+      break;
+    }
+    case 'link': {
+      let href = await card('draft', a1);
+      let links = await draftLinks();
+      if (!links.length)
+        throw new Error(
+          `link what? Pass ${Object.keys(DRAFT_LINKS)
+            .map((k) => `--${k}`)
+            .join(', ')} or --evidence`,
+        );
+      out(await ops(links.map(([op, data]) => invoke(href, op, data))));
       break;
     }
     case 'revise':
       out(
         await ops([
-          invoke(card('draft', a1), 'revise', {
+          invoke(await card('draft', a1), 'revise', {
             text: text(flags.text, flags['text-file']),
             note: flags.note ?? '',
           }),
@@ -678,12 +791,16 @@ try {
       );
       break;
     case 'schedule':
-      out(await ops([invoke(card('draft', a1), 'schedule', { at: flags.at })]));
+      out(
+        await ops([
+          invoke(await card('draft', a1), 'schedule', { at: flags.at }),
+        ]),
+      );
       break;
     case 'verdict':
       out(
         await ops([
-          invoke(card('play', a1), 'setVerdict', {
+          invoke(await card('play', a1), 'setVerdict', {
             verdict: flags.verdict,
             note: flags.note ?? '',
           }),

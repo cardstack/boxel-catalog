@@ -353,6 +353,7 @@ export class DailySection extends Component<SectionSignature> {
       shape: single ? 'Single' : 'Video',
       scheduledFor: null,
       mediaNote: key,
+      move: null,
       rationale: `Cut from ${s.title}, ${c.start}–${c.end} (${SEG_TAG[c.segment ?? ''] ?? c.segment} third). Plan: ${c.target}. Channels: ${(c.channels ?? []).join(', ')}.`,
       account: this.accountFor(c.target),
       at: null,

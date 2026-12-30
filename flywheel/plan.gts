@@ -2297,6 +2297,65 @@ export class PostDraft extends CardDef {
     },
   } satisfies OperationDeclaration;
 
+  // What the draft is built on, one link to an operation: a link param can't be null, so an
+  // optional link can't ride in `proposeDraft`. Each says the same thing when sent twice.
+  @operation static linkConversation = {
+    base: 'transform',
+    params: { conversation: linkTo(Conversation) },
+    transformations: bxl`
+      assert([.status != "Posted", .status != "Dropped"] | all; "This draft is closed.");
+      .conversation = card(params("conversation"));
+    `,
+  } satisfies OperationDeclaration;
+
+  @operation static linkPlay = {
+    base: 'transform',
+    params: { play: linkTo(Play) },
+    transformations: bxl`
+      assert([.status != "Posted", .status != "Dropped"] | all; "This draft is closed.");
+      .play = card(params("play"));
+    `,
+  } satisfies OperationDeclaration;
+
+  @operation static linkIdea = {
+    base: 'transform',
+    params: { idea: linkTo(Idea) },
+    transformations: bxl`
+      assert([.status != "Posted", .status != "Dropped"] | all; "This draft is closed.");
+      .idea = card(params("idea"));
+    `,
+  } satisfies OperationDeclaration;
+
+  @operation static linkSeries = {
+    base: 'transform',
+    params: { series: linkTo(Series) },
+    transformations: bxl`
+      assert([.status != "Posted", .status != "Dropped"] | all; "This draft is closed.");
+      .series = card(params("series"));
+    `,
+  } satisfies OperationDeclaration;
+
+  @operation static linkFormat = {
+    base: 'transform',
+    params: { format: linkTo(Format) },
+    transformations: bxl`
+      assert([.status != "Posted", .status != "Dropped"] | all; "This draft is closed.");
+      .format = card(params("format"));
+    `,
+  } satisfies OperationDeclaration;
+
+  @operation static addEvidence = {
+    base: 'transform',
+    params: { post: linkTo(PostSample) },
+    assert: {
+      unique: 'evidence',
+      by: params('post'),
+      snapshot: true,
+      message: 'That post is already evidence for this draft.',
+    },
+    append: { to: 'evidence', value: card(params('post')) },
+  } satisfies OperationDeclaration;
+
   @operation static schedule = {
     base: 'transform',
     params: { at: StringField },
