@@ -1,0 +1,108 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "meetingDate": "2027-01-05",
+      "takerUserName": null,
+      "marks": [
+        {
+          "status": "Present",
+          "substitute": ""
+        },
+        {
+          "status": "Late",
+          "substitute": ""
+        },
+        {
+          "status": "Present",
+          "substitute": ""
+        },
+        {
+          "status": "Present",
+          "substitute": ""
+        },
+        {
+          "status": "Present",
+          "substitute": ""
+        },
+        {
+          "status": "Present",
+          "substitute": ""
+        },
+        {
+          "status": "Present",
+          "substitute": ""
+        },
+        {
+          "status": "Substitute",
+          "substitute": "Nadia Patel"
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "chapter": {
+        "links": {
+          "self": "../Chapter/riverside"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      },
+      "marks.0.member": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      },
+      "marks.1.member": {
+        "links": {
+          "self": "../ReferralPartner/tomas-reyes"
+        }
+      },
+      "marks.2.member": {
+        "links": {
+          "self": "../ReferralPartner/hana-sato"
+        }
+      },
+      "marks.3.member": {
+        "links": {
+          "self": "../ReferralPartner/bram-de-vries"
+        }
+      },
+      "marks.4.member": {
+        "links": {
+          "self": "../ReferralPartner/leila-haddad"
+        }
+      },
+      "marks.5.member": {
+        "links": {
+          "self": "../ReferralPartner/oliver-grant"
+        }
+      },
+      "marks.6.member": {
+        "links": {
+          "self": "../ReferralPartner/mei-lin-chua"
+        }
+      },
+      "marks.7.member": {
+        "links": {
+          "self": "../ReferralPartner/samir-patel"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../attendance",
+        "name": "AttendanceSheet"
+      },
+      "_touched": 1798647582939
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Samir Patel",
+      "contactSphere": "Lifestyle & Leisure",
+      "classification": "Travel Planner",
+      "company": "Patel Journeys",
+      "offers": [
+        "Family holidays",
+        "Company retreats"
+      ],
+      "lookingFor": [
+        "HR managers",
+        "Families with school-age children"
+      ],
+      "galleryLayout": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      }
+    }
+  }
+}

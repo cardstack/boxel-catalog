@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Referral Partner\n\nFill in `name`, `contactSphere`, `classification` and `company`, then `offers` and `lookingFor`, one line each. Link a `photo` and `gallery` pictures and drag them into place on the card. Tick `archived` when someone leaves: past records keep them.\n",
+      "ref": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Referral Partner",
+      "cardDescription": "A chapter member: photo, trade, contact sphere, what they offer and who they want to meet.",
+      "cardInfo": {
+        "name": "Referral Partner",
+        "summary": "A chapter member: photo, trade, contact sphere, what they offer and who they want to meet."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

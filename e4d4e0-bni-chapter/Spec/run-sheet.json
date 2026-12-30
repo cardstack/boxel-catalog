@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Meeting Run Sheet\n\nOpen it on the screen at the front of the room and press **Start**. **Next** moves to the next member or item. Tap any item to jump to it. The line at the top says how far ahead or behind plan you are.\n\nSet it up once, then reuse it every week:\n\n- `agenda`: a `title` and `minutes` for each item, and who leads it. Put `secondsEach` on an item to call up every member in turn.\n- `chapter`: whose members are called up.\n- `attendance`: this week's sheet. Members marked Absent are skipped, and a substitute is called by their own name.\n\nThe clock runs in the browser tab that started it, and a reload carries on where it was. Other screens don't follow it. Press **Start over** before the next meeting if the tab is still open.\n",
+      "ref": {
+        "module": "../run-sheet",
+        "name": "RunSheet"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Meeting Run Sheet",
+      "cardDescription": "Runs one meeting on screen: the current item, who leads it, a countdown, and each member called up in turn.",
+      "cardInfo": {
+        "name": "Meeting Run Sheet",
+        "summary": "Runs one meeting on screen: the current item, who leads it, a countdown, and each member called up in turn."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../RunSheet/riverside-2027-01-05"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Picture Board\n\nUsed by the member card to lay out `gallery`. `PicturePlacement` stores where each picture sits.\n",
+      "ref": {
+        "module": "../picture-board",
+        "name": "PictureBoard"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Picture Board",
+      "cardDescription": "A board of pictures you drag and resize, used for a member's gallery.",
+      "cardInfo": {
+        "name": "Picture Board",
+        "summary": "A board of pictures you drag and resize, used for a member's gallery."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

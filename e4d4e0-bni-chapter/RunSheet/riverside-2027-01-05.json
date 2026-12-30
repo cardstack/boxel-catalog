@@ -1,0 +1,220 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "meetingDate": "2027-01-05",
+      "agenda": [
+        {
+          "title": "Open networking",
+          "minutes": 16,
+          "secondsEach": null,
+          "leadRole": "Visitor Host",
+          "cue": "Greet every visitor and introduce them to two members."
+        },
+        {
+          "title": "Welcome members and visitors",
+          "minutes": 3,
+          "secondsEach": null,
+          "leadRole": "President",
+          "cue": "Phones on silent. Say what the next 90 minutes will cover."
+        },
+        {
+          "title": "Core value of the week",
+          "minutes": 3,
+          "secondsEach": null,
+          "leadRole": null,
+          "cue": null
+        },
+        {
+          "title": "Introduce the leadership team",
+          "minutes": 5,
+          "secondsEach": null,
+          "leadRole": "President",
+          "cue": null
+        },
+        {
+          "title": "Networking education",
+          "minutes": 4,
+          "secondsEach": null,
+          "leadRole": "Network Education Coordinator",
+          "cue": null
+        },
+        {
+          "title": "Members' weekly presentations",
+          "minutes": 12,
+          "secondsEach": 90,
+          "leadRole": null,
+          "cue": "Name, trade, and one specific person you want to meet."
+        },
+        {
+          "title": "Visitors' introductions",
+          "minutes": 6,
+          "secondsEach": null,
+          "leadRole": "Visitor Host",
+          "cue": "Name, business, and who invited you."
+        },
+        {
+          "title": "Business generating activity",
+          "minutes": 4,
+          "secondsEach": null,
+          "leadRole": "President",
+          "cue": null
+        },
+        {
+          "title": "Featured speaker",
+          "minutes": 10,
+          "secondsEach": null,
+          "leadRole": "Secretary",
+          "cue": "Introduce this week's speaker, then hand over."
+        },
+        {
+          "title": "Referrals and testimonials",
+          "minutes": 12,
+          "secondsEach": 90,
+          "leadRole": null,
+          "cue": "A referral, a thank you for closed business, or a testimonial."
+        },
+        {
+          "title": "Vice President's report",
+          "minutes": 5,
+          "secondsEach": null,
+          "leadRole": "Vice President",
+          "cue": null
+        },
+        {
+          "title": "Recognition",
+          "minutes": 2,
+          "secondsEach": null,
+          "leadRole": "Vice President",
+          "cue": null
+        },
+        {
+          "title": "Announcements and reminders",
+          "minutes": 5,
+          "secondsEach": null,
+          "leadRole": "President",
+          "cue": null
+        },
+        {
+          "title": "Group photo",
+          "minutes": 1,
+          "secondsEach": null,
+          "leadRole": null,
+          "cue": null
+        },
+        {
+          "title": "Close the meeting",
+          "minutes": 2,
+          "secondsEach": null,
+          "leadRole": "President",
+          "cue": "Thank the visitors and say when you next meet."
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "chapter": {
+        "links": {
+          "self": "../Chapter/riverside"
+        }
+      },
+      "attendance": {
+        "links": {
+          "self": "../AttendanceSheet/riverside-2027-01-05"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      },
+      "agenda.0.lead": {
+        "links": {
+          "self": "../ReferralPartner/mei-lin-chua"
+        }
+      },
+      "agenda.1.lead": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      },
+      "agenda.2.lead": {
+        "links": {
+          "self": null
+        }
+      },
+      "agenda.3.lead": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      },
+      "agenda.4.lead": {
+        "links": {
+          "self": "../ReferralPartner/hana-sato"
+        }
+      },
+      "agenda.5.lead": {
+        "links": {
+          "self": null
+        }
+      },
+      "agenda.6.lead": {
+        "links": {
+          "self": "../ReferralPartner/mei-lin-chua"
+        }
+      },
+      "agenda.7.lead": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      },
+      "agenda.8.lead": {
+        "links": {
+          "self": "../ReferralPartner/oliver-grant"
+        }
+      },
+      "agenda.9.lead": {
+        "links": {
+          "self": null
+        }
+      },
+      "agenda.10.lead": {
+        "links": {
+          "self": "../ReferralPartner/bram-de-vries"
+        }
+      },
+      "agenda.11.lead": {
+        "links": {
+          "self": "../ReferralPartner/bram-de-vries"
+        }
+      },
+      "agenda.12.lead": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      },
+      "agenda.13.lead": {
+        "links": {
+          "self": null
+        }
+      },
+      "agenda.14.lead": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../run-sheet",
+        "name": "RunSheet"
+      },
+      "_touched": 1798648024913
+    }
+  }
+}

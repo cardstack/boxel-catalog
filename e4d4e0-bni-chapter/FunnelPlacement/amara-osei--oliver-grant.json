@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "stage": "profit",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "board": {
+        "links": {
+          "self": "../FunnelBoard/amara-osei"
+        }
+      },
+      "partner": {
+        "links": {
+          "self": "../ReferralPartner/oliver-grant"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../funnel-board",
+        "name": "FunnelPlacement"
+      }
+    }
+  }
+}

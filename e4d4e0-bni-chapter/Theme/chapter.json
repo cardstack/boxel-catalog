@@ -1,0 +1,18 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Chapter red",
+        "summary": "White page, red accents. Change --primary to recolour the chapter."
+      },
+      "cssVariables": ":root {\n  --background: #ffffff; --foreground: #000000;\n  --card: #ffffff; --card-foreground: #000000;\n  --primary: #cf2030; --primary-foreground: #ffffff;\n  --secondary: #f3f3f3; --secondary-foreground: #000000;\n  --muted: #ebebeb; --muted-foreground: #5f6165;\n  --accent: #fbe9eb; --accent-foreground: #000000;\n  --border: #d9d9d9; --ring: #cf2030; --radius: 0.25rem;\n  --font-sans: Arial, Helvetica, sans-serif;\n}"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/theme",
+        "name": "default"
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Mei Lin Chua",
+      "contactSphere": "Event & F&B",
+      "classification": "Caterer",
+      "company": "Chua Kitchen",
+      "offers": [
+        "Office lunches",
+        "Wedding catering"
+      ],
+      "lookingFor": [
+        "Event planners",
+        "Offices with weekly meetings"
+      ],
+      "galleryLayout": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      }
+    }
+  }
+}

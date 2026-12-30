@@ -1,0 +1,263 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "BNI Chapter",
+      "summary": "Run your BNI meeting from one screen, and keep your chapter in order between meetings. Press Start and it walks you through the agenda: who is up, how long they have, and whether you are running late. When members present, it calls each one up in turn and shows who they want to meet. Tap Present, Absent, Late or Substitute beside every name on your phone, and anyone marked absent is skipped.\n\nBetween meetings, one page shows who holds each role. Each member moves fellow members through Visibility, Credibility and Profit on their own board, and a leaderboard shows who is building the most trust.\n\n**What you need:** your member list and your agenda. Photos are optional. Use one workspace per chapter, and note that anyone who can open it can see its attendance.\n\nShown here with Riverside, an invented chapter. This is an independent template, not made or endorsed by BNI.",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "supportingCards.0": {
+        "links": {
+          "self": "../ReferralPartner/tomas-reyes"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../ReferralPartner/hana-sato"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../ReferralPartner/bram-de-vries"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../ReferralPartner/leila-haddad"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../ReferralPartner/oliver-grant"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../ReferralPartner/mei-lin-chua"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../ReferralPartner/samir-patel"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../Director/ingrid-holm"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../FunnelBoard/hana-sato"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../FunnelBoard/oliver-grant"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../AttendanceSheet/riverside-2027-01-12"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../FunnelPlacement/amara-osei--oliver-grant"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../FunnelPlacement/amara-osei--tomas-reyes"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../FunnelPlacement/amara-osei--bram-de-vries"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../FunnelPlacement/amara-osei--hana-sato"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../FunnelPlacement/amara-osei--leila-haddad"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../FunnelPlacement/hana-sato--mei-lin-chua"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../FunnelPlacement/hana-sato--amara-osei"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../FunnelPlacement/hana-sato--samir-patel"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../FunnelPlacement/oliver-grant--amara-osei"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../FunnelPlacement/oliver-grant--bram-de-vries"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../FunnelPlacement/oliver-grant--tomas-reyes"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/business-development"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/social-networking"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/community"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/tracker"
+        }
+      },
+      "tags.3": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/user-contributed"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingImages/bni-chapter-meeting.png"
+        }
+      },
+      "specs.0": {
+        "links": {
+          "self": "../Spec/chapter"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/referral-partner"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/funnel-board"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/leaderboard"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/attendance"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/director"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/person"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/picture-board"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/run-sheet"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../RunSheet/riverside-2027-01-05"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../Chapter/riverside"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../AttendanceSheet/riverside-2027-01-05"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../FunnelBoard/amara-osei"
+        }
+      },
+      "examples.4": {
+        "links": {
+          "self": "../Leaderboard/riverside"
+        }
+      },
+      "examples.5": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/bni-chapter-meeting.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../ListingImages/bni-chapter-funnel.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../ListingImages/bni-chapter.png"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../ListingImages/bni-chapter-attendance.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

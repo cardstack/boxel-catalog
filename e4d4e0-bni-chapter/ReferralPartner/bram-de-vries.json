@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Bram de Vries",
+      "contactSphere": "Professional Services",
+      "classification": "Accountant",
+      "company": "De Vries Accounts",
+      "offers": [
+        "Year-end accounts",
+        "Payroll"
+      ],
+      "lookingFor": [
+        "New limited companies",
+        "Owners who do their own books"
+      ],
+      "galleryLayout": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      }
+    }
+  }
+}
