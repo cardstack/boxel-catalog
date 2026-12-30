@@ -31,6 +31,7 @@ import StringField from '@cardstack/base/string';
 import LLMModelField from '@cardstack/base/llm-model';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
+import DateField from '@cardstack/base/date';
 import BooleanField from '@cardstack/base/boolean';
 import ImageDef from '@cardstack/base/image-file-def';
 import GlimmerComponent from '@glimmer/component';
@@ -38,7 +39,7 @@ import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { modifier } from 'ember-modifier';
-import { eq } from '@cardstack/boxel-ui/helpers';
+import { eq, formatDateTime } from '@cardstack/boxel-ui/helpers';
 import BoxIcon from '@cardstack/boxel-icons/box';
 import HammerIcon from '@cardstack/boxel-icons/hammer';
 import CameraIcon from '@cardstack/boxel-icons/camera';
@@ -2060,7 +2061,7 @@ class AdaptedFromEmbedded extends Component<typeof AdaptedFrom> {
               .slice(0, 110)}`,
         )
         .join('\n');
-      this.m.checkedAt = new Date().toISOString().slice(0, 10);
+      this.m.checkedAt = new Date();
       await saveCard(this.m, (this.args.context as any)?.commandContext).catch(
         () => undefined,
       );
@@ -2099,7 +2100,7 @@ class AdaptedFromEmbedded extends Component<typeof AdaptedFrom> {
           ({{@model.version}}){{/if}}
         {{#if @model.checkedAt}}
           · checked
-          {{@model.checkedAt}}:
+          {{formatDateTime @model.checkedAt kind='date' size='medium'}}:
           {{#if @model.behind}}
             <a
               href={{this.compareUrl}}
@@ -2193,7 +2194,7 @@ export class AdaptedFrom extends CardDef {
   @field licence = contains(StringField);
   // which of its steps became which cards, and what was left out
   @field adapted = contains(TextAreaField);
-  @field checkedAt = contains(StringField);
+  @field checkedAt = contains(DateField);
   @field behind = contains(NumberField);
   @field latest = contains(StringField);
   @field whatsNew = contains(TextAreaField);

@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Save File\n\nText in, a file in the workspace out.",
+      "readMe": "## Save File\n\nSaves words as a file in the workspace, as an output step. Wire in `text`, and optionally set `fileName` (`.md`, `.txt`, `.csv` or `.json`; default `notes.md`) and `folder` (default `outputs`).\n\nEach run writes a new file and never overwrites: if the name is taken, it picks a free one. The saved file is linked as `file`, so a later step (or Read Document) can take it in.",
       "ref": {
         "module": "../examples/save-file",
         "name": "SaveFile"

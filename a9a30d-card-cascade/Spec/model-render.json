@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Render\n\nA 3D shape (from Forge) in, a turning view and a picture out.",
+      "readMe": "## Render\n\nPhotographs a 3D shape as a step. Wire in `parts` (a shape from Forge, either a sculpt or three.js/Babylon.js code) and it shows the model turning. On each run it saves a picture to `renders/<name>-round-<n>.png` and links it as `render`, from the same angle the reference photo was taken.\n\nPair it with Critic in a Rounds loop: Render makes the picture, Critic compares it with the photo, and Forge tries again.",
       "ref": {
         "module": "../examples/img-to-3d",
         "name": "ModelRender"
