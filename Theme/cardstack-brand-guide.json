@@ -3,7 +3,7 @@
     "meta": {
       "adoptsFrom": {
         "name": "default",
-        "module": "https://cardstack.com/base/brand-guide"
+        "module": "@cardstack/base/brand-guide"
       }
     },
     "type": "card",
@@ -73,7 +73,7 @@
       "rootVariables": {
         "card": "var(--boxel-light, #FFFFFF)",
         "ring": "var(--boxel-highlight, #00FFBA)",
-        "input": "var(--boxel-light, #FFFFFF)",
+        "input": "var(--boxel-border-color, #D3D3D3)",
         "muted": "var(--boxel-100, #F8F7FA)",
         "accent": "var(--boxel-200, #E8E8E8)",
         "border": "var(--boxel-border-color, #D3D3D3)",
@@ -103,7 +103,7 @@
         "shadow2xs": "0 1px 3px 0px hsl(0 0% 0% / 0.05)",
         "background": "var(--boxel-light, #FFFFFF)",
         "foreground": "var(--boxel-dark, #000000)",
-        "destructive": "var(--boxel-destructive, #FF5050)",
+        "destructive": "var(--boxel-destructive, #DC0202)",
         "sidebarRing": "var(--boxel-highlight, #00FFBA)",
         "sidebarAccent": "var(--boxel-200, #E8E8E8)",
         "sidebarBorder": "var(--boxel-border-color, #D3D3D3)",
@@ -111,13 +111,17 @@
         "sidebarPrimary": "var(--boxel-dark, #000000)",
         "trackingNormal": "0.01em",
         "mutedForeground": "var(--boxel-550, #525252)",
+        "subtleForeground": "var(--boxel-450, #919191)",
         "accentForeground": "var(--boxel-dark, #000000)",
         "popoverForeground": "var(--boxel-dark, #000000)",
         "primaryForeground": "var(--boxel-dark, #000000)",
         "sidebarForeground": "var(--boxel-dark, #000000)",
         "secondaryForeground": "var(--boxel-dark, #000000)",
         "destructiveForeground": "var(--boxel-light, #FFFFFF)",
-        "success": "var(--boxel-success, #00AC3D)",
+        "success": "var(--boxel-success, #00892F)",
+        "attention": "var(--boxel-dark-amber, #B26106)",
+        "attentionForeground": "var(--boxel-light, #FFFFFF)",
+        "destructiveInk": "var(--destructive)",
         "sidebarAccentForeground": "var(--boxel-dark, #000000)",
         "sidebarPrimaryForeground": "var(--boxel-light, #FFFFFF)"
       },
@@ -175,7 +179,7 @@
       "darkModeVariables": {
         "card": "var(--boxel-650, #3B394B)",
         "ring": "var(--boxel-highlight, #00FFBA)",
-        "input": "var(--boxel-dark, #000000)",
+        "input": "var(--boxel-550, #525252)",
         "muted": "var(--boxel-575, #4F4B57)",
         "accent": "var(--boxel-450, #919191)",
         "border": "var(--boxel-550, #525252)",
@@ -205,7 +209,7 @@
         "shadow2xs": "0 1px 3px 0px hsl(0 0% 0% / 0.05)",
         "background": "var(--boxel-700, #272330)",
         "foreground": "var(--boxel-light, #FFFFFF)",
-        "destructive": "var(--boxel-destructive, #FF5050)",
+        "destructive": "var(--boxel-destructive, #DC0202)",
         "sidebarRing": "var(--boxel-highlight, #00FFBA)",
         "sidebarAccent": "var(--boxel-450, #919191)",
         "sidebarBorder": "var(--boxel-550, #525252)",
@@ -219,7 +223,10 @@
         "sidebarForeground": "var(--boxel-light, #FFFFFF)",
         "secondaryForeground": "var(--boxel-dark, #000000)",
         "destructiveForeground": "var(--boxel-light, #FFFFFF)",
-        "success": "var(--boxel-success, #00AC3D)",
+        "success": "var(--boxel-success, #00892F)",
+        "attention": "var(--boxel-dark-amber, #B26106)",
+        "attentionForeground": "var(--boxel-light, #FFFFFF)",
+        "destructiveInk": "color-mix(in oklch, var(--destructive) 30%, var(--foreground))",
         "sidebarAccentForeground": "var(--boxel-dark, #000000)",
         "sidebarPrimaryForeground": "var(--boxel-dark, #000000)"
       },

@@ -340,6 +340,8 @@ export class IsolatedPortal extends Component<typeof BlogApp> {
       .drawer > * {
         pointer-events: auto;
       }
+      /* The blog's masthead clears this button's inset and size
+         (.site-header in site-view.gts). Change both together. */
       .drawer-toggle {
         position: sticky;
         top: 0.75rem;
