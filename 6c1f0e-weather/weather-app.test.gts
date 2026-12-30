@@ -7,6 +7,7 @@ import { setupBaseRealm } from '@cardstack/host/tests/helpers/base-realm';
 import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
 
 import type { CardContext } from '@cardstack/base/card-api';
+import GeoPointField from '@cardstack/catalog/fields/geo-point/geo-point';
 import type { KeyReadiness } from '@cardstack/runtime-common';
 
 import {
@@ -19,15 +20,13 @@ import {
 const lisbon = new WeatherLocation({
   name: 'Lisbon',
   country: 'PT',
-  latitude: 38.7,
-  longitude: -9.1,
+  geo: new GeoPointField({ lat: 38.7, lon: -9.1 }),
 });
 
 const dubai = new WeatherLocation({
   name: 'Dubai',
   country: 'AE',
-  latitude: 25.3,
-  longitude: 55.3,
+  geo: new GeoPointField({ lat: 25.3, lon: 55.3 }),
 });
 
 // What each key can do, as the host would answer it.
@@ -100,7 +99,7 @@ function appWith(keys: Keys) {
     ) => {
       for (let call of from.filter(
         ({ payload }) =>
-          payload.lat === place.latitude && payload.units === units,
+          payload.lat === place.geo.lat && payload.units === units,
       )) {
         await call.answer(celsius);
       }
@@ -142,6 +141,22 @@ function answerTo(
 async function flush() {
   await new Promise((r) => setTimeout(r, 0));
   await settled();
+}
+
+// Runs something with the clock stopped.
+function atOneInstant(run: () => void) {
+  let RealDate = Date;
+  let now = RealDate.now();
+  globalThis.Date = class extends RealDate {
+    constructor() {
+      super(now);
+    }
+  } as DateConstructor;
+  try {
+    run();
+  } finally {
+    globalThis.Date = RealDate;
+  }
 }
 
 function tile(name: string) {
@@ -252,16 +267,45 @@ export function runTests() {
       assert.dom(tile('Lisbon')).hasText('50°');
     });
 
-    test('an earlier load never replaces a refresh', async function (assert) {
+    test('a place removed while it loads is asked for again when it’s added back', async function (assert) {
       let keys = new Keys();
       keys.own = 'ready';
       let held = appWith(keys);
       await held.render();
       let first = held.calls.splice(0);
-      // Loads are ordered by when they started, to the millisecond.
-      await new Promise((r) => setTimeout(r, 5));
-      held.view.refresh();
+      await click('[data-test-weather-remove="Lisbon"]');
+      await held.answer(lisbon, 'metric', 11, first);
+
+      held.view.addCity({
+        name: 'Lisbon',
+        country: 'PT',
+        lat: lisbon.geo.lat,
+        lon: lisbon.geo.lon,
+      });
       await flush();
+      assert.dom(tile('Lisbon')).hasText('—', 'not the old reading');
+      assert.strictEqual(
+        held.calls.filter((c) => c.payload.lat === lisbon.geo.lat).length,
+        2,
+      );
+      await held.answer(lisbon, 'metric', 12);
+      assert.dom(tile('Lisbon')).hasText('12°');
+    });
+
+    test('an earlier load never replaces a later one, even in the same instant', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      held.calls.length = 0;
+      let first: Call[] = [];
+      atOneInstant(() => {
+        held.view.refresh();
+        first = held.calls.splice(0);
+        held.view.refresh();
+      });
+      assert.strictEqual(first.length, 4);
+      assert.strictEqual(held.calls.length, 4);
       await held.answer(lisbon, 'metric', 12);
       await held.answer(lisbon, 'metric', 11, first);
       assert.dom(tile('Lisbon')).hasText('12°');

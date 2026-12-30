@@ -11,6 +11,7 @@ import type {
   RealmKeyShareField,
   RealmKeyShareOperationField,
 } from '@cardstack/base/command';
+import enumField from '@cardstack/base/enum';
 import NumberField from '@cardstack/base/number';
 import StringField from '@cardstack/base/string';
 import {
@@ -20,6 +21,7 @@ import {
   params,
   type OperationDeclaration,
 } from '@cardstack/base/operations';
+import GeoPointField from '@cardstack/catalog/fields/geo-point/geo-point';
 import { realmURL, type KeyReadiness } from '@cardstack/runtime-common';
 import { Alert } from '@cardstack/pretui/components/alert';
 import { Button } from '@cardstack/pretui/components/button';
@@ -191,8 +193,7 @@ export class WeatherLocation extends FieldDef {
   @field name = contains(StringField);
   @field region = contains(StringField);
   @field country = contains(StringField);
-  @field latitude = contains(NumberField);
-  @field longitude = contains(NumberField);
+  @field geo = contains(GeoPointField);
 
   static embedded = class Embedded extends Component<typeof this> {
     <template>
@@ -204,13 +205,23 @@ export class WeatherLocation extends FieldDef {
   };
 }
 
+const UNIT_OPTIONS = [
+  { value: 'metric', label: '°C' },
+  { value: 'imperial', label: '°F' },
+];
+
+const UnitsField = enumField(StringField, {
+  displayName: 'Units',
+  options: UNIT_OPTIONS,
+});
+
 export class WeatherApp extends CardDef {
   static displayName = 'Weather';
   static icon = SunIcon;
 
-  // `metric` or `imperial`: what the app shows first. A reader can switch
-  // for themselves without changing the card.
-  @field units = contains(StringField);
+  // What the app shows first. A reader can switch for themselves without
+  // changing the card.
+  @field units = contains(UnitsField);
   @field locations = containsMany(WeatherLocation);
 
   @operation static currentShared = {
@@ -462,7 +473,7 @@ interface PlaceWeather {
 }
 
 function coordinatesOf(location: WeatherLocation): string {
-  return `${location.latitude},${location.longitude}`;
+  return `${location.geo.lat},${location.geo.lon}`;
 }
 
 // What an answer is kept under: the question it answers. One that comes back
@@ -517,6 +528,10 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
   @tracked matches: CityMatch[] = [];
   @tracked searchMessage: string | undefined;
   places = new TrackedMap<string, PlaceWeather>();
+  // The latest request for each thing asked. Restarting a load doesn't stop
+  // the calls it already made, so an answer counts only while its request is
+  // still the latest. Removing a place forgets its requests.
+  #latest = new Map<string, object>();
   #openedWindow = false;
   // The key the app last started loading with, kept out of tracking: the
   // modifier that starts a load must not re-run because the load changed
@@ -531,13 +546,6 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
       this.unitsOverride ??
       (this.args.model.units === 'imperial' ? 'imperial' : 'metric')
     );
-  }
-
-  get unitOptions() {
-    return [
-      { value: 'metric', label: '°C' },
-      { value: 'imperial', label: '°F' },
-    ];
   }
 
   get realm(): string | undefined {
@@ -686,8 +694,8 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
           : 'unknown',
         theme: weather
           ? themeAt(
-              location.latitude,
-              location.longitude,
+              location.geo.lat,
+              location.geo.lon,
               weather.offset,
               weather.current.dt,
             )
@@ -775,6 +783,14 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
     }
   });
 
+  // Notes a request as the latest for what it asks. The function it returns
+  // says whether that's still so.
+  ask(what: string): () => boolean {
+    let request = {};
+    this.#latest.set(what, request);
+    return () => this.#latest.get(what) === request;
+  }
+
   // Gets the weather for the places that have none yet, or for all of them
   // when it should be `fresh`.
   load = restartableTask(async (source: KeySource, fresh: boolean) => {
@@ -786,24 +802,25 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
     try {
       await Promise.all(
         wanted.map(async (location) => {
+          let question = questionOf(location, units);
+          let isLatest = this.ask(question);
           let at = {
-            lat: location.latitude,
-            lon: location.longitude,
+            lat: location.geo.lat,
+            lon: location.geo.lon,
             units,
           };
           let [current, forecast] = await Promise.all([
             this.call<CurrentResponse>('current', source, at),
             this.call<ForecastResponse>('forecast', source, at),
           ]);
-          let question = questionOf(location, units);
-          let known = this.places.get(question);
-          // Restarting the task doesn't stop these calls, so an earlier
-          // load's answer can come back after a later one's.
-          if (known?.askedAt && known.askedAt > askedAt) {
-            return;
+          if (isLatest()) {
+            let weather = toWeather(current, forecast);
+            this.places.set(question, {
+              ...this.places.get(question),
+              weather,
+              askedAt,
+            });
           }
-          let weather = toWeather(current, forecast);
-          this.places.set(question, { ...known, weather, askedAt });
         }),
       );
       if (this.selected !== undefined) {
@@ -831,12 +848,15 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
     if (!fresh && this.places.get(question)?.airQuality) {
       return;
     }
+    let isLatest = this.ask(`${question}|air`);
     try {
       let airQuality = await this.call<AirQuality>('airQuality', source, {
-        lat: location.latitude,
-        lon: location.longitude,
+        lat: location.geo.lat,
+        lon: location.geo.lon,
       });
-      this.places.set(question, { ...this.places.get(question), airQuality });
+      if (isLatest()) {
+        this.places.set(question, { ...this.places.get(question), airQuality });
+      }
     } catch (err) {
       this.fail(err, source);
     }
@@ -953,8 +973,7 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
       name: match.name,
       region: match.state,
       country: match.country,
-      latitude: match.lat,
-      longitude: match.lon,
+      geo: new GeoPointField({ lat: match.lat, lon: match.lon }),
     });
     this.args.model.locations = [...this.args.model.locations, location];
     this.stopAdding();
@@ -966,11 +985,14 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
     this.args.model.locations = this.args.model.locations.filter(
       (_l, i) => i !== index,
     );
-    // Forget the place's weather, so adding it again asks for it again.
+    // Forget the place's weather and any answer still on its way, so adding it
+    // again asks for it again.
     let kept = new Set(this.args.model.locations.map(coordinatesOf));
-    for (let question of [...this.places.keys()]) {
-      if (!kept.has(question.split('|')[0])) {
-        this.places.delete(question);
+    for (let asked of [this.places, this.#latest]) {
+      for (let what of [...asked.keys()]) {
+        if (!kept.has(what.split('|')[0])) {
+          asked.delete(what);
+        }
       }
     }
   };
@@ -1309,7 +1331,7 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
             </Button>
           {{/if}}
           <SegmentedControl
-            @options={{this.unitOptions}}
+            @options={{UNIT_OPTIONS}}
             @value={{this.units}}
             @onValueChange={{this.setUnits}}
             @label='Units'
@@ -1980,8 +2002,8 @@ class PlaceView extends GlimmerComponent<PlaceSignature> {
   get theme() {
     return this.current
       ? themeAt(
-          this.args.location.latitude,
-          this.args.location.longitude,
+          this.args.location.geo.lat,
+          this.args.location.geo.lon,
           this.offset,
           this.current.dt,
         )
@@ -2174,8 +2196,8 @@ class PlaceView extends GlimmerComponent<PlaceSignature> {
           <section class='panel' aria-label='Precipitation'>
             <h3>Precipitation</h3>
             <RadarMap
-              @latitude={{@location.latitude}}
-              @longitude={{@location.longitude}}
+              @latitude={{@location.geo.lat}}
+              @longitude={{@location.geo.lon}}
             />
           </section>
         </div>

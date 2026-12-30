@@ -8,36 +8,46 @@
           "name": "Lisbon",
           "region": "Lisbon",
           "country": "PT",
-          "latitude": 38.7077507,
-          "longitude": -9.1365919
+          "geo": {
+            "lat": 38.7077507,
+            "lon": -9.1365919
+          }
         },
         {
           "name": "Dubai",
           "region": "Dubai",
           "country": "AE",
-          "latitude": 25.2653471,
-          "longitude": 55.2924914
+          "geo": {
+            "lat": 25.2653471,
+            "lon": 55.2924914
+          }
         },
         {
           "name": "Sydney",
           "region": "New South Wales",
           "country": "AU",
-          "latitude": -33.8698439,
-          "longitude": 151.2082848
+          "geo": {
+            "lat": -33.8698439,
+            "lon": 151.2082848
+          }
         },
         {
           "name": "Singapore",
           "region": "",
           "country": "SG",
-          "latitude": 1.2899175,
-          "longitude": 103.8519072
+          "geo": {
+            "lat": 1.2899175,
+            "lon": 103.8519072
+          }
         },
         {
           "name": "Tromsø",
           "region": "Troms",
           "country": "NO",
-          "latitude": 69.6496,
-          "longitude": 18.956
+          "geo": {
+            "lat": 69.6496,
+            "lon": 18.956
+          }
         }
       ],
       "cardInfo": {
