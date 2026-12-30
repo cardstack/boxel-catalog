@@ -237,6 +237,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   @tracked adding = false;
   @tracked addError: string | undefined;
   @tracked publishing = false;
+  @tracked rewriting = false;
   @tracked publishError: string | undefined;
   @tracked fileError: string | undefined;
 
@@ -927,7 +928,12 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   }
 
   get publishBlocked(): boolean {
-    return !this.canPublish || this.isLoading || this.isLoadingYears;
+    return (
+      !this.canPublish ||
+      this.isLoading ||
+      this.isLoadingYears ||
+      this.rewriting
+    );
   }
 
   get publishVerdict() {
@@ -935,7 +941,11 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   }
 
   get needsPublishing(): boolean {
-    return this.hasPlan && (!this.isPublished || this.changedSincePublished);
+    // The panel stays, busy, until the card and the file are both written.
+    return (
+      this.hasPlan &&
+      (!this.isPublished || this.changedSincePublished || this.publishing)
+    );
   }
 
   /** What staff were told for the other years this feed carries. */
@@ -955,7 +965,11 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   // saved here say it's behind, also after a reload, until it's written again.
   publish = async () => {
     let model = this.args.model as CompanyCalendar;
-    if (!this.args.context?.commandContext || this.publishBlocked) {
+    if (
+      !this.args.context?.commandContext ||
+      this.publishing ||
+      this.publishBlocked
+    ) {
       return;
     }
     let { publishedAt, status } = model;
@@ -975,17 +989,21 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       return;
     }
     await this.writeFile(others);
+    this.publishing = false;
   };
 
   /** Only what was published goes in the file, never a change still pending. */
-  rewriteFile = () => {
-    if (!this.rewriteBlocked) {
-      this.writeFile(this.otherYearDays);
+  rewriteFile = async () => {
+    if (this.rewriting || this.rewriteBlocked) {
+      return;
     }
+    this.rewriting = true;
+    await this.writeFile(this.otherYearDays);
+    this.rewriting = false;
   };
 
   get rewriteBlocked(): boolean {
-    return this.hasTwin || this.isLoadingYears;
+    return this.hasTwin || this.isLoadingYears || this.publishing;
   }
 
   private async writeFile(others: ObservedDay[]) {
@@ -994,10 +1012,8 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     let realm = model[realmURL]?.href;
     let path = feedPathOf(model);
     if (!commandContext || !realm || !path) {
-      this.publishing = false;
       return;
     }
-    this.publishing = true;
     this.fileError = undefined;
     try {
       await new WriteTextFileCommand(commandContext).execute({
@@ -1010,8 +1026,6 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       await this.save();
     } catch (e: any) {
       this.fileError = e?.message ?? String(e);
-    } finally {
-      this.publishing = false;
     }
   }
 
@@ -1064,6 +1078,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       this.canEdit &&
       this.canShare &&
       !this.publishing &&
+      !this.rewriting &&
       ['old-file', 'old-site'].includes(this.feed.state)
     );
   }
@@ -1148,7 +1163,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                       @size='s'
                       @tone='neutral'
                       @appearance='plain'
-                      @busy={{this.publishing}}
+                      @busy={{this.rewriting}}
                       @disabled={{this.rewriteBlocked}}
                       {{on 'click' this.rewriteFile}}
                       data-test-rewrite
