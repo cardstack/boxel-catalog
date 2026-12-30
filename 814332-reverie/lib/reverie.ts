@@ -197,8 +197,9 @@ export function newGroupKey(): string {
 }
 
 /**
- * The group an image is in. Its key comes first, so a renamed group keeps
- * its images; the name is the fallback for images placed before keys.
+ * The group an image is in. An image with a key is in the group with that
+ * key, or in none when that group is gone: a later group that reuses the
+ * old name doesn't claim it. Only images placed before keys go by name.
  */
 export function groupOf<G extends GroupLike>(
   image: PlacedLike | null | undefined,
@@ -207,10 +208,7 @@ export function groupOf<G extends GroupLike>(
   if (!image) return undefined;
   let list = (groups ?? []).filter((g): g is G => Boolean(g));
   let key = image.groupKey;
-  if (key) {
-    let byKey = list.find((g) => g.key === key);
-    if (byKey) return byKey;
-  }
+  if (key) return list.find((g) => g.key === key);
   let name = image.group;
   return name ? list.find((g) => g.name === name) : undefined;
 }
@@ -516,6 +514,9 @@ function round(n: number) {
 
 export async function saveCard(toolContext: unknown, card: CardDef) {
   if (!toolContext) return;
+  // a stand-in context (the tests) can take the save itself
+  let own = (toolContext as any).saveCard;
+  if (typeof own === 'function') return own(card);
   await new SaveCardCommand(toolContext as any).execute({ card } as any);
 }
 

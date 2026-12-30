@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 
-import { moveImage } from './actions';
+import { moveImage, sortImage } from './actions';
 import { BOARD_IMAGE_PAGE, groupNameOf } from './reverie';
 import { STAGED_IMAGES, fitsTutorial } from './tutorial';
 
@@ -26,6 +26,21 @@ function boardWith(otherImages = 0) {
 }
 const names = (board: { groups: { name: string }[] }) =>
   board.groups.map((g) => g.name);
+
+// A stand-in tool context that keeps a copy of each card as it was saved,
+// the way a reload would read it back.
+function savingContext() {
+  let saved = new Map<object, any>();
+  let order: object[] = [];
+  return {
+    saveCard: (card: object) => {
+      saved.set(card, JSON.parse(JSON.stringify(card)));
+      order.push(card);
+    },
+    reload: (card: object) => saved.get(card),
+    order,
+  };
+}
 
 export function runTests() {
   module('Unit | Reverie | moving images', function () {
@@ -84,6 +99,70 @@ export function runTests() {
         groupNameOf({ group: 'Blues' }, undefined),
         'Blues',
         'without the board loaded, the saved name is trusted',
+      );
+    });
+
+    test('a group given its first key is saved before the image', async function (assert) {
+      let { board, moved } = boardWith(1);
+      let ctx = savingContext();
+      await moveImage(ctx, moved, board, 'Mine');
+      assert.deepEqual(
+        ctx.order.slice(0, 2),
+        [board, moved],
+        'the board is saved first, then the image',
+      );
+      let board2 = ctx.reload(board);
+      let moved2 = ctx.reload(moved);
+      assert.ok(board2, 'the board was saved');
+      board2.groups.find((g: any) => g.name === 'Mine').name = 'Keepers';
+      assert.strictEqual(
+        groupNameOf(moved2, board2.groups),
+        'Keepers',
+        'after a reload the image still follows the renamed group',
+      );
+    });
+
+    test("a new group with a deleted group's name doesn't claim its images", async function (assert) {
+      let board: any = {
+        groups: [
+          { name: 'A', key: 'gA', madeBy: 'me' },
+          { name: 'B', key: 'gB', madeBy: 'me' },
+        ],
+        images: [] as any[],
+      };
+      let img: any = { id: 'img/1', title: 'One', group: 'A', groupKey: 'gA' };
+      board.images.push(img);
+      // delete A, then rename B to A
+      board.groups = board.groups.filter((g: any) => g.key !== 'gA');
+      board.groups[0].name = 'A';
+      assert.strictEqual(
+        groupNameOf(img, board.groups),
+        '',
+        "the image's group is gone, so it is in none",
+      );
+      await moveImage(undefined, img, board, 'A');
+      assert.strictEqual(
+        img.groupKey,
+        'gB',
+        'moving it into the new A records that group',
+      );
+      assert.strictEqual(groupNameOf(img, board.groups), 'A');
+    });
+
+    test('a sort that answers after a manual move is dropped', async function (assert) {
+      let { board, moved } = boardWith(1);
+      (moved as any).mainColours = ['#336699'];
+      let answer!: (v: any) => void;
+      let slowPlace = () => new Promise<any>((resolve) => (answer = resolve));
+      let sorting = sortImage(undefined, moved, board, slowPlace as any);
+      await moveImage(undefined, moved, board, 'Mine');
+      answer({ group: 'Skies', reason: 'blue', title: 'Van' });
+      await sorting;
+      assert.strictEqual(moved.group, 'Mine', 'the manual move stands');
+      assert.strictEqual((moved as any).placedBy, 'me');
+      assert.notOk(
+        names(board).includes('Skies'),
+        'no group is made for the late answer',
       );
     });
 
