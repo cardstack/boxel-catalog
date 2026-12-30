@@ -56,7 +56,7 @@ import { Detail, Metric, RichFittedCard } from '../shared/rich-fitted-card';
 import { feedPathOf, planCalendar, slugOf, workWeekOf } from './calendar-plan';
 import { Gazette, GazettedHoliday } from './gazetted-holiday';
 import { HolidayRegion, WeekdayField } from './holiday-region';
-import { toIcs } from './ics';
+import { feedAt, toIcs, type FeedState } from './ics';
 import {
   WEEKDAYS,
   dateOfIso,
@@ -215,6 +215,18 @@ const VIEWS = [
   { value: 'list', label: 'List' },
 ];
 
+const FEED_NOTES: Record<FeedState, string> = {
+  live: 'A subscribed calendar picks up later changes by itself. Google can take a day to notice.',
+  site: "A subscribed calendar picks up later changes once this workspace's site is published again. Google can take a day to notice.",
+  'old-site':
+    "The published site doesn't have these days yet. Publish the site again, then reload this page.",
+  'old-file':
+    'The calendar file still has the days from before. Write it again.',
+  private:
+    "Calendar apps can't sign in to a private workspace. Publish this workspace as a site to get an address people can subscribe to. Until then, share the .ics file.",
+  none: 'No calendar file has been written in this workspace yet, so there is no address to subscribe to. Download the .ics file instead.',
+};
+
 class CalendarPage extends Component<typeof CompanyCalendar> {
   views = VIEWS;
   @tracked view = 'taken';
@@ -226,6 +238,14 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   @tracked addError: string | undefined;
   @tracked publishing = false;
   @tracked publishError: string | undefined;
+  @tracked fileError: string | undefined;
+
+  constructor(owner: any, args: any) {
+    super(owner, args);
+    if (this.canEdit && !this.isPublished) {
+      this.loadPlaces();
+    }
+  }
 
   regionSearch = this.args.context?.getCards(
     this,
@@ -403,7 +423,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       let mark: YearMark = {
         id: day.key,
         date: this.showsGazetted ? day.gazettedOn : day.observedOn,
-        label: day.name,
+        label: `${day.name}${this.statusOf(day)}`,
         tone:
           day.reason === 'own'
             ? 'secondary'
@@ -423,6 +443,14 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
           ]
         : [mark];
     });
+  }
+
+  private statusOf(day: ObservedDay): string {
+    return day.reason === 'own'
+      ? ', given by the company'
+      : day.tentative
+        ? ', date may change'
+        : '';
   }
 
   get offDays(): number[] {
@@ -472,23 +500,25 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return this.regions.filter((r) => r.country?.code === this.country);
   }
 
-  /** The states with cards here, then the ones the data set knows. */
-  get placeOptions() {
+  @cached
+  get states() {
     let { country, world } = this;
+    return country && world
+      ? statesIn(world, country).map((s) => ({ value: s.code, label: s.name }))
+      : [];
+  }
+
+  /** The states with cards here, then the ones the data set knows. */
+  @cached
+  get placeOptions() {
+    let { country, states } = this;
     let here = this.regionsHere.map((r) => ({
       value: r.code ?? r.id,
       label: r.cardTitle ?? 'Unnamed',
     }));
     let known = new Set(here.map((o) => o.value));
-    let states =
-      country && world
-        ? statesIn(world, country).map((s) => ({
-            value: s.code,
-            label: s.name,
-          }))
-        : [];
     let whole =
-      country && world && states.length
+      country && states.length
         ? [{ value: country, label: 'The whole country' }]
         : [];
     return [
@@ -554,6 +584,14 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return this.args.model.year ? String(this.args.model.year) : undefined;
   }
 
+  loadPlaces = async () => {
+    try {
+      this.world ??= await loadWorld();
+    } catch {
+      this.addError = 'The list of holidays could not be loaded. Try again.';
+    }
+  };
+
   pickCountry = async (code: string) => {
     this.pickedCountry = code;
     this.pickedPlace = undefined;
@@ -561,18 +599,12 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     let [only, ...others] = this.regionsHere;
     if (only && !others.length && only.code === code) {
       this.args.model.region = only;
-      return;
-    }
-    if (only) {
+    } else if (only) {
       this.args.model.region = undefined;
     } else {
       this.pickPlace(code);
     }
-    try {
-      this.world ??= await loadWorld();
-    } catch {
-      this.addError = 'The list of holidays could not be loaded. Try again.';
-    }
+    await this.loadPlaces();
   };
 
   pickPlace = (code: string) => {
@@ -589,8 +621,18 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     let model = this.args.model as CompanyCalendar;
     let commandContext = this.args.context?.commandContext;
     let realm = model[realmURL]?.href;
+    // Everything about the place is read now, before anything is waited for.
     let { place, country, countryName, placeName } = this;
-    let year = model.year;
+    let { year } = model;
+    let regionId: string | undefined = model.region?.id;
+    // A law on file decides which holidays are compulsory and where they
+    // move, for the company's own week. Without one, the government's own
+    // substitute days stand.
+    let law = this.pickedPlace ? undefined : model.region?.law;
+    let isStillPicked = () =>
+      this.place === place &&
+      model.region?.id === regionId &&
+      model.year === year;
     if (!commandContext || !realm || !place || !country || !year) {
       return;
     }
@@ -598,21 +640,20 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     this.addError = undefined;
     try {
       this.world ??= await loadWorld();
-      let holidays = worldHolidays(this.world, place, year);
+      if (!isStillPicked()) {
+        return;
+      }
+      let holidays = worldHolidays(this.world, place, year, !law);
       if (!holidays.length) {
         throw new Error(
           `There is no public list of holidays for ${placeName}. Add them as Gazetted Holiday cards.`,
         );
       }
-      // A law on file decides which holidays are compulsory and where they
-      // move, for the company's own week. Without one, the government's own
-      // substitute days stand.
-      let law = this.pickedPlace ? undefined : model.region?.law;
       let allNamed =
         law?.compulsoryDays && law.compulsoryDays >= (law.minimumDays ?? 0);
       let slug = place.toLowerCase();
       let countryValue = { name: countryName, code: country };
-      let region: string | undefined = model.region?.id;
+      let region = regionId;
       let operations: object[] = [];
       let add = (
         type: typeof CardDef,
@@ -658,7 +699,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
           {
             name: h.name,
             date: h.date,
-            movedTo: (law ? undefined : h.movedTo) ?? null,
+            movedTo: h.movedTo ?? null,
             standing: allNamed ? 'compulsory' : 'choice',
             tentative: h.tentative,
           },
@@ -674,6 +715,10 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       let [regionCard, ...chosen] = await Promise.all(
         [region, ...ids].map(get),
       );
+      // The cards are here for next time either way.
+      if (!isStillPicked()) {
+        return;
+      }
       model.region = regionCard as HolidayRegion;
       model.chosen = allNamed ? [] : (chosen as GazettedHoliday[]);
       this.pickedPlace = undefined;
@@ -706,7 +751,8 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   }
 
   get canChooseAll(): boolean {
-    return this.chosenIds.length < this.plan.optional.length;
+    let chosen = new Set(this.chosenIds);
+    return this.plan.optional.some((h) => !chosen.has(h.id ?? ''));
   }
 
   chooseAll = () => this.choose(this.plan.optional.map((h) => h.id ?? ''));
@@ -892,48 +938,82 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return this.hasPlan && (!this.isPublished || this.changedSincePublished);
   }
 
-  // Publishes the days on screen: keeps a copy of them on the calendar, and
-  // writes the .ics file calendar apps subscribe to.
+  /** What staff were told for the other years this feed carries. */
+  get otherYearDays(): ObservedDay[] {
+    return this.otherYears.flatMap((c) => fromPublished(c.publishedDays));
+  }
+
+  private async save() {
+    await new SaveCardCommand(this.args.context!.commandContext!).execute({
+      card: this.args.model,
+    } as any);
+  }
+
+  // Keeps a copy of the days on screen, then writes the file calendar apps
+  // subscribe to from that copy. The card goes first: if it can't be saved, the
+  // file still matches what staff were told. If the file then fails, the times
+  // saved here say it's behind, also after a reload, until it's written again.
   publish = async () => {
+    let model = this.args.model as CompanyCalendar;
+    if (!this.args.context?.commandContext || this.publishBlocked) {
+      return;
+    }
+    let { publishedAt, status } = model;
+    let publishedDays = [...(model.publishedDays ?? [])];
+    let others = this.otherYearDays;
+    this.publishing = true;
+    this.publishError = undefined;
+    try {
+      model.publishedDays = this.plan.days.map(toPublished);
+      model.publishedAt = new Date();
+      model.status = 'published';
+      await this.save();
+    } catch (e: any) {
+      Object.assign(model, { publishedDays, publishedAt, status });
+      this.publishError = e?.message ?? String(e);
+      this.publishing = false;
+      return;
+    }
+    await this.writeFile(others);
+  };
+
+  /** Only what was published goes in the file, never a change still pending. */
+  rewriteFile = () => {
+    if (!this.rewriteBlocked) {
+      this.writeFile(this.otherYearDays);
+    }
+  };
+
+  get rewriteBlocked(): boolean {
+    return this.hasTwin || this.isLoadingYears;
+  }
+
+  private async writeFile(others: ObservedDay[]) {
     let model = this.args.model as CompanyCalendar;
     let commandContext = this.args.context?.commandContext;
     let realm = model[realmURL]?.href;
     let path = feedPathOf(model);
-    if (!commandContext || !realm || !path || this.publishBlocked) {
+    if (!commandContext || !realm || !path) {
+      this.publishing = false;
       return;
     }
-    let days = this.plan.days;
-    let publishedAt = new Date();
     this.publishing = true;
-    this.publishError = undefined;
+    this.fileError = undefined;
     try {
-      // The file goes first: if it fails, the calendar isn't marked published,
-      // and publishing again writes the same file.
       await new WriteTextFileCommand(commandContext).execute({
         realm,
         path,
         overwrite: true,
-        content: toIcs({
-          name: model.feedName,
-          source: realm,
-          publishedAt,
-          days: [
-            ...this.otherYears.flatMap((c) => fromPublished(c.publishedDays)),
-            ...days,
-          ],
-        }),
+        content: this.fileOf([...others, ...this.published], new Date()),
       } as any);
-      model.publishedDays = days.map(toPublished);
-      model.publishedAt = publishedAt;
-      model.status = 'published';
-      model.feedWritten = true;
-      await new SaveCardCommand(commandContext).execute({ card: model } as any);
+      model.feedWrittenAt = new Date();
+      await this.save();
     } catch (e: any) {
-      this.publishError = e?.message ?? String(e);
+      this.fileError = e?.message ?? String(e);
     } finally {
       this.publishing = false;
     }
-  };
+  }
 
   // ── the calendar file and its address ──
 
@@ -941,34 +1021,51 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return this.isPublished && this.published.length > 0;
   }
 
+  private fileOf(days: ObservedDay[], publishedAt: Date): string {
+    let { model } = this.args;
+    return toIcs({
+      name: model.feedName ?? 'Company holidays',
+      source: `${model[realmURL]?.href ?? 'boxel/'}${feedPathOf(model) ?? ''}`,
+      publishedAt,
+      days,
+    });
+  }
+
   downloadFile = () => {
     let { model } = this.args;
     download(
       `${(model.cardTitle ?? 'holidays').replace(/[^\w-]+/g, '-').toLowerCase()}.ics`,
-      toIcs({
-        name: model.feedName ?? 'Company holidays',
-        source: model[realmURL]?.href ?? 'boxel',
-        publishedAt: model.publishedAt ?? new Date(),
-        days: this.published,
-      }),
+      this.fileOf(this.published, model.publishedAt ?? new Date()),
     );
   };
 
-  /** Where a calendar app, which can't sign in, can read the feed. */
-  get feedUrl(): string | undefined {
+  get feed() {
     let { model } = this.args;
-    let path = feedPathOf(model);
-    let realm = model[realmURL]?.href;
-    if (!path || !realm || !model.feedWritten) {
-      return undefined;
-    }
-    let info = model[realmInfo];
-    let sites = info?.lastPublishedAt;
-    let site =
-      sites && typeof sites === 'object' ? Object.keys(sites)[0] : undefined;
-    // A published site is itself a realm, and lists no further addresses.
-    let host = site ?? (info?.visibility === 'public' ? realm : undefined);
-    return host ? new URL(path, host).href : undefined;
+    return feedAt({
+      path: feedPathOf(model),
+      realm: model[realmURL]?.href,
+      info: model[realmInfo],
+      publishedAt: model.publishedAt,
+      writtenAt: model.feedWrittenAt,
+    });
+  }
+
+  get feedUrl(): string | undefined {
+    return this.feed.url;
+  }
+
+  get feedNote(): string {
+    return FEED_NOTES[this.feed.state];
+  }
+
+  /** Subscribers have older days than staff were told. */
+  get feedIsBehind(): boolean {
+    return (
+      this.canEdit &&
+      this.canShare &&
+      !this.publishing &&
+      ['old-file', 'old-site'].includes(this.feed.state)
+    );
   }
 
   get webcalUrl(): string {
@@ -1020,9 +1117,8 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
               </:trigger>
               <:default>
                 <div class='subscribe'>
+                  <p data-test-feed-note>{{this.feedNote}}</p>
                   {{#if this.feedUrl}}
-                    <p>A subscribed calendar picks up later changes by itself.
-                      Google can take a day to notice.</p>
                     <div class='apps'>
                       <Button
                         @size='s'
@@ -1046,25 +1142,18 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                         @label='Copy the calendar address'
                       />
                     </div>
-                  {{else if @model.feedWritten}}
-                    <p>Calendar apps can't sign in to a private workspace.
-                      Publish this workspace as a site to get an address people
-                      can subscribe to. Until then, share the .ics file.</p>
-                  {{else}}
-                    <p>This calendar came from another workspace, so it has no
-                      address to subscribe to yet. Download the .ics file
-                      instead.</p>
                   {{/if}}
-                  {{#if this.hasPlan}}
+                  {{#if this.canEdit}}
                     <Button
                       @size='s'
                       @tone='neutral'
                       @appearance='plain'
                       @busy={{this.publishing}}
-                      @disabled={{this.publishBlocked}}
-                      {{on 'click' this.publish}}
+                      @disabled={{this.rewriteBlocked}}
+                      {{on 'click' this.rewriteFile}}
+                      data-test-rewrite
                     >{{if
-                        @model.feedWritten
+                        @model.feedWrittenAt
                         'Write the calendar file again'
                         'Write the calendar file'
                       }}</Button>
@@ -1084,6 +1173,20 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
         </Callout>
       {{/if}}
 
+      {{#if this.fileError}}
+        <Callout
+          @tone='danger'
+          @title='Staff can see these days, but the calendar file failed'
+        >Choose Subscribe, then write the calendar file again.
+          {{this.fileError}}</Callout>
+      {{else if this.feedIsBehind}}
+        <Callout
+          @tone='warning'
+          @title='Subscribed calendars have older days'
+          data-test-feed-behind
+        >{{this.feedNote}}</Callout>
+      {{/if}}
+
       <div class='controls'>
         {{#if this.canEdit}}
           {{! The subscription's address names the state, so it stays put once
@@ -1096,6 +1199,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                 @value={{this.country}}
                 @placeholder='Pick a country'
                 @searchEnabled={{true}}
+                @disabled={{this.adding}}
                 @onValueChange={{this.pickCountry}}
               />
             </Field>
@@ -1111,6 +1215,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                   @value={{this.place}}
                   @placeholder='Pick a state or region'
                   @searchEnabled={{true}}
+                  @disabled={{this.adding}}
                   @onValueChange={{this.pickPlace}}
                 />
               </Field>
@@ -1121,6 +1226,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                 @options={{this.yearOptions}}
                 @value={{this.yearValue}}
                 @placeholder='Pick a year'
+                @disabled={{this.adding}}
                 @onValueChange={{this.pickYear}}
               />
             </Field>
@@ -1497,8 +1603,9 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
         border-color: var(--primary);
       }
       .legend [data-key='secondary']::before {
+        border-radius: 0;
         background-color: var(--secondary);
-        border-color: var(--border-strong);
+        border-color: var(--primary);
       }
       .legend [data-key='ghost']::before {
         border: 1px dashed var(--muted-foreground);
@@ -1573,12 +1680,31 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
 }
 
 class CalendarEdit extends Component<typeof CompanyCalendar> {
+  // The subscription's address names the company and the place.
+  get isFixed(): boolean {
+    return this.args.model.status === 'published';
+  }
+
   <template>
     <div class='edit'>
-      <Field @label='Company' @labelTag='span'><@fields.company /></Field>
-      <Field @label='Country or state' @labelTag='span'><@fields.region
-        /></Field>
-      <Field @label='Year' @labelTag='span'><@fields.year /></Field>
+      {{#if this.isFixed}}
+        <Field @label='Company' @labelTag='span'><@fields.company
+            @format='atom'
+          /></Field>
+        <Field @label='Country or state' @labelTag='span'><@fields.region
+            @format='atom'
+          /></Field>
+        <Field
+          @label='Year'
+          @hint='Fixed since this calendar was published. Create another one for a different company, place or year.'
+          @labelTag='span'
+        ><@fields.year @format='atom' /></Field>
+      {{else}}
+        <Field @label='Company' @labelTag='span'><@fields.company /></Field>
+        <Field @label='Country or state' @labelTag='span'><@fields.region
+          /></Field>
+        <Field @label='Year' @labelTag='span'><@fields.year /></Field>
+      {{/if}}
       <Field
         @label='Weekly rest day'
         @hint="Leave empty to use the state's usual week."
@@ -1634,9 +1760,9 @@ export class CompanyCalendar extends CardDef {
     description: 'What staff were told, unchanged until the next publish',
   });
 
-  @field feedWritten = contains(BooleanField, {
+  @field feedWrittenAt = contains(DateTimeField, {
     description:
-      'Set by publishing: the calendar file is in this workspace. An installed or copied calendar starts without one',
+      'When the calendar file in this workspace last got these days. An installed calendar starts without one',
   });
 
   /** The name a calendar app shows for the subscription. */

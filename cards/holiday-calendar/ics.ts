@@ -6,7 +6,7 @@ import { addDays, explain, type ObservedDay } from './observed-days';
 export interface CalendarFile {
   /** the name a calendar app shows */
   name: string;
-  /** makes each event's id unique to this feed, such as the realm's address */
+  /** the file's own address, which makes each event's id unique to this feed */
   source: string;
   /** when the days were published; a later one replaces an earlier one */
   publishedAt: Date;
@@ -50,6 +50,67 @@ const stamp = (at: Date) =>
     .toISOString()
     .replace(/[-:]/g, '')
     .replace(/\.\d{3}/, '');
+
+/** What the realm says about where it can be read. */
+export interface RealmAddresses {
+  visibility?: string | null;
+  /** for a workspace, each published site's address and when, in epoch ms */
+  lastPublishedAt?: unknown;
+}
+
+/**
+ * Where a calendar app, which can't sign in, can read the feed:
+ * - `live`: in the realm itself, so it follows every later change
+ * - `site`: in a published site, a copy that changes when it's published again
+ * - `old-site`: only in a site older than the file, so it has old days or none
+ * - `old-file`: the days were published, but writing the file then failed
+ * - `private`: nowhere, since the workspace is private and has no site
+ * - `none`: nowhere, since no file was written here
+ */
+export type FeedState =
+  | 'live'
+  | 'site'
+  | 'old-site'
+  | 'old-file'
+  | 'private'
+  | 'none';
+
+export function feedAt({
+  path,
+  realm,
+  info,
+  publishedAt,
+  writtenAt,
+}: {
+  path?: string;
+  realm?: string;
+  info?: RealmAddresses;
+  publishedAt?: Date | null;
+  writtenAt?: Date | null;
+}): { state: FeedState; url?: string } {
+  if (!path || !realm || !writtenAt) {
+    return { state: 'none' };
+  }
+  if (publishedAt && +writtenAt < +publishedAt) {
+    return { state: 'old-file' };
+  }
+  if (info?.visibility === 'public') {
+    return { state: 'live', url: new URL(path, realm).href };
+  }
+  let sites = info?.lastPublishedAt;
+  // A published site is itself a realm, and lists no further addresses.
+  let [newest] =
+    sites && typeof sites === 'object'
+      ? Object.entries(sites).sort(([, a], [, b]) => Number(b) - Number(a))
+      : [];
+  if (!newest) {
+    return { state: 'private' };
+  }
+  let [site, at] = newest;
+  return Number(at) >= +writtenAt
+    ? { state: 'site', url: new URL(path, site).href }
+    : { state: 'old-site' };
+}
 
 export function toIcs({ name, source, publishedAt, days }: CalendarFile) {
   let at = stamp(publishedAt);

@@ -52,6 +52,15 @@ export function runTests() {
         ],
       );
       assert.deepEqual(readHolidays(days, 2028), []);
+
+      let byOwnDate = (year: number) =>
+        readHolidays(days, year, false).map((h) => [h.date, h.movedTo]);
+      assert.deepEqual(byOwnDate(2027), [['2027-01-01', undefined]]);
+      assert.deepEqual(
+        byOwnDate(2028),
+        [['2028-01-01', undefined]],
+        'a law on file moves it, so it stays in its own year',
+      );
     });
 
     test('a festival of three days is three holidays', function (assert) {

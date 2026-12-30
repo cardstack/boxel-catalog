@@ -1,6 +1,6 @@
 // What a company's year looks like for the holidays it gives, and whether that
-// meets the law. The card's page and the publish command both read it here, so
-// they can't disagree.
+// meets the law. The card's page shows it and publishes it from here, so the two
+// can't disagree.
 
 import {
   isoDayOf,

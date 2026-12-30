@@ -79,8 +79,16 @@ const slugify = (text: string) =>
  * The holidays staff have off in `year`, one per day. A substitute day joins
  * the holiday it stands for, so 1 January 2028 given on 31 December 2027
  * belongs to 2027. `raw` therefore needs the years on either side too.
+ *
+ * Without `givesSubstitutes`, for a place whose law on file moves holidays
+ * itself, the substitute days are dropped and each holiday belongs to the year
+ * of its own date.
  */
-export function readHolidays(raw: RawHoliday[], year: number): WorldHoliday[] {
+export function readHolidays(
+  raw: RawHoliday[],
+  year: number,
+  givesSubstitutes = true,
+): WorldHoliday[] {
   let days = raw
     .filter((h) => h.type === 'public')
     .flatMap((h) => {
@@ -119,6 +127,7 @@ export function readHolidays(raw: RawHoliday[], year: number): WorldHoliday[] {
   }
   let used = new Map<string, number>();
   return holidays
+    .map((h) => (givesSubstitutes ? h : { ...h, movedTo: undefined }))
     .filter((h) => (h.movedTo ?? h.date).startsWith(`${year}-`))
     .sort((a, b) => a.date.localeCompare(b.date))
     .map(({ name, date, movedTo, tentative }) => {
@@ -139,6 +148,7 @@ export function worldHolidays(
   World: WorldHolidays,
   code: string,
   year: number,
+  givesSubstitutes = true,
 ): WorldHoliday[] {
   let [country, ...state] = code.split('-');
   let place = new World(country, state.join('-') || undefined);
@@ -147,6 +157,7 @@ export function worldHolidays(
   return readHolidays(
     [year - 1, year, year + 1].flatMap((y) => place.getHolidays(y, language)),
     year,
+    givesSubstitutes,
   );
 }
 

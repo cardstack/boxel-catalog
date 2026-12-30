@@ -1,12 +1,19 @@
 import { module, test } from 'qunit';
 
-import { toIcs } from './ics';
+import { feedAt, toIcs } from './ics';
 import { observedDays } from './observed-days';
 
-function file(name: string, date = '2027-06-06', tentative = false) {
+const FEED = 'https://example.com/acme/feeds/acme-kl.ics';
+
+function file(
+  name: string,
+  date = '2027-06-06',
+  tentative = false,
+  source = FEED,
+) {
   return toIcs({
     name: 'Acme, KL',
-    source: 'https://example.com/acme/',
+    source,
     publishedAt: new Date('2026-12-29T08:00:00.000Z'),
     days: observedDays([{ key: 'my-2027-muharam', name, date, tentative }], {
       restDay: 'sunday',
@@ -28,9 +35,68 @@ export function runTests() {
     });
 
     test('a holiday keeps its id when its date changes', function (assert) {
-      let uid = 'UID:my-2027-muharam@example.com/acme\r\n';
+      let uid = 'UID:my-2027-muharam@example.com/acme/feeds/acme-kl.ics\r\n';
       assert.true(file('Awal Muharam').includes(uid));
       assert.true(file('Awal Muharam', '2027-06-09').includes(uid));
+    });
+
+    test('two calendars in one workspace never share an id', function (assert) {
+      let uidOf = (ics: string) =>
+        /\r\nUID:(.*)\r\n/.exec(ics.replace(/\r\n /g, ''))![1];
+      assert.notStrictEqual(
+        uidOf(file('Awal Muharam')),
+        uidOf(
+          file('Awal Muharam', '2027-06-06', false, FEED.replace('kl', 'jhr')),
+        ),
+      );
+    });
+
+    test('an address is given only when it has the latest file', function (assert) {
+      let at = (time: string) => new Date(`2026-12-29T${time}:00.000Z`);
+      let realm = 'https://example.com/acme/';
+      let find = (
+        info: Parameters<typeof feedAt>[0]['info'],
+        rest: Partial<Parameters<typeof feedAt>[0]> = {},
+      ) =>
+        feedAt({
+          path: 'feeds/acme-kl.ics',
+          realm,
+          info,
+          publishedAt: at('08:00'),
+          writtenAt: at('08:01'),
+          ...rest,
+        });
+      let site = (time: string) => String(+at(time));
+
+      assert.deepEqual(find({ visibility: 'public' }), {
+        state: 'live',
+        url: FEED,
+      });
+      assert.deepEqual(find({ visibility: 'private', lastPublishedAt: null }), {
+        state: 'private',
+      });
+      assert.deepEqual(
+        find({
+          lastPublishedAt: {
+            'https://old.example/': site('07:00'),
+            'https://new.example/': site('09:00'),
+          },
+        }),
+        { state: 'site', url: 'https://new.example/feeds/acme-kl.ics' },
+        'the newest site',
+      );
+      assert.deepEqual(
+        find({ lastPublishedAt: { 'https://old.example/': site('07:00') } }),
+        { state: 'old-site' },
+      );
+      assert.deepEqual(
+        find({ visibility: 'public' }, { publishedAt: at('08:30') }),
+        { state: 'old-file' },
+        'the days were saved and writing the file failed',
+      );
+      assert.deepEqual(find({ visibility: 'public' }, { writtenAt: null }), {
+        state: 'none',
+      });
     });
 
     test('a date that may change is tentative', function (assert) {

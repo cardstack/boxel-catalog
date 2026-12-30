@@ -11,8 +11,9 @@ export interface YearMark {
   id: string;
   /** 'YYYY-MM-DD' */
   date: string;
+  /** read out with the day, so it also says what the tone means */
   label: string;
-  /** the fill; 'primary' when left out */
+  /** 'primary' when left out; 'secondary' is square, so color isn't the only cue */
   tone?: 'primary' | 'accent' | 'secondary';
   /** a dashed ring instead of a fill: where something used to be */
   ghost?: boolean;
@@ -350,8 +351,9 @@ export class YearCalendar extends GlimmerComponent<YearCalendarSignature> {
         box-shadow: inset 0 0 0 1px var(--primary);
       }
       .mark[data-tone='secondary'] {
+        border-radius: 0;
         background-color: var(--secondary);
-        box-shadow: inset 0 0 0 1px var(--border-strong);
+        box-shadow: inset 0 0 0 1px var(--primary);
       }
       .mark[data-ghost] {
         background-color: transparent;
