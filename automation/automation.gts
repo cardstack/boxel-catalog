@@ -90,7 +90,6 @@ import { EmptyState } from '@cardstack/pretui/components/empty-state';
 import { Field } from '@cardstack/pretui/components/field';
 import { FieldError } from '@cardstack/pretui/components/field-error';
 import { RadioGroup } from '@cardstack/pretui/components/radio-group';
-import { InputGroup } from '@cardstack/pretui/components/input-group';
 import { Fieldset } from '@cardstack/pretui/components/fieldset';
 import { FormSection } from '@cardstack/pretui/components/form-section';
 import { FormatBytes } from '@cardstack/pretui/components/format-bytes';
@@ -13885,14 +13884,17 @@ class NewScript extends GlimmerComponent<{
               @error={{this.problem}}
               as |id|
             >
-              <InputGroup
-                @controlId={{id}}
-                @value={{this.path}}
-                @onInput={{this.setName}}
+              <div
+                class='new-script__name'
                 data-test-automation-new-script-name
               >
-                <:end>.js</:end>
-              </InputGroup>
+                <Input
+                  @controlId={{id}}
+                  @suffix='.js'
+                  @value={{this.path}}
+                  @onInput={{this.setName}}
+                />
+              </div>
             </Field>
             {{#unless this.problem}}
               <div class='new-script__path'>
@@ -13931,6 +13933,10 @@ class NewScript extends GlimmerComponent<{
       .new-script {
         display: grid;
         gap: var(--boxel-sp-sm);
+      }
+      /* Field sizes its control to its content */
+      .new-script__name {
+        justify-self: stretch;
       }
       .new-script__path {
         display: grid;

@@ -5,8 +5,10 @@ import { on } from '@ember/modifier';
 import { modifier } from 'ember-modifier';
 import PhotoPlusIcon from '@cardstack/boxel-icons/photo-plus';
 import type { BoxComponent } from '@cardstack/base/card-api';
-import { BoxelInputGroup, Button } from '@cardstack/boxel-ui/components';
-import { IconLink, IconX } from '@cardstack/boxel-ui/icons';
+import { Button } from '@cardstack/boxel-ui/components';
+import { IconX } from '@cardstack/boxel-ui/icons';
+import { Button as PretButton } from '@cardstack/pretui/components/button';
+import { Input } from '@cardstack/pretui/components/input';
 
 import type { ImageSourceMode } from '../image-source';
 import { selectedSourceMode } from '../utils';
@@ -49,7 +51,7 @@ export default class ImageSourceEditor extends Component<ImageSourceEditorSignat
     return Boolean(this.resolvedUrl);
   }
 
-  // BoxelInputGroup's @onInput passes the value itself, not an event
+  // Input's @onInput passes the value itself, not an event
   onUrlInput = (value: string) => {
     this.urlDraft = value;
   };
@@ -126,29 +128,22 @@ export default class ImageSourceEditor extends Component<ImageSourceEditorSignat
               <span class='empty-url-title'>Add image URL</span>
               <form class='url-form' {{on 'submit' this.addUrl}}>
                 <label class='visually-hidden' for='is-url-input'>Image URL</label>
-                <BoxelInputGroup
-                  id='is-url-input'
-                  @placeholder='Paste image URL…'
-                  @value={{this.urlDraft}}
-                  @onInput={{this.onUrlInput}}
-                  data-test-image-source-url-input
+                <div class='url-input' data-test-image-source-url-input>
+                  <Input
+                    @controlId='is-url-input'
+                    @placeholder='Paste image URL…'
+                    @value={{this.urlDraft}}
+                    @onInput={{this.onUrlInput}}
+                  />
+                </div>
+                <PretButton
+                  type='submit'
+                  @tone='primary'
+                  @appearance='outlined'
+                  data-test-image-source-url-add
                 >
-                  <:before as |Accessories|>
-                    <Accessories.Text>
-                      <IconLink width='14' height='14' aria-hidden='true' />
-                    </Accessories.Text>
-                  </:before>
-                  <:after as |Accessories|>
-                    <Accessories.Button
-                      @kind='text-only'
-                      type='submit'
-                      class='add-url-btn'
-                      data-test-image-source-url-add
-                    >
-                      Add
-                    </Accessories.Button>
-                  </:after>
-                </BoxelInputGroup>
+                  Add
+                </PretButton>
               </form>
             </div>
           </div>
@@ -253,43 +248,19 @@ export default class ImageSourceEditor extends Component<ImageSourceEditorSignat
         --boxel-button-color: var(--img-accent-bg);
       }
 
-      /* ── url row (compact) ── */
+      /* ── url row ── */
       .url-form {
+        /* as tall as the field beside it */
+        --pretui-button-h: var(--boxel-form-control-height-sm);
+
+        display: flex;
+        align-items: flex-start;
+        gap: var(--boxel-sp-4xs);
         margin: 0;
-        --boxel-input-group-padding-x: var(--boxel-sp-xs);
-        --boxel-input-group-padding-y: var(--boxel-sp-5xs);
-        --boxel-input-height: 1.75rem;
       }
-      .url-form :deep(.boxel-input-group),
-      .url-form :deep(.form-control) {
-        font-size: var(--boxel-font-size-xs);
-      }
-      .url-form :deep(.text-accessory) {
-        --icon-color: var(--primary);
-        color: var(--primary-ink);
-      }
-      .url-form :deep(.text-accessory svg) {
-        --icon-color: var(--primary);
-        color: var(--primary-ink);
-        display: block;
-      }
-      /* A suffix inside the input group, not a nested pill. Rendered through
-         the group's own Button accessory so it inherits the group's height
-         and left divider; BoxelButton's pill radius, fill and padding are
-         driven through its own knobs. */
-      .add-url-btn {
-        --boxel-button-border-radius: 0;
-        --boxel-button-color: transparent;
-        --boxel-button-ghost-foreground: var(--primary-ink);
-        --boxel-button-padding: 0 var(--boxel-sp-sm);
-        --boxel-button-min-width: 0;
-        --boxel-button-font: 600 var(--boxel-font-size-xs) / 1 var(--font-sans);
-        --boxel-button-letter-spacing: normal;
-        /* BoxelButton pins height to min-content, which defeats the flex
-           stretch; release it so the suffix fills the full input height. */
-        height: auto;
-        align-self: stretch;
-        cursor: pointer;
+      .url-input {
+        flex: 1;
+        min-width: 0;
       }
 
       /* ── empty state: link a card, or add by URL ── */

@@ -7,8 +7,10 @@ import type { TemplateOnlyComponent } from '@ember/component/template-only';
 import { eq } from '@cardstack/boxel-ui/helpers';
 import PhotoPlusIcon from '@cardstack/boxel-icons/photo-plus';
 import type { BoxComponent } from '@cardstack/base/card-api';
-import { BoxelInputGroup, Button } from '@cardstack/boxel-ui/components';
-import { IconLink, IconX } from '@cardstack/boxel-ui/icons';
+import { Button } from '@cardstack/boxel-ui/components';
+import { IconX } from '@cardstack/boxel-ui/icons';
+import { Button as PretButton } from '@cardstack/pretui/components/button';
+import { Input } from '@cardstack/pretui/components/input';
 
 import ImageSourceField from '../../image-source/image-source';
 
@@ -25,30 +27,45 @@ interface UrlAddFormSignature {
 const UrlAddForm: TemplateOnlyComponent<UrlAddFormSignature> = <template>
   <form class='url-form' {{on 'submit' @onSubmit}}>
     <label class='visually-hidden' for='multi-url-input'>Image URL</label>
-    <BoxelInputGroup
-      id='multi-url-input'
-      @placeholder='Paste image URL…'
-      @value={{@urlDraft}}
-      @onInput={{@onUrlInput}}
-      data-test-multi-image-source-url-input
+    <div class='url-input' data-test-multi-image-source-url-input>
+      <Input
+        @controlId='multi-url-input'
+        @placeholder='Paste image URL…'
+        @value={{@urlDraft}}
+        @onInput={{@onUrlInput}}
+      />
+    </div>
+    <PretButton
+      type='submit'
+      @tone='primary'
+      @appearance='outlined'
+      data-test-multi-image-source-url-add
     >
-      <:before as |Accessories|>
-        <Accessories.Text>
-          <IconLink width='14' height='14' aria-hidden='true' />
-        </Accessories.Text>
-      </:before>
-      <:after as |Accessories|>
-        <Accessories.Button
-          @kind='text-only'
-          type='submit'
-          class='add-url-btn'
-          data-test-multi-image-source-url-add
-        >
-          Add
-        </Accessories.Button>
-      </:after>
-    </BoxelInputGroup>
+      Add
+    </PretButton>
   </form>
+  <style scoped>
+    .url-form {
+      /* as tall as the field beside it */
+      --pretui-button-h: var(--boxel-form-control-height-sm);
+
+      display: flex;
+      align-items: flex-start;
+      gap: var(--boxel-sp-4xs);
+      margin: 0;
+    }
+    .url-input {
+      flex: 1;
+      min-width: 0;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+  </style>
 </template>;
 
 interface MultiImageSourceModel {
@@ -98,7 +115,7 @@ export default class MultiImageSourceEditor extends Component<MultiImageSourceEd
     );
   };
 
-  // BoxelInputGroup's @onInput passes the value itself, not an event
+  // Input's @onInput passes the value itself, not an event
   onUrlInput = (value: string) => {
     this.urlDraft = value;
   };
@@ -374,45 +391,6 @@ export default class MultiImageSourceEditor extends Component<MultiImageSourceEd
         --boxel-button-border: 1px dashed var(--primary);
       }
 
-      /* ── url row (compact: shrink the input group via its own tokens) ── */
-      .url-form {
-        margin: 0;
-        --boxel-input-group-padding-x: var(--boxel-sp-xs);
-        --boxel-input-group-padding-y: var(--boxel-sp-5xs);
-        --boxel-input-height: 1.75rem;
-      }
-      .url-form :deep(.boxel-input-group),
-      .url-form :deep(.form-control) {
-        font-size: var(--boxel-font-size-xs);
-      }
-      .url-form :deep(.text-accessory) {
-        --icon-color: var(--primary);
-        color: var(--primary-ink);
-      }
-      .url-form :deep(.text-accessory svg) {
-        --icon-color: var(--primary);
-        color: var(--primary-ink);
-        display: block;
-      }
-      /* A suffix inside the input group, not a nested pill. Rendered through
-         the group's own Button accessory so it inherits the group's height
-         and left divider; BoxelButton's pill radius, fill and padding are
-         driven through its own knobs. */
-      .add-url-btn {
-        --boxel-button-border-radius: 0;
-        --boxel-button-color: transparent;
-        --boxel-button-ghost-foreground: var(--primary-ink);
-        --boxel-button-padding: 0 var(--boxel-sp-sm);
-        --boxel-button-min-width: 0;
-        --boxel-button-font: 600 var(--boxel-font-size-xs) / 1 var(--font-sans);
-        --boxel-button-letter-spacing: normal;
-        /* BoxelButton pins height to min-content, which defeats the flex
-           stretch; release it so the suffix fills the full input height. */
-        height: auto;
-        align-self: stretch;
-        cursor: pointer;
-      }
-
       /* ── empty state: pick a card, or add by URL ── */
       .empty {
         display: grid;
@@ -516,14 +494,6 @@ export default class MultiImageSourceEditor extends Component<MultiImageSourceEd
           width: auto;
           height: 1px;
         }
-      }
-
-      .visually-hidden {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
       }
       .error {
         margin: 0;
