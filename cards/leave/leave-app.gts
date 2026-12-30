@@ -14,11 +14,7 @@ import PlaneIcon from '@cardstack/boxel-icons/plane';
 import { EmptyState } from '@cardstack/pretui/components/empty-state';
 import { Table } from '@cardstack/pretui/components/table';
 
-import {
-  dayKeyOf,
-  leaveBalances,
-  rangeLabel,
-} from '../attendance/leave-days';
+import { dayKeyOf, leaveBalances, rangeLabel } from '../attendance/leave-days';
 import { LeaveRequest } from '../attendance/leave-request';
 import { RichFittedCard } from '../shared/rich-fitted-card';
 import { calendarsReady, daysOffIn, yearFor } from './days-off';
@@ -150,8 +146,9 @@ class Everyone extends GlimmerComponent<EveryoneSignature> {
           </:body>
         </Table>
         {{#if this.isCutShort}}
-          <p class='quiet'>Only the first {{this.years.length}} leave years are
-            shown.</p>
+          <p class='quiet'>Only the first
+            {{this.years.length}}
+            leave years are shown.</p>
         {{/if}}
       </section>
     {{/if}}

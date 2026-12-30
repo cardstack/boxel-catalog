@@ -139,7 +139,8 @@ export class LeaveYear extends CardDef {
       "The person's name, as they and their manager see it. They can't open the linked employee card",
   });
   @field userId = contains(StringField, {
-    description: "The person's Boxel user id, such as @asha.raman:boxel.example",
+    description:
+      "The person's Boxel user id, such as @asha.raman:boxel.example",
   });
   @field managerUserId = contains(StringField, {
     description: 'The Boxel user id of whoever approves their leave',

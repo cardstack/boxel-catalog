@@ -16,11 +16,7 @@ import {
 import { StatusChip } from '@cardstack/pretui/components/status-chip';
 
 import { PtoRequest } from '../hr/pto-request';
-import {
-  LEAVE_STATE_LABEL,
-  LEAVE_TYPES,
-  rangeLabel,
-} from './leave-days';
+import { LEAVE_STATE_LABEL, LEAVE_TYPES, rangeLabel } from './leave-days';
 
 const STATE_TO_STATUS: Record<string, string> = {
   pending: 'in-progress',

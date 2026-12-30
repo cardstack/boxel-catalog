@@ -72,7 +72,10 @@ export function runTests() {
 
     test('a holiday counts only once it is published', function (assert) {
       let draft = daysOffIn([calendar({ status: 'draft' })]);
-      assert.strictEqual(leaveDays(leave('2027-03-08', '2027-03-14'), draft), 5);
+      assert.strictEqual(
+        leaveDays(leave('2027-03-08', '2027-03-14'), draft),
+        5,
+      );
     });
 
     test('a holiday that moves changes the balance of approved leave', function (assert) {

@@ -19,7 +19,6 @@ import {
   bxl,
   operation,
   operations,
-  params,
   OperationsError,
   type OperationDeclaration,
 } from 'https://cardstack.com/base/operations';
