@@ -9,7 +9,6 @@
 import GlimmerComponent from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
-// @ts-expect-error the catalog's type check can't resolve glimmer-motion; the host provides it
 import { frame as motionFrame } from 'glimmer-motion';
 import { LinePainter, type Line } from './code-highlight';
 import type { Timeline } from './code-timeline';

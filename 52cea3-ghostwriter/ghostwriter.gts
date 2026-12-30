@@ -20,7 +20,6 @@ import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { on } from '@ember/modifier';
 import { isLiveRender } from '@cardstack/base/render-context';
-// @ts-expect-error the catalog's type check can't resolve glimmer-motion; the host provides it
 import { inView as motionInView } from 'glimmer-motion';
 import CodeIcon from '@cardstack/boxel-icons/code';
 import PlayIcon from '@cardstack/boxel-icons/play';
