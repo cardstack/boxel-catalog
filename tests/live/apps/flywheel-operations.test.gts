@@ -60,6 +60,8 @@ export function runTests() {
           setupIntegrationTestRealm({
             mockMatrixUtils,
             realmURL,
+            // The realm knows who is calling, which `approve` records.
+            enforcePermissions: true,
             permissions: { [USER]: ['read', 'write', 'realm-owner'] },
             contents: {
               'PostDraft/one.json': instance('plan', 'PostDraft', {

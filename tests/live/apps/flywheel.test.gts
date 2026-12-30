@@ -135,9 +135,20 @@ export function runTests() {
         }),
       });
       await open('PostDraft/one');
+      // An acceptance test's realm can't tell who is calling, which `approve` records, so the
+      // request is answered here. flywheel-operations.test.gts covers what the realm does with it.
       let sent: any[] = [];
       intercept('_operations', (body) => {
         sent.push(...JSON.parse(body)['boxel:operations']);
+        return new Response(
+          JSON.stringify({
+            errors: [{ status: 403, title: 'Refused', detail: 'Refused' }],
+          }),
+          {
+            status: 403,
+            headers: { 'content-type': 'application/vnd.api+json' },
+          },
+        );
       });
       await until(() => find('[data-test-draft-approve]'), 'Approve');
       await click('[data-test-draft-approve]');
@@ -146,7 +157,6 @@ export function runTests() {
         sent.map((e) => [e['boxel:name'], e.data.text, e.data.seen]),
         [['approve', 'Ship it.', 'Ship it.']],
       );
-      assert.strictEqual((await stored('PostDraft/one')).status, 'Approved');
     });
 
     test("a note alone does not undo someone's newer rank", async function (assert) {
@@ -226,8 +236,20 @@ export function runTests() {
       assert.deepEqual(shown(), ['Quays']);
     });
 
-    test('an empty campaign searches each long collection once', async function (assert) {
-      await setupRealm(home);
+    test('a small campaign searches each long collection once', async function (assert) {
+      // Our posts reads all six, once an account of ours has a post.
+      window.localStorage.setItem('flywheel.section', 'posts');
+      await setupRealm({
+        ...home,
+        'Account/ours.json': instance('network', 'Account', {
+          handle: 'ours',
+          role: 'Company',
+        }),
+        'PostSample/one.json': instance('research', 'PostSample', {
+          authorHandle: 'ours',
+          text: 'Hello',
+        }),
+      });
       let searched: Record<string, Set<string>> = {
         PostSample: new Set(),
         PostReading: new Set(),
