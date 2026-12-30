@@ -576,6 +576,12 @@ export function makeMockCatalogContents(
     'Video/stub.mp4': new Uint8Array([
       0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0,
     ]),
+    // Over the listing's 3 MB limit, and of unknown length.
+    'Video/big.mp4': (() => {
+      let bytes = new Uint8Array(3 * 1024 * 1024 + 1);
+      bytes.set([0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+      return bytes;
+    })(),
     // A real 42 second clip (16x16, one black frame a second).
     'Video/long.mp4': Uint8Array.from(
       atob(
@@ -658,6 +664,37 @@ export function makeMockCatalogContents(
             data: {
               type: 'file-meta',
               id: `${mockCatalogURL}Video/long.mp4`,
+            },
+          },
+        },
+        meta: {
+          adoptsFrom: {
+            module: `${catalogRealmURL}catalog-app/listing/listing`,
+            name: 'CardListing',
+          },
+        },
+      },
+    },
+    'Listing/clip-big.json': {
+      data: {
+        type: 'card',
+        attributes: {
+          name: 'Clip Big',
+          cardTitle: 'Clip Big',
+        },
+        relationships: {
+          'images.0': {
+            links: { self: `${mockCatalogURL}Image/person-1.png` },
+            data: {
+              type: 'file-meta',
+              id: `${mockCatalogURL}Image/person-1.png`,
+            },
+          },
+          video: {
+            links: { self: `${mockCatalogURL}Video/big.mp4` },
+            data: {
+              type: 'file-meta',
+              id: `${mockCatalogURL}Video/big.mp4`,
             },
           },
         },

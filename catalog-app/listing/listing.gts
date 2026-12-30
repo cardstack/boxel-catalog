@@ -67,6 +67,10 @@ import { Tag } from './tag';
 // A listing video is a short loop, not a walkthrough: a longer file is a large
 // download for every visitor, so it is not shown at all.
 const MAX_VIDEO_SECONDS = 30;
+// Bounds the download whatever the file's length or bitrate, and covers a file
+// whose length could not be read. A 30 second clip at this size averages about
+// 0.8 Mbps.
+const MAX_VIDEO_BYTES = 3 * 1024 * 1024;
 // How long an autoplaying video may take to have something to show before the
 // page stops loading it and goes back to the screenshot.
 const VIDEO_START_TIMEOUT_MS = 5000;
@@ -211,11 +215,14 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     return this.images.length > 1;
   }
 
-  // A file whose length could not be read at indexing has no `duration` and is
-  // let through; the start timeout still bounds what it costs a visitor.
+  // A video over either limit is not shown at all. A file whose length could
+  // not be read at indexing has no `duration`; the size limit still bounds it.
   get videoURL(): string | undefined {
     let video = this.args.model.video;
-    if ((video?.duration ?? 0) > MAX_VIDEO_SECONDS) {
+    if (
+      (video?.duration ?? 0) > MAX_VIDEO_SECONDS ||
+      (video?.contentSize ?? 0) > MAX_VIDEO_BYTES
+    ) {
       return undefined;
     }
     return video?.url ?? undefined;
@@ -314,18 +321,20 @@ class EmbeddedTemplate extends Component<typeof Listing> {
   };
 
   // Only a video that started by itself is timed: one the visitor asked for
-  // is theirs to wait for, and a hidden tab may not have started loading yet.
-  // With a screenshot to fall back on, dropping `src` is what makes the
-  // browser stop the download. Without one the player stays, reset so that it
-  // waits for the visitor to press play.
+  // is theirs to wait for. The limit counts time the tab is visible, since a
+  // hidden tab may not have started loading, so the timer starts again each
+  // time the tab is shown. With a screenshot to fall back on, dropping `src`
+  // is what makes the browser stop the download. Without one the player
+  // stays, reset so that it waits for the visitor to press play.
   giveUpOnSlowVideo = modifier((el: HTMLVideoElement) => {
     if (!el.autoplay || this.videoAsked) {
       return undefined;
     }
-    let timer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let giveUp = () => {
       if (
+        !el.autoplay ||
         this.videoAsked ||
-        document.hidden ||
         el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA
       ) {
         return;
@@ -338,8 +347,19 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         el.autoplay = false;
         el.load();
       }
-    }, VIDEO_START_TIMEOUT_MS);
-    return () => clearTimeout(timer);
+    };
+    let startTimer = () => {
+      clearTimeout(timer);
+      if (!document.hidden) {
+        timer = setTimeout(giveUp, VIDEO_START_TIMEOUT_MS);
+      }
+    };
+    startTimer();
+    document.addEventListener('visibilitychange', startTimer);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', startTimer);
+    };
   });
 
   isActiveShot = (index: number) =>
@@ -1278,7 +1298,7 @@ export class Listing extends CardDef {
   @field images = linksToMany(ImageDef, { searchable: true });
   @field video = linksTo(VideoDef, {
     description:
-      'A silent clip of at most 30 seconds. It plays muted and carries no captions, so it must make sense without sound.',
+      'A silent clip of at most 30 seconds and 3 MB; a longer or larger file is not shown. It plays muted and carries no captions, so it must make sense without sound.',
   });
   @field examples = linksToMany(() => CardDef);
   // installed alongside examples but never rendered in the listing detail view

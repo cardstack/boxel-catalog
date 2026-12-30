@@ -62,6 +62,7 @@ const personListingId = `${nonCatalogRealmURL}Listing/person`;
 const clipListingId = `${nonCatalogRealmURL}Listing/clip`;
 const clipOnlyListingId = `${nonCatalogRealmURL}Listing/clip-only`;
 const clipLongListingId = `${nonCatalogRealmURL}Listing/clip-long`;
+const clipBigListingId = `${nonCatalogRealmURL}Listing/clip-big`;
 const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
@@ -684,7 +685,7 @@ export function runTests() {
               () =>
                 document.querySelectorAll(
                   '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
-                ).length === 11,
+                ).length === 12,
               { timeout: 10_000 },
             );
             assert
@@ -739,8 +740,8 @@ export function runTests() {
             await waitUntil(() => /[0-9]/.test(pill('all') ?? ''), {
               timeout: 10_000,
             });
-            assert.strictEqual(pill('all'), 'All11', 'as many as the showcase');
-            assert.strictEqual(pill('card'), 'Card9');
+            assert.strictEqual(pill('all'), 'All12', 'as many as the showcase');
+            assert.strictEqual(pill('card'), 'Card10');
             assert.strictEqual(pill('field'), 'Field1');
             assert.strictEqual(pill('component'), 'Component0');
 
@@ -748,7 +749,7 @@ export function runTests() {
             await waitUntil(() => pill('skill'), { timeout: 10_000 });
             assert.strictEqual(
               pill('all'),
-              'All11',
+              'All12',
               'the same from another tab',
             );
             assert.strictEqual(pill('skill'), 'Skill2');
@@ -866,12 +867,12 @@ export function runTests() {
               () =>
                 document.querySelectorAll(
                   '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
-                ).length === 11,
+                ).length === 12,
               { timeout: 10_000 },
             );
             assert
               .dom('[data-test-cards-grid-cards] [data-test-cards-grid-item]')
-              .exists({ count: 11 }, 'the full gallery returns');
+              .exists({ count: 12 }, 'the full gallery returns');
           });
         });
       });
@@ -1259,21 +1260,37 @@ export function runTests() {
           file.filename?.endsWith('Video/stub.mp4'),
         );
         assert.ok(video?.isBinary, 'the video file is collected');
+        assert.strictEqual(
+          video?.contents,
+          'AAAAEGZ0eXBpc29tAAAAAA==',
+          'with its bytes',
+        );
         let listing = files.find((file) =>
           file.filename?.endsWith('Listing/clip.json'),
         );
         let link: string =
           JSON.parse(listing?.contents ?? '{}').data?.relationships?.video
             ?.links?.self ?? '';
-        assert.ok(
-          link.endsWith('Video/stub.mp4') && !link.includes('://'),
-          `the listing links its video by a relative path (${link})`,
+        assert.strictEqual(
+          new URL(link, `http://submission/${listing?.filename}`).pathname,
+          `/${video?.filename}`,
+          `the listing's relative link (${link}) leads to the collected file`,
         );
+        assert.notOk(link.includes('://'), 'the link is relative');
       });
 
       test('a video longer than the limit is left out', async function (assert) {
         await visitOperatorMode({
           stacks: [[{ id: clipLongListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-screenshot]');
+        assert.dom('[data-test-listing-video]').doesNotExist();
+        assert.dom('[data-test-listing-thumb="video"]').doesNotExist();
+      });
+
+      test('a video larger than the limit is left out', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipBigListingId, format: 'isolated' }]],
         });
         await waitFor('[data-test-listing-screenshot]');
         assert.dom('[data-test-listing-video]').doesNotExist();
