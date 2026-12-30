@@ -31,6 +31,42 @@ export const CATEGORY_NAMES: Record<Category, string> = {
 export const asCategory = (c: any): Category =>
   CATEGORIES.includes(c) ? c : 'other';
 
+// a DateField holds a Date at local midnight; prompts, the weather and the
+// page want "YYYY-MM-DD"
+const pad2 = (n: number) => String(n).padStart(2, '0');
+export function isoDay(v: unknown): string {
+  if (!v) return '';
+  if (typeof v === 'string') return v.slice(0, 10);
+  const d = v instanceof Date ? v : new Date(String(v));
+  return isNaN(+d)
+    ? ''
+    : `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+// "YYYY-MM-DD" back to the Date a DateField keeps
+export const dayDate = (s: string): Date | undefined =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00`) : undefined;
+// a DateTimeField's Date (or an older ISO string) as a sortable number
+export const when = (v: unknown): number => {
+  const t = v instanceof Date ? +v : Date.parse(String(v ?? ''));
+  return Number.isFinite(t) ? t : 0;
+};
+// who is going, in the words the prompts use: nothing is assumed when a
+// trip leaves home or party size blank
+export function party(trip: any): string {
+  const n = Math.round(Number(trip?.travellers) || 0);
+  return n > 1 ? `${n} people travelling` : n === 1 ? 'Travelling solo' : '';
+}
+export function tripLine(trip: any, label = 'TRIP'): string {
+  return [
+    `${label}: ${trip.place}${trip.stops ? ` (stops: ${String(trip.stops).split('\n').join(', ')})` : ''}, ${isoDay(trip.startDate)} to ${isoDay(trip.endDate)}.`,
+    trip.home ? `Home: ${trip.home}.` : 'Home country: not given.',
+    party(trip) ? `${party(trip)}.` : '',
+    `Plans: ${trip.plans || 'not given'}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export const toolCtx = (context: any) =>
   context?.toolContext ?? context?.commandContext;
 
@@ -535,7 +571,7 @@ export async function suggestLeave(
   if (!lines.length) return [];
   const { list, resolve } = keyed(lines);
   const user = [
-    `NEW TRIP: ${trip.place}${trip.stops ? ` (stops: ${trip.stops})` : ''}, ${trip.startDate} to ${trip.endDate}. Home: ${trip.home || 'Malaysia'}. Plans: ${trip.plans || 'not given'}.`,
+    tripLine(trip, 'NEW TRIP'),
     `WEATHER:\n${days.map((d) => `${d.date} ${d.place}: ${Math.round(d.lo)} to ${Math.round(d.hi)}°C, ${sky(d.code, d.snow)}`).join('\n') || 'unknown'}`,
     `COPIED LINES (key | name | category):\n${list}`,
   ].join('\n\n');
@@ -597,9 +633,13 @@ export async function weather(
   start: string,
   end: string,
 ): Promise<DayWeather[]> {
+  const today = iso(new Date());
+  if (end < today)
+    throw new Error(
+      'those dates are already past, so there is no weather to fetch. Set the dates of the trip ahead.',
+    );
   const g = await geocode(place);
   if (!g) throw new Error(`couldn't find "${place}" on the map`);
-  const today = iso(new Date());
   const horizon = addDays(today, 15);
   const daily =
     'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,weather_code';
@@ -678,10 +718,11 @@ export async function research(
     start: string;
     end: string;
     home: string;
+    party?: string;
     plans: string;
   },
 ): Promise<Note[]> {
-  const user = `Trip: ${t.place}${t.stops ? ` (stops: ${t.stops})` : ''}, ${t.start} to ${t.end}. Home country: ${t.home || 'Malaysia'}. Plans: ${t.plans || 'not given'}.`;
+  const user = `Trip: ${t.place}${t.stops ? ` (stops: ${t.stops})` : ''}, ${t.start} to ${t.end}. Home country: ${t.home || 'not given (cover plugs and rules for visitors in general)'}. ${t.party ? `${t.party}. ` : ''}Plans: ${t.plans || 'not given'}.`;
   const { j, cites } = await askJson(ctx, RESEARCH, user, {
     model: RESEARCHER,
     temperature: 0.2,
@@ -759,6 +800,7 @@ export interface Plan {
 const PLANNER = `You plan what someone should pack, from the trip, the weather, sourced notes about the place, and what they already own (things the camera has seen). You write the trip dossier: the short document any helper can pick the trip up from.
 - needs: everything they should bring, by category (wardrobe, electronics, toiletries, documents, medicine, other). Counts follow the days and the weather, with re-wearing and one laundry for trips over 5 days (e.g. 7 days: 4 tops, 2 bottoms, 1 warm mid layer, 1 shell). Tie each need to its reason in a few words ("snow on day 3", "Type A plugs", "onsen: small towel"). If something ON THE LIST fills the need (whatever its status), set "match" to its key (e.g. "i4") so it isn't listed twice; otherwise null and name what to get or find.
 - extras: items on the list with status "have", or "needed" lines copied from an earlier trip ("from an earlier trip"), that are clearly no use on this trip (sandals in snow, a swimsuit with no water plans): {"key", "why"}. These are only suggestions they'll see; when an item could plausibly be useful (a layer, something to wear out, a personal favourite), leave it off extras. Usually zero to two.
+- When the trip says more than one person is travelling, clothing and personal counts are for all of them together; shared things (plug adapters, sunscreen, a first-aid kit) once. When it doesn't say, plan for one.
 - Items with status "owned, not on this list" are things they own from earlier trips: when one fills a need, set "match" to its key rather than naming something new.
 - Status "skip" means they decided not to bring it: don't list it as a need again unless the trip truly can't do without it, and then say why in a few words.
 - Respect what they already decided; don't pile on generic advice. Be concrete for this place and these dates.
@@ -766,18 +808,29 @@ const PLANNER = `You plan what someone should pack, from the trip, the weather, 
 - dossier (markdown, under 300 words): # Trip: <place> · ## Trip (dates, plans, bag) · ## Weather (one line per stop: range, rain/snow days, whether forecast or typical) · ## Notes that matter (only the ones that change packing) · ## Packing state (counts per category, the gaps) · ## Next moves (1-3, e.g. "photograph shoes and toiletries").
 Answer ONLY with JSON: {"needs": [{"match": str|null, "name": str, "category": str, "qty": int, "why": str, "litres": number (packed volume of one), "kg": number (one)}], "extras": [{"key": str, "why": str}], "dossier": str}`;
 
+// the bag the plan is for: what the camera saw, and the limit the bag itself holds
+export interface PlanBag {
+  type: string;
+  litres: number;
+  carryOn: boolean;
+  limitKg?: number | null;
+}
+// the bag's own limit wins; the trip's allowance only stands in while no bag has one
+export const planAllowance = (trip: any, bag: PlanBag | null): number =>
+  Number(bag?.limitKg) || Number(trip?.allowanceKg) || 0;
+
 export async function plan(
   ctx: any,
   trip: any,
   days: DayWeather[],
   notes: Note[],
   owned: KnownItem[],
-  bag: BagSeen | null,
+  bag: PlanBag | null,
 ): Promise<Plan> {
   const { list, resolve } = keyed(owned);
   const user = [
-    `TRIP: ${trip.place}${trip.stops ? ` (stops: ${trip.stops})` : ''}, ${trip.startDate} to ${trip.endDate}. Home: ${trip.home || 'Malaysia'}. Travelling solo. Plans: ${trip.plans || 'not given'}.`,
-    `BAG: ${bag ? `${bag.type}, about ${bag.litres} L${bag.carryOn ? ', cabin size' : ''}` : 'not photographed yet'}. Baggage allowance: ${trip.allowanceKg || 'unknown'} kg.`,
+    tripLine(trip),
+    `BAG: ${bag ? `${bag.type}, about ${bag.litres} L${bag.carryOn ? ', cabin size' : ''}` : 'not photographed yet'}. Baggage allowance: ${planAllowance(trip, bag) || 'unknown'} kg.`,
     `WEATHER:\n${days.map((d) => `${d.date} ${d.place}: ${Math.round(d.lo)} to ${Math.round(d.hi)}°C, ${sky(d.code, d.snow)}${d.snow > 0.5 ? `, ${d.snow.toFixed(0)} cm snow` : d.rain > 1 ? `, ${d.rain.toFixed(0)} mm rain` : ''}${d.typical ? ' (typical)' : ''}`).join('\n') || 'unknown'}`,
     `NOTES:\n${notes.map((n) => `- ${n.topic}: ${n.text}`).join('\n') || 'none yet'}`,
     `ON THE LIST (key | name | category | status):\n${list}`,

@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "mode": "items",
+      "takenAt": "2026-12-28T03:20:00.000Z",
+      "status": "done",
+      "found": "+ Grey wool beanie (wardrobe)\n✓ Warm socks (wool/thermal)\n✓ Common medicines",
+      "notes": null,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "trip": {
+        "links": {
+          "self": "../Trip/hokkaido"
+        }
+      },
+      "photo": {
+        "links": {
+          "self": "../Snaps/laid-out.svg"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../items",
+        "name": "Snap"
+      }
+    }
+  }
+}

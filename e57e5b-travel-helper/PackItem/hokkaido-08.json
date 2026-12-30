@@ -6,15 +6,31 @@
       "category": "electronics",
       "status": "needed",
       "need": 1,
-      "why": "Japan 100V vs Malaysia 240V",
+      "why": "Japan is 100V",
       "litres": 0.5,
       "kg": 0.3,
-      "kind": null
+      "kind": "item",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
     },
     "relationships": {
       "trip": {
         "links": {
           "self": "../Trip/hokkaido"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
         }
       }
     },

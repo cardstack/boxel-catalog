@@ -2,19 +2,45 @@
   "data": {
     "type": "card",
     "attributes": {
-      "name": "Small backpack/day bag",
-      "category": "other",
-      "status": "needed",
+      "name": "Warm hat",
+      "category": "wardrobe",
+      "status": "packed",
       "need": 1,
-      "why": "daily excursions",
-      "litres": 15,
-      "kg": 0.5,
-      "kind": null
+      "why": "snow most days",
+      "qty": 1,
+      "seenAt": "2026-12-28T03:20:00.000Z",
+      "kind": "item",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
     },
     "relationships": {
       "trip": {
         "links": {
           "self": "../Trip/hokkaido"
+        }
+      },
+      "thing": {
+        "links": {
+          "self": "../Thing/grey-wool-beanie"
+        }
+      },
+      "bag": {
+        "links": {
+          "self": "../Bag/cabin-roller"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
         }
       }
     },

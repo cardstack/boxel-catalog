@@ -2,19 +2,40 @@
   "data": {
     "type": "card",
     "attributes": {
-      "name": "Warm socks (wool/thermal)",
+      "name": "Underwear",
       "category": "wardrobe",
-      "status": "have",
-      "need": 5,
-      "why": "cold weather",
-      "litres": 0.2,
-      "kg": 0.1,
-      "kind": null
+      "status": "packed",
+      "need": 7,
+      "why": "daily use",
+      "litres": 0.1,
+      "kg": 0.05,
+      "kind": "item",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
     },
     "relationships": {
       "trip": {
         "links": {
           "self": "../Trip/hokkaido"
+        }
+      },
+      "bag": {
+        "links": {
+          "self": "../Bag/cabin-roller"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
         }
       }
     },

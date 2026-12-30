@@ -2,19 +2,32 @@
   "data": {
     "type": "card",
     "attributes": {
-      "name": "Cash (JPY)",
-      "category": "other",
+      "name": "Check charger compatibility",
+      "category": "electronics",
       "status": "needed",
-      "need": 1,
-      "why": "smaller shops/markets",
-      "litres": 0.01,
-      "kg": 0.01,
-      "kind": null
+      "kind": "task",
+      "why": "Confirm your chargers are dual-voltage before buying a converter.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
     },
     "relationships": {
       "trip": {
         "links": {
           "self": "../Trip/hokkaido"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
         }
       }
     },

@@ -1,28 +1,49 @@
 {
- "data": {
-  "type": "card",
-  "attributes": {
-   "name": "Warm waterproof jacket",
-   "category": "wardrobe",
-   "status": "needed",
-   "need": 1,
-   "why": "snow and rain most days",
-   "litres": 8,
-   "kg": 1.5,
-   "kind": null
-  },
-  "relationships": {
-   "trip": {
-    "links": {
-     "self": "../Trip/hokkaido"
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Common medicines",
+      "category": "medicine",
+      "status": "packed",
+      "need": 1,
+      "why": "personal use, with the prescription",
+      "litres": 0.2,
+      "kg": 0.1,
+      "kind": "item",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "trip": {
+        "links": {
+          "self": "../Trip/hokkaido"
+        }
+      },
+      "bag": {
+        "links": {
+          "self": "../Bag/cabin-roller"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../items",
+        "name": "PackItem"
+      }
     }
-   }
-  },
-  "meta": {
-   "adoptsFrom": {
-    "module": "../items",
-    "name": "PackItem"
-   }
   }
- }
 }

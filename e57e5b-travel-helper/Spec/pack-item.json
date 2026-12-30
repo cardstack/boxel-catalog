@@ -10,7 +10,7 @@
       "specType": "card",
       "containedExamples": [],
       "cardTitle": "Pack item",
-      "cardDescription": "One line on a trip’s list: what it is, why, how many, and whether it is still to find, here, or in a bag.",
+      "cardDescription": "One line on a trip’s list: what it is, why, how many, and whether it is still to find, here, or in a bag. Once linked to a Thing, it shows the Thing’s name, category, size and weight.",
       "cardInfo": {
         "name": null,
         "summary": null,

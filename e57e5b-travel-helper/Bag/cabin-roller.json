@@ -1,0 +1,55 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Bag 1",
+      "type": "cabin roller",
+      "litres": 38,
+      "kg": 2.4,
+      "carryOn": true,
+      "note": "hard shell, two wheels",
+      "limitKg": 7,
+      "removed": false,
+      "addedAt": "2026-12-28T03:18:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "trip": {
+        "links": {
+          "self": "../Trip/hokkaido"
+        }
+      },
+      "photo": {
+        "links": {
+          "self": "../Snaps/cabin-roller.svg"
+        }
+      },
+      "snap": {
+        "links": {
+          "self": "../Snap/cabin-roller"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../items",
+        "name": "Bag"
+      }
+    }
+  }
+}

@@ -1,23 +1,31 @@
 // A thing you own (it outlives any one trip: its photos, where it lives at
 // home, notes), one line on a trip's packing list (which points at a thing
-// once the camera has found it), and one photo the phone took. The trip card
-// watches all three live, so the computer's checklist moves as the phone shoots.
+// once the camera has found it), a bag, and one photo the phone took. The
+// trip card watches them live, so the computer's checklist moves as the
+// phone shoots.
 import {
   CardDef,
+  FieldDef,
   Component,
   field,
   contains,
+  containsMany,
   linksTo,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
 import TextAreaField from '@cardstack/base/text-area';
 import NumberField from '@cardstack/base/number';
 import BooleanField from '@cardstack/base/boolean';
+import DateTimeField from '@cardstack/base/datetime';
+import ImageDef from '@cardstack/base/image-file-def';
+import enumField from '@cardstack/base/enum';
 import ShirtIcon from '@cardstack/boxel-icons/shirt';
 import CameraIcon from '@cardstack/boxel-icons/camera';
 import PackageIcon from '@cardstack/boxel-icons/package';
+import LuggageIcon from '@cardstack/boxel-icons/luggage';
 import { htmlSafe } from '@ember/template';
-import { CATEGORY_NAMES, asCategory } from './travel-ai';
+import { CATEGORIES, CATEGORY_NAMES, asCategory } from './travel-ai';
+import { TripBase } from './trip-base';
 
 export const STATUS_NAMES: Record<string, string> = {
   needed: 'Need',
@@ -25,6 +33,58 @@ export const STATUS_NAMES: Record<string, string> = {
   packed: 'Packed',
   leave: 'Leave home?',
   skip: 'Not bringing',
+};
+
+// the values each choice can hold ("leave" is how older trips stored a
+// suggestion to leave something home; it still reads)
+export const STATUSES = ['needed', 'have', 'packed', 'leave', 'skip'] as const;
+export const KINDS = ['item', 'task'] as const;
+export const SNAP_MODES = ['items', 'packing', 'bag', 'away'] as const;
+export const SNAP_STATUSES = ['done', 'failed'] as const;
+export const PHOTO_ROLES = ['look', 'stored'] as const;
+const CategoryField = enumField(StringField, {
+  options: [...CATEGORIES],
+  displayName: 'Category',
+});
+const StatusField = enumField(StringField, {
+  options: [...STATUSES],
+  displayName: 'Status',
+});
+const KindField = enumField(StringField, {
+  options: [...KINDS],
+  displayName: 'Kind',
+});
+const SnapModeField = enumField(StringField, {
+  options: [...SNAP_MODES],
+  displayName: 'Mode',
+});
+const SnapStatusField = enumField(StringField, {
+  options: [...SNAP_STATUSES],
+  displayName: 'Status',
+});
+const PhotoRoleField = enumField(StringField, {
+  options: [...PHOTO_ROLES],
+  displayName: 'Role',
+});
+
+// a photo link's address: a linked image file, or (while it loads) nothing
+export function src(v: unknown): string {
+  if (!v) return '';
+  if (typeof v === 'string') return v;
+  const f = v as { url?: string; sourceUrl?: string; id?: string };
+  return f.url || f.sourceUrl || f.id || '';
+}
+// a DateTimeField's value, written for people
+export const stampText = (v: unknown) => {
+  const d = v instanceof Date ? v : v ? new Date(String(v)) : null;
+  return d && !isNaN(+d)
+    ? d.toLocaleString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '';
 };
 
 // a line shows its thing's photo once it has one
@@ -38,10 +98,10 @@ function lineThing(m: any) {
 
 class ItemFitted extends Component<typeof PackItem> {
   get photo() {
-    return lineThing(this.args.model)?.photo || this.args.model.photo;
+    return src(lineThing(this.args.model)?.photo);
   }
   get cat() {
-    return CATEGORY_NAMES[asCategory(this.args.model.category)];
+    return CATEGORY_NAMES[asCategory(this.args.model.itemCategory)];
   }
   get status() {
     return STATUS_NAMES[this.args.model.status ?? ''] ?? '';
@@ -52,7 +112,7 @@ class ItemFitted extends Component<typeof PackItem> {
           class='ph'
         ></span>{{/if}}
       <div class='t'>
-        <b>{{@model.name}}{{#if @model.qty}}{{#if (this.many @model.qty)}}
+        <b>{{@model.itemName}}{{#if @model.qty}}{{#if (this.many @model.qty)}}
               ×{{@model.qty}}{{/if}}{{/if}}</b>
         <span>{{this.cat}} · {{this.status}}</span>
       </div>
@@ -124,29 +184,29 @@ class ItemView extends Component<typeof PackItem> {
     return lineThing(this.args.model);
   }
   get photo() {
-    return this.thing?.photo || this.args.model.photo;
+    return src(this.thing?.photo);
   }
   get snapPhoto() {
-    return this.thing ? this.thing.snapPhoto : this.args.model.snapPhoto;
+    return src(this.thing?.snapPhoto);
   }
   get cat() {
-    return CATEGORY_NAMES[asCategory(this.args.model.category)];
+    return CATEGORY_NAMES[asCategory(this.args.model.itemCategory)];
   }
   get status() {
     return STATUS_NAMES[this.args.model.status ?? ''] ?? '';
   }
   get boxStyle() {
-    return boxStyle(this.thing ? this.thing.box : this.args.model.box);
+    return boxStyle(this.thing?.box);
   }
   <template>
     <article class='iv'>
       <div class='big'>{{#if this.photo}}<img
             src={{this.photo}}
-            alt={{@model.name}}
+            alt={{@model.itemName}}
           />{{else}}<span class='ph'>No photo yet: it fills in when the camera
             finds it.</span>{{/if}}</div>
       <div class='txt'>
-        <h1>{{@model.name}}</h1>
+        <h1>{{@model.itemName}}</h1>
         <p class='k'>{{this.cat}}
           ·
           {{this.status}}{{#if @model.need}} · bring {{@model.need}}{{/if}}{{#if
@@ -236,6 +296,7 @@ class ItemView extends Component<typeof PackItem> {
 }
 
 // ─── a thing you own ───────────────────────────────────────────────────────
+// the plain shapes the trip screen works with; the cards keep them as fields
 export interface ThingPhoto {
   url: string;
   role: 'look' | 'stored'; // what it looks like, or where it was put away
@@ -250,18 +311,98 @@ export interface AiNote {
   at: string;
   photo?: string;
 }
-function list<T>(raw: string | null | undefined): T[] {
-  try {
-    const v = JSON.parse(raw ?? '[]');
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
+
+// one photo of a thing: what it looks like, or the spot it was put away in
+export class ThingPhotoField extends FieldDef {
+  static displayName = 'Thing photo';
+  @field photo = linksTo(() => ImageDef);
+  @field role = contains(PhotoRoleField);
+  @field at = contains(DateTimeField);
+  @field trip = linksTo(() => TripBase); // the trip it was taken on
+  @field snap = linksTo(() => ImageDef); // the whole photo a cutout came from
+  @field box = contains(StringField); // JSON [ymin, xmin, ymax, xmax], 0-1000, in that photo
+  @field note = contains(StringField); // for "stored": the spot
 }
-export const photosOf = (t: any) => list<ThingPhoto>(t?.photos);
-export const aiNotesOf = (t: any) => list<AiNote>(t?.aiNotes);
-export const day = (iso: string | null | undefined) => {
-  const d = iso ? new Date(iso) : null;
+// one remark the camera made about a thing, from one photo
+export class CameraNoteField extends FieldDef {
+  static displayName = 'Camera note';
+  @field text = contains(StringField);
+  @field at = contains(DateTimeField);
+  @field photo = linksTo(() => ImageDef);
+}
+
+const isoOf = (v: unknown) => {
+  const d = v instanceof Date ? v : v ? new Date(String(v)) : null;
+  return d && !isNaN(+d) ? d.toISOString() : '';
+};
+const read = (get: () => any) => {
+  try {
+    return get();
+  } catch {
+    return undefined;
+  }
+};
+export const photosOf = (t: any): ThingPhoto[] =>
+  ((read(() => t?.photos) ?? []) as any[]).filter(Boolean).map((p) => ({
+    url: src(read(() => p.photo)),
+    role: p.role === 'stored' ? 'stored' : 'look',
+    at: isoOf(p.at),
+    trip: read(() => p.trip?.id) ?? undefined,
+    snap: src(read(() => p.snap)) || undefined,
+    box: p.box ?? undefined,
+    note: p.note ?? undefined,
+  }));
+export const aiNotesOf = (t: any): AiNote[] =>
+  ((read(() => t?.aiNotes) ?? []) as any[]).filter(Boolean).map((n) => ({
+    text: n.text ?? '',
+    at: isoOf(n.at),
+    photo: src(read(() => n.photo)) || undefined,
+  }));
+
+// what a card write needs: plain values become attributes, links become
+// relationships (photos are image files, bags and trips are cards), and the
+// photo and note lists become their fields with a link per entry
+const FILE_LINKS = ['photo', 'snapPhoto', 'storedPhoto'];
+const CARD_LINKS = ['trip', 'thing', 'bag', 'inherited', 'snap'];
+const self = (v: unknown) => ({
+  links: { self: v ? String((v as any)?.id ?? v) : null },
+});
+export function toDoc(values: Record<string, any>) {
+  const attributes: Record<string, any> = {};
+  const relationships: Record<string, any> = {};
+  for (const [k, v] of Object.entries(values)) {
+    if (FILE_LINKS.includes(k)) relationships[k] = self(src(v));
+    else if (CARD_LINKS.includes(k)) relationships[k] = self(v);
+    else if (k === 'photos' && Array.isArray(v)) {
+      attributes.photos = (v as ThingPhoto[]).map((p) => ({
+        role: p.role,
+        at: p.at || null,
+        box: p.box ?? null,
+        note: p.note ?? null,
+      }));
+      // an entry's link is only written when known: one still loading keeps
+      // the link it already has
+      (v as ThingPhoto[]).forEach((p, i) => {
+        if (p.url) relationships[`photos.${i}.photo`] = self(p.url);
+        if (p.snap) relationships[`photos.${i}.snap`] = self(p.snap);
+        if (p.trip) relationships[`photos.${i}.trip`] = self(p.trip);
+      });
+    } else if (k === 'aiNotes' && Array.isArray(v)) {
+      attributes.aiNotes = (v as AiNote[]).map((n) => ({
+        text: n.text,
+        at: n.at || null,
+      }));
+      (v as AiNote[]).forEach((n, i) => {
+        if (n.photo) relationships[`aiNotes.${i}.photo`] = self(n.photo);
+      });
+    } else attributes[k] = v instanceof Date ? v.toISOString() : v;
+  }
+  return { attributes, relationships };
+}
+export const LINK_KEYS = [...FILE_LINKS, ...CARD_LINKS, 'photos', 'aiNotes'];
+
+export const day = (iso: unknown) => {
+  const d = iso instanceof Date ? iso : iso ? new Date(String(iso)) : null;
   return d && !isNaN(+d)
     ? d.toLocaleDateString('en-GB', {
         day: 'numeric',
@@ -274,7 +415,7 @@ export const day = (iso: string | null | undefined) => {
 class ThingFitted extends Component<typeof Thing> {
   <template>
     <div class='th'>
-      {{#if @model.photo}}<img src={{@model.photo}} alt='' />{{else}}<span
+      {{#if @model.photo}}<img src={{src @model.photo}} alt='' />{{else}}<span
           class='ph'
         ></span>{{/if}}
       <div class='t'>
@@ -357,7 +498,7 @@ class ThingView extends Component<typeof Thing> {
   <template>
     <article class='tv'>
       <div class='big'>{{#if @model.photo}}<img
-            src={{@model.photo}}
+            src={{src @model.photo}}
             alt={{@model.name}}
           />{{else}}<span class='ph'>No photo yet: it fills in when the camera
             finds it.</span>{{/if}}</div>
@@ -371,7 +512,7 @@ class ThingView extends Component<typeof Thing> {
             {{#if this.storedOn}}<p class='k'>Put away
                 {{this.storedOn}}</p>{{/if}}
             {{#if @model.storedPhoto}}<div class='scan'><img
-                  src={{@model.storedPhoto}}
+                  src={{src @model.storedPhoto}}
                   alt='The spot it was put away in'
                 />{{#if this.stored}}<span
                     class='box'
@@ -528,24 +669,25 @@ class ThingView extends Component<typeof Thing> {
 export class Thing extends CardDef {
   static displayName = 'Thing';
   static icon = PackageIcon;
+  // the facts about it live here; a Pack Item linked to it shows these
   @field name = contains(StringField);
-  @field category = contains(StringField);
-  @field photo = contains(StringField); // the main "what it looks like" photo
-  @field snapPhoto = contains(StringField); // the whole photo the main one was cut from
+  @field category = contains(CategoryField);
+  @field photo = linksTo(() => ImageDef); // the main "what it looks like" photo
+  @field snapPhoto = linksTo(() => ImageDef); // the whole photo the main one was cut from
   @field box = contains(StringField); // where it was in that photo
-  @field photos = contains(TextAreaField); // JSON: ThingPhoto[], every photo of it
-  @field litres = contains(NumberField);
-  @field kg = contains(NumberField);
-  @field seenAt = contains(StringField);
+  @field photos = containsMany(ThingPhotoField); // every photo of it
+  @field litres = contains(NumberField); // packed volume of one
+  @field kg = contains(NumberField); // weight of one
+  @field seenAt = contains(DateTimeField);
   @field storedAt = contains(StringField); // where it lives, in words: "grey vacuum bag, top of the wardrobe"
-  @field storedPhoto = contains(StringField); // the photo of it going there
+  @field storedPhoto = linksTo(() => ImageDef); // the photo of it going there
   @field storedBox = contains(StringField);
-  @field storedOn = contains(StringField);
+  @field storedOn = contains(DateTimeField);
   @field myNotes = contains(TextAreaField); // theirs only: the AI never writes here
-  @field aiNotes = contains(TextAreaField); // JSON: AiNote[], what the camera noticed, each from one photo
+  @field aiNotes = containsMany(CameraNoteField); // what the camera noticed, each from one photo
   @field cardTitle = contains(StringField, {
     computeVia: function (this: Thing) {
-      return this.name;
+      return this.name ?? 'Thing';
     },
   });
   static isolated = ThingView;
@@ -553,33 +695,154 @@ export class Thing extends CardDef {
   static fitted = ThingFitted;
 }
 
+class BagFitted extends Component<typeof Bag> {
+  get photo() {
+    return src(this.args.model.photo);
+  }
+  <template>
+    <div class='bg'>
+      {{#if this.photo}}<img src={{this.photo}} alt='' />{{else}}<span
+          class='ph'
+        ></span>{{/if}}
+      <div class='t'>
+        <b>{{if @model.name @model.name 'Bag'}}</b>
+        <span>{{#if @model.litres}}{{@model.litres}} L{{/if}}{{#if
+            @model.limitKg
+          }} · up to {{@model.limitKg}} kg{{/if}}{{#if @model.removed}}
+            · removed{{/if}}</span>
+      </div>
+    </div>
+    <style scoped>
+      .bg {
+        height: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        overflow: hidden;
+        background: #fbfaf7;
+        color: #1d1c1a;
+        font-family:
+          ui-sans-serif,
+          -apple-system,
+          'Segoe UI',
+          system-ui,
+          sans-serif;
+      }
+      img,
+      .ph {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        object-fit: cover;
+        background: #ece8df;
+      }
+      .t {
+        display: grid;
+        min-width: 0;
+      }
+      b,
+      span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      b {
+        font-size: 14px;
+      }
+      span {
+        font-size: 12px;
+        color: #6b675f;
+      }
+    </style>
+  </template>
+}
+
+// a bag for one trip: what the camera made of it, and the limit it holds
+export class Bag extends CardDef {
+  static displayName = 'Bag';
+  static icon = LuggageIcon;
+  @field trip = linksTo(() => TripBase);
+  @field name = contains(StringField); // "Bag 1", or theirs
+  @field type = contains(StringField); // what the camera called it: "cabin roller"
+  @field litres = contains(NumberField); // capacity
+  @field kg = contains(NumberField); // its own empty weight
+  @field carryOn = contains(BooleanField);
+  @field note = contains(StringField);
+  @field limitKg = contains(NumberField); // its weight limit; the trip's allowance stands in until set
+  @field removed = contains(BooleanField); // not a bag of theirs after all
+  @field photo = linksTo(() => ImageDef);
+  @field snap = linksTo(() => Snap); // the photo that sized it
+  @field addedAt = contains(DateTimeField); // bags are numbered in this order
+  @field cardTitle = contains(StringField, {
+    computeVia: function (this: Bag) {
+      return this.name || this.type || 'Bag';
+    },
+  });
+  static isolated = BagFitted;
+  static embedded = BagFitted;
+  static fitted = BagFitted;
+}
+
+// a linked Thing's value, read safely (a link still loading reads as none)
+function fromThing(item: PackItem, key: 'name' | 'category' | 'litres' | 'kg') {
+  try {
+    const t: any = item.thing;
+    return t ? t[key] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export class PackItem extends CardDef {
   static displayName = 'Pack Item';
   static icon = ShirtIcon;
-  @field trip = linksTo(CardDef);
-  @field thing = linksTo(Thing); // the thing it is, once the camera has found it (a need until then)
+  @field trip = linksTo(() => TripBase);
+  @field thing = linksTo(() => Thing); // the thing it is, once the camera has found it (a need until then)
+  // its own name, category and size stand until it is linked to a Thing,
+  // which then holds them (a line from their own checklist keeps its name)
   @field name = contains(StringField);
-  @field category = contains(StringField); // wardrobe | electronics | toiletries | documents | medicine | other
-  @field status = contains(StringField); // needed | have | packed | leave | skip
+  @field category = contains(CategoryField);
+  @field status = contains(StatusField);
   @field qty = contains(NumberField); // how many the camera saw
   @field need = contains(NumberField); // how many the plan says to bring
   @field why = contains(StringField); // the plan's reason, or why to leave it
   @field leaveWhy = contains(StringField); // the AI suggests leaving it home, and why: theirs to take or not
   @field kept = contains(BooleanField); // they said keep it: not suggested again
-  @field photo = contains(StringField); // cutout from the photo it was seen in
-  @field litres = contains(NumberField); // packed volume of one
-  @field kg = contains(NumberField); // weight of one
+  @field litres = contains(NumberField); // the plan's estimate, packed volume of one
+  @field kg = contains(NumberField); // the plan's estimate, weight of one
   @field note = contains(StringField);
-  @field bag = contains(StringField); // the bag it's packed in: that bag's photo (a Snap id)
-  @field seenAt = contains(StringField);
-  @field snapPhoto = contains(StringField); // the whole photo the cutout came from
-  @field box = contains(StringField); // JSON [ymin, xmin, ymax, xmax], 0-1000, where it was in that photo
+  @field bag = linksTo(() => Bag); // the bag it's packed in
+  @field seenAt = contains(DateTimeField);
   @field fromList = contains(StringField); // the imported checklist it came from: keeps its wording, the planner leaves it alone
-  @field kind = contains(StringField); // item (default) | task: something to do, not to pack; the camera ignores it
-  @field inherited = contains(StringField); // the earlier trip this line was copied from
+  @field kind = contains(KindField); // item (default) | task: something to do, not to pack; the camera ignores it
+  @field inherited = linksTo(() => TripBase); // the earlier trip this line was copied from
+  // what the line shows: the Thing's facts once linked, its own until then
+  @field itemName = contains(StringField, {
+    computeVia: function (this: PackItem) {
+      return (this.fromList ? undefined : fromThing(this, 'name')) || this.name;
+    },
+  });
+  @field itemCategory = contains(StringField, {
+    computeVia: function (this: PackItem) {
+      return fromThing(this, 'category') || this.category;
+    },
+  });
+  @field itemLitres = contains(NumberField, {
+    computeVia: function (this: PackItem) {
+      return fromThing(this, 'litres') ?? this.litres;
+    },
+  });
+  @field itemKg = contains(NumberField, {
+    computeVia: function (this: PackItem) {
+      return fromThing(this, 'kg') ?? this.kg;
+    },
+  });
   @field cardTitle = contains(StringField, {
     computeVia: function (this: PackItem) {
-      return this.name;
+      return this.itemName ?? 'Pack Item';
     },
   });
   static isolated = ItemView;
@@ -590,7 +853,7 @@ export class PackItem extends CardDef {
 class SnapFitted extends Component<typeof Snap> {
   <template>
     <div class='sn'>
-      {{#if @model.photo}}<img src={{@model.photo}} alt='' />{{/if}}
+      {{#if @model.photo}}<img src={{src @model.photo}} alt='' />{{/if}}
       <span class='m'>{{@model.mode}}</span>
     </div>
     <style scoped>
@@ -629,13 +892,13 @@ class SnapView extends Component<typeof Snap> {
   <template>
     <article class='sv'>
       {{#if @model.photo}}<img
-          src={{@model.photo}}
+          src={{src @model.photo}}
           alt='What the camera saw'
         />{{/if}}
       <div class='txt'>
         <p class='k'>{{@model.mode}}
           ·
-          {{@model.takenAt}}
+          {{stampText @model.takenAt}}
           ·
           {{@model.status}}</p>
         <pre>{{@model.found}}</pre>
@@ -680,16 +943,16 @@ class SnapView extends Component<typeof Snap> {
 export class Snap extends CardDef {
   static displayName = 'Snap';
   static icon = CameraIcon;
-  @field trip = linksTo(CardDef);
-  @field photo = contains(StringField);
-  @field mode = contains(StringField); // items | packing | bag
-  @field takenAt = contains(StringField);
-  @field status = contains(StringField); // reading | done | failed
-  @field found = contains(TextAreaField); // JSON: what it saw (bag: BagSeen; else a line per thing)
+  @field trip = linksTo(() => TripBase);
+  @field photo = linksTo(() => ImageDef);
+  @field mode = contains(SnapModeField);
+  @field takenAt = contains(DateTimeField);
+  @field status = contains(SnapStatusField);
+  @field found = contains(TextAreaField); // what it saw, a line per thing
   @field notes = contains(TextAreaField);
   @field cardTitle = contains(StringField, {
     computeVia: function (this: Snap) {
-      return `${this.mode ?? 'photo'} · ${this.takenAt ?? ''}`;
+      return `${this.mode ?? 'photo'} · ${stampText(this.takenAt)}`;
     },
   });
   static isolated = SnapView;

@@ -3,18 +3,9 @@
 // the phone to shoot: every photo is saved into this workspace, read by the
 // AI, and turned into item cards the computer's checklist picks up live. The
 // dossier is the trip's living summary that any helper can carry on from.
-import {
-  CardDef,
-  Component,
-  field,
-  contains,
-  realmURL,
-  getDataBucket,
-} from '@cardstack/base/card-api';
-import StringField from '@cardstack/base/string';
-import TextAreaField from '@cardstack/base/text-area';
-import NumberField from '@cardstack/base/number';
-import MarkdownField from '@cardstack/base/markdown';
+import { Component, realmURL, getDataBucket } from '@cardstack/base/card-api';
+import { QrCode } from '@cardstack/pretui/components/qr-code';
+import { TripBase, DayWeatherField, TripNoteField } from './trip-base';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
@@ -40,13 +31,16 @@ import WriteBinaryFileCommand from '@cardstack/boxel-host/tools/write-binary-fil
 import PatchCardInstanceCommand from '@cardstack/boxel-host/commands/patch-card-instance';
 import {
   PackItem,
-  Snap,
   Thing,
+  Bag,
   STATUS_NAMES,
   boxStyle,
   photosOf,
   aiNotesOf,
   day,
+  src,
+  toDoc,
+  LINK_KEYS,
   type ThingPhoto,
 } from './items';
 import {
@@ -67,12 +61,17 @@ import {
   palette,
   plan,
   sky,
+  isoDay,
+  dayDate,
+  when,
+  party,
   type SnapMode,
   type KnownItem,
   type BagSeen,
   type DayWeather,
   type Note,
   type Palette,
+  type PlanBag,
 } from './travel-ai';
 
 // @ts-ignore import.meta is fine here (the host loads cards as ES modules); the catalog's CommonJS type check rejects it
@@ -277,9 +276,6 @@ function registerLookProps() {
   }
 }
 
-const QR_LIB =
-  'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
-
 function parse<T>(raw: string | null | undefined, fallback: T): T {
   try {
     return raw ? (JSON.parse(raw) as T) : fallback;
@@ -405,7 +401,6 @@ class TripView extends Component<typeof Trip> {
     style: any;
   }[] = [];
   @tracked lastMs = 0;
-  @tracked qr = '';
   @tracked showDossier = false;
   @tracked zoom: any = null; // the item whose photo is open big
   @tracked thingTints: Tint[] = []; // the strongest colours among the things going
@@ -456,6 +451,18 @@ class TripView extends Component<typeof Trip> {
       ({
         filter: {
           on: { module: ITEMS, name: 'Snap' },
+          eq: { 'trip.id': this.tripId },
+        },
+      }) as any,
+    () => this.realms,
+    { isLive: true },
+  );
+  bagsQ = this.args.context?.getCards(
+    this,
+    () =>
+      ({
+        filter: {
+          on: { module: ITEMS, name: 'Bag' },
           eq: { 'trip.id': this.tripId },
         },
       }) as any,
@@ -513,17 +520,42 @@ class TripView extends Component<typeof Trip> {
   }
   // what a line shows: the thing's photo and size; the name is the thing's,
   // unless the line came from their own checklist (their wording stays)
+  // (the Thing holds the facts; a line keeps its own only until it has one)
   view(x: any) {
     const t = this.thingOf(x);
     return {
       t,
       name: (t && !x.fromList ? t.name : x.name) ?? '',
-      photo: t?.photo || x.photo,
+      photo: src(t?.photo),
       category: t?.category ?? x.category,
       litres: t?.litres ?? x.litres,
       kg: t?.kg ?? x.kg,
-      snapPhoto: t ? t.snapPhoto : x.snapPhoto,
-      box: t ? t.box : x.box,
+      snapPhoto: src(t?.snapPhoto),
+      box: t?.box ?? null,
+    };
+  }
+  // the trip's dates as "YYYY-MM-DD" (the fields hold Dates)
+  get startIso() {
+    return isoDay(this.args.model.startDate);
+  }
+  get endIso() {
+    return isoDay(this.args.model.endDate);
+  }
+  get researchedOn() {
+    return day(this.args.model.researchedAt);
+  }
+  // what the prompts read: the trip with its dates written out
+  get tripFacts() {
+    const m = this.args.model;
+    return {
+      place: m.place ?? '',
+      stops: m.stops ?? '',
+      startDate: this.startIso,
+      endDate: this.endIso,
+      home: m.home ?? '',
+      travellers: m.travellers ?? null,
+      plans: m.plans ?? '',
+      allowanceKg: m.allowanceKg ?? null,
     };
   }
   // a key from the AI: a line on this trip, or a thing they own that isn't on it
@@ -559,9 +591,7 @@ class TripView extends Component<typeof Trip> {
   get snaps(): any[] {
     return ((this.snapsQ?.instances ?? []) as any[])
       .filter((x) => x?.trip?.id === this.tripId)
-      .sort((a, b) =>
-        String(b.takenAt ?? '').localeCompare(String(a.takenAt ?? '')),
-      );
+      .sort((a, b) => when(b.takenAt) - when(a.takenAt));
   }
   // this trip's lines, then what they own that isn't on it
   get known(): KnownItem[] {
@@ -657,7 +687,7 @@ class TripView extends Component<typeof Trip> {
     return (this.args.model.place ?? '').split(',')[0].trim() || 'Anywhere';
   }
   get postmark() {
-    const a = this.args.model.startDate;
+    const a = this.startIso;
     if (!a) return null;
     const d = new Date(`${a}T00:00:00Z`);
     return {
@@ -736,7 +766,7 @@ class TripView extends Component<typeof Trip> {
     this.paletteAsked = true;
     await Promise.resolve();
     try {
-      const p = await palette(this.ctx, m.place, m.startDate ?? '');
+      const p = await palette(this.ctx, m.place, this.startIso);
       if (p && !m.palette) m.palette = JSON.stringify(p);
     } catch {
       /* the colours guessed from the name stay */
@@ -925,7 +955,7 @@ class TripView extends Component<typeof Trip> {
   // its status (older trips stored it as a status of its own, shown as before)
   shown(x: any): string {
     return x.status === 'leave'
-      ? x.inherited
+      ? linkId(x, 'inherited')
         ? 'needed'
         : 'have'
       : (x.status ?? 'have');
@@ -999,26 +1029,41 @@ class TripView extends Component<typeof Trip> {
   @tracked dropping = false;
   private dragId = '';
   private newBags: { id: string; type: string; litres: number }[] = [];
+  @tracked goneBags: string[] = []; // removed here; the index catches up
+  // each Bag card of this trip, oldest first; the first takes the trip's
+  // allowance until it has its own limit
   get bags(): {
     id: string;
-    seen: BagSeen & { allowanceKg?: number | null };
+    seen: BagSeen;
     name: string;
+    limitKg: number;
     allowance: number;
   }[] {
-    const seen = this.snaps
-      .filter((x) => x.mode === 'bag' && x.status === 'done')
-      .reverse();
-    return seen.map((s, i) => {
-      const b = parse<(BagSeen & { allowanceKg?: number | null }) | null>(
-        s.found,
-        null,
-      ) ?? { type: 'bag', litres: 0, kg: 0, carryOn: false, note: '' };
-      // the first bag takes the trip's allowance until it has its own
-      const allowance =
-        Number(b.allowanceKg) ||
-        (i === 0 ? Number(this.args.model.allowanceKg) || 0 : 0);
-      return { id: s.id as string, seen: b, name: `Bag ${i + 1}`, allowance };
+    const cards = ((this.bagsQ?.instances ?? []) as any[])
+      .filter((b) => b?.id && !b.removed && !this.goneBags.includes(b.id))
+      .sort((a, b) => when(a.addedAt) - when(b.addedAt));
+    return cards.map((b, i) => {
+      const limitKg = Number(b.limitKg) || 0;
+      return {
+        id: b.id as string,
+        seen: {
+          type: b.type ?? 'bag',
+          litres: Number(b.litres) || 0,
+          kg: Number(b.kg) || 0,
+          carryOn: Boolean(b.carryOn),
+          note: b.note ?? '',
+        },
+        name: b.name || `Bag ${i + 1}`,
+        limitKg,
+        allowance:
+          limitKg || (i === 0 ? Number(this.args.model.allowanceKg) || 0 : 0),
+      };
     });
+  }
+  // the bag the plan is written for, with the limit the bag itself holds
+  get planBag(): PlanBag | null {
+    const b = this.activeBag;
+    return b ? { ...b.seen, limitKg: b.limitKg || null } : null;
   }
   get activeBag() {
     return this.bags.find((b) => b.id === this.bagTab) ?? this.bags[0] ?? null;
@@ -1042,7 +1087,8 @@ class TripView extends Component<typeof Trip> {
   bagOf(x: any): string {
     if (x.status !== 'packed') return '';
     const ids = this.bags.map((b) => b.id);
-    return ids.includes(x.bag) ? x.bag : (ids[0] ?? '');
+    const mine = linkId(x, 'bag');
+    return mine && ids.includes(mine) ? mine : (ids[0] ?? '');
   }
   pickBag = (id: string) => (this.bagTab = id);
   pickBagSelect = (e: Event) =>
@@ -1054,12 +1100,7 @@ class TripView extends Component<typeof Trip> {
     const kg = Number((e.target as HTMLInputElement).value);
     const val = Number.isFinite(kg) && kg > 0 ? kg : null;
     const b = this.activeBag;
-    if (b)
-      this.patchItem(
-        b.id,
-        { found: JSON.stringify({ ...b.seen, allowanceKg: val }) },
-        Snap,
-      );
+    if (b) this.patchItem(b.id, { limitKg: val }, Bag);
     else this.args.model.allowanceKg = val ?? undefined;
   };
   // not a bag of theirs after all: the tab goes, and what was in it is back to "Have it"
@@ -1069,7 +1110,8 @@ class TripView extends Component<typeof Trip> {
       this.activeBag;
     if (!b) return;
     const inIt = this.items.filter((x) => this.bagOf(x) === b.id);
-    await this.patchItem(b.id, { status: 'removed' }, Snap);
+    this.goneBags = [...this.goneBags, b.id];
+    await this.patchItem(b.id, { removed: true }, Bag);
     for (const x of inIt)
       await this.patchItem(x.id, { status: 'have', bag: null });
     this.bagTab = '';
@@ -1195,7 +1237,19 @@ class TripView extends Component<typeof Trip> {
     };
   }
   get days(): DayWeather[] {
-    return parse<DayWeather[]>(this.args.model.weather, []);
+    return ((this.args.model.weather ?? []) as any[])
+      .filter(Boolean)
+      .map((d) => ({
+        date: isoDay(d.date),
+        place: d.place ?? '',
+        hi: Number(d.hi) || 0,
+        lo: Number(d.lo) || 0,
+        rain: Number(d.rain) || 0,
+        snow: Number(d.snow) || 0,
+        code: Number(d.code) || 0,
+        typical: Boolean(d.typical),
+      }))
+      .filter((d) => d.date);
   }
   get weatherRows() {
     const byPlace = new Map<string, DayWeather[]>();
@@ -1229,7 +1283,14 @@ class TripView extends Component<typeof Trip> {
     return this.days.some((d) => d.typical);
   }
   get notes(): Note[] {
-    return parse<Note[]>(this.args.model.notes, []);
+    return ((this.args.model.notes ?? []) as any[])
+      .filter(Boolean)
+      .map((n) => ({
+        topic: n.topic ?? '',
+        text: n.text ?? '',
+        source: n.source ?? '',
+        asOf: isoDay(n.asOf),
+      }));
   }
   get notesTop() {
     return this.notes.slice(0, 2);
@@ -1238,7 +1299,7 @@ class TripView extends Component<typeof Trip> {
     return this.notes.slice(2);
   }
   get daysToGo() {
-    const s = Date.parse(`${this.args.model.startDate ?? ''}T00:00:00`);
+    const s = Date.parse(`${this.startIso}T00:00:00`);
     if (!Number.isFinite(s)) return '';
     const n = Math.ceil((s - Date.now()) / 86400000);
     return n > 1
@@ -1250,8 +1311,8 @@ class TripView extends Component<typeof Trip> {
           : 'Under way';
   }
   get dates() {
-    const a = this.args.model.startDate;
-    const b = this.args.model.endDate;
+    const a = this.startIso;
+    const b = this.endIso;
     if (!a) return 'Dates not set';
     const f = (s: string) =>
       new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -1271,7 +1332,12 @@ class TripView extends Component<typeof Trip> {
     return `${(this.lastMs / 1000).toFixed(1)} s`;
   }
   get recentSnaps() {
-    return this.snaps.slice(0, 6);
+    return this.snaps.slice(0, 6).map((sn) => ({
+      card: sn,
+      photo: src(sn.photo),
+      mode: sn.mode,
+      status: sn.status,
+    }));
   }
 
   // ─── where and when, asked on the card itself ──────────────────────────
@@ -1320,12 +1386,14 @@ class TripView extends Component<typeof Trip> {
     }
     const m = this.args.model;
     const moved =
-      place !== m.place || start !== m.startDate || end !== m.endDate;
+      place !== m.place || start !== this.startIso || end !== this.endIso;
     if (place !== m.place) m.palette = undefined; // new place, new colours
     m.place = place;
-    m.startDate = start;
-    m.endDate = end;
+    m.startDate = dayDate(start);
+    m.endDate = dayDate(end);
     m.home = val('home') || undefined;
+    const n = Math.round(Number(val('travellers')));
+    m.travellers = Number.isFinite(n) && n > 0 ? n : undefined;
     m.stops =
       val('stops')
         .split(/[,\n]+/)
@@ -1354,25 +1422,36 @@ class TripView extends Component<typeof Trip> {
     try {
       this.busy = 'Checking the weather…';
       const stops = lines(m.stops);
+      const [start, end] = [this.startIso, this.endIso];
       const days: DayWeather[] = [];
       for (const st of stops.length ? stops : [m.place])
-        days.push(...(await weather(st, m.startDate, m.endDate)));
-      m.weather = JSON.stringify(days);
+        days.push(...(await weather(st, start, end)));
+      m.weather = days.map(
+        (d) => new DayWeatherField({ ...d, date: dayDate(d.date) }),
+      );
       this.busy = 'Researching the place (web search)…';
       // the colours of the place in that month, while the research runs
-      palette(this.ctx, m.place, m.startDate)
+      palette(this.ctx, m.place, start)
         .then((p) => p && (m.palette = JSON.stringify(p)))
         .catch(() => undefined);
       const notes = await research(this.ctx, {
         place: m.place,
         stops: stops.join(', '),
-        start: m.startDate,
-        end: m.endDate,
+        start,
+        end,
         home: m.home ?? '',
+        party: party(m),
         plans: m.plans ?? '',
       });
-      m.notes = JSON.stringify(notes);
-      m.researchedAt = new Date().toISOString();
+      m.notes = notes.map(
+        (n) =>
+          new TripNoteField({
+            ...n,
+            source: n.source || undefined,
+            asOf: dayDate(n.asOf),
+          }),
+      );
+      m.researchedAt = new Date();
       await this.planList();
     } catch (e: any) {
       this.error = `${e?.message ?? e}`;
@@ -1383,28 +1462,33 @@ class TripView extends Component<typeof Trip> {
   planList = async () => {
     this.error = '';
     this.busy = 'Writing the list…';
+    this.failedWrites = 0;
     try {
       const p = await plan(
         this.ctx,
-        this.args.model,
+        this.tripFacts,
         this.days,
         this.notes,
         this.known,
-        this.bag,
+        this.planBag,
       );
       const matched = new Set<string>();
       for (const n of p.needs) {
         const { it, th } = this.resolveMatch(n.match);
         if (it) {
           matched.add(it.id);
+          // a line with a Thing shows the Thing's category: it goes there
+          const t = this.thingOf(it);
           await this.patchItem(it.id, {
             need: n.qty,
             why: n.why,
-            category: n.category,
+            ...(t ? {} : { category: n.category }),
             ...(it.status === 'leave' || it.status === 'skip'
               ? { status: 'have' }
               : {}),
           });
+          if (t && n.category && t.category !== n.category)
+            await this.patchThing(t.id, { category: n.category });
         } else if (th) {
           // something they own from an earlier trip: on the list, to find
           await this.addItem(
@@ -1434,7 +1518,7 @@ class TripView extends Component<typeof Trip> {
         if (
           it.status === 'needed' &&
           !it.fromList &&
-          !it.inherited &&
+          !linkId(it, 'inherited') &&
           !matched.has(it.id) &&
           !p.needs.some((n) => n.name === it.name)
         )
@@ -1451,11 +1535,14 @@ class TripView extends Component<typeof Trip> {
         if (
           it &&
           !it.kept &&
-          (it.status === 'have' || (it.status === 'needed' && it.inherited))
+          (it.status === 'have' ||
+            (it.status === 'needed' && linkId(it, 'inherited')))
         )
           await this.patchItem(x.id, { leaveWhy: x.why });
       }
       if (p.dossier) this.args.model.dossier = p.dossier;
+      if (this.failedWrites)
+        this.error = `The list is redone, but ${this.failedWrites} change${this.failedWrites === 1 ? '' : 's'} didn't save. Redo the list to try again.`;
     } catch (e: any) {
       this.error = `${e?.message ?? e}`;
     }
@@ -1473,20 +1560,20 @@ class TripView extends Component<typeof Trip> {
     } as any);
     const url = (written as any)?.fileIdentifier;
     if (!url) throw new Error('the photo was not saved');
-    return url as string;
+    // a full address: a card links to it from its own folder
+    return new URL(String(url), this.realm || undefined).href;
   }
   private async addCard(
-    name: 'PackItem' | 'Snap' | 'Thing',
-    attributes: Record<string, any>,
-    links: Record<string, string> = { trip: this.tripId },
+    name: 'PackItem' | 'Snap' | 'Thing' | 'Bag',
+    values: Record<string, any>,
+    links: Record<string, string | null | undefined> = { trip: this.tripId },
   ) {
     this.lastWrite = Date.now();
     const store = (this.args.context as any)?.store;
     if (!store?.add)
       throw new Error('open the trip from its workspace to save things');
-    const relationships = Object.fromEntries(
-      Object.entries(links).map(([k, v]) => [k, { links: { self: v } }]),
-    );
+    // photos are image files and bags, things and trips are cards: links
+    const { attributes, relationships } = toDoc({ ...values, ...links });
     const card = await store.add(
       {
         data: {
@@ -1501,30 +1588,52 @@ class TripView extends Component<typeof Trip> {
     if (!card?.id) throw new Error(card?.message ?? 'not saved');
     return card;
   }
-  private addItem(attributes: Record<string, any>, thingId?: string | null) {
-    return this.addCard(
-      'PackItem',
-      attributes,
-      thingId ? { trip: this.tripId, thing: thingId } : { trip: this.tripId },
-    );
+  private addItem(
+    attributes: Record<string, any>,
+    thingId?: string | null,
+    inheritedFrom?: string,
+  ) {
+    return this.addCard('PackItem', attributes, {
+      trip: this.tripId,
+      ...(thingId ? { thing: thingId } : {}),
+      ...(inheritedFrom ? { inherited: inheritedFrom } : {}),
+    });
   }
+  // a change that didn't save is said, never dropped: `failedWrites` counts
+  // them so a bigger job (redoing the list) can report how many
+  private failedWrites = 0;
   private async patchItem(
     id: string,
-    attributes: Record<string, any>,
+    values: Record<string, any>,
     cardType: any = PackItem,
+    extra: Record<string, any> = {},
   ) {
     this.lastWrite = Date.now();
+    const { attributes, relationships } = toDoc(values);
+    Object.assign(relationships, extra);
     try {
       await new PatchCardInstanceCommand(this.ctx, { cardType }).execute({
         cardId: id,
-        patch: { attributes },
+        patch: Object.keys(relationships).length
+          ? { attributes, relationships }
+          : { attributes },
       } as any);
-    } catch {
-      // fall back to editing the live copy, which saves itself
-      const it = [...this.items, ...this.snaps, ...this.ownThings].find(
-        (x) => x.id === id,
-      );
-      if (it) for (const [k, v] of Object.entries(attributes)) it[k] = v;
+    } catch (e: any) {
+      // plain values can go on the live copy, which saves itself; links can't
+      const it = [
+        ...this.items,
+        ...this.snaps,
+        ...this.ownThings,
+        ...((this.bagsQ?.instances ?? []) as any[]),
+      ].find((x) => x?.id === id);
+      const plain = !Object.keys(values).some((k) => LINK_KEYS.includes(k));
+      if (it && plain) {
+        for (const [k, v] of Object.entries(attributes)) it[k] = v;
+        return;
+      }
+      this.failedWrites++;
+      const name = it ? this.view(it).name || it.name || 'a card' : 'a card';
+      this.error = `A change to ${name} didn't save (${e?.message ?? e}). Try again.`;
     }
   }
   private patchThing(id: string, attributes: Record<string, any>) {
@@ -1558,10 +1667,8 @@ class TripView extends Component<typeof Trip> {
         photo: look?.url ?? null,
         snapPhoto: look?.snap ?? null,
         box: look?.box ?? null,
-        photos: JSON.stringify(photos),
-        aiNotes: aiNote
-          ? JSON.stringify([{ text: aiNote, at, photo: look?.url }])
-          : null,
+        photos,
+        aiNotes: aiNote ? [{ text: aiNote, at, photo: look?.url }] : [],
       },
       {},
     );
@@ -1586,13 +1693,7 @@ class TripView extends Component<typeof Trip> {
       await this.link(it, own);
       return own;
     }
-    const look = it.photo
-      ? {
-          url: it.photo,
-          snap: it.snapPhoto ?? undefined,
-          box: it.box ?? undefined,
-        }
-      : null;
+    // (a line holds no photos: the Thing it becomes gets the next one)
     const t = await this.addThing(
       {
         name: name ?? it.name,
@@ -1601,7 +1702,7 @@ class TripView extends Component<typeof Trip> {
         kg: it.kg ?? null,
         seenAt: it.seenAt ?? null,
       },
-      look,
+      null,
     );
     await this.link(it, t);
     return t;
@@ -1615,7 +1716,12 @@ class TripView extends Component<typeof Trip> {
         patch: { relationships: { thing: { links: { self: t.id } } } },
       } as any);
     } catch {
-      it.thing = t;
+      try {
+        it.thing = t;
+      } catch (e: any) {
+        this.failedWrites++;
+        this.error = `Couldn't link ${t?.name ?? 'that thing'} to its line (${e?.message ?? e}).`;
+      }
     }
   }
   // another photo of what it looks like, made the main one
@@ -1629,7 +1735,7 @@ class TripView extends Component<typeof Trip> {
       photo: look.url,
       snapPhoto: look.snap ?? null,
       box: look.box ?? null,
-      photos: JSON.stringify([
+      photos: [
         ...photosOf(t),
         {
           url: look.url,
@@ -1639,13 +1745,10 @@ class TripView extends Component<typeof Trip> {
           snap: look.snap,
           box: look.box,
         },
-      ]),
+      ],
     };
     if (aiNote)
-      attrs.aiNotes = JSON.stringify([
-        ...aiNotesOf(t),
-        { text: aiNote, at, photo: look.url },
-      ]);
+      attrs.aiNotes = [...aiNotesOf(t), { text: aiNote, at, photo: look.url }];
     await this.patchThing(t.id, attrs);
   }
   // home again: where it went, in words and in the photo
@@ -1688,7 +1791,7 @@ class TripView extends Component<typeof Trip> {
       box: b,
       note: spot,
     });
-    attrs.photos = JSON.stringify(photos);
+    attrs.photos = photos;
     await this.patchThing(t.id, attrs);
   }
 
@@ -1759,9 +1862,9 @@ class TripView extends Component<typeof Trip> {
   }
   get zoomStored() {
     const t = this.zoomThing;
-    return t?.storedPhoto
+    return src(t?.storedPhoto)
       ? {
-          photo: t.storedPhoto,
+          photo: src(t.storedPhoto),
           box: boxStyle(t.storedBox),
           on: day(t.storedOn),
         }
@@ -1846,7 +1949,10 @@ class TripView extends Component<typeof Trip> {
     if (!t) return;
     const ns = aiNotesOf(t);
     ns.splice(i, 1);
-    this.patchThing(t.id, { aiNotes: JSON.stringify(ns) });
+    // (the entry that moved off the end loses its photo link too)
+    this.patchItem(t.id, { aiNotes: ns }, Thing, {
+      [`aiNotes.${ns.length}.photo`]: { links: { self: null } },
+    });
   };
   zoomCard = () => {
     const c = this.zoomThing ?? this.zoom;
@@ -1912,26 +2018,23 @@ class TripView extends Component<typeof Trip> {
       .map((t) => ({
         card: t,
         place: t.place || 'A trip',
+        start: isoDay(t.startDate),
         dates: t.startDate
-          ? `${t.startDate}${t.endDate ? ` → ${t.endDate}` : ''}`
+          ? `${isoDay(t.startDate)}${t.endDate ? ` → ${isoDay(t.endDate)}` : ''}`
           : 'no dates',
       }))
-      .sort((a, b) =>
-        String(b.card.startDate ?? '').localeCompare(
-          String(a.card.startDate ?? ''),
-        ),
-      );
+      .sort((a, b) => b.start.localeCompare(a.start));
   }
   // everything they took last time, back to "Need"; what doesn't suit this
   // trip is suggested to stay home rather than silently left off
-  inherit = async (src: any) => {
+  inherit = async (past: any) => {
     this.startOpen = false;
     this.error = '';
-    const from = src.place ? `${src.place} trip` : 'earlier trip';
+    const from = past.place ? `${past.place} trip` : 'earlier trip';
     this.busy = `Copying the list from the ${from}…`;
     try {
       // wait for all of that trip's lines, not just the ones already on screen
-      this.srcTrip = src.id;
+      this.srcTrip = past.id;
       let last = -1;
       for (let i = 0; i < 40; i++) {
         await new Promise((r) => setTimeout(r, 500));
@@ -1946,7 +2049,7 @@ class TripView extends Component<typeof Trip> {
       );
       const names = new Set(this.items.map((x) => norm(this.view(x).name)));
       const rows = ((this.srcQ?.instances ?? []) as any[]).filter(
-        (x) => x?.trip?.id === src.id && x.status !== 'skip',
+        (x) => x?.trip?.id === past.id && x.status !== 'skip',
       );
       const added: KnownItem[] = [];
       for (const x of rows) {
@@ -1963,9 +2066,9 @@ class TripView extends Component<typeof Trip> {
             need: x.need ?? null,
             why: x.kind === 'task' ? (x.why ?? null) : null,
             fromList: x.fromList ?? null,
-            inherited: from,
           },
           tid,
+          past.id,
         );
         if (x.kind !== 'task')
           added.push({
@@ -1980,7 +2083,7 @@ class TripView extends Component<typeof Trip> {
         this.busy = 'Checking what suits this trip…';
         for (const l of await suggestLeave(
           this.ctx,
-          this.args.model,
+          this.tripFacts,
           this.days,
           added,
         )) {
@@ -2016,16 +2119,16 @@ class TripView extends Component<typeof Trip> {
     this.busy = `Reading ${f.name}…`;
     try {
       const name = f.name.toLowerCase();
-      const src: {
+      const input: {
         text?: string;
         images?: string[];
         files?: { name: string; data: string }[];
       } = {};
       if (f.type.startsWith('image/')) {
         const { blob } = await shrink(f, 2000, 0.9);
-        src.images = [`data:image/jpeg;base64,${await blobToBase64(blob)}`];
+        input.images = [`data:image/jpeg;base64,${await blobToBase64(blob)}`];
       } else if (f.type === 'application/pdf' || name.endsWith('.pdf')) {
-        src.files = [
+        input.files = [
           {
             name: f.name,
             data: `data:application/pdf;base64,${await blobToBase64(f)}`,
@@ -2037,12 +2140,12 @@ class TripView extends Component<typeof Trip> {
         );
       } else {
         const raw = await f.text();
-        src.text =
+        input.text =
           /\.html?$/.test(name) || /^\s*<(!doctype|html)/i.test(raw)
             ? htmlText(raw)
             : raw;
       }
-      const { title, lines } = await readChecklist(this.ctx, src, this.known);
+      const { title, lines } = await readChecklist(this.ctx, input, this.known);
       let added = 0;
       for (const ln of lines) {
         const { it, th } = this.resolveMatch(ln.match);
@@ -2150,34 +2253,44 @@ class TripView extends Component<typeof Trip> {
         ? (this.bags.find((b) => b.id === hit.id) ?? {
             id: hit.id,
             name: 'that bag',
-            seen: { ...nb, allowanceKg: null },
           })
         : null;
+      const seen = `${nb.type}, about ${nb.litres} L${nb.carryOn ? ', cabin size' : ''}${nb.kg ? `, ${nb.kg} kg empty` : ''}`;
+      const snap = await this.addCard('Snap', {
+        photo,
+        mode,
+        takenAt,
+        status: 'done',
+        found: seen,
+        notes: nb.note || null,
+      });
+      const facts = {
+        type: nb.type,
+        litres: nb.litres || null,
+        kg: nb.kg || null,
+        carryOn: Boolean(nb.carryOn),
+        note: nb.note || null,
+        photo,
+      };
       if (same) {
-        await this.patchItem(
-          same.id,
-          {
-            photo,
-            found: JSON.stringify({
-              ...nb,
-              allowanceKg: same.seen.allowanceKg ?? null,
-            }),
-          },
-          Snap,
-        );
+        // a new photo of it: what the camera saw updates, its limit stays
+        await this.patchItem(same.id, { ...facts, snap: snap.id }, Bag);
         this.bagTab = same.id;
         this.say(
           `Same bag again: ${same.name} (${nb.type}), about ${nb.litres} L`,
           'bag',
         );
       } else {
-        const card = await this.addCard('Snap', {
-          photo,
-          mode,
-          takenAt,
-          status: 'done',
-          found: JSON.stringify(nb),
-        });
+        const card = await this.addCard(
+          'Bag',
+          {
+            ...facts,
+            name: `Bag ${this.bags.length + 1}`,
+            removed: false,
+            addedAt: takenAt,
+          },
+          { trip: this.tripId, snap: snap.id },
+        );
         this.newBags.push({ id: card.id, type: nb.type, litres: nb.litres });
         this.bagTab = card.id;
         this.say(
@@ -2190,8 +2303,16 @@ class TripView extends Component<typeof Trip> {
     const packing = mode === 'packing';
     const away = mode === 'away';
     const plan = res.items.map((s) => {
-      const { it, th } = this.resolveMatch(s.match);
-      const t = it ? this.thingOf(it) : (th ?? null);
+      const m = this.resolveMatch(s.match);
+      // made from a photo a moment ago and not back from the index yet: the
+      // same thing again, not a new one
+      const recent =
+        !m.it && !m.th && !away ? this.justMadeFor(s.name, s.category) : null;
+      const it = m.it ?? recent?.item ?? null;
+      const th = m.th;
+      const t = it ? (this.thingOf(it) ?? recent?.thing ?? null) : (th ?? null);
+      if (recent && !recent.item)
+        return { s, it, th, t, kind: 'dup', name: s.name, cut: false };
       // new: never seen; off: taken off this trip; found: a need filled;
       // joins: theirs from an earlier trip, not on this list yet
       const kind = away
@@ -2211,9 +2332,7 @@ class TripView extends Component<typeof Trip> {
             : 'new';
       const name = it ? this.view(it).name : (th?.name ?? s.name);
       const cut =
-        kind !== 'off' &&
-        Boolean(s.box) &&
-        (kind === 'new' || !(t?.photo || it?.photo));
+        kind !== 'off' && Boolean(s.box) && (kind === 'new' || !t?.photo);
       return { s, it, th, t, kind, name, cut };
     });
     if (view)
@@ -2221,13 +2340,14 @@ class TripView extends Component<typeof Trip> {
         view,
         plan.map(({ s, it, kind, name }) => ({
           box: s.box,
-          kind: kind === 'joins' ? 'found' : kind,
+          kind: kind === 'joins' ? 'found' : kind === 'dup' ? 'seen' : kind,
           label: `${kind === 'new' ? '+' : kind === 'off' ? '✕' : kind === 'away' ? '⌂' : '✓'} ${it && it.status === 'needed' && !it.fromList ? s.name : name}`,
         })),
       );
     const changed =
-      plan.some((x) => x.kind !== 'seen' && x.kind !== 'off') ||
-      plan.some((x) => x.cut);
+      plan.some(
+        (x) => x.kind !== 'seen' && x.kind !== 'off' && x.kind !== 'dup',
+      ) || plan.some((x) => x.cut);
     if (!res.items.length && !view)
       this.say(
         away
@@ -2256,7 +2376,9 @@ class TripView extends Component<typeof Trip> {
       }
     }
     for (const { s, it, th, t, kind, cut } of plan) {
-      if (kind === 'off') continue; // taken off the list: stays off
+      if (kind === 'off' || kind === 'dup') continue; // taken off the list, or being made by another photo
+      // claimed before the first wait, so a photo read meanwhile doesn't make it too
+      const claim = kind === 'new' ? this.claimNew(s.name, s.category) : null;
       const c = cut ? await cutout(blob, s.box!) : null;
       const look = c
         ? {
@@ -2334,6 +2456,7 @@ class TripView extends Component<typeof Trip> {
           th.id,
         );
         if (look && !th.photo) await this.addLook(th, look);
+        this.rememberMade(th.name, th.category, th, card);
         found.push(`✓ ${th.name} (theirs)`);
         this.say(
           `${packing ? 'Packed' : 'On the list'}: ${th.name} (from an earlier trip)`,
@@ -2363,6 +2486,7 @@ class TripView extends Component<typeof Trip> {
           },
           thing.id,
         );
+        if (claim) Object.assign(claim, { thing, item: card });
         found.push(
           `+ ${s.name}${s.qty > 1 ? ` ×${s.qty}` : ''} (${s.category})`,
         );
@@ -2383,6 +2507,39 @@ class TripView extends Component<typeof Trip> {
     });
     if (!view && !away && res.notes && /under|buried|more/i.test(res.notes))
       this.say(res.notes, 'hint');
+  }
+
+  // things made from photos in the last minute and a half, by name and
+  // category: the index can lag behind the camera, and a thing seen in two
+  // quick frames must not become two things
+  private justMade = new Map<string, { at: number; thing?: any; item?: any }>();
+  private madeKey = (name: string, category: string) =>
+    `${norm(name)}|${category || 'other'}`;
+  private justMadeFor(name: string, category: string) {
+    const k = this.madeKey(name, category);
+    const hit = this.justMade.get(k);
+    if (!hit) return null;
+    // once the index has it, the usual matching takes over
+    if (
+      Date.now() - hit.at > (hit.item ? 90_000 : 30_000) ||
+      (hit.item && this.items.some((x) => x.id === hit.item.id))
+    ) {
+      this.justMade.delete(k);
+      return null;
+    }
+    return hit;
+  }
+  private claimNew(name: string, category: string) {
+    const entry = { at: Date.now() } as { at: number; thing?: any; item?: any };
+    this.justMade.set(this.madeKey(name, category), entry);
+    return entry;
+  }
+  private rememberMade(name: string, category: string, thing: any, item: any) {
+    this.justMade.set(this.madeKey(name, category), {
+      at: Date.now(),
+      thing,
+      item,
+    });
   }
 
   // boxes and labels over the viewfinder, where the things were in the frame
@@ -2606,27 +2763,10 @@ class TripView extends Component<typeof Trip> {
   }
 
   // ─── the phone link ────────────────────────────────────────────────────
-  showQr = async () => {
-    try {
-      const w = window as any;
-      if (!w.qrcode) {
-        await new Promise((ok, fail) => {
-          const s = document.createElement('script');
-          s.src = QR_LIB;
-          s.onload = ok;
-          s.onerror = () => fail(new Error('the QR code maker did not load'));
-          document.head.appendChild(s);
-        });
-      }
-      const q = w.qrcode(0, 'M');
-      q.addData(this.tripId);
-      q.make();
-      this.qr = q.createDataURL(5, 2);
-    } catch (e: any) {
-      this.error = `${e?.message ?? e}`;
-    }
-  };
-  hideQr = () => (this.qr = '');
+  // the code is drawn here (Pret UI's QR code), nothing loads from outside
+  @tracked showingQr = false;
+  showQr = () => (this.showingQr = true);
+  hideQr = () => (this.showingQr = false);
   toggleDossier = () => (this.showDossier = !this.showDossier);
 
   <template>
@@ -2663,20 +2803,28 @@ class TripView extends Component<typeof Trip> {
                 <label><span>Leaving</span><input
                     name='startDate'
                     type='date'
-                    value={{@model.startDate}}
+                    value={{this.startIso}}
                     required
                   /></label>
                 <label><span>Back</span><input
                     name='endDate'
                     type='date'
-                    value={{@model.endDate}}
+                    value={{this.endIso}}
                     required
                   /></label>
                 <label><span>Flying from</span><input
                     name='home'
                     type='text'
                     value={{@model.home}}
-                    placeholder='e.g. Malaysia'
+                    placeholder='Your home country'
+                  /></label>
+                <label><span>Travellers</span><input
+                    name='travellers'
+                    type='number'
+                    min='1'
+                    step='1'
+                    value={{@model.travellers}}
+                    placeholder='1'
                   /></label>
                 <label><span>Bag allowance</span><span class='unit'><input
                       name='allowanceKg'
@@ -3230,6 +3378,10 @@ class TripView extends Component<typeof Trip> {
               {{/each}}
             </div>
             <p class='muted small'>{{this.modeHint}}</p>
+            <p class='privacy small'>Photos you take here are sent to an outside
+              AI service (through OpenRouter) to be read, and saved in this
+              workspace. Keep passports, tickets and anything private out of the
+              shot.</p>
             {{#if this.intoBags.length}}
               <label class='into'>Packing into
                 <select {{on 'change' this.pickBagSelect}}>{{#each
@@ -3842,12 +3994,14 @@ class TripView extends Component<typeof Trip> {
                 {{on 'click' (fn this.removeBag '')}}
               >Remove this bag</button>{{/if}}
             <div class='phone'>
-              {{#if this.qr}}
-                <img
-                  class='qr'
-                  src={{this.qr}}
-                  alt='Code that opens this trip on your phone'
-                />
+              {{#if this.showingQr}}
+                <div class='qr'>
+                  <QrCode
+                    @value={{this.tripId}}
+                    @size={{200}}
+                    @label='Code that opens this trip on your phone'
+                  />
+                </div>
                 <p class='small muted'>Scan with your phone and sign in once.
                   Photos you take there land here as you shoot.</p>
                 <button
@@ -3871,12 +4025,12 @@ class TripView extends Component<typeof Trip> {
                     <button
                       type='button'
                       class='sn {{sn.status}}'
-                      {{on 'click' (fn this.open sn)}}
+                      {{on 'click' (fn this.open sn.card)}}
                       aria-label='Open photo'
                     >
                       {{#if sn.photo}}<img src={{sn.photo}} alt='' />{{/if}}
-                      <span>{{sn.mode}}{{#if (eq sn.status 'reading')}}
-                          · reading{{/if}}</span>
+                      <span>{{sn.mode}}{{#if (eq sn.status 'failed')}}
+                          · not read{{/if}}</span>
                     </button>
                   {{/each}}
                 </div>
@@ -3916,8 +4070,8 @@ class TripView extends Component<typeof Trip> {
               {{/if}}
               <p class='muted small'>Found by web search{{#if
                   @model.researchedAt
-                }}; checked {{@model.researchedAt}}{{/if}}. Rules change, so
-                check the ones that matter.</p>
+                }}; checked {{this.researchedOn}}{{/if}}. Rules change, so check
+                the ones that matter.</p>
             </section>
           {{/if}}
 
@@ -4425,6 +4579,11 @@ class TripView extends Component<typeof Trip> {
       .muted {
         margin: 0;
         color: var(--muted);
+      }
+      .privacy {
+        color: var(--muted);
+        border-left: 2px solid var(--accent);
+        padding-left: 8px;
       }
       .small {
         font-size: 12px;
@@ -5890,10 +6049,10 @@ class TripView extends Component<typeof Trip> {
         color: var(--accent);
       }
       .qr {
-        width: 200px;
-        height: 200px;
-        image-rendering: pixelated;
         justify-self: center;
+        padding: 8px;
+        border-radius: 10px;
+        background: #fff;
       }
       .sgrid {
         display: grid;
@@ -6025,9 +6184,9 @@ class TripFitted extends Component<typeof Trip> {
   <template>
     <div class='tf' style={{this.lookStyle}}>
       <b>{{if @model.place @model.place 'New trip'}}</b>
-      <span>{{@model.startDate}}{{#if @model.endDate}}
+      <span>{{isoDay @model.startDate}}{{#if @model.endDate}}
           →
-          {{@model.endDate}}{{/if}}</span>
+          {{isoDay @model.endDate}}{{/if}}</span>
     </div>
     <style scoped>
       .tf {
@@ -6064,26 +6223,9 @@ class TripFitted extends Component<typeof Trip> {
   </template>
 }
 
-export class Trip extends CardDef {
+export class Trip extends TripBase {
   static displayName = 'Trip';
   static icon = LuggageIcon;
-  @field place = contains(StringField); // "Hokkaido, Japan"
-  @field stops = contains(TextAreaField); // one place per line, for the weather; empty: the place
-  @field startDate = contains(StringField); // YYYY-MM-DD
-  @field endDate = contains(StringField); // YYYY-MM-DD
-  @field home = contains(StringField); // home country, for plugs, rules and money
-  @field plans = contains(TextAreaField); // what they'll do, in their words
-  @field allowanceKg = contains(NumberField); // baggage allowance
-  @field weather = contains(TextAreaField); // JSON: DayWeather[]
-  @field notes = contains(TextAreaField); // JSON: Note[] (sourced, dated)
-  @field researchedAt = contains(StringField);
-  @field dossier = contains(MarkdownField); // the trip's living summary
-  @field palette = contains(TextAreaField); // JSON: Palette, the place's colours in that month
-  @field cardTitle = contains(StringField, {
-    computeVia: function (this: Trip) {
-      return this.place ? `Trip: ${this.place}` : 'Trip';
-    },
-  });
   static isolated = TripView;
   static embedded = TripFitted;
   static fitted = TripFitted;
