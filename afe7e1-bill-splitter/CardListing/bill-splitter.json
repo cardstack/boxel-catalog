@@ -1,0 +1,83 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Bill Splitter",
+      "summary": "Split a trip, a dinner or the month's bills without the awkward maths. List who is in, add each expense with who paid, and see who owes whom in a few payments. Leave someone out of a single expense when they skipped it. Shown here with a made-up weekend in Lisbon.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/bill-splitter"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/expense"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/settle"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../BillSplitter/lisbon-weekend"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../BillSplitter/flat-4b-march"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/calculator"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/tracker"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/personal-finance"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/travel-experiences"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/lisbon-weekend.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/flat-4b-march.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/bill-splitter.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

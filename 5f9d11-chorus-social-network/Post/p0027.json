@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0027",
+      "network": "main",
+      "authorHandle": "otism",
+      "authorName": "Otis Marsh",
+      "authorHue": 150,
+      "body": "Bake day chaos, flour on the ceiling somehow #bakeday",
+      "createdAt": "2026-10-30T21:30:27Z",
+      "reactions": [
+        {
+          "actor": "piau",
+          "actorName": "Pia Underhill",
+          "actorHue": 284,
+          "kind": "laugh",
+          "at": "2026-10-31T04:36:23Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

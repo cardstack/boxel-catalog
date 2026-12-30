@@ -294,8 +294,9 @@ export const RowOpen: TemplateOnlyComponent<{
 // A status as dot + text (never a pill inside a row).
 export const StatusDot: TemplateOnlyComponent<{
   Args: { tone?: string; label?: string };
+  Element: HTMLSpanElement;
 }> = <template>
-  <span class='status-dot' data-tone={{@tone}}><span
+  <span class='status-dot' data-tone={{@tone}} ...attributes><span
       class='dot'
       aria-hidden='true'
     ></span>{{@label}}</span>
@@ -527,15 +528,6 @@ export class TrackerPage extends GlimmerComponent<TrackerPageSignature> {
         margin: var(--boxel-sp-3xs) 0 var(--boxel-sp-2xs);
         border-radius: var(--boxel-border-radius-xs);
         background: var(--primary);
-      }
-      h1 {
-        /* only the page title takes the theme's heading face */
-        font-family: var(--boxel-heading-font-family);
-        font-weight: var(--boxel-heading-font-weight);
-        letter-spacing: var(--boxel-heading-letter-spacing);
-        text-transform: uppercase;
-        font-size: calc(var(--boxel-font-size-xl) * 1.25);
-        line-height: 1;
       }
       /* the bar takes the free width so it can choose its richest form */
       .tp-actions {

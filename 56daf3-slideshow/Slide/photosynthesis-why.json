@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Why it matters",
+      "notes": "Not only by trees. Roughly half of the oxygen made on Earth each year comes from the sea, mostly from plankton.",
+      "title": "Nearly all the oxygen you breathe was made this way",
+      "cardInfo": {
+        "name": "Nearly all the oxygen you breathe was made this way",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

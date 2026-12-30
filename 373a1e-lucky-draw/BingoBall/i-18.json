@@ -1,0 +1,14 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "call": "I-18"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bingo",
+        "name": "BingoBall"
+      }
+    }
+  }
+}

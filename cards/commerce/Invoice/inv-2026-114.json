@@ -29,9 +29,19 @@
       }
     },
     "relationships": {
+      "account": {
+        "links": {
+          "self": "../../crm/Account/brightleaf-studio"
+        }
+      },
+      "owner": {
+        "links": {
+          "self": "../../crm/User/dana-whitfield"
+        }
+      },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-revenue"
         }
       }
     }

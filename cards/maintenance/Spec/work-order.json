@@ -15,7 +15,9 @@
         "name": "Work Order",
         "summary": "One job on one asset — kind, priority, status ladder, checklist, labour, parts, downtime, failure report and inspection findings; the unit of work, cost and history."
       },
-      "containedExamples": []
+      "containedExamples": [],
+      "cardDescription": "One job on one asset — kind, priority, status ladder, checklist, labour, parts, downtime, failure report and inspection findings; the unit of work, cost and history.",
+      "cardTitle": "Work Order"
     },
     "relationships": {
       "linkedExamples.0": {

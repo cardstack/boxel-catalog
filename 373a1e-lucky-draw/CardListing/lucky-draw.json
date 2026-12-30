@@ -1,0 +1,683 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Lucky Draw",
+      "summary": "For picking winners in front of a room and having them trust the result: the lucky draw at a golf day dinner, the raffle at a school carnival, the giveaway at a booth. People enter as cards you design, and the field you draw by decides who gets a chance. Draw by name and each person has one chance. Draw by ticket number and three tickets are three chances. Draw by flight or table and a whole group comes out at once, which also gives you a random order, such as who tees off first. Each pick is made with the browser's secure random source and saved before the wheel spins, so the wheel only reveals it. If a winner is not there to collect, void them and redraw. Draw every entry and you have a bingo caller: 75 balls, each called once, with a board that lights up and player cards that mark themselves. Comes with a school raffle, two golf day draws and a bingo game you can spin, an odds check that runs 10,000 practice draws to show the picker is even, an entry list, two entry cards to copy and a join form component. The wheel takes its colours from the card's theme.",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/lucky-draw"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/entry"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/golf-entry"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/raffle-ticket"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/entry-list"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/odds-check"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/join-form"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../LuckyDraw/school-carnival-raffle"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../LuckyDraw/golf-day-grand-prize"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../LuckyDraw/golf-day-tee-off-order"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../OddsCheck/school-carnival-raffle"
+        }
+      },
+      "examples.4": {
+        "links": {
+          "self": "../EntryList/golf-day"
+        }
+      },
+      "examples.5": {
+        "links": {
+          "self": "../GolfEntry/aisha-rahman"
+        }
+      },
+      "examples.6": {
+        "links": {
+          "self": "../GolfEntry/ben-carter-again"
+        }
+      },
+      "examples.7": {
+        "links": {
+          "self": "../GolfEntry/ben-carter"
+        }
+      },
+      "examples.8": {
+        "links": {
+          "self": "../GolfEntry/chen-wei"
+        }
+      },
+      "examples.9": {
+        "links": {
+          "self": "../GolfEntry/divya-nair"
+        }
+      },
+      "examples.10": {
+        "links": {
+          "self": "../GolfEntry/ethan-brooks"
+        }
+      },
+      "examples.11": {
+        "links": {
+          "self": "../GolfEntry/farah-aziz"
+        }
+      },
+      "examples.12": {
+        "links": {
+          "self": "../GolfEntry/gabriel-tan"
+        }
+      },
+      "examples.13": {
+        "links": {
+          "self": "../GolfEntry/hannah-lim"
+        }
+      },
+      "examples.14": {
+        "links": {
+          "self": "../GolfEntry/imran-shah"
+        }
+      },
+      "examples.15": {
+        "links": {
+          "self": "../GolfEntry/joanna-park"
+        }
+      },
+      "examples.16": {
+        "links": {
+          "self": "../GolfEntry/kenji-mori"
+        }
+      },
+      "examples.17": {
+        "links": {
+          "self": "../GolfEntry/lucas-meyer"
+        }
+      },
+      "examples.18": {
+        "links": {
+          "self": "../RaffleTicket/r-101"
+        }
+      },
+      "examples.19": {
+        "links": {
+          "self": "../RaffleTicket/r-102"
+        }
+      },
+      "examples.20": {
+        "links": {
+          "self": "../RaffleTicket/r-103"
+        }
+      },
+      "examples.21": {
+        "links": {
+          "self": "../RaffleTicket/r-104"
+        }
+      },
+      "examples.22": {
+        "links": {
+          "self": "../RaffleTicket/r-105"
+        }
+      },
+      "examples.23": {
+        "links": {
+          "self": "../RaffleTicket/r-106"
+        }
+      },
+      "examples.24": {
+        "links": {
+          "self": "../RaffleTicket/r-107"
+        }
+      },
+      "examples.25": {
+        "links": {
+          "self": "../RaffleTicket/r-108"
+        }
+      },
+      "examples.26": {
+        "links": {
+          "self": "../RaffleTicket/r-109"
+        }
+      },
+      "examples.27": {
+        "links": {
+          "self": "../RaffleTicket/r-110"
+        }
+      },
+      "examples.28": {
+        "links": {
+          "self": "../RaffleTicket/r-111"
+        }
+      },
+      "examples.29": {
+        "links": {
+          "self": "../RaffleTicket/r-112"
+        }
+      },
+      "examples.30": {
+        "links": {
+          "self": "../RaffleTicket/r-113"
+        }
+      },
+      "examples.31": {
+        "links": {
+          "self": "../RaffleTicket/r-114"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/community"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/user-contributed"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/events-celebrations"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/parties-celebrations"
+        }
+      },
+      "categories.2": {
+        "links": {
+          "self": "@cardstack/catalog/Category/marketing-growth"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/lucky-draw-raffle.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../ListingImages/lucky-draw-odds-check.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../ListingImages/lucky-draw-tee-off-order.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingImages/lucky-draw-raffle.png"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/wheel"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/bingo-ball"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/bingo-board"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../Spec/bingo-card"
+        }
+      },
+      "examples.32": {
+        "links": {
+          "self": "../LuckyDraw/school-carnival-bingo"
+        }
+      },
+      "examples.33": {
+        "links": {
+          "self": "../BingoBoard/school-carnival"
+        }
+      },
+      "examples.34": {
+        "links": {
+          "self": "../BingoCard/aunty-mei"
+        }
+      },
+      "examples.35": {
+        "links": {
+          "self": "../BingoCard/uncle-raj"
+        }
+      },
+      "examples.36": {
+        "links": {
+          "self": "../BingoBall/b-1"
+        }
+      },
+      "examples.37": {
+        "links": {
+          "self": "../BingoBall/b-2"
+        }
+      },
+      "examples.38": {
+        "links": {
+          "self": "../BingoBall/b-3"
+        }
+      },
+      "examples.39": {
+        "links": {
+          "self": "../BingoBall/b-4"
+        }
+      },
+      "examples.40": {
+        "links": {
+          "self": "../BingoBall/b-5"
+        }
+      },
+      "examples.41": {
+        "links": {
+          "self": "../BingoBall/b-6"
+        }
+      },
+      "examples.42": {
+        "links": {
+          "self": "../BingoBall/b-7"
+        }
+      },
+      "examples.43": {
+        "links": {
+          "self": "../BingoBall/b-8"
+        }
+      },
+      "examples.44": {
+        "links": {
+          "self": "../BingoBall/b-9"
+        }
+      },
+      "examples.45": {
+        "links": {
+          "self": "../BingoBall/b-10"
+        }
+      },
+      "examples.46": {
+        "links": {
+          "self": "../BingoBall/b-11"
+        }
+      },
+      "examples.47": {
+        "links": {
+          "self": "../BingoBall/b-12"
+        }
+      },
+      "examples.48": {
+        "links": {
+          "self": "../BingoBall/b-13"
+        }
+      },
+      "examples.49": {
+        "links": {
+          "self": "../BingoBall/b-14"
+        }
+      },
+      "examples.50": {
+        "links": {
+          "self": "../BingoBall/b-15"
+        }
+      },
+      "examples.51": {
+        "links": {
+          "self": "../BingoBall/i-16"
+        }
+      },
+      "examples.52": {
+        "links": {
+          "self": "../BingoBall/i-17"
+        }
+      },
+      "examples.53": {
+        "links": {
+          "self": "../BingoBall/i-18"
+        }
+      },
+      "examples.54": {
+        "links": {
+          "self": "../BingoBall/i-19"
+        }
+      },
+      "examples.55": {
+        "links": {
+          "self": "../BingoBall/i-20"
+        }
+      },
+      "examples.56": {
+        "links": {
+          "self": "../BingoBall/i-21"
+        }
+      },
+      "examples.57": {
+        "links": {
+          "self": "../BingoBall/i-22"
+        }
+      },
+      "examples.58": {
+        "links": {
+          "self": "../BingoBall/i-23"
+        }
+      },
+      "examples.59": {
+        "links": {
+          "self": "../BingoBall/i-24"
+        }
+      },
+      "examples.60": {
+        "links": {
+          "self": "../BingoBall/i-25"
+        }
+      },
+      "examples.61": {
+        "links": {
+          "self": "../BingoBall/i-26"
+        }
+      },
+      "examples.62": {
+        "links": {
+          "self": "../BingoBall/i-27"
+        }
+      },
+      "examples.63": {
+        "links": {
+          "self": "../BingoBall/i-28"
+        }
+      },
+      "examples.64": {
+        "links": {
+          "self": "../BingoBall/i-29"
+        }
+      },
+      "examples.65": {
+        "links": {
+          "self": "../BingoBall/i-30"
+        }
+      },
+      "examples.66": {
+        "links": {
+          "self": "../BingoBall/n-31"
+        }
+      },
+      "examples.67": {
+        "links": {
+          "self": "../BingoBall/n-32"
+        }
+      },
+      "examples.68": {
+        "links": {
+          "self": "../BingoBall/n-33"
+        }
+      },
+      "examples.69": {
+        "links": {
+          "self": "../BingoBall/n-34"
+        }
+      },
+      "examples.70": {
+        "links": {
+          "self": "../BingoBall/n-35"
+        }
+      },
+      "examples.71": {
+        "links": {
+          "self": "../BingoBall/n-36"
+        }
+      },
+      "examples.72": {
+        "links": {
+          "self": "../BingoBall/n-37"
+        }
+      },
+      "examples.73": {
+        "links": {
+          "self": "../BingoBall/n-38"
+        }
+      },
+      "examples.74": {
+        "links": {
+          "self": "../BingoBall/n-39"
+        }
+      },
+      "examples.75": {
+        "links": {
+          "self": "../BingoBall/n-40"
+        }
+      },
+      "examples.76": {
+        "links": {
+          "self": "../BingoBall/n-41"
+        }
+      },
+      "examples.77": {
+        "links": {
+          "self": "../BingoBall/n-42"
+        }
+      },
+      "examples.78": {
+        "links": {
+          "self": "../BingoBall/n-43"
+        }
+      },
+      "examples.79": {
+        "links": {
+          "self": "../BingoBall/n-44"
+        }
+      },
+      "examples.80": {
+        "links": {
+          "self": "../BingoBall/n-45"
+        }
+      },
+      "examples.81": {
+        "links": {
+          "self": "../BingoBall/g-46"
+        }
+      },
+      "examples.82": {
+        "links": {
+          "self": "../BingoBall/g-47"
+        }
+      },
+      "examples.83": {
+        "links": {
+          "self": "../BingoBall/g-48"
+        }
+      },
+      "examples.84": {
+        "links": {
+          "self": "../BingoBall/g-49"
+        }
+      },
+      "examples.85": {
+        "links": {
+          "self": "../BingoBall/g-50"
+        }
+      },
+      "examples.86": {
+        "links": {
+          "self": "../BingoBall/g-51"
+        }
+      },
+      "examples.87": {
+        "links": {
+          "self": "../BingoBall/g-52"
+        }
+      },
+      "examples.88": {
+        "links": {
+          "self": "../BingoBall/g-53"
+        }
+      },
+      "examples.89": {
+        "links": {
+          "self": "../BingoBall/g-54"
+        }
+      },
+      "examples.90": {
+        "links": {
+          "self": "../BingoBall/g-55"
+        }
+      },
+      "examples.91": {
+        "links": {
+          "self": "../BingoBall/g-56"
+        }
+      },
+      "examples.92": {
+        "links": {
+          "self": "../BingoBall/g-57"
+        }
+      },
+      "examples.93": {
+        "links": {
+          "self": "../BingoBall/g-58"
+        }
+      },
+      "examples.94": {
+        "links": {
+          "self": "../BingoBall/g-59"
+        }
+      },
+      "examples.95": {
+        "links": {
+          "self": "../BingoBall/g-60"
+        }
+      },
+      "examples.96": {
+        "links": {
+          "self": "../BingoBall/o-61"
+        }
+      },
+      "examples.97": {
+        "links": {
+          "self": "../BingoBall/o-62"
+        }
+      },
+      "examples.98": {
+        "links": {
+          "self": "../BingoBall/o-63"
+        }
+      },
+      "examples.99": {
+        "links": {
+          "self": "../BingoBall/o-64"
+        }
+      },
+      "examples.100": {
+        "links": {
+          "self": "../BingoBall/o-65"
+        }
+      },
+      "examples.101": {
+        "links": {
+          "self": "../BingoBall/o-66"
+        }
+      },
+      "examples.102": {
+        "links": {
+          "self": "../BingoBall/o-67"
+        }
+      },
+      "examples.103": {
+        "links": {
+          "self": "../BingoBall/o-68"
+        }
+      },
+      "examples.104": {
+        "links": {
+          "self": "../BingoBall/o-69"
+        }
+      },
+      "examples.105": {
+        "links": {
+          "self": "../BingoBall/o-70"
+        }
+      },
+      "examples.106": {
+        "links": {
+          "self": "../BingoBall/o-71"
+        }
+      },
+      "examples.107": {
+        "links": {
+          "self": "../BingoBall/o-72"
+        }
+      },
+      "examples.108": {
+        "links": {
+          "self": "../BingoBall/o-73"
+        }
+      },
+      "examples.109": {
+        "links": {
+          "self": "../BingoBall/o-74"
+        }
+      },
+      "examples.110": {
+        "links": {
+          "self": "../BingoBall/o-75"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../ListingImages/lucky-draw-bingo-board.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

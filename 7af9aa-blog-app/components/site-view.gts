@@ -601,6 +601,15 @@ export class BlogSiteView extends Component<typeof BlogApp> {
         margin: 0 auto;
         padding: var(--boxel-sp-xxl) var(--boxel-sp-lg) var(--boxel-sp-lg);
       }
+      /* The portal's drawer button floats over the top-left corner, 0.75rem
+         in and 2.5rem tall (.drawer-toggle in isolated-portal.gts). Below
+         82rem the centered masthead's logo reaches under it, so the masthead
+         starts below the button instead. */
+      @container blog-site (max-width: 82rem) {
+        .site-header {
+          padding-top: 4rem;
+        }
+      }
       .brand {
         display: flex;
         align-items: center;

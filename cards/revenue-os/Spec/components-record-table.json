@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Record Table\n\nA shared module of the catalog's `cards/revenue-os` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: RecordTable.",
+      "ref": {
+        "module": "../components/record-table",
+        "name": "RecordTable"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Record Table",
+      "cardDescription": "Record Table: a shared module in cards/revenue-os that exports RecordTable.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

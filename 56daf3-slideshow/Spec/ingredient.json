@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Ingredient\n\nA coloured tile for one part of photosynthesis. Part of the example deck, where five of them make the equation.\n\n## Fields\n- `kind`: sunlight, water, carbon dioxide, sugar or oxygen; picks the colour and the picture.\n- `formula`: shown under the name.\n- `role`: shown over it, such as \"goes in\".\n",
+      "ref": {
+        "module": "../photosynthesis",
+        "name": "Ingredient"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Ingredient",
+      "cardDescription": "One thing a leaf takes in or gives out.",
+      "cardInfo": {
+        "name": "Ingredient",
+        "summary": "One thing a leaf takes in or gives out."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Ingredient/sunlight"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Ingredient/water"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../Ingredient/carbon-dioxide"
+        }
+      },
+      "linkedExamples.3": {
+        "links": {
+          "self": "../Ingredient/sugar"
+        }
+      },
+      "linkedExamples.4": {
+        "links": {
+          "self": "../Ingredient/oxygen"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

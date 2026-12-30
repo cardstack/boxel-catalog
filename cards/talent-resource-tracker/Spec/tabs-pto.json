@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Pto\n\nA shared module of the catalog's `cards/talent-resource-tracker` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: PtoTab.",
+      "ref": {
+        "module": "../tabs/pto",
+        "name": "PtoTab"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Pto",
+      "cardDescription": "Pto: a shared module in cards/talent-resource-tracker that exports PtoTab.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "meta": {
+      "adoptsFrom": {
+        "name": "Spec",
+        "module": "https://cardstack.com/base/spec"
+      }
+    },
+    "attributes": {
+      "ref": {
+        "name": "ResearchNotes",
+        "module": "../content-style"
+      },
+      "readMe": "## Summary\n\nWhat was found when a style was looked into before making it: the date it was checked, saturation, confidence and effort (low, medium, high), momentum (falling, steady, rising), and three notes: the evidence, how it would be used, and the caveats.\n\n## Usage\n\n```ts\n@field research = contains(ResearchNotes);\n```\n",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      },
+      "specType": "field",
+      "cardTitle": "Research Notes",
+      "cardDescription": null,
+      "containedExamples": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Post\n\nA post by a person. Reactions and comments are stored on the post; every count is computed from them.\n\n```ts\nimport { Post } from './social';\n```\n\n## Fields you fill\n`postId`, `network`, `authorHandle`, `authorName`, `authorHue`, `body`, `createdAt`. Hashtags in `body` become `tags`. Write dates as UTC date-times, such as `2026-11-02T18:20:00Z`: other forms still show, but are left out of the busiest hours.\n\n## Computed\n`reactionCount`, `likeCount`, `loveCount`, `laughCount`, `wowCount`, `commentCount`, `engagement` (reactions + 3 x comments), `topReaction`, `lastActivityAt`, `preview`, `recentComments`, `engagers`, `engagerCount`, `reactionHours`.\n\n## Operations\n- `react({ actor, actorName, actorHue, kind, at })`: appends one click to `reactions`. `kind` is `like`, `love`, `laugh` or `wow`; an empty `kind` takes the reaction back. A person's current reaction is their last click.\n- `addComment({ actor, actorName, actorHue, text, at })`: appends to `comments`.\n\nBoth are appends, so two people acting at once never overwrite each other.\n",
+      "ref": {
+        "module": "../social",
+        "name": "Post"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Post",
+      "cardDescription": "A social post that holds its own reactions and comments and counts them: likes, loves, engagement, tags from hashtags.",
+      "cardInfo": {
+        "name": "Post",
+        "summary": "A social post that holds its own reactions and comments and counts them: likes, loves, engagement, tags from hashtags."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Post/p0001"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Post/p0002"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

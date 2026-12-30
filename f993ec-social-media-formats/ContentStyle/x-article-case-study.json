@@ -1,0 +1,71 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "Case-study Article + quote excerpts",
+      "useFor": "Publish one useful native case study, then quote it with a standalone lesson or screenshot.",
+      "status": "planned",
+      "hookRule": "One line that names the result, in the case study's own words. Worked example: “From a runner’s name to a printable skyline.”",
+      "beats": [
+        {
+          "role": "case",
+          "rule": "A real problem, process, mistakes and final result in a native Article; verify the account’s Premium eligibility.",
+          "feeling": null
+        },
+        {
+          "role": "excerpt",
+          "rule": "Quote the Article with one complete useful lesson or image. The post should still help someone who never clicks.",
+          "feeling": null
+        },
+        {
+          "role": "discussion",
+          "rule": "Answer genuine implementation questions; no invented time-savings or outcomes.",
+          "feeling": null
+        }
+      ],
+      "captionStyle": "None",
+      "references": [
+        {
+          "url": "https://x.com/XCreators/status/2011957172821737574",
+          "note": "Official native Article example: The ultimate guide to Articles on X."
+        },
+        {
+          "url": "https://x.com/XCreators/status/2012306734568849653",
+          "note": "Official quote of that Article, showing the Article-plus-quote packaging. Huge platform account; not small-account performance evidence."
+        },
+        {
+          "url": "https://x.com/XCreators/status/2012253929053290656",
+          "note": "XCreators: payout update saying Articles may get heavier revenue-sharing weight than short posts."
+        },
+        {
+          "url": "https://x.com/XCreators/status/2029988123644416229",
+          "note": "XCreators: Article voiceovers, a sign of continued platform investment."
+        }
+      ],
+      "referenceNote": "Official platform posts: product announcements, not engagement studies.",
+      "research": {
+        "checkedOn": "2026-11-09",
+        "saturation": "Medium",
+        "momentum": "Rising",
+        "confidence": "Medium",
+        "effort": "High",
+        "evidence": "Articles expanded to all Premium users in January 2026, and X says Articles may receive heavier revenue-sharing weight than short posts. A January contest and March Article voiceovers show platform investment. Payout weighting is not a promise that the recommendation algorithm boosts Articles. No credible count of how many Articles are published, and no measured lift for the quote-excerpt combination, was found.",
+        "fit": "Write how one card went from an idea to a finished result, with real screenshots, mistakes and a working link; quote one useful lesson, not a clickbait teaser.",
+        "caveats": "A medium-saturation test, not a secret growth lever. The January expansion may have increased supply a lot since. Quote-excerpt effectiveness is not established by the official example. Confidence is high for platform investment and low for any reach advantage."
+      }
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/x-article"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

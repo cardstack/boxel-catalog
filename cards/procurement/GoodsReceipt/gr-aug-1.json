@@ -2,29 +2,29 @@
   "data": {
     "type": "card",
     "attributes": {
-      "receivedOn": "2026-08-01",
+      "receivedOn": "2026-06-24",
       "receivedBy": "Priya Nair",
       "posted": true,
       "lines": [
         {
-          "description": "27\" Monitor",
-          "qtyOrdered": 55,
-          "qtyReceived": 55
+          "description": "Ergonomic task chair",
+          "qtyOrdered": 12,
+          "qtyReceived": 12
         }
       ],
       "cardInfo": {
-        "name": "Goods Receipt \u00b7 Aug 1"
+        "name": "Goods Receipt \u00b7 Jun 24"
       }
     },
     "relationships": {
       "purchaseOrder": {
         "links": {
-          "self": "../PurchaseOrder/po-2026-0038"
+          "self": "../PurchaseOrder/po-2026-0029"
         }
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-procurement"
         }
       }
     },

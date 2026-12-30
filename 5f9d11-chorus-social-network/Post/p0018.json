@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0018",
+      "network": "main",
+      "authorHandle": "irisi",
+      "authorName": "Iris Ibarra",
+      "authorHue": 199,
+      "body": "Found a happy accident in the sequencer #patchoftheday",
+      "createdAt": "2026-10-31T14:23:57Z",
+      "reactions": [
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "kind": "like",
+          "at": "2026-10-31T20:18:42Z"
+        },
+        {
+          "actor": "delphinev",
+          "actorName": "Delphine Vale",
+          "actorHue": 115,
+          "kind": "like",
+          "at": "2026-10-31T21:56:59Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "text": "Same here honestly",
+          "at": "2026-10-31T23:34:43Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

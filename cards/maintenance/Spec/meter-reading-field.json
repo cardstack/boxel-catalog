@@ -23,7 +23,9 @@
           "readByName": "M. Tan",
           "source": "manual"
         }
-      ]
+      ],
+      "cardDescription": "One appended observation of a meter — value, unit, when, by whom, from where.",
+      "cardTitle": "Meter Reading"
     },
     "relationships": {
       "cardInfo.theme": {

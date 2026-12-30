@@ -1,0 +1,42 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main"
+    },
+    "relationships": {
+      "person": {
+        "links": {
+          "self": "../Person/arloh"
+        }
+      },
+      "posts.0": {
+        "links": {
+          "self": "../Post/p0024"
+        }
+      },
+      "posts.1": {
+        "links": {
+          "self": "../Post/p0026"
+        }
+      },
+      "posts.2": {
+        "links": {
+          "self": "../Post/p0025"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Profile"
+      }
+    }
+  }
+}

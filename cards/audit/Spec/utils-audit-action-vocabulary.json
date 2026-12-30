@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Audit Action Vocabulary\n\nA shared module of the catalog's `cards/audit` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: AUDIT_ACTIONS, auditActionLabel, auditActionHue.",
+      "ref": {
+        "module": "../utils/audit-action-vocabulary",
+        "name": "AUDIT_ACTIONS"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Audit Action Vocabulary",
+      "cardDescription": "Audit Action Vocabulary: a shared module in cards/audit that exports AUDIT_ACTIONS, auditActionLabel, auditActionHue.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

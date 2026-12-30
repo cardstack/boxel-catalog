@@ -71,7 +71,12 @@ export class ListingFittedTemplate extends Component<typeof Listing> {
       <ListingHoverCard @listing={{this.listing}} @context={{@context}}>
         <div class='media'>
           {{#if this.imageUrl}}
-            <img src={{this.imageUrl}} alt={{@model.name}} class='media-img' />
+            <img
+              src={{this.imageUrl}}
+              alt={{@model.name}}
+              loading='lazy'
+              class='media-img'
+            />
           {{else}}
             <div class='cover' style={{this.coverStyle}}>
               <span

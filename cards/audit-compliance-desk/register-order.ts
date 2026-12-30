@@ -40,3 +40,20 @@ export function registerOrder<T extends Versioned>(docs: T[]): T[] {
   // A cycle has no head; keep its documents rather than drop them.
   return [...out, ...docs.filter((d) => !placed.has(d))];
 }
+
+// The register's headline counts, in one place so the desk's masthead and its
+// embedded and fitted views cannot disagree. A document counts as hashed when
+// it carries any content hash.
+export function registerCounts(
+  docs: (Versioned & { contentHash?: string | null })[],
+) {
+  let total = docs.length;
+  let hashed = docs.filter((d) => (d.contentHash ?? '').trim()).length;
+  return {
+    total,
+    hashed,
+    unhashed: total - hashed,
+    superseding: docs.filter((d) => d.supersedes).length,
+    usable: total ? Math.round((hashed / total) * 100) : 0,
+  };
+}

@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Your turn",
+      "body": "1. What three things does a leaf need?\n2. Where does the oxygen come from?\n3. Why do plants stop making sugar at night?",
+      "callout": "**Take it further:** put pondweed in a glass of water by a sunny window and count the bubbles.",
+      "notes": "1. Sunlight, water and carbon dioxide.\n2. From the water, when it is split.\n3. There is no light to power it. They still breathe, though.",
+      "title": "Quick check",
+      "cardInfo": {
+        "name": "Quick check",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

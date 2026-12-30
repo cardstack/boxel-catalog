@@ -9,6 +9,11 @@
       "status": "onboarded",
       "cardInfo": {
         "name": "Atlas Office Supply"
+      },
+      "insuranceExpiry": "2027-09-30",
+      "lifecycle": {
+        "createdAt": "2026-09-08T09:00:00.000Z",
+        "activatedAt": "2026-10-01T09:00:00.000Z"
       }
     },
     "relationships": {
@@ -19,7 +24,7 @@
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-procurement"
         }
       }
     },

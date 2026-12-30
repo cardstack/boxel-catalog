@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Golf Entry\n\nAn entry with `playerName`, `flight` and `club`. Draw by `playerName` for a prize, or by `flight` to draw whole flights, such as a tee-off order.\n",
+      "ref": {
+        "module": "../golf-entry",
+        "name": "GolfEntry"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Golf Entry",
+      "cardDescription": "One player in a golf day, with a flight and a club.",
+      "cardInfo": {
+        "name": "Golf Entry",
+        "summary": "One player in a golf day, with a flight and a club."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../GolfEntry/aisha-rahman"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

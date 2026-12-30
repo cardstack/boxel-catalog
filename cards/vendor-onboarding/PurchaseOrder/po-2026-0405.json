@@ -18,7 +18,10 @@
       ],
       "cardInfo": {
         "name": "PO-2026-0405"
-      }
+      },
+      "receivedQuantities": [
+        1
+      ]
     },
     "relationships": {
       "vendor": {
@@ -28,7 +31,7 @@
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-procurement"
         }
       }
     },

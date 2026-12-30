@@ -1,0 +1,76 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "rows": [
+        {
+          "label": "Design",
+          "amount": 3200,
+          "currency": "USD",
+          "baseAmount": null,
+          "baseCurrency": null,
+          "emphatic": false
+        },
+        {
+          "label": "Development",
+          "amount": 6750,
+          "currency": "USD",
+          "baseAmount": null,
+          "baseCurrency": null,
+          "emphatic": false
+        },
+        {
+          "label": "Returning client discount",
+          "amount": -450,
+          "currency": "USD",
+          "baseAmount": null,
+          "baseCurrency": null,
+          "emphatic": false
+        },
+        {
+          "label": "Subtotal",
+          "amount": 9500,
+          "currency": "USD",
+          "baseAmount": null,
+          "baseCurrency": null,
+          "emphatic": false
+        },
+        {
+          "label": "Sales tax, 8%",
+          "amount": 760,
+          "currency": "USD",
+          "baseAmount": null,
+          "baseCurrency": null,
+          "emphatic": false
+        },
+        {
+          "label": "Total due",
+          "amount": 10260,
+          "currency": "USD",
+          "baseAmount": null,
+          "baseCurrency": null,
+          "emphatic": true
+        }
+      ],
+      "cardInfo": {
+        "name": "Website invoice",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../money-display-example",
+        "name": "MoneyDisplayExample"
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "network": "main"
+    },
+    "relationships": {
+      "profiles.0": {
+        "links": {
+          "self": "../Profile/robin"
+        }
+      },
+      "profiles.1": {
+        "links": {
+          "self": "../Profile/junoo"
+        }
+      },
+      "profiles.2": {
+        "links": {
+          "self": "../Profile/felixa"
+        }
+      },
+      "profiles.3": {
+        "links": {
+          "self": "../Profile/lion"
+        }
+      },
+      "profiles.4": {
+        "links": {
+          "self": "../Profile/taliar"
+        }
+      },
+      "profiles.5": {
+        "links": {
+          "self": "../Profile/delphinev"
+        }
+      },
+      "profiles.6": {
+        "links": {
+          "self": "../Profile/irisi"
+        }
+      },
+      "profiles.7": {
+        "links": {
+          "self": "../Profile/piau"
+        }
+      },
+      "profiles.8": {
+        "links": {
+          "self": "../Profile/arloh"
+        }
+      },
+      "profiles.9": {
+        "links": {
+          "self": "../Profile/otism"
+        }
+      },
+      "profiles.10": {
+        "links": {
+          "self": "../Profile/viky"
+        }
+      },
+      "profiles.11": {
+        "links": {
+          "self": "../Profile/adab"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Analytics"
+      }
+    }
+  }
+}

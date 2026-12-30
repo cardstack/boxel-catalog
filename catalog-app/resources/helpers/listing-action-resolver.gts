@@ -3,6 +3,7 @@ import {
   getStore,
   type CardContext,
 } from '@cardstack/base/card-api';
+import { isCardInstance } from '@cardstack/runtime-common';
 import { Listing } from '../../listing/listing';
 
 import UseAiAssistantCommand from '@cardstack/boxel-host/commands/ai-assistant';
@@ -23,6 +24,21 @@ export async function viewListing(
     cardId,
     format: 'isolated',
   });
+}
+
+// Opens a listing's first example, for a prerendered tile that has only the
+// listing's id. Answers false when there is no example to open.
+export async function previewListing(
+  context: CardContext | undefined,
+  cardId: string,
+): Promise<boolean> {
+  let listing = await context?.store.get(cardId);
+  if (!context || !isCardInstance(listing)) {
+    return false;
+  }
+  let { preview } = resolveListingActions(listing as Listing, context);
+  await preview?.();
+  return Boolean(preview);
 }
 
 // Typed available actions mapped to function signatures

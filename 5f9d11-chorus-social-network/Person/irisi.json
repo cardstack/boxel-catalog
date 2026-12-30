@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "handle": "irisi",
+      "name": "Iris Ibarra",
+      "bio": "Modular and moody.",
+      "location": "Osaka",
+      "hue": 199,
+      "community": "synth",
+      "joinedAt": "2025-07-03T09:01:08Z",
+      "network": "main",
+      "followingHandles": [
+        "viky"
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Person"
+      }
+    }
+  }
+}

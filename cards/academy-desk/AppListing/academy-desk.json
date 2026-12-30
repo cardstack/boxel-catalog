@@ -1,0 +1,643 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Academy Desk",
+      "summary": "Run a course for a group of learners, week by week, from one desk. Bring your course outline, your learners and the instructor who is teaching. Open a cohort to enrol learners, release each module, grade submissions against a rubric, mark attendance and issue a numbered certificate once the course's completion rule is met. Every refusal says why: a full cohort, a second seat for the same learner, a requirement not yet met.\n\nShown here with Northwind Academy's Product Analytics Foundations course: one closed cohort with a certificate issued, one running and one planned. The sample people and records are made up; replace them with your own.\n\n**What you need:** a course with modules and lessons, your learners, and a certifying authority to number the certificates.\n\n**Good to know:** this is the instructor's side only. Anyone who can edit the workspace can run every action, and there is no payment or calendar sync.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/academy-desk"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../../academy/Spec/academy-home"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../../academy/Spec/assignment"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../academy/Spec/attendance-grid"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../academy/Spec/attendance-record"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../academy/Spec/attendance-status-field"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../academy/Spec/certificate-number-field"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../academy/Spec/certificate"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../academy/Spec/cohort-timeline"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../academy/Spec/cohort-workspace"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../academy/Spec/cohort"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../academy/Spec/commands-links"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../academy/Spec/commands-withdraw-enrollment-command"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../academy/Spec/completion-evaluation-field"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../academy/Spec/completion-rule-field"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../academy/Spec/components-desk-parts"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../academy/Spec/components-desk-status"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../academy/Spec/components-record-sheet"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../academy/Spec/course-module"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../academy/Spec/course-outline"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../academy/Spec/course"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../academy/Spec/credit-hours-field"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../academy/Spec/enroll-learner-command"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../academy/Spec/enrollment-status-field"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../academy/Spec/enrollment"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../academy/Spec/grade-scale-field"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../academy/Spec/grade-submission-command"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../academy/Spec/grade"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../academy/Spec/gradebook"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../academy/Spec/instructor-assignment-field"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../academy/Spec/issue-certificate-command"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../academy/Spec/late-policy-field"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../academy/Spec/learner-actions"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../academy/Spec/learner-progress"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../academy/Spec/learner"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../academy/Spec/lesson"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../academy/Spec/mark-attendance-command"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../academy/Spec/publish-course-command"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../../academy/Spec/quiz-attempt"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../../academy/Spec/quiz-question-field"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../../academy/Spec/quiz-question-input"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../../academy/Spec/quiz-runner"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../../academy/Spec/quiz"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../../academy/Spec/release-module-command"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../../academy/Spec/release-rule-field"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../../academy/Spec/revoke-certificate-command"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../../academy/Spec/rubric-criterion-field"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../../academy/Spec/rubric-grader"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../../academy/Spec/rubric"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../../academy/Spec/submission-status-field"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../../academy/Spec/submission"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../../academy/Spec/submit-assignment-command"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../../academy/Spec/take-quiz-command"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../../audit/Spec/certification-authority"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.58": {
+        "links": {
+          "self": "../../loyalty/Spec/member-number-field"
+        }
+      },
+      "specs.59": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.60": {
+        "links": {
+          "self": "../../service-desk/Spec/components-record"
+        }
+      },
+      "specs.61": {
+        "links": {
+          "self": "../../service-desk/Spec/post-to-thread-command"
+        }
+      },
+      "specs.62": {
+        "links": {
+          "self": "../../service-desk/Spec/thread"
+        }
+      },
+      "specs.63": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.64": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../AcademyDesk/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../academy/Cohort/paf-101-spring-a"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../academy/Assignment/a1-metric-tree"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../academy/Assignment/a2-cohort-analysis"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/amara-m1-kickoff-live"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/amara-m2-cohorts-live"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/amara-m3-experiments-live"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/daniel-m1-kickoff-live"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/daniel-m2-cohorts-live"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/mei-lin-m1-kickoff-live"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/mei-lin-m2-cohorts-live"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/priya-m1-kickoff-live"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/priya-m2-cohorts-live"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../academy/AttendanceRecord/tomas-m1-kickoff-live"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../academy/Certificate/acad-2026-000001"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../academy/Cohort/paf-101-spring-2026"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../academy/Cohort/paf-101-winter-b"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../academy/Course/paf-101"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../academy/Enrollment/amara-paf-101-spring"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../academy/Enrollment/daniel-paf-101-a"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../../academy/Enrollment/mei-lin-paf-101-a"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../../academy/Enrollment/priya-paf-101-a"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../../academy/Enrollment/tomas-paf-101-a"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../../academy/Grade/amara-a1"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../../academy/Grade/amara-a2"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../../academy/Grade/daniel-a1"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../../academy/Grade/priya-a1"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../../academy/Learner/amara-osei"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../../academy/Learner/daniel-okafor"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../../academy/Learner/mei-lin-chen"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../../academy/Learner/priya-menon"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../../academy/Learner/tomas-berg"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../../academy/Lesson/m1-kickoff-live"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../../academy/Lesson/m1-metric-trees"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../../academy/Lesson/m1-welcome"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../../academy/Lesson/m2-cohorts-live"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../../academy/Lesson/m2-cohorts-video"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../../academy/Lesson/m3-experiments-live"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../../academy/Lesson/m3-experiments-reading"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../../academy/Module/m1-foundations"
+        }
+      },
+      "supportingCards.38": {
+        "links": {
+          "self": "../../academy/Module/m2-cohort-analysis"
+        }
+      },
+      "supportingCards.39": {
+        "links": {
+          "self": "../../academy/Module/m3-experimentation"
+        }
+      },
+      "supportingCards.40": {
+        "links": {
+          "self": "../../academy/Quiz/metrics-fundamentals"
+        }
+      },
+      "supportingCards.41": {
+        "links": {
+          "self": "../../academy/QuizAttempt/amara-metrics-1"
+        }
+      },
+      "supportingCards.42": {
+        "links": {
+          "self": "../../academy/QuizAttempt/mei-lin-metrics-1"
+        }
+      },
+      "supportingCards.43": {
+        "links": {
+          "self": "../../academy/QuizAttempt/priya-metrics-1"
+        }
+      },
+      "supportingCards.44": {
+        "links": {
+          "self": "../../academy/Rubric/analytics-report-rubric"
+        }
+      },
+      "supportingCards.45": {
+        "links": {
+          "self": "../../academy/Submission/amara-a1-v1"
+        }
+      },
+      "supportingCards.46": {
+        "links": {
+          "self": "../../academy/Submission/amara-a2-v1"
+        }
+      },
+      "supportingCards.47": {
+        "links": {
+          "self": "../../academy/Submission/daniel-a1-v1"
+        }
+      },
+      "supportingCards.48": {
+        "links": {
+          "self": "../../academy/Submission/mei-lin-a1-v1"
+        }
+      },
+      "supportingCards.49": {
+        "links": {
+          "self": "../../academy/Submission/priya-a1-v1"
+        }
+      },
+      "supportingCards.50": {
+        "links": {
+          "self": "../../academy/Submission/priya-a2-v1"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/education-courses"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/teaching-instruction"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/academy-desk.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/academy-desk.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

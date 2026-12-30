@@ -8,14 +8,14 @@
           "code": "USD"
         }
       },
-      "offerStatus": "open",
+      "offerStatus": "expired",
       "message": "Would you take 185 shipped? Ready to pay today.",
-      "offeredAt": "2026-08-24",
+      "offeredAt": "2026-08-16",
       "respondedAt": null,
       "expiresAt": "2026-08-31",
       "cardInfo": {
         "name": "Offer $185 \u2014 Yeezy 350 V2 Zebra",
-        "summary": "An open opening offer, 16% below the $220 asking price. `counterTo` is empty, which is what marks it as the head of a negotiation rather than a reply.",
+        "summary": "An opening offer that expired unanswered, 16% below the $220 asking price. `counterTo` is empty, which is what marks it as the head of a negotiation rather than a reply.",
         "notes": null,
         "cardThumbnailURL": null
       }
@@ -33,7 +33,7 @@
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-collector"
         }
       }
     },

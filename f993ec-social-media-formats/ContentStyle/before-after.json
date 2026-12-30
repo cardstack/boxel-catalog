@@ -1,0 +1,70 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "Problem → fix",
+      "useFor": "The painful state, the one action, the fixed state.",
+      "status": "in-use",
+      "minSeconds": 8,
+      "maxSeconds": 15,
+      "hookRule": "Text over the first ~2 s, readable with sound off. Worked example: “Where does Day 2 even go?”",
+      "beats": [
+        {
+          "role": "hook",
+          "rule": "the wrong or painful state, captioned as the complaint in the viewer's own words",
+          "feeling": "frustration: 'that's me'"
+        },
+        {
+          "role": "setup",
+          "rule": "the one action that fixes it, shown at real speed",
+          "feeling": "anticipation: 'just that?'"
+        },
+        {
+          "role": "payoff",
+          "rule": "the fixed state, held so the difference sinks in",
+          "feeling": "relief"
+        },
+        {
+          "role": "cta",
+          "rule": "end card: card name + an ending that fits this video (a question, the payoff restated, or a loop back to the hook), not the same sign-off every time (<= 5 words), held ~1.5 s",
+          "feeling": "want: 'I could make that mine'"
+        }
+      ],
+      "captionStyle": "Word pop",
+      "references": [
+        {
+          "url": "https://www.youtube.com/watch?v=5vexXIjRbyQ",
+          "note": "The Browser Company · Dia. Now with a sidebar, 40s: opens on social posts asking for it, launch framed as the answer"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=stjr27o9lN4",
+          "note": "The Browser Company · Introducing Live Calendar, 26s: one joke (the problem), one feature (the fix)"
+        }
+      ],
+      "referenceNote": "Found through web search and a published study of launch videos (November 2026). Matched to this style from their titles and descriptions; not watched end to end."
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/x-video-4x5"
+        }
+      },
+      "formats.1": {
+        "links": {
+          "self": "../VisualFormat/instagram-video-4x5"
+        }
+      },
+      "formats.2": {
+        "links": {
+          "self": "../VisualFormat/linkedin-video-4x5"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

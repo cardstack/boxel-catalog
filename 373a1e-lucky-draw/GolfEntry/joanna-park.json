@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "playerName": "Joanna Park",
+      "flight": "Flight D",
+      "club": "Saujana Golf Club"
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../golf-entry",
+        "name": "GolfEntry"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Use\n\n```ts\nimport { Expense } from './bill-splitter';\n```\n\nLink expenses from a Bill Splitter's `expenses` field.\n\n## Fields\n\n- `description`: what was bought.\n- `amount`: the cost as a number, in the Bill Splitter's currency. A negative number is a refund.\n- `paidBy`: the name of the person who paid. Without it the expense is left out of the split and flagged.\n- `splitAmong`: the names of the people who share it. Leave it empty to split between everyone.\n- `date`: the day it was paid.",
+      "ref": {
+        "module": "../bill-splitter",
+        "name": "Expense"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Expense",
+      "cardDescription": "One shared expense: what it was, how much, who paid and who shares it.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Expense/lisbon-surf-lesson"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Expense/lisbon-apartment"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

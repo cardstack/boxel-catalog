@@ -20,22 +20,22 @@
     "relationships": {
       "tags.0": {
         "links": {
-          "self": "https://app.boxel.ai/catalog/Tag/ai"
+          "self": "../../Tag/ai"
         }
       },
       "tags.1": {
         "links": {
-          "self": "https://app.boxel.ai/catalog/Tag/app"
+          "self": "../../Tag/app"
         }
       },
       "tags.2": {
         "links": {
-          "self": "https://app.boxel.ai/catalog/Tag/dashboard"
+          "self": "../../Tag/dashboard"
         }
       },
       "license": {
         "links": {
-          "self": null
+          "self": "../../License/open-remix"
         }
       },
       "specs.0": {
@@ -63,6 +63,41 @@
           "self": "../Spec/08d03c4f-19d6-499f-8473-8c72eeab5697"
         }
       },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/chart-render"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/option-picker"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/dashboard-tile"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/chart-spec-helpers"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/data-ingest-helpers"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../Spec/dashboard-layout-helpers"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../Spec/csv-parser"
+        }
+      },
       "skills.0": {
         "links": {
           "self": "../Skill/gen-ui-analyst"
@@ -75,12 +110,12 @@
       },
       "categories.0": {
         "links": {
-          "self": "https://app.boxel.ai/catalog/Category/data-analytics"
+          "self": "../../Category/data-analytics"
         }
       },
       "categories.1": {
         "links": {
-          "self": "https://app.boxel.ai/catalog/Category/ai-automation"
+          "self": "../../Category/ai-automation"
         }
       },
       "examples.0": {

@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Thumbnail Generator\n\nGenerates thumbnails for any card. The starting point for a thumbnail. Point it at any card, generate AI variants, keep the one you like, and set it as that card's thumbnail.\n\n## What it does\n- **For**: the card or listing the thumbnail is for. **From card** reads it and writes the brief (headline, moves, screens).\n- **Screens**: links to real cards, captured fresh on every Generate, so variants show the actual product.\n- **Generate 6**: six contrasting HTML thumbnails from the brief, with a model picker (Sonnet 4.6 by default).\n- **Contact sheet**: every variant at 160px, the size it is actually seen at. Keep or Cut each one.\n- **Keep** imports a variant into a Thumbnail Editor as separate layers, so it stays editable.\n- **Set as thumbnail** composes the Editor to a PNG beside the card and sets that card's thumbnail.\n\n## Works with\n- Thumbnail Editor (the layer editor each kept variant opens in).\n- Skills: Design a thumbnail, Generate thumbnails, Generate a thumbnail for any card, HTML to thumbnail, Compose thumbnail, Capture thumbnail.\n\n## Import\n```ts\nimport { ThumbnailGenerator } from '../thumbnail-generator';\n```\n\n## What it needs\n- **AI credits**: Generate and From card call an AI model, from the signed-in app.\n- **Outside network**: Google Fonts while a variant renders; cutting a person out loads MediaPipe from jsDelivr and its model from Google storage the first time.\n- **Write access**: variants are saved in the same workspace as the Thumbnail Generator card.\n- **Your own photos**: the example photos stay with their owners.\n",
+      "ref": {
+        "module": "../thumbnail-generator",
+        "name": "ThumbnailGenerator"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Thumbnail Generator",
+      "cardDescription": "Generate thumbnail variants for any card, keep one, and set it as the thumbnail.",
+      "cardInfo": {
+        "name": "Thumbnail Generator",
+        "summary": "Generate thumbnail variants for any card, keep one, and set it as the thumbnail."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../ThumbnailGenerator/lake-photo"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

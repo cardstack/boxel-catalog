@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "description": "Surf lesson",
+      "amount": 90,
+      "paidBy": "Ben",
+      "splitAmong": [
+        "Ben",
+        "Caro",
+        "Dev"
+      ],
+      "date": "2026-05-17",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bill-splitter",
+        "name": "Expense"
+      }
+    }
+  }
+}

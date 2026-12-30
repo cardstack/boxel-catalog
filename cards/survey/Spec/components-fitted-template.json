@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Fitted Template\n\nA shared module of the catalog's `cards/survey` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: SurveyFitted.",
+      "ref": {
+        "module": "../components/fitted-template",
+        "name": "SurveyFitted"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Fitted Template",
+      "cardDescription": "Fitted Template: a shared module in cards/survey that exports SurveyFitted.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

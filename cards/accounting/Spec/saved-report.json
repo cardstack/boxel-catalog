@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Saved Report\n\nRemembers how someone set up a report so they can run it again. It stores settings, never figures: opening it runs the report on the books as they are then.\n\n- `name`, `kind` (the report it reopens: a desk report or a library one such as `pnl-detail`) and `kindLabel`, the name shown for that kind.\n- The period and settings: `fromMonth`, `toMonth`, `asOfMonth`, `basis`, `columns`, `compare`, `account`, and `statement`, a desk statement's own settings as JSON.\n- The customization: `columnKeys` (comma-separated, in order), `filters` (`ReportFilter`: a `dimension` and a `value`), `groupBy`, `sortBy` and `sortDir`. A filter's dimension is `account`, `cls`, `loc`, `customer`, `vendor` or `project`.\n- `visibility`: `shared`, or `private`, which keeps it out of other people's lists. `savedBy` is the user who saved it.\n\n```ts\nimport { SavedReport } from '@cardstack/catalog/cards/accounting/ledger-saved-report';\n```\n\n`settings()` and `customization()` return the stored values as plain objects.\n\n### Operations\n- `visibleReports`: a query for every shared report and the caller's own private ones, by name.\n\nCreate one with `saveReport` on the Ledger card, which stamps `savedBy` with the acting user. The desk lists them under My reports.\n\n### Non-goals\n`private` is a listing choice, not a permission: it doesn't stop someone who can read the card from opening it. Its own page lists the settings and doesn't run the report.\n\n### Example\n`SavedReport/wholesale-pnl-detail-2026-q4`: the profit and loss detail for October through December 2026, wholesale only, grouped by account.",
+      "ref": {
+        "module": "../ledger-saved-report",
+        "name": "SavedReport"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Saved Report",
+      "cardDescription": "A report kept with its settings: which report, its period, columns, filters, grouping and sort, and who may see it listed.",
+      "cardInfo": {
+        "name": "Saved Report",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../SavedReport/wholesale-pnl-detail-2026-q4"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

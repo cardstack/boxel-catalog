@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "sessionDate": "2026-05-21",
+      "attendanceStatus": "present",
+      "note": null,
+      "markedAt": "2026-05-21T11:45:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "enrollment": {
+        "links": {
+          "self": "../Enrollment/amara-paf-101-spring"
+        }
+      },
+      "lesson": {
+        "links": {
+          "self": "../Lesson/m1-kickoff-live"
+        }
+      },
+      "markedBy": {
+        "links": {
+          "self": "../../hr/Employee/sofia-reyes"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-academy"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../attendance-record",
+        "name": "AttendanceRecord"
+      }
+    }
+  }
+}

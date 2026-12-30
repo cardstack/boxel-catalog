@@ -7,8 +7,8 @@
       "homeAway": "Away",
       "competition": "League",
       "kind": "Match",
-      "startsAt": "2026-09-26T14:00:00.000Z",
-      "endsAt": "2026-09-26T16:00:00.000Z",
+      "startsAt": "2027-02-27T14:00:00.000Z",
+      "endsAt": "2027-02-27T16:00:00.000Z",
       "status": "Scheduled",
       "ticketsSold": 2760,
       "capacity": {
@@ -38,7 +38,7 @@
     "relationships": {
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-club"
         }
       }
     }

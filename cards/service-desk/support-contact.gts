@@ -189,6 +189,7 @@ export class SupportContact extends PersonBase {
                   <RecLine>
                     <:default><Button
                         @appearance='link'
+                        data-test-ticket={{t.reference}}
                         {{on 'click' (fn this.openTicket t)}}
                       ><b>{{t.subject}}</b></Button>
                       <span class='dim'>{{t.reference}}

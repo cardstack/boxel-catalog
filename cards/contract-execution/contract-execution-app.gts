@@ -80,7 +80,15 @@ import { ContractRequest } from '../legal/contract-request';
 import { Signatory } from '../legal/signatory';
 import { Employee } from '../hr/employee';
 import { riskGradeLabel } from '../legal/contract-risk';
-import { TABS, NOTICE_WINDOW_DAYS, openStep } from './contract-execution-data';
+import {
+  TABS,
+  NOTICE_WINDOW_DAYS,
+  complianceScore,
+  inApproval,
+  noticeSoon,
+  openStep,
+  termEnded,
+} from './contract-execution-data';
 import {
   compactMoney,
   hueTone,
@@ -162,10 +170,14 @@ const ACTION_FORMS: LayoutControlForm[] = [
 ];
 
 // Value in force, summed per currency; the largest currency leads and the
-// rest are counted in the subline.
+// rest are counted in the subline. A signed contract whose term has ended
+// with no renewal is not in force, whatever its status still says.
 function valueInForce(contracts: Contract[]): { lead: string; sub: string } {
   let inForce = contracts.filter(
-    (c: any) => isInForce(c.status) && typeof c.value?.amount === 'number',
+    (c: any) =>
+      isInForce(c.status) &&
+      !termEnded(c) &&
+      typeof c.value?.amount === 'number',
   );
   let byCode = new Map<string, number>();
   for (let c of inForce as any[]) {
@@ -430,16 +442,11 @@ export class ContractExecutionView extends Component<
   }
 
   get awaitingCount(): number {
-    return this.contracts.filter(
-      (c) => c.approvalChain?.status === 'in-progress',
-    ).length;
+    return inApproval(this.contracts).length;
   }
 
   get noticeSoonCount(): number {
-    return this.contracts.filter((c) => {
-      let d = c.daysToNotice;
-      return typeof d === 'number' && d >= 0 && d <= NOTICE_WINDOW_DAYS;
-    }).length;
+    return noticeSoon(this.contracts).length;
   }
 
   /**
@@ -450,12 +457,7 @@ export class ContractExecutionView extends Component<
    * because only one of them is good news.
    */
   get complianceScore(): number | undefined {
-    let all = this.obligations;
-    if (!all.length) return undefined;
-    let open = all.filter((o) => o.status !== 'closed');
-    if (!open.length) return 100;
-    let breached = open.filter((o) => o.status === 'overdue').length;
-    return Math.round(((open.length - breached) / open.length) * 100);
+    return complianceScore(this.obligations);
   }
 
   get complianceLabel(): string {
@@ -1233,12 +1235,6 @@ export class ContractExecutionView extends Component<
         display: grid;
         gap: var(--boxel-sp-4xs);
       }
-      .cx-title {
-        font-family: var(--boxel-heading-font-family);
-        font-size: var(--boxel-font-size-2xl);
-        line-height: 1;
-        text-transform: uppercase;
-      }
       .cx-sub {
         font-size: var(--boxel-font-size-2xs);
         color: var(--muted-foreground);
@@ -1345,24 +1341,14 @@ export class ContractExecutionApp extends CardDef {
       let value = valueInForce(contracts);
       let overdue = obligations.filter((o) => o.status === 'overdue').length;
       // Open obligations met, as a percentage; nothing tracked shows no row.
-      let open = obligations.filter((o) => o.status !== 'closed');
-      let compliance = !obligations.length
-        ? undefined
-        : `${open.length ? Math.round(((open.length - overdue) / open.length) * 100) : 100}%`;
+      let score = complianceScore(obligations);
+      let compliance = score === undefined ? undefined : `${score}%`;
       return {
         value: value.lead,
         agreements: value.sub,
         overdue: String(overdue),
-        approval: String(
-          contracts.filter((c) => c.approvalChain?.status === 'in-progress')
-            .length,
-        ),
-        notice: String(
-          contracts.filter((c) => {
-            let d = c.daysToNotice;
-            return typeof d === 'number' && d >= 0 && d <= NOTICE_WINDOW_DAYS;
-          }).length,
-        ),
+        approval: String(inApproval(contracts).length),
+        notice: String(noticeSoon(contracts).length),
         compliance,
       };
     }

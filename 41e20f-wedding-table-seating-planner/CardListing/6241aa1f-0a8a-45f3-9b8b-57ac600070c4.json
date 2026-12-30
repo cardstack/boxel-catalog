@@ -30,7 +30,7 @@
       },
       "license": {
         "links": {
-          "self": null
+          "self": "../../License/open-remix"
         }
       },
       "specs.0": {
@@ -181,6 +181,26 @@
       "specs.29": {
         "links": {
           "self": "../Spec/bb942638-67dd-4390-9b2c-f93e07b744fd"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../Spec/floor-plan-image-helpers"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../Spec/encoding-helpers"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../Spec/table-geometry-helpers"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../Spec/seating-style-helpers"
         }
       },
       "images.0": {

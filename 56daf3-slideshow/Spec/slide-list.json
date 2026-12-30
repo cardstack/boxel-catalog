@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Slide List\n\nThe slide thumbnails of a Slide Show: a strip on the left or bottom for editing, or a grid to choose a slide from. A Slide Show renders it; it is not used on its own.\n\n## Arguments\n- `@slides`, `@index`, `@layout` (`left`, `bottom` or `grid`), `@canArrange`.\n- `@go`, `@move`, `@remove`: jump to, reorder and remove slides.\n- `@isSkipped`, `@toggleSkip`, `@overrideOf`, `@setTransition`: per-slide skip and transition.\n- `@close`: closes the grid.\n",
+      "ref": {
+        "module": "../slide-list",
+        "name": "SlideList"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Slide List",
+      "cardDescription": "The strip and grid of slide thumbnails in a Slide Show.",
+      "cardInfo": {
+        "name": "Slide List",
+        "summary": "The strip and grid of slide thumbnails in a Slide Show."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

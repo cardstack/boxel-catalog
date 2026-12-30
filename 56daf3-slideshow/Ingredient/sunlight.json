@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kind": "sunlight",
+      "formula": "energy",
+      "role": "goes in",
+      "cardInfo": {
+        "name": "Sunlight",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/greenhouse"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../photosynthesis",
+        "name": "Ingredient"
+      }
+    }
+  }
+}

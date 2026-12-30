@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../components/unset-marker",
+        "name": "UnsetMarker"
+      },
+      "specType": "component",
+      "readMe": "# Unset Marker\n\n## Summary\nA template-only component that renders an em-dash for a value that was never set, and a visually hidden label such as \"No due date\" for screen readers.\n\n## Usage\n```gts\nimport { UnsetMarker } from '@cardstack/catalog/components/unset-marker';\n\n<UnsetMarker @label='No due date' />\n```",
+      "cardTitle": "Unset Marker",
+      "cardDescription": "The dash a field shows when it has no value, with the words a screen reader hears in its place.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Unset Marker",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

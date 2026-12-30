@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "url": "https://community.boxel.site/ChoreoAnimation/sylva",
+      "mode": "paste",
+      "accept": "text/html",
+      "pastedHtml": "<!doctype html>\n<html><head>\n<title>Sylva — a moss world</title>\n<meta name=\"description\" content=\"A moss world, live cards punched into it.\">\n<meta property=\"og:title\" content=\"Sylva\">\n<meta property=\"og:description\" content=\"A moss world, live cards punched into it, toured by a camera that never stops.\">\n<meta property=\"og:image\" content=\"/thumbnails/sylva.jpg\">\n<meta property=\"og:url\" content=\"https://community.boxel.site/ChoreoAnimation/sylva\">\n<meta property=\"og:site_name\" content=\"Boxel Community\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n<meta name=\"twitter:title\" content=\"Sylva\">\n<link rel=\"canonical\" href=\"https://community.boxel.site/ChoreoAnimation/sylva\">\n<link rel=\"icon\" href=\"/favicon.png\">\n</head><body></body></html>"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../meta-tag-viewer",
+        "name": "MetaTagViewer"
+      }
+    }
+  }
+}

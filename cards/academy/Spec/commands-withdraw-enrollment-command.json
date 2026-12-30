@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Withdraw Enrollment\n\nSets an Enrollment's `enrollmentStatus` to `withdrawn` and stamps `withdrawnAt`. The learner's submissions and grades are left as they are.\n\n```ts\nimport WithdrawEnrollmentCommand from '@cardstack/catalog/cards/academy/commands/withdraw-enrollment-command';\n```\n\nInput: `enrollment`, required. The result has the `enrollment` and a `message` naming the learner.\n\nIt works on an invited or active enrollment. It refuses a completed one, which is final, and one already withdrawn.\n\n### Non-goals\nDoesn't delete the enrollment, tell the learner or revoke a certificate.",
+      "ref": {
+        "module": "../commands/withdraw-enrollment-command",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "Withdraw Enrollment",
+      "cardDescription": "Takes a learner out of a cohort: frees the seat and keeps their work.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

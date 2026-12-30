@@ -1,0 +1,60 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0033",
+      "network": "main",
+      "authorHandle": "viky",
+      "authorName": "Vik Yilmaz",
+      "authorHue": 216,
+      "body": "New patch: two oscillators arguing politely #modular #patchoftheday",
+      "createdAt": "2026-10-31T19:28:29Z",
+      "reactions": [
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "like",
+          "at": "2026-10-31T22:59:41Z"
+        },
+        {
+          "actor": "junoo",
+          "actorName": "Juno Orsini",
+          "actorHue": 131,
+          "kind": "like",
+          "at": "2026-10-31T23:50:55Z"
+        },
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "kind": "like",
+          "at": "2026-11-01T00:27:40Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "irisi",
+          "actorName": "Iris Ibarra",
+          "actorHue": 199,
+          "text": "Saving this for later",
+          "at": "2026-11-01T01:06:27Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

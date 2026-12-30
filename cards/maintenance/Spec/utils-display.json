@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Display\n\nA shared module of the catalog's `cards/maintenance` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: displayTitle, matchesSearch.",
+      "ref": {
+        "module": "../utils/display",
+        "name": "displayTitle"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Display",
+      "cardDescription": "Display: a shared module in cards/maintenance that exports displayTitle, matchesSearch.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

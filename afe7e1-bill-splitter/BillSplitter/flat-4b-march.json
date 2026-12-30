@@ -1,0 +1,48 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Flat 4B, March bills",
+      "currency": "USD",
+      "people": [
+        "Maya",
+        "Jon",
+        "Priya"
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "expenses.0": {
+        "links": {
+          "self": "../Expense/flat-electricity"
+        }
+      },
+      "expenses.1": {
+        "links": {
+          "self": "../Expense/flat-internet"
+        }
+      },
+      "expenses.2": {
+        "links": {
+          "self": "../Expense/flat-cleaning-supplies"
+        }
+      },
+      "expenses.3": {
+        "links": {
+          "self": "../Expense/flat-streaming"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bill-splitter",
+        "name": "BillSplitter"
+      }
+    }
+  }
+}

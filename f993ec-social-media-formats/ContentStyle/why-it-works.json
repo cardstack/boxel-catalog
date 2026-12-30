@@ -1,0 +1,70 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "Why it works",
+      "useFor": "A slower explainer: one claim, the cost of the usual way, the one reason this is different.",
+      "status": "in-use",
+      "minSeconds": 45,
+      "maxSeconds": 60,
+      "hookRule": "One calm sentence to camera that the viewer half-believes, with the card already on screen. Worked example: “Your app's data shouldn't be locked inside your app.”",
+      "beats": [
+        {
+          "role": "hook",
+          "rule": "a claim the viewer half-believes, said to camera in one calm sentence (<= 12 words), the card already on screen behind the presenter",
+          "feeling": "curiosity: 'is that true?'"
+        },
+        {
+          "role": "problem",
+          "rule": "the way people do this today and the one concrete cost of it, told as a short real example, not a list",
+          "feeling": "recognition: 'that's me'"
+        },
+        {
+          "role": "why",
+          "rule": "the one reason this software is different, said slowly as a principle (one sentence), then repeated in plain words",
+          "feeling": "understanding: 'oh, that's why'"
+        },
+        {
+          "role": "show",
+          "rule": "one real action on the card that proves the why, at real speed, the presenter narrating what changed and why it matters",
+          "feeling": "belief: seeing it, not being told"
+        },
+        {
+          "role": "objection",
+          "rule": "the doubt a sceptical viewer has right now, said out loud and answered honestly, including what it doesn't do",
+          "feeling": "trust: 'they're not overselling'"
+        },
+        {
+          "role": "close",
+          "rule": "the why restated in one line + an ending that fits this video (a question, the payoff restated, or a loop back to the hook), held ~2 s on the presenter",
+          "feeling": "convinced: 'I should try that'"
+        }
+      ],
+      "captionStyle": "Full sentences",
+      "references": [
+        {
+          "url": "https://www.youtube.com/watch?v=uJ70iGerYzE",
+          "note": "Raycast · It's out, 161s: a team member talks through why the release matters, at a talking pace"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=no2Ck9oTm5U",
+          "note": "Notion 2.38 video release note, 140s: the people who built each change explain it in their own words"
+        }
+      ],
+      "referenceNote": "Carried over from the long-form walkthrough style; matched by title and description, not watched end to end."
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/x-video-16x9"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

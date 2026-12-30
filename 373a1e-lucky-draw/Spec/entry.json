@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Entry\n\nThe base type for one entry in a Lucky Draw. It has no fields of its own. Extend it with the fields your event collects, then set the draw's `entryType` and `keyField` to your card. `GolfEntry` and `RaffleTicket` are two to copy.\n",
+      "ref": {
+        "module": "../entry",
+        "name": "Entry"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Entry",
+      "cardDescription": "The base card every lucky draw entry extends.",
+      "cardInfo": {
+        "name": "Entry",
+        "summary": "The base card every lucky draw entry extends."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

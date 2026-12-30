@@ -1,0 +1,223 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Sneaker Collection",
+      "summary": "Track every pair of sneakers you own and what it is worth. Add each pair with its size, condition, what you paid and what it is worth today, then group pairs into the sets you are collecting toward. You get one screen with five tabs: your collection as a grid, list or table, your sets and the pairs still missing, the pairs you have listed with the offers on them, your orders with the money held against each, and your authentication checks. Orders, payments and verdicts are records you keep by hand: nothing here charges a card, pays a seller or contacts an authenticator.\n\nShown here with two sample pairs, one seller and one buyer. The sample photos are linked from Pexels and stay with their owners; bring your own.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/sneaker-collection-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../../commerce/Spec/line-item-totals"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../../crm/Spec/utils"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../sneakers/Spec/acquisition"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../sneakers/Spec/authentication-record"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../sneakers/Spec/collectible-product"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../sneakers/Spec/collection-item"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../sneakers/Spec/completion-set"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../sneakers/Spec/listing"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../sneakers/Spec/marketplace-member"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../sneakers/Spec/marketplace-offer"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../sneakers/Spec/money-format"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../sneakers/Spec/order-status"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../sneakers/Spec/order"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../sneakers/Spec/parts"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../sneakers/Spec/seller-profile"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../SneakerCollectionApp/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../sneakers/CollectionItem/aj1-lost-and-found-105"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../sneakers/CollectionItem/yeezy-350-zebra-11"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../sneakers/CollectibleProduct/aj1-lost-and-found"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../sneakers/CollectibleProduct/yeezy-350-zebra"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../sneakers/CompletionSet/travis-scott-nike"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../sneakers/Listing/aj1-lost-and-found-105"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../sneakers/Listing/yeezy-350-zebra-11"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../sneakers/MarketplaceOffer/yeezy-350-zebra-185"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../sneakers/Order/sv-2026-1041"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../sneakers/Order/sv-2026-1042"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../sneakers/AuthenticationRecord/cc-2022-88431"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../sneakers/SellerProfile/sneakerking"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../sneakers/MarketplaceMember/vaultkeeper"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/hobbies-crafts"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/e-commerce-online-sales"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/sole-vault.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/sole-vault.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

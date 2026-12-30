@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0010",
+      "network": "main",
+      "authorHandle": "taliar",
+      "authorName": "Talia Rasmussen",
+      "authorHue": 28,
+      "body": "Dawn session at the crag, nobody else there #crag #bouldering",
+      "createdAt": "2026-11-01T14:50:05Z",
+      "reactions": [
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "kind": "like",
+          "at": "2026-11-01T19:54:39Z"
+        }
+      ],
+      "comments": [
+        {
+          "actor": "arloh",
+          "actorName": "Arlo Haddad",
+          "actorHue": 51,
+          "text": "Love this energy",
+          "at": "2026-11-01T19:22:09Z"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

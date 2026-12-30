@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Card Palette\n\nThe panel beside the slide while arranging: cards to drag onto the slide. A Slide Show renders it; it is not used on its own.\n\n## Arguments\n- `@editor`: the deck's `TileEditor`, which holds the selected tile and saves changes.\n- `@context`: the card context, for searching cards.\n- `@realm`, `@consumingRealm`: the workspace whose cards are listed.\n",
+      "ref": {
+        "module": "../arrange",
+        "name": "CardPalette"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Card Palette",
+      "cardDescription": "The palette a Slide Show arranges cards from.",
+      "cardInfo": {
+        "name": "Card Palette",
+        "summary": "The palette a Slide Show arranges cards from."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -20,13 +20,13 @@
         "teamName": "IT Support",
         "since": "2026-09-08T03:15:00.000Z",
         "how": "assigned",
-        "ownerId": "../Employee/dana-kim"
+        "ownerId": "../../hr/Employee/dana-kim"
       },
       "custodyLog": [
         {
           "kind": "check-out",
           "fromTeamName": "IT Support",
-          "toId": "../Employee/leo-park",
+          "toId": "../../hr/Employee/leo-park",
           "toName": "Leo Park",
           "at": "2026-06-01T01:00:00.000Z",
           "conditionCode": "B",
@@ -42,7 +42,7 @@
         {
           "kind": "loan",
           "fromTeamName": "IT Support",
-          "toId": "../Employee/dana-kim",
+          "toId": "../../hr/Employee/dana-kim",
           "toName": "Dana Kim",
           "at": "2026-09-08T03:15:00.000Z",
           "dueBack": "2026-10-08",
@@ -106,7 +106,7 @@
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-maintenance"
         }
       }
     }

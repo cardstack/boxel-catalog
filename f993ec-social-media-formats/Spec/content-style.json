@@ -1,0 +1,55 @@
+{
+  "data": {
+    "type": "card",
+    "meta": {
+      "adoptsFrom": {
+        "name": "Spec",
+        "module": "https://cardstack.com/base/spec"
+      }
+    },
+    "attributes": {
+      "ref": {
+        "name": "ContentStyle",
+        "module": "../content-style"
+      },
+      "readMe": "## Summary\n\nA short-form video style: the shape of the story, not its size. It holds the opening line, the story arc as numbered beats (what is on screen and what the viewer should feel), the caption style, the length it runs in seconds, and real posts that use it. It links to the visual formats it suits, so one style serves every channel it is cut for.\n\nA status (planned, trying, in use, dropped) says where the style is in its life; search for `status = planned` to list what to try next. A style still being researched carries its findings in `research`: saturation, momentum, confidence and effort as levels, then evidence, how it would be used, and caveats.\n\n## Import\n\n```ts\nimport { ContentStyle } from '@cardstack/catalog/f993ec-social-media-formats/content-style';\n```\n\n## Usage\n\n```ts\n@field style = linksTo(ContentStyle);\n```\n\n```hbs\n<@fields.style @format=\"embedded\" />\n```\n\nFormats: `isolated` (opening line, story arc, visual formats, reference posts, research), `embedded` (name, status, length, use), `fitted` (status, name, length and the beat roles).\n",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      },
+      "specType": "card",
+      "cardTitle": "Content Style",
+      "cardDescription": null,
+      "containedExamples": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../ContentStyle/supercut"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../ContentStyle/pov"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../ContentStyle/x-article-case-study"
+        }
+      }
+    }
+  }
+}

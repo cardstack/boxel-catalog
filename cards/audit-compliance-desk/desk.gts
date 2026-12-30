@@ -26,6 +26,7 @@ import PlusIcon from '@cardstack/boxel-icons/plus';
 
 import {
   Document,
+  DOCUMENT_KINDS,
   DOCUMENT_KIND_LABELS,
   kindTone,
   hueTone,
@@ -53,7 +54,7 @@ import {
   TRUST_LABELS,
   TRUST_HUE,
 } from '@cardstack/catalog/fields/trust-metadata/trust-metadata-field';
-import { registerOrder } from './register-order';
+import { registerCounts, registerOrder } from './register-order';
 
 type Tab = 'evidence' | 'vocabulary';
 
@@ -70,13 +71,6 @@ const TABS: { key: Tab; label: string; title: string; sub: string }[] = [
     title: 'Vocabulary',
     sub: 'The closed vocabularies every audit surface reads. One definition each, so a verdict cannot mean two things.',
   },
-];
-
-const KIND_FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'policy', label: 'Policy' },
-  { value: 'evidence', label: 'Evidence' },
-  { value: 'report', label: 'Report' },
 ];
 
 const ORDER_FILTERS = [
@@ -157,18 +151,19 @@ const VOCABULARIES: Vocab[] = [
   ),
 ];
 
-const ROADMAP = [
+// What the side panel says about the audit surfaces this desk leaves out.
+const NOT_INCLUDED = [
   {
     title: 'Programme',
-    text: 'Regimes, rules and the auditor arrive with Validation Rule and Auditor Bot.',
+    text: 'Not part of this desk. Regimes, rules and the auditor are separate catalog cards: Validation Rule and Auditor Bot.',
   },
   {
     title: 'Fieldwork',
-    text: 'Findings and their proof arrive with Finding and the Audit command.',
+    text: 'Not part of this desk. Findings and their proof are separate in the catalog: the Finding card and the Audit command.',
   },
   {
     title: 'Report',
-    text: 'Results, coverage and sign-off arrive with Audit Result and Standard Evaluation Report.',
+    text: 'Not part of this desk. Results, coverage and sign-off are separate catalog cards: Audit Result and Standard Evaluation Report.',
   },
 ];
 
@@ -229,14 +224,25 @@ export class AuditComplianceDeskIsolated extends Component<
     return Boolean(this.documentList?.isLoading);
   }
 
-  get hashedCount() {
-    return this.documents.filter((d) => (d.contentHash ?? '').trim()).length;
+  // One chip per kind the register holds, in the vocabulary's order, so a
+  // procedure or a record can be filtered to and no chip leads to nothing.
+  get kindFilters() {
+    let present = new Set<string | null | undefined>(
+      this.documents.map((d) => d.kind),
+    );
+    return [
+      { value: 'all', label: 'All' },
+      ...DOCUMENT_KINDS.filter((k) => present.has(k)).map((k) => ({
+        value: k as string,
+        label: DOCUMENT_KIND_LABELS[k],
+      })),
+    ];
   }
 
   get stats() {
-    let total = this.documents.length;
-    let hashed = this.hashedCount;
-    let pct = total ? Math.round((hashed / total) * 100) : 0;
+    let { total, hashed, unhashed, superseding, usable } = registerCounts(
+      this.documents,
+    );
     let dash = this.isLoading;
     return [
       {
@@ -247,19 +253,19 @@ export class AuditComplianceDeskIsolated extends Component<
       {
         label: 'Hashed',
         value: dash ? '—' : hashed,
-        tone: 'success',
-        hint: `${pct}% usable as evidence`,
+        tone: 'success' as const,
+        hint: `${usable}% usable as evidence`,
       },
       {
         label: 'Not yet hashed',
-        value: dash ? '—' : total - hashed,
-        tone: 'warning',
+        value: dash ? '—' : unhashed,
+        tone: 'warning' as const,
         hint: 'records, not evidence',
       },
       {
         label: 'Superseding',
-        value: dash ? '—' : this.documents.filter((d) => d.supersedes).length,
-        tone: 'info',
+        value: dash ? '—' : superseding,
+        tone: 'info' as const,
         hint: 'replacement chain kept',
       },
     ];
@@ -465,10 +471,11 @@ export class AuditComplianceDeskIsolated extends Component<
                     @label='Kind'
                   >
                     <FilterChips
-                      @options={{KIND_FILTERS}}
+                      @options={{this.kindFilters}}
                       @value={{this.docKind}}
                       @onValueChange={{this.setDocKind}}
                       @label='Kind'
+                      data-test-kind-filter
                     />
                   </lc.Slot>
                   <lc.Slot
@@ -514,7 +521,7 @@ export class AuditComplianceDeskIsolated extends Component<
                     </:head>
                     <:body>
                       {{#each this.rows as |row|}}
-                        <tr class='reg-row'>
+                        <tr class='reg-row' data-test-document-row>
                           <td><span class='name-cell'>
                               <span
                                 class='doc-mark'
@@ -656,7 +663,7 @@ export class AuditComplianceDeskIsolated extends Component<
                 </dl>
               </section>
             {{/if}}
-            {{#each ROADMAP as |r|}}
+            {{#each NOT_INCLUDED as |r|}}
               <section class='aside-block'>
                 <h2>{{r.title}}</h2>
                 <p class='muted'>{{r.text}}</p>
@@ -788,13 +795,6 @@ export class AuditComplianceDeskIsolated extends Component<
       .head {
         display: grid;
         gap: var(--boxel-sp-4xs);
-      }
-      .h1 {
-        font-family: var(--boxel-heading-font-family);
-        font-weight: 400;
-        font-size: var(--boxel-font-size-2xl);
-        line-height: 1;
-        text-transform: uppercase;
       }
       .sub {
         max-inline-size: 34rem;

@@ -618,7 +618,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
         : 'neutral';
 
   get agentsOnDuty() {
-    return this.agentPool.length;
+    return this.onDutyIds.size;
   }
 
   get wallQueues() {
@@ -938,6 +938,15 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
       'operator'
     );
   }
+  /** The roles the operator is a member of, as the workflow's role guard
+      reads them: comma-separated Role names. */
+  get operatorRoleNames(): string {
+    let id = this.args.model.operator?.id ?? this.args.model.operatorId;
+    return this.roleList
+      .filter((r) => (r.members ?? []).some((m) => this.sameCard(m?.id, id)))
+      .map((r) => this.roleName(r))
+      .join(',');
+  }
   get myCases() {
     return this.openCases.filter((c) =>
       this.sameCard(
@@ -1054,6 +1063,8 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
     }
   }
 
+  // A rail item may have nothing to open, so the click goes through here.
+  openRailItem = (item: { onOpen?: () => void }) => item.onOpen?.();
   get homeMainRails() {
     return this.homeRails.slice(0, -1);
   }
@@ -1231,6 +1242,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
               : undefined,
           toStateKey: operation === 'run-workflow' ? 'working' : undefined,
           actorName: this.operatorName,
+          actorRoleNames: this.operatorRoleNames,
         } as any,
       );
       let r = result as any;
@@ -1254,6 +1266,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
       toStateKey,
       note,
       actorName: this.operatorName,
+      actorRoleNames: this.operatorRoleNames,
       sla: this.slaFor(card),
     } as any);
   };
@@ -1428,13 +1441,26 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
   acknowledge = async (e: Escalation) => {
     // Direct, attributed write: acknowledgement is the receiving human's own
     // act (not a lifecycle command's), stamped with the desk operator.
+    // Only an open escalation can be acknowledged: a second click, or a row
+    // drawn before the first save landed, must not restamp who and when.
+    if (e.status !== 'open') {
+      this.note(`${e.title} is already ${e.status ?? 'closed'}`);
+      return;
+    }
     (e as any).acknowledgedByName = this.operatorName;
     (e as any).acknowledgedAt = new Date();
     (e as any).status = 'acknowledged';
-    await new SaveCardCommand(this.commandContext).execute({
-      card: e,
-    } as any);
-    this.note(`${e.title} acknowledged by ${this.operatorName}`);
+    try {
+      await new SaveCardCommand(this.commandContext).execute({
+        card: e,
+      } as any);
+      this.note(`${e.title} acknowledged by ${this.operatorName}`);
+    } catch (err: any) {
+      (e as any).acknowledgedByName = undefined;
+      (e as any).acknowledgedAt = undefined;
+      (e as any).status = 'open';
+      this.note(err?.message ?? String(err));
+    }
   };
 
   get setupIncomplete() {
@@ -1475,6 +1501,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
               @active={{eq this.currentTab item.id}}
               @collapsed={{bar.collapsed}}
               @onClick={{fn this.goTab item.id}}
+              data-test-tab={{item.id}}
             />
           {{/each}}
         </SidebarGroup>
@@ -1505,7 +1532,10 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
               <p class='desk-eyebrow'>{{this.appTitle}} · Desk</p>
               <h2 class='desk-h1'>{{this.pageTitle}}</h2>
               {{#if this.pageSubtitle}}
-                <p class='desk-sub'>{{this.pageSubtitle}}</p>
+                <p
+                  class='desk-sub'
+                  data-test-desk-subtitle
+                >{{this.pageSubtitle}}</p>
               {{/if}}
             </header>
 
@@ -1522,7 +1552,11 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
                 >Continue setup</Button>
               </Alert>
             {{/if}}
-            <p class='desk-note' role='status'>{{this.actionNote}}</p>
+            <p
+              class='desk-note'
+              role='status'
+              data-test-desk-note
+            >{{this.actionNote}}</p>
 
             {{#if (eq this.currentTab 'wall')}}
               <section class='desk-stats' aria-label='Desk totals'>
@@ -2385,7 +2419,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
                                 <button
                                   type='button'
                                   class='link-button home-row'
-                                  {{on 'click' item.onOpen}}
+                                  {{on 'click' (fn this.openRailItem item)}}
                                 >
                                   <span>{{item.label}}</span>
                                   <span class='home-meta'>{{item.meta}}</span>
@@ -2466,6 +2500,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
                               @tone='neutral'
                               @appearance='plain'
                               @size='s'
+                              data-test-acknowledge={{e.id}}
                               {{on 'click' (fn this.acknowledge e)}}
                             >Acknowledge</Button></:actions>
                         </Item>
@@ -2499,7 +2534,7 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
                           <button
                             type='button'
                             class='link-button home-row'
-                            {{on 'click' item.onOpen}}
+                            {{on 'click' (fn this.openRailItem item)}}
                           >
                             <span>{{item.label}}</span>
                             <span class='home-meta'>{{item.meta}}</span>
@@ -2617,10 +2652,10 @@ export class SupportDesk extends Component<typeof SupportCaseApp> {
       }
       .desk-h1 {
         font-family: var(--boxel-heading-font-family);
-        font-weight: 400;
-        font-size: 2.5rem; /* ladder 40px page title: no Boxel display token */
-        line-height: 1;
-        text-transform: uppercase;
+        font-size: var(--boxel-heading-font-size);
+        font-weight: var(--boxel-heading-font-weight);
+        line-height: var(--boxel-heading-line-height);
+        letter-spacing: var(--boxel-heading-letter-spacing);
       }
       .desk-sub {
         font-size: var(--boxel-font-size-2xs);

@@ -36,6 +36,11 @@
         "links": {
           "self": "./ListingThumbnails/winter-wonderland.webp"
         }
+      },
+      "license": {
+        "links": {
+          "self": "../License/open-remix"
+        }
       }
     },
     "meta": {

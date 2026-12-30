@@ -14,11 +14,11 @@
           "code": "USD"
         }
       },
-      "listingStatus": "active",
+      "listingStatus": "sold",
       "shipsFrom": "Los Angeles, CA",
       "listingNotes": "VNDS, tried on indoors once. Replacement box \u2014 the original was damaged in storage, disclosed up front. Ships double-boxed.",
       "listedAt": "2026-08-14",
-      "soldAt": null,
+      "soldAt": "2026-08-18",
       "expiresAt": null,
       "photos": {
         "images": [
@@ -34,7 +34,7 @@
       },
       "cardInfo": {
         "name": "Yeezy 350 V2 Zebra \u2014 US 11 \u2014 $220",
-        "summary": "An active listing whose CollectionItem carries the matching listedAt date.",
+        "summary": "A sold listing. Its order is SV-2026-1041.",
         "notes": null,
         "cardThumbnailURL": null
       }
@@ -57,7 +57,7 @@
       },
       "cardInfo.theme": {
         "links": {
-          "self": "../../Theme/site-tools"
+          "self": "../../Theme/desk-collector"
         }
       }
     },

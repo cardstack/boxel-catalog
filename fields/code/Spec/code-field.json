@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Code Field\n\nA string field for source code. The value is the plain text of the code, so it works anywhere a string does.\n\n- **embedded**: a highlighted block with line numbers that scrolls past 24 lines.\n- **edit**: a code editor that grows from 8 to 32 lines.\n- **atom**: the code as one inline token.\n\n```ts\nimport CodeField from '@cardstack/catalog/fields/code/code';\n\n@field script = contains(CodeField, {\n  configuration: { language: 'javascript' },\n});\n```\n\n`language` is `javascript`, `typescript`, `json` or `plain`.\n\n### Showing code that isn't in a field\nThe module also exports the field's two views as components, for a card that keeps its code elsewhere, such as in a linked file:\n\n- `CodeView` takes `@code`, `@language`, `@filename` and `@maxLines`.\n- `CodeEdit` takes `@code`, `@language` and `@onInput`, plus `@labelledBy`, `@describedBy` or `@label` to name the editor, `@minLines`, `@maxLines` and `@readOnly`.\n\n### Non-goals\nDoesn't run, check or format the code.",
+      "ref": {
+        "module": "../code",
+        "name": "CodeField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Code Field",
+      "cardDescription": "Source code as a field: shown highlighted with line numbers, edited in a code editor.",
+      "cardInfo": {
+        "name": "Code Field",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

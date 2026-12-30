@@ -1,0 +1,393 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Service Desk",
+      "summary": "Run a support desk from one screen. Bring your customers, your agents, the hours you answer in and the response times you have promised. You get a live ticket queue that counts what is in progress, at risk, overdue, unclaimed and waiting on the customer, and each ticket opens beside the list so you can reply, add an internal note, change its status, escalate or merge without losing your place. The clocks pause while you wait on the customer, and a ticket can pull up matching knowledge articles. Shown here with sample tickets, queues and policies for an invented company, Northwind; replace them with your own.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/service-desk"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../../service-desk/Spec/apply-sla-policy-command"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../../service-desk/Spec/approve-service-request-command"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../service-desk/Spec/auto-assign-ticket-command"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../service-desk/Spec/components-catalogue-panel"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../service-desk/Spec/components-record"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../service-desk/Spec/enum-select"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../service-desk/Spec/escalate-ticket-command"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../service-desk/Spec/feed"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../service-desk/Spec/incident"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../service-desk/Spec/knowledge-article"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../service-desk/Spec/link-picker"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../service-desk/Spec/merge-tickets-command"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../service-desk/Spec/queue-view"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../service-desk/Spec/queue"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../service-desk/Spec/reply-to-ticket-command"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../service-desk/Spec/schedule"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../service-desk/Spec/service-request"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-clock"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-policy"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-timer-badge"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../service-desk/Spec/sla-timer-field"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../service-desk/Spec/sla"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../service-desk/Spec/suggest-kb-articles-command"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../service-desk/Spec/support-agent"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../service-desk/Spec/support-contact"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket-category"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket-message-field"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket-taxonomy"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket-workspace"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../service-desk/Spec/ticket"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../service-desk/Spec/transition-ticket-status-command"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../service-desk/Spec/utils-initials"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../service-desk/Spec/utils-queue-lens"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../service-desk/Spec/utils-ticket-ref"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../ServiceDesk/main"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../../service-desk/Incident/1234-dashboard-access"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../service-desk/Ticket/1240-report-encoding"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../service-desk/Ticket/1288-invoice-download"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../service-desk/Ticket/checkout-500s"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../service-desk/Incident/1301-mail-outage"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../service-desk/ServiceRequest/1256-laptop-request"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../service-desk/Queue/l1-general"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../service-desk/Queue/l2-technical"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../service-desk/Queue/l3-engineering"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../service-desk/SlaPolicy/standard-support"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../service-desk/SlaPolicy/vip-support"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../service-desk/Schedule/standard-business-hours"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../service-desk/Schedule/around-the-clock"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../service-desk/TicketCategory/access-issues"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../service-desk/TicketCategory/authentication"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../service-desk/TicketCategory/billing"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../service-desk/TicketCategory/how-do-i"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../service-desk/TicketCategory/outage"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../service-desk/SupportContact/20032d20-a7b0-4385-96cd-06b0b8bd870d"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../../service-desk/SupportContact/jane-smith"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../../service-desk/SupportContact/lena-fischer"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../../service-desk/SupportContact/omar-haddad"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../../service-desk/SupportAgent/dana-oyelaran"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../../service-desk/SupportAgent/mike-tan"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../../service-desk/SupportAgent/priya-raman"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../../service-desk/SupportAgent/sam-whitfield"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../../service-desk/KnowledgeArticle/dashboard-faq"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../../service-desk/KnowledgeArticle/invoice-download"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../../service-desk/KnowledgeArticle/password-reset"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../../service-desk/KnowledgeArticle/sso-troubleshooting"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/official"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/customer-support"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/service-desk.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/service-desk.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

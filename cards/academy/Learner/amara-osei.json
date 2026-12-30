@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Amara Osei",
+      "email": "amara.osei@harborline.example",
+      "organisation": "Harborline Logistics",
+      "timezone": "Africa/Accra",
+      "photo": {
+        "url": null,
+        "sourceMode": "url"
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-academy"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../learner",
+        "name": "Learner"
+      }
+    }
+  }
+}

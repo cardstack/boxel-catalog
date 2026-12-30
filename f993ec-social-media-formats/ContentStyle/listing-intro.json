@@ -1,0 +1,92 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "styleName": "Listing intro",
+      "useFor": "What a listing is, what it does, and what's in the box.",
+      "status": "in-use",
+      "minSeconds": 25,
+      "maxSeconds": 30,
+      "hookRule": "The listing's name and promise over a card that's already moving. Worked example: “Trip Planner. 2 days in Bali, planned in 10 seconds.”",
+      "beats": [
+        {
+          "role": "hook",
+          "rule": "name + one-line promise, the listing's own words if its summary has a strong line (<= 8 words), over the card already moving",
+          "feeling": "curiosity: 'what is this?'"
+        },
+        {
+          "role": "problem",
+          "rule": "the job the listing does, shown as the empty or messy starting state (one frame, one caption)",
+          "feeling": "recognition: 'I have that problem'"
+        },
+        {
+          "role": "hero",
+          "rule": "the listing's main feature doing its thing, camera on the change, the computed answer brightest in frame",
+          "feeling": "wow: watching it work"
+        },
+        {
+          "role": "proof",
+          "rule": "two supporting features, fast (1.5-2 s each), each a real field, view or command of the card",
+          "feeling": "'it does more than I thought'"
+        },
+        {
+          "role": "inside",
+          "rule": "what's in the box: the cards, fields, skills and themes the listing ships (from the CardListing), as chips that stack in",
+          "feeling": "confidence: 'it's a real thing I can take'"
+        },
+        {
+          "role": "cta",
+          "rule": "end card: listing name + an ending that fits this video (a question, the payoff restated, or a loop back to the hook), not the same sign-off every time, held ~1.5 s",
+          "feeling": "want: 'I could make that mine'"
+        }
+      ],
+      "captionStyle": "Word pop",
+      "references": [
+        {
+          "url": "https://www.youtube.com/watch?v=oiPI7XMoM4E",
+          "note": "Notion Calendar launch, 90s: a linear tour of what it does, all real UI, no talking head"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=ibUWeTP2tzc",
+          "note": "Framer · Introducing Skills, 30s: opens and closes on the name, the feature used in the middle"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=ovxL42LkKNg",
+          "note": "Cursor · Introducing Cursor for iOS, 74s: the product named over the shot, then what it does"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=xZJZJ7G0J8Y",
+          "note": "Linear · Introducing Linear Mobile, 54s: title card, then the product in a real hand"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=WEJ2cZBT3PA",
+          "note": "Figma · Shared context with Figma Specs, 41s: the new thing, then one oversized button under the pointer"
+        }
+      ],
+      "referenceNote": "Found through web search and a published study of launch videos (November 2026). Matched to this style from their titles and descriptions; not watched end to end."
+    },
+    "relationships": {
+      "formats.0": {
+        "links": {
+          "self": "../VisualFormat/x-video-16x9"
+        }
+      },
+      "formats.1": {
+        "links": {
+          "self": "../VisualFormat/youtube-short-9x16"
+        }
+      },
+      "formats.2": {
+        "links": {
+          "self": "../VisualFormat/linkedin-video-16x9"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../content-style",
+        "name": "ContentStyle"
+      }
+    }
+  }
+}

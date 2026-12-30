@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Entry List\n\nLink it to a Lucky Draw with `draw`. It reads the draw's entry type, entries realm and key field, shows a live count of entries, and filters them by the key field. It changes nothing.\n",
+      "ref": {
+        "module": "../entry-list",
+        "name": "EntryList"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Entry List",
+      "cardDescription": "Lists and searches every entry a lucky draw would gather.",
+      "cardInfo": {
+        "name": "Entry List",
+        "summary": "Lists and searches every entry a lucky draw would gather."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../EntryList/golf-day"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

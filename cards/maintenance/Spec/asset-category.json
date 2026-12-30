@@ -15,7 +15,8 @@
       "cardInfo": {
         "name": "Asset Category",
         "summary": "A class of asset carrying the defaults every asset of that kind inherits — expected life, default criticality, maintaining team."
-      }
+      },
+      "cardDescription": "A class of asset carrying the defaults every asset of that kind inherits — expected life, default criticality, maintaining team."
     },
     "relationships": {
       "linkedExamples.0": {

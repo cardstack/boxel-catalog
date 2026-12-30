@@ -1,0 +1,59 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {},
+      "postId": "p0024",
+      "network": "main",
+      "authorHandle": "arloh",
+      "authorName": "Arlo Haddad",
+      "authorHue": 51,
+      "body": "Who wants to split gas to the crag on Saturday #crag",
+      "createdAt": "2026-10-30T13:19:47Z",
+      "reactions": [
+        {
+          "actor": "taliar",
+          "actorName": "Talia Rasmussen",
+          "actorHue": 28,
+          "kind": "like",
+          "at": "2026-10-30T15:06:24Z"
+        },
+        {
+          "actor": "robin",
+          "actorName": "Robin Vale",
+          "actorHue": 11,
+          "kind": "like",
+          "at": "2026-10-30T18:04:03Z"
+        },
+        {
+          "actor": "lion",
+          "actorName": "Lio Novak",
+          "actorHue": 326,
+          "kind": "like",
+          "at": "2026-10-30T20:00:07Z"
+        },
+        {
+          "actor": "felixa",
+          "actorName": "Felix Abara",
+          "actorHue": 223,
+          "kind": "laugh",
+          "at": "2026-10-30T20:57:21Z"
+        }
+      ],
+      "comments": []
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chorus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../social",
+        "name": "Post"
+      }
+    }
+  }
+}

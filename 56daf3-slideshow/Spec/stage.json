@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Stage\n\nThe part of a Slide Show that shows the slides. Only the slide on stage and its neighbours are mounted, and the move between two slides plays the incoming slide's transition. A Slide Show renders it; it is not used on its own.\n\n## Arguments\n- `@slides`, `@index`, `@prevIndex`, `@forward`: the deck and where it is.\n- `@look`: the frame's shape and default motion. Colours come from the theme.\n- `@presenting`, `@deckTitle`.\n- `@transitionOf`, `@isSkipped`: per-slide settings, looked up by index.\n",
+      "ref": {
+        "module": "../stage",
+        "name": "Stage"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Stage",
+      "cardDescription": "The slides of a Slide Show, with the move between them.",
+      "cardInfo": {
+        "name": "Stage",
+        "summary": "The slides of a Slide Show, with the move between them."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
