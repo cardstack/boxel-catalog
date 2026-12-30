@@ -13882,19 +13882,17 @@ class NewScript extends GlimmerComponent<{
               @label='File name'
               @hint='In this workspace. Use a slash for folders.'
               @error={{this.problem}}
-              as |id|
+              data-test-automation-new-script-name
+              as |id msgId|
             >
-              <div
-                class='new-script__name'
-                data-test-automation-new-script-name
-              >
-                <Input
-                  @controlId={{id}}
-                  @suffix='.js'
-                  @value={{this.path}}
-                  @onInput={{this.setName}}
-                />
-              </div>
+              <Input
+                @controlId={{id}}
+                @suffix='.js'
+                @invalid={{if this.problem true false}}
+                @describedBy={{msgId}}
+                @value={{this.path}}
+                @onInput={{this.setName}}
+              />
             </Field>
             {{#unless this.problem}}
               <div class='new-script__path'>
@@ -13933,10 +13931,6 @@ class NewScript extends GlimmerComponent<{
       .new-script {
         display: grid;
         gap: var(--boxel-sp-sm);
-      }
-      /* Field sizes its control to its content */
-      .new-script__name {
-        justify-self: stretch;
       }
       .new-script__path {
         display: grid;
