@@ -99,7 +99,7 @@ export function runTests() {
       await settled();
       await seekTo(0.05);
       let before = opacity('c');
-      assert.true(before > 0.35 && before < 1, 'the new tile is fading in');
+      assert.true(before > 0.7 && before < 1, 'the new tile is fading in');
 
       state.tiles = ['c', 'a'];
       await settled();

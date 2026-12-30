@@ -29,10 +29,11 @@ const slide = (tile: Sprite, axis: 'x' | 'y') =>
     : [0, 0];
 const slideX = (tile: Sprite) => slide(tile, 'x');
 const slideY = (tile: Sprite) => slide(tile, 'y');
-// Not from 0: a new order can replace every tile on screen at once, and the grid
-// would blink empty. A tile already in view may still be fading in from an
-// earlier change, so it carries on from the opacity it has.
-const fadeIn = (tile: Sprite) => (wasInView(tile) ? 1 : [0.35, 1]);
+// Starts most of the way there: a new order can replace every tile on screen at
+// once, and from a low opacity the whole grid blinks. A tile already in view may
+// still be fading in from an earlier change, so it carries on from the opacity it
+// has.
+const fadeIn = (tile: Sprite) => (wasInView(tile) ? 1 : [0.7, 1]);
 
 interface Signature {
   Args: {
