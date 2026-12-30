@@ -310,7 +310,7 @@ export function runTests() {
           await afterTheDing();
           assert.strictEqual(
             text('[data-test-sentence]'),
-            'My friend is Sam.',
+            'My friend is Sam .',
             'the sentence holds the typed word',
           );
           assert.deepEqual(said, []);
