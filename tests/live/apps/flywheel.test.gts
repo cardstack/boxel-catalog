@@ -259,6 +259,8 @@ export function runTests() {
         Idea: new Set(),
       };
       intercept('_federated-search', (body) => {
+        // A post finds its own readings with a search of its own, by its id.
+        if (body.includes('post.id')) return;
         for (let [type, bodies] of Object.entries(searched))
           if (body.includes(`"${type}"`)) bodies.add(body);
       });
