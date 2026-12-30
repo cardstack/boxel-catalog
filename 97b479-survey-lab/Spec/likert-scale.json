@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": null,
+      "readMe": "## Summary\n\nThe read-only strip Scale questions use to show an answer: the agree/disagree points (or a ladder's rungs), where the AI placed someone (ring), where they moved themselves (diamond) and where they ended up (dot). Other people's final answers can sit behind as faint ticks. `LadderZoom` is the zoomed window used while dragging on a ladder.\n\n## Arguments\n\n| Argument | What it is |\n| -- | -- |\n| `@aiPos` | where the AI placed the answer, 0 to 1 |\n| `@selfPos` | where the person moved it |\n| `@final` | where it ended up |\n| `@others` | other people's finals, drawn faintly |\n| `@mean` | an average marker |\n| `@compact` | a smaller strip for lists |\n| `@labels` | a ladder's rungs, lowest first; default is agree/disagree |\n\n## Import\n\n```ts\nimport { LikertStrip, LadderZoom } from './likert-scale';\n```\n\n## Example\n\n```hbs\n<LikertStrip @aiPos={{0.62}} @selfPos={{0.7}} @final={{0.7}} @others={{this.othersFinals}} />\n```\n\n## Using it\n\nUse it anywhere a scale answer needs showing: Likert Response uses it per statement, and Study Analysis uses it with `@others` to show everyone at once.",
       "ref": {
         "module": "../likert-scale",
         "name": "LikertStrip"

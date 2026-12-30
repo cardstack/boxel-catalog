@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": null,
+      "readMe": "## Summary\n\nThe pictures and videos a study shows, and how they're shown. `MediaView` draws one item (a picture, or a playable video) with an optional spotlight on a region, and opens it full size on click. Participants only see neutral names like \"Screen 1\"; the real label is for the interviewer and researcher. The module also reads a study's stimuli list (`readStimuli`) and the question cards' media maps (`readMedia`), resolving paths against the card.\n\n## Arguments\n\n| Argument | What it is |\n| -- | -- |\n| `@item` | `{ name, image, video? }`: what to show |\n| `@focus` | a region box `[ymin, xmin, ymax, xmax]` on a 0–1000 scale to spotlight |\n| `@focusName` | the region's name, shown with the spotlight |\n| `@play` | start the video playing |\n\n## Import\n\n```ts\nimport { MediaView, readStimuli, readMedia, type Stimulus } from './stimuli';\n```\n\n## Example\n\n```hbs\n<MediaView @item={{this.screen}} @focus={{this.region.box}} @focusName={{this.region.name}} />\n```\n\n## Using it\n\nChoice, Duels and the interview chat use it for picture options and shown screens. Pass the card's id as `base` to `readStimuli`/`readMedia` so relative paths resolve wherever the listing is installed.",
       "ref": {
         "module": "../stimuli",
         "name": "MediaView"

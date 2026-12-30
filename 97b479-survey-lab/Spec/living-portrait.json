@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": null,
+      "readMe": "## Summary\n\nA photo that talks. One AI portrait and five edits of it (blink, two mouth shapes, smile, depth) are cut into layers and performed by Choreo, with lip-sync, blinks, captions and an optional browser voice. An Interviewer can link one so it talks beside the interview chat.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `title` | its name |\n| `portraitPrompt` | how the portrait was described to the image model |\n| `baseImage` | the main portrait |\n| `blinkImage, mouthAImage, mouthOImage, smileImage` | the edits used for blinking, speech and smiling |\n| `depthImage` | a depth map for a slight parallax |\n| `voiceHints` | words used to pick a browser voice |\n| `voicePitch, voiceRate` | voice settings |\n\n## Import\n\n```ts\nimport { LivingPortrait } from './living-portrait';\n```\n\n## Linking to it from another card\n\n```ts\n@field portrait = linksTo(() => LivingPortrait);\n```\n\n```hbs\n<@fields.portrait @format='fitted' />\n```\n\n## Using it\n\n1. Describe the person in `portraitPrompt` and generate: the card makes the base portrait and its edits (uses AI credits).\n2. Pick a voice, or leave it silent with captions.\n3. Link it from an Interviewer's `livingPortrait` so it speaks the interviewer's lines.",
       "ref": {
         "module": "../living-portrait",
         "name": "LivingPortrait"

@@ -39,110 +39,60 @@
       },
       "specs.5": {
         "links": {
-          "self": "../Spec/analysis-data"
+          "self": "../Spec/choice-question"
         }
       },
       "specs.6": {
         "links": {
-          "self": "../Spec/analyst-ai"
+          "self": "../Spec/duels-question"
         }
       },
       "specs.7": {
         "links": {
-          "self": "../Spec/choice-question"
+          "self": "../Spec/haggle-question"
         }
       },
       "specs.8": {
         "links": {
-          "self": "../Spec/duels-question"
+          "self": "../Spec/likert-question"
         }
       },
       "specs.9": {
         "links": {
-          "self": "../Spec/face-signals"
+          "self": "../Spec/likert-response"
         }
       },
       "specs.10": {
         "links": {
-          "self": "../Spec/haggle-question"
+          "self": "../Spec/likert-scale"
         }
       },
       "specs.11": {
         "links": {
-          "self": "../Spec/interviewer-ai"
+          "self": "../Spec/picture-question"
         }
       },
       "specs.12": {
         "links": {
-          "self": "../Spec/likert-ai"
+          "self": "../Spec/reaction"
         }
       },
       "specs.13": {
         "links": {
-          "self": "../Spec/likert-question"
+          "self": "../Spec/recall-question"
         }
       },
       "specs.14": {
         "links": {
-          "self": "../Spec/likert-response"
+          "self": "../Spec/stimuli"
         }
       },
       "specs.15": {
         "links": {
-          "self": "../Spec/likert-scale"
-        }
-      },
-      "specs.16": {
-        "links": {
-          "self": "../Spec/media"
-        }
-      },
-      "specs.17": {
-        "links": {
-          "self": "../Spec/picture-question"
-        }
-      },
-      "specs.18": {
-        "links": {
-          "self": "../Spec/reaction"
-        }
-      },
-      "specs.19": {
-        "links": {
-          "self": "../Spec/recall-question"
-        }
-      },
-      "specs.20": {
-        "links": {
-          "self": "../Spec/stage-bus"
-        }
-      },
-      "specs.21": {
-        "links": {
-          "self": "../Spec/stimuli"
-        }
-      },
-      "specs.22": {
-        "links": {
-          "self": "../Spec/study"
-        }
-      },
-      "specs.23": {
-        "links": {
-          "self": "../Spec/survey-ai"
-        }
-      },
-      "specs.24": {
-        "links": {
-          "self": "../Spec/tool-kit"
-        }
-      },
-      "specs.25": {
-        "links": {
           "self": "../Spec/video-question"
         }
       },
-      "specs.26": {
+      "specs.16": {
         "links": {
           "self": "../Spec/video-response"
         }

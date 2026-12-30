@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": null,
+      "readMe": "## Summary\n\nA per-second chart of attention and expression while someone watched a video, with optional thumbnails, labelled pins for standout moments and a playhead. Clicking it seeks.\n\n## Arguments\n\n| Argument | What it is |\n| -- | -- |\n| `@bins` | the readings over time (from a Video Response's `bins`) |\n| `@duration` | video length in seconds |\n| `@thumbs` | frame thumbnails `{ t, url }` |\n| `@pins` | labelled moments `{ t, label }` |\n| `@cursor` | the current time |\n| `@onSeek` | called with a time when the chart is clicked |\n| `@camera` | whether the camera was on; without it the chart says so |\n\n## Import\n\n```ts\nimport { ReactionTimeline, type Pin } from './reaction';\n```\n\n## Example\n\n```hbs\n<ReactionTimeline @bins={{this.bins}} @duration={{this.duration}} @pins={{this.pins}} @onSeek={{this.seek}} />\n```\n\n## Using it\n\nVideo Response uses it beside its video. Pass `@onSeek` to make the chart scrub the video.",
       "ref": {
         "module": "../reaction",
         "name": "ReactionTimeline"

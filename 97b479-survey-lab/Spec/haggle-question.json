@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": null,
+      "readMe": "## Summary\n\nA short haggling chat with an AI seller character, to find what someone would really pay instead of what they say they'd pay. The seller starts at the list price and never goes below a hidden floor.\n\nEach person's answer is saved as a **Haggle Response** card that links back to the question (`question`) and holds `respondent`, `takenAt`, the raw `data` as JSON and a one-line `summary` the interviewer reads. The study's analysis reads those responses.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `title` | the question's name in the study |\n| `brief` | what whoever asks wants to learn; the interviewer reads it |\n| `product` | what is on sale |\n| `details` | what the buyer is told about it |\n| `currency` | the currency symbol, e.g. $ |\n| `unit` | what the price is per, e.g. \"a month\" |\n| `listPrice` | the asking price |\n| `floorPrice` | the lowest the seller will go; never shown |\n| `seller` | the seller's name |\n| `context` | what the interviewer knows about this person, so the seller can adapt |\n\n## Import\n\n```ts\nimport { HaggleQuestion, HaggleResponse } from './haggle';\n```\n\n## Linking to it from another card\n\n```ts\n@field question = linksTo(() => HaggleQuestion);\n```\n\n```hbs\n<@fields.question @format='fitted' />\n```\n\n## Using it\n\n1. Fill in the product, prices and seller.\n2. Keep `floorPrice` realistic. The chat ends in a deal or a walk-away, and the response records the price either way.\n3. Add it to an Interview Brief's tools, or open it to haggle yourself. Each chat turn uses AI credits.",
       "ref": {
         "module": "../haggle",
         "name": "HaggleQuestion"
