@@ -763,6 +763,16 @@ export function longWhen(d: Date | string | null | undefined): string {
 
 const opsOf = (d: PostDraft) => operations(d) as any;
 
+/**
+ * The one way a person approves. It sends the copy they read (`seen`) with the copy they sign
+ * (`text`, which may carry their own edits), so the realm refuses when the draft has moved on.
+ */
+export const approveDraft = (
+  d: PostDraft,
+  text: string = d.text ?? '',
+  seen: string = d.text ?? '',
+) => opsOf(d).approve({ text, seen });
+
 // ── DraftEditor: the approval desk's editor, also the draft's own page ─────
 // Text bound to the draft's `text` through the `revise` operation on blur (so an agent and a
 // person write the same way). Approval stores `approvedText`, so any later edit reopens review.
@@ -1043,31 +1053,33 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
       [`${this.id}#${index}`]: (e.target as HTMLInputElement).value,
     };
   };
+  /** Clicking a button blurs the box, which saves it: the click's own write waits for that save. */
+  lastSave: Promise<unknown> = Promise.resolve();
   /** Writes the box (and any typed fills) to the draft through `revise`. */
   save = async () => {
     if (!this.dirty || this.closed) return;
     let d = this.d;
     let wasApproved = this.state === 'approved';
     let text = this.stage();
-    await this.exec(
+    this.lastSave = this.exec(
       `save-${this.id}`,
       () => opsOf(d).revise({ text, note: d.reviewNotes ?? null }),
       wasApproved
         ? 'Saved. The edit reopened review: approve it again.'
         : undefined,
     );
+    await this.lastSave;
   };
   approve = async () => {
     if (this.cannotApprove) return;
     let d = this.d;
-    let edited = this.dirty;
+    let seen = this.stored;
     let text = this.stage();
     await this.exec(
       `approve-${this.id}`,
       async () => {
-        if (edited)
-          await opsOf(d).revise({ text, note: d.reviewNotes ?? null });
-        await opsOf(d).approve({});
+        await this.lastSave;
+        await approveDraft(d, text, seen);
       },
       'Approved. It waits in the run of show; post it by hand when its time comes.',
     );
@@ -1086,6 +1098,7 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
     await this.exec(
       `back-${this.id}`,
       async () => {
+        await this.lastSave;
         if (edited)
           await opsOf(d).revise({ text, note: d.reviewNotes ?? null });
         await opsOf(d).requestChanges({ note });
@@ -1765,7 +1778,8 @@ class DraftBase extends Component<typeof PostDraft> {
   };
   approve = (e?: Event) => {
     e?.stopPropagation();
-    return this.run('approve');
+    let text = this.m.text ?? '';
+    return this.run('approve', { text, seen: text });
   };
 }
 
@@ -2198,10 +2212,14 @@ export class PostDraft extends CardDef {
   @field evidence = linksToMany(() => PostSample);
   @field channels = containsMany(StringField);
 
+  // The status counts too: copy edited away from what was approved and back again has been through
+  // `revise`, which reopened review.
   @field isApproved = contains(BooleanField, {
     computeVia: function (this: PostDraft) {
       return (
-        !!this.approvedBy && (this.approvedText ?? '') === (this.text ?? '')
+        ['Approved', 'Posted'].includes(this.status ?? '') &&
+        !!this.approvedBy &&
+        (this.approvedText ?? '') === (this.text ?? '')
       );
     },
   });
@@ -2230,18 +2248,24 @@ export class PostDraft extends CardDef {
     `,
   } satisfies OperationDeclaration;
 
-  /** A person's click. Agents never call this. */
+  /**
+   * A person's click. Agents never call this. `seen` is the stored copy the person read and `text`
+   * the copy they sign. Stored copy that is neither means someone revised it since, so nothing is
+   * approved.
+   */
   @operation static approve = {
     base: 'transform',
-    params: { at: StringField },
+    params: { text: StringField, seen: StringField, at: StringField },
     input: NOW_ISO,
     transformations: bxl`
-      assert(.text != null; "There is no copy to approve.");
-      assert([.text | contains("[[fill")] | all(. == false); "Replace every [[fill: …]] before approving.");
       assert([.status != "Posted", .status != "Dropped"] | all; "This draft is closed.");
+      assert([(.text // "") == params("seen"), (.text // "") == params("text")] | any; "The copy changed since you read it. Read the new version, then approve.");
+      assert((params("text") // "") != ""; "There is no copy to approve.");
+      assert([params("text") | contains("[[fill")] | all(. == false); "Replace every [[fill: …]] before approving.");
+      .text = params("text");
       .approvedBy = actor();
       .approvedAt = params("at");
-      .approvedText = .text;
+      .approvedText = params("text");
       .status = "Approved";
     `,
   } satisfies OperationDeclaration;

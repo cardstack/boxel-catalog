@@ -26,6 +26,7 @@ import type { PostSample } from '../research';
 import type { Play } from '../playbook';
 import {
   DraftEditor,
+  approveDraft,
   draftSignal,
   draftState,
   STATE_LABEL,
@@ -889,15 +890,10 @@ export class StudioSection extends Component<SectionSignature> {
     if (!d || this.goBlocked) return;
     let draft = d;
     let text = this.goText;
-    let edited = text !== (draft.text ?? '');
     this.goActed = [...this.goActed.filter((x) => x !== draft.id), draft.id];
     await this.fw.run(
       `go-${draft.id}`,
-      async () => {
-        let ops = operations(draft) as any;
-        if (edited) await ops.revise({ text, note: draft.reviewNotes ?? null });
-        await ops.approve({});
-      },
+      () => approveDraft(draft, text),
       'Approved. Post it by hand when its time comes.',
     );
     this.clearGoFills(String(draft.id));

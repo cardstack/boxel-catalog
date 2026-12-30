@@ -5,7 +5,6 @@ import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
-import { operations } from '@cardstack/base/operations';
 import { Button } from '@cardstack/pretui/components/button';
 import { EmptyState } from '@cardstack/pretui/components/empty-state';
 import { motion } from 'glimmer-motion';
@@ -16,7 +15,7 @@ import type {
   ResearchRequest,
   Interpretation,
 } from '../research';
-import type { PostDraft, Idea } from '../plan';
+import { approveDraft, type PostDraft, type Idea } from '../plan';
 import type { Play } from '../playbook';
 import type { Account, Deal } from '../network';
 import type { SectionSignature } from './context';
@@ -763,7 +762,7 @@ export class OverviewSection extends Component<SectionSignature> {
   approve = (d: PostDraft) =>
     this.fw.run(
       `approve-${d.id}`,
-      () => (operations(d) as any).approve({ at: null }),
+      () => approveDraft(d),
       'Approved. Post it by hand when its slot comes.',
     );
   approving = (d: PostDraft) => this.fw.isBusy(`approve-${d.id}`);

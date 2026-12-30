@@ -99,7 +99,7 @@ export interface FwData {
   // ── writes ──
   /**
    * Run a write with a busy key and error/notice handling, e.g.
-   * `this.args.fw.run('approve-' + d.id, () => operations(d).approve({}), 'Approved.')`.
+   * `this.args.fw.run('approve-' + d.id, () => approveDraft(d), 'Approved.')`.
    * Errors surface in the app's banner; never swallow them.
    */
   run: (
