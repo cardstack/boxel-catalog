@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": null,
+      "readMe": "## Pack Item\n\nOne line on a trip's packing list. Its `status` is one of: **Need**, **Have it**, **Packed**, **Leave home?** or **Not bringing**.\n\n- The plan fills `need` (how many to bring), `why`, and estimates for `litres` and `kg`. The camera fills `qty` (how many it saw) and `seenAt`.\n- Once the camera finds the actual item, the line links to a **Thing** (`thing`). From then on it shows the Thing's name, category, size and weight through `itemName`, `itemCategory`, `itemLitres` and `itemKg`. Until then, its own values stand.\n- `bag` links the Bag it's packed in. `kind` is `item` (default) or `task` (something to do, not to pack; the camera ignores it).\n- A line imported from the user's own checklist keeps its wording (`fromList`), and the planner leaves it alone. A line copied from an earlier trip links that trip as `inherited`.\n- `leaveWhy` is the AI's suggestion to leave something home, which the user can take or not; `kept` stops it being suggested again.",
       "ref": {
         "module": "../items",
         "name": "PackItem"

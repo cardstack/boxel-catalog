@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": null,
+      "readMe": "## Thing\n\nSomething you own, as the camera saw it. It carries over from trip to trip, so next time the list already knows what you have. The facts live here, and every Pack Item linked to it shows them:\n\n- `name`, `category`, `litres` (packed volume) and `kg`.\n- `photo`, the cut-out \"what it looks like\" picture, with `snapPhoto` and `box` for the whole photo it was cut from. `photos` keeps every photo of it.\n- `storedAt` says where it lives at home in words (\"grey vacuum bag, top of the wardrobe\"), with `storedPhoto` from the **Put away** camera mode.\n- `myNotes` belong to the user only; the AI never writes there. `aiNotes` are what the camera noticed, one per photo.\n\nLink it with `linksTo(() => Thing)` from `./items`.",
       "ref": {
         "module": "../items",
         "name": "Thing"
