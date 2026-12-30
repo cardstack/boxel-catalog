@@ -5,13 +5,6 @@
       "userId": "@priya.nair:boxel.example",
       "managerUserId": "@marcus.webb:boxel.example",
       "year": "2026",
-      "yearStart": "2026-01-01",
-      "yearEnd": "2026-12-31",
-      "allowances": {
-        "vacation": 20,
-        "sick": 10,
-        "personal": 3
-      },
       "schedule": {
         "timezone": "America/New_York",
         "scheduledArrival": "08:30",

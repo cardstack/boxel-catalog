@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Daniel Osei",
+      "userId": "@daniel.osei:boxel.example",
+      "managerUserId": "@hana.yusof:boxel.example",
+      "yearStart": "2027-01-01",
+      "yearEnd": "2027-12-31",
+      "allowances": {
+        "vacation": 18,
+        "sick": 14,
+        "personal": 2
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "employee": {
+        "links": {
+          "self": null
+        }
+      },
+      "calendars.0": {
+        "links": {
+          "self": "../../holiday-calendar/CompanyCalendar/kuala-lumpur-2027"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../leave-year",
+        "name": "LeaveYear"
+      }
+    }
+  }
+}

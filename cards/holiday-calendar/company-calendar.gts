@@ -17,6 +17,7 @@ import DateField from '@cardstack/base/date';
 import DateTimeField from '@cardstack/base/datetime';
 import NumberField from '@cardstack/base/number';
 import enumField from '@cardstack/base/enum';
+import { operation, type OperationDeclaration } from '@cardstack/base/operations';
 // @ts-ignore the base realm's own country list has no declared types
 import { countries } from '@cardstack/base/helpers/country';
 import { concat, fn } from '@ember/helper';
@@ -1817,6 +1818,13 @@ export class CompanyCalendar extends CardDef {
       );
     },
   });
+
+  // A read names the company card and never carries it, so staff who may read
+  // only this card get its days off and not the company's tax number.
+  @operation static read = {
+    base: 'read',
+    links: 'ids',
+  } satisfies OperationDeclaration;
 
   static isolated = CalendarPage;
   static edit = CalendarEdit;

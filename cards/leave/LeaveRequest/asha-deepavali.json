@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ptoType": "vacation",
+      "startDate": "2027-10-25",
+      "endDate": "2027-10-29",
+      "reason": "A week at home.",
+      "requestedDate": "2027-01-11",
+      "userId": "@asha.raman:boxel.example",
+      "managerUserId": "@hana.yusof:boxel.example",
+      "state": "pending",
+      "declared": false,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "employee": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../attendance/leave-request",
+        "name": "LeaveRequest"
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ import {
 } from '@cardstack/pretui/components/data-table';
 import { LoadingState } from '@cardstack/pretui/components/loading-state';
 import { Grid } from '@cardstack/pretui/components/grid';
+import { LeaveApprovals, MyLeave } from '../../leave/leave-sections';
 import type { TrackerView } from '../talent-resource-tracker';
 import { toLocalDate } from '../dates';
 import {
@@ -191,6 +192,10 @@ export class PtoTab extends GlimmerComponent<Signature> {
       @subtitle={{this.subtitle}}
     >
       <:default>
+        {{! The Leave module's own screens. Each draws nothing for someone with
+          no leave year and nobody to approve. }}
+        <LeaveApprovals @context={{@context}} />
+        <MyLeave @context={{@context}} />
         <div class='capacity-row'>
           <span class='capacity-label'>Balance this year</span>
           {{#if this.ptoBalances.length}}

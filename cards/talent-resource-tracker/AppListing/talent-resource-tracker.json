@@ -362,6 +362,131 @@
           "self": "../../shared/Spec/rich-fitted-card"
         }
       },
+      "specs.70": {
+        "links": {
+          "self": "../../../Spec/year-calendar"
+        }
+      },
+      "specs.71": {
+        "links": {
+          "self": "../../attendance/Spec/leave-days"
+        }
+      },
+      "specs.72": {
+        "links": {
+          "self": "../../attendance/Spec/leave-request"
+        }
+      },
+      "specs.73": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/calendar-plan"
+        }
+      },
+      "specs.74": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/calendar-status-field"
+        }
+      },
+      "specs.75": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/company-calendar"
+        }
+      },
+      "specs.76": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/day-reason-field"
+        }
+      },
+      "specs.77": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/gazette"
+        }
+      },
+      "specs.78": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/gazetted-holiday"
+        }
+      },
+      "specs.79": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/holiday-law"
+        }
+      },
+      "specs.80": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/holiday-move-field"
+        }
+      },
+      "specs.81": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/holiday-region"
+        }
+      },
+      "specs.82": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/holiday-standing-field"
+        }
+      },
+      "specs.83": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/ics"
+        }
+      },
+      "specs.84": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/observed-days"
+        }
+      },
+      "specs.85": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/own-day-field"
+        }
+      },
+      "specs.86": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/published-day-field"
+        }
+      },
+      "specs.87": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/replacement-holiday-field"
+        }
+      },
+      "specs.88": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/weekday-field"
+        }
+      },
+      "specs.89": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/world-holidays"
+        }
+      },
+      "specs.90": {
+        "links": {
+          "self": "../../leave/Spec/days-off"
+        }
+      },
+      "specs.91": {
+        "links": {
+          "self": "../../leave/Spec/leave-sections"
+        }
+      },
+      "specs.92": {
+        "links": {
+          "self": "../../leave/Spec/leave-year"
+        }
+      },
+      "specs.93": {
+        "links": {
+          "self": "../../legal/Spec/legal-entity"
+        }
+      },
+      "specs.94": {
+        "links": {
+          "self": "../../legal/Spec/legal-ui"
+        }
+      },
       "examples.0": {
         "links": {
           "self": "../TalentResourceTracker/main"

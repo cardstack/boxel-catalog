@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ptoType": "personal",
+      "startDate": "2027-01-18",
+      "endDate": "2027-01-18",
+      "reason": "Moving house.",
+      "requestedDate": "2027-01-11",
+      "userId": "@mei.tan:boxel.example",
+      "managerUserId": "@hana.yusof:boxel.example",
+      "state": "approved",
+      "declared": true,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "employee": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../attendance/leave-request",
+        "name": "LeaveRequest"
+      }
+    }
+  }
+}

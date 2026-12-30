@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Leave Days\n\n- `countLeave(leave, dayOff?)`: the days a request uses up, and the days off inside it that it doesn't.\n- `leaveDays(leave, dayOff?)`: how many days that is.\n- `leaveBalances(allowances, requests, yearStart, yearEnd, dayOff?)`: allowed, used and left for vacation, sick and personal leave. Only approved requests count, and a day covered twice counts once.\n\n```ts\nimport { countLeave, leaveBalances, leaveDays } from '@cardstack/catalog/cards/attendance/leave-days';\n```\n\n`dayOff` comes from `daysOffIn` in `leave/days-off`. Without it every calendar day counts. Parental and unpaid leave count every day either way.",
+      "ref": {
+        "module": "../leave-days",
+        "name": "leaveBalances"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Leave Days",
+      "cardDescription": "Counts the days a request uses, and the days left in the year.",
+      "cardInfo": {
+        "name": "Leave Days",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

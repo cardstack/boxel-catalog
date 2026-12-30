@@ -1,0 +1,82 @@
+// Which days nobody works, read from the company calendars a leave year links
+// to. A holiday counts from the day the calendar is published, on the day staff
+// were told, so moving and publishing it again moves every balance with it.
+
+import type { DayOff, DayOffLookup } from '../attendance/leave-days';
+import {
+  workWeekOf,
+  type CalendarLike,
+} from '../holiday-calendar/calendar-plan';
+import { isoDayOf, weekdayOf } from '../holiday-calendar/observed-days';
+
+export interface LeaveCalendarLike extends CalendarLike {
+  year?: number | null;
+  status?: string | null;
+  publishedDays?:
+    | { name?: string | null; observedOn?: Date | string | null }[]
+    | null;
+}
+
+export type LeaveCalendars =
+  | (LeaveCalendarLike | null | undefined)[]
+  | null
+  | undefined;
+
+/**
+ * False while a linked calendar, or the region its work week comes from, is
+ * loading or can't be read. A count made then would charge for weekends.
+ */
+export function calendarsReady(calendars: LeaveCalendars): boolean {
+  return (calendars ?? []).every((c) => Boolean(c && (c.restDay || c.region)));
+}
+
+/** Undefined with no calendars linked: every day then counts as leave. */
+export function daysOffIn(calendars: LeaveCalendars): DayOffLookup | undefined {
+  let list = (calendars ?? []).filter(Boolean) as LeaveCalendarLike[];
+  if (!list.length) {
+    return undefined;
+  }
+  let holidays = new Map<string, DayOff>();
+  for (let calendar of list) {
+    if (calendar.status !== 'published') {
+      continue;
+    }
+    for (let day of calendar.publishedDays ?? []) {
+      let on = isoDayOf(day.observedOn);
+      if (on) {
+        holidays.set(on, { name: day.name || 'Holiday', holiday: true });
+      }
+    }
+  }
+  let weeks = new Map(list.map((c) => [c.year, workWeekOf(c)]));
+  // A year with no calendar yet keeps the work week of the last one linked.
+  let usual = workWeekOf(list[list.length - 1]!);
+  return (day) => {
+    let holiday = holidays.get(day);
+    if (holiday) {
+      return holiday;
+    }
+    let week = weeks.get(Number(day.slice(0, 4))) ?? usual;
+    let weekday = weekdayOf(day);
+    return weekday === week.restDay || week.offDays.includes(weekday)
+      ? { name: weekday, holiday: false }
+      : undefined;
+  };
+}
+
+interface YearLike {
+  yearStart?: Date | string | null;
+  yearEnd?: Date | string | null;
+}
+
+/** The leave year a day falls in. One with no first or last day is open-ended. */
+export function yearFor<T extends YearLike>(
+  years: T[],
+  day: string,
+): T | undefined {
+  return years.find((y) => {
+    let from = isoDayOf(y.yearStart);
+    let to = isoDayOf(y.yearEnd);
+    return (!from || day >= from) && (!to || day <= to);
+  });
+}

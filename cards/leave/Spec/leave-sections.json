@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Leave Sections\n\nTwo components that the Leave app, Time Card and the Talent & Resource Tracker share.\n\n- `MyLeave`: the signed-in person's days left, request form and requests. Pass `@showYear={{true}}` to draw the year as well. The `empty` block shows when they have no Leave Year.\n- `LeaveApprovals`: the requests waiting on the signed-in manager. It draws nothing for someone who manages nobody.\n\n```ts\nimport { LeaveApprovals, MyLeave } from '@cardstack/catalog/cards/leave/leave-sections';\n```\n\n```hbs\n<MyLeave @context={{@context}} @showYear={{true}}>\n  <:empty>No leave year for you yet.</:empty>\n</MyLeave>\n<LeaveApprovals @context={{@context}} />\n```\n\nBoth show a dash in place of a number until every request and calendar has loaded.",
+      "ref": {
+        "module": "../leave-sections",
+        "name": "MyLeave"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Leave Sections",
+      "cardDescription": "My leave and leave to approve, for any app that needs them.",
+      "cardInfo": {
+        "name": "Leave Sections",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Days Off\n\n`daysOffIn(calendars)` answers a function that says why nobody works on a day, or nothing when it is a working day. It reads the work week and the published holidays of the Company Calendars it is given. Pass it to `countLeave`, `leaveDays` or `leaveBalances`.\n\n```ts\nimport { calendarsReady, daysOffIn, yearFor } from '@cardstack/catalog/cards/leave/days-off';\n```\n\n- `calendarsReady(calendars)`: false until each calendar's work week can be read. Don't show a count before then.\n- `yearFor(years, day)`: the leave year a day falls in.\n\nA holiday counts from when its calendar is published. A year with no calendar keeps the work week of the last one given.",
+      "ref": {
+        "module": "../days-off",
+        "name": "daysOffIn"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Days Off",
+      "cardDescription": "Which days nobody works, read from company calendars.",
+      "cardInfo": {
+        "name": "Days Off",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
