@@ -5,7 +5,6 @@
 // timing, the stage wiring and the play head live here, once.
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
-// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { afterSettle } from 'glimmer-motion';
 import { STAGE_W, timecode } from '../lib/reverie';
 

@@ -12,9 +12,7 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { modifier } from 'ember-modifier';
-// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { Choreo } from '@cardstack/choreo';
-// @ts-expect-error the host serves this module; the catalog type check has no declarations for it
 import { motion } from 'glimmer-motion';
 import { isLiveRender } from '@cardstack/base/render-context';
 import { PlayHead, ScoreStage, fitStage, type ScoreClock } from './score';
