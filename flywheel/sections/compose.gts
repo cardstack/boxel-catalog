@@ -1089,7 +1089,7 @@ export class ComposeSection extends Component<SectionSignature> {
             <div class='blanks'>
               <b>⚠ Fill the blanks</b>
               <div class='blank-grid'>
-                {{#each this.blanks as |k|}}
+                {{#each this.blanks key='t' as |k|}}
                   <label>{{k.label}}
                     <Input
                       @type='text'

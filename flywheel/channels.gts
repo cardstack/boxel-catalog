@@ -95,7 +95,7 @@ export class PromoChannel extends CardDef {
 
   @field name = contains(StringField);
   @field url = contains(StringField);
-  /** "US / Global" or "Malaysia". */
+  /** Where its people are, e.g. "Global" or a city. Channels are grouped by it. */
   @field region = contains(StringField);
   /** Reddit, Launch platform, Content platform, Community, Discord, Event. */
   @field platform = contains(StringField);
@@ -114,6 +114,30 @@ export class PromoChannel extends CardDef {
   });
 
   static embedded = ChannelEmbedded;
+}
+
+// ── Filter ────────────────────────────────────────────────────────────────
+// One filter for both lists of channels: the Channels section and the Channel finder.
+export type ChannelShow = 'all' | 'promo' | 'engage';
+export const CHANNEL_SHOW: { value: ChannelShow; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'promo', label: 'Self-promo OK' },
+  { value: 'engage', label: 'Engage only' },
+];
+export function filterChannels(
+  channels: PromoChannel[],
+  show: ChannelShow,
+  search: string,
+): PromoChannel[] {
+  let q = search.trim().toLowerCase();
+  return channels.filter(
+    (c) =>
+      (show === 'all' || (show === 'promo') === !!c.allowSelfPromotion) &&
+      (!q ||
+        [c.name, c.platform, c.region, c.rules, c.promoWhen].some((v) =>
+          (v ?? '').toLowerCase().includes(q),
+        )),
+  );
 }
 
 // ── Posts ─────────────────────────────────────────────────────────────────
@@ -330,7 +354,6 @@ export class ChannelPost extends CardDef {
 // ── Finder ────────────────────────────────────────────────────────────────
 // One card to find a channel to engage in, and start a post for it.
 
-type Show = 'engage' | 'promo' | 'all';
 // @ts-expect-error import.meta is valid ESM but TS detects .gts as CJS
 const here = import.meta.url;
 const query = (name: string, sortBy: string) =>
@@ -342,7 +365,7 @@ const query = (name: string, sortBy: string) =>
 
 class FinderIsolated extends Component<typeof ChannelFinder> {
   @tracked q = '';
-  @tracked show: Show = 'engage';
+  @tracked show: ChannelShow = 'engage';
   @tracked error = '';
 
   get realms() {
@@ -363,15 +386,10 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
   );
 
   get channels() {
-    let q = this.q.trim().toLowerCase();
-    return ((this.channelData?.instances ?? []) as PromoChannel[]).filter(
-      (c) =>
-        (this.show === 'all' ||
-          (this.show === 'promo') === !!c.allowSelfPromotion) &&
-        (!q ||
-          [c.name, c.platform, c.region, c.rules, c.promoWhen].some((v) =>
-            (v ?? '').toLowerCase().includes(q),
-          )),
+    return filterChannels(
+      (this.channelData?.instances ?? []) as PromoChannel[],
+      this.show,
+      this.q,
     );
   }
   get posts() {
@@ -380,12 +398,8 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
     );
   }
   search = (v: string) => (this.q = v);
-  setShow = (s: string) => (this.show = s as Show);
-  showOptions = [
-    { value: 'engage', label: 'Engage only' },
-    { value: 'promo', label: 'Self-promo OK' },
-    { value: 'all', label: 'All' },
-  ];
+  setShow = (s: string) => (this.show = s as ChannelShow);
+  showOptions = CHANNEL_SHOW;
   open = (c: CardDef, format = 'isolated') =>
     (this.args as any).viewCard?.(c, format);
   write = async (c: PromoChannel) => {
@@ -441,6 +455,7 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
         @value={{this.q}}
         @onInput={{this.search}}
         aria-label='Search channels'
+        data-test-channel-search
       />
       <FilterChips
         @options={{this.showOptions}}
@@ -453,7 +468,7 @@ class FinderIsolated extends Component<typeof ChannelFinder> {
       <p class='m'>{{this.channels.length}} channels</p>
       <div class='list'>
         {{#each this.channels key='id' as |c|}}
-          <div class='row ch'>
+          <div class='row ch' data-test-channel={{c.name}}>
             <button
               type='button'
               class='open'

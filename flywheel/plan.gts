@@ -1148,7 +1148,7 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
               <code>[[fill: …]]</code>
               marker when you leave the field. Nothing with a blank can be
               approved.</p>
-            {{#each this.blanks as |b|}}
+            {{#each this.blanks key='inputId' as |b|}}
               <div class='blank'>
                 <label for={{b.inputId}}>{{b.prompt}}</label>
                 <Input
@@ -1157,6 +1157,7 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
                   @value={{b.value}}
                   @placeholder='The real detail'
                   @readonly={{this.closed}}
+                  data-test-draft-blank={{b.index}}
                   {{on 'input' (fn this.setFill b.index)}}
                   {{on 'change' this.save}}
                 />
@@ -1221,6 +1222,7 @@ export class DraftEditor extends GlimmerComponent<DraftEditorSignature> {
             @tone='primary'
             @disabled={{this.cannotApprove}}
             @busy={{this.approving}}
+            data-test-draft-approve
             {{on 'click' this.approve}}
           >{{this.approveLabel}}</Button>
           {{#unless this.closed}}

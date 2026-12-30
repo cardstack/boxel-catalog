@@ -509,6 +509,7 @@ class AppIsolated extends Component<typeof FlywheelApp> implements FwData {
               {{on 'click' (fn this.goGroup g.id)}}
             >{{g.label}}{{#if g.badge}}<span
                   class='badge'
+                  data-test-needs-you
                 >{{g.badge}}</span>{{/if}}</button>
           {{/each}}
         </nav>

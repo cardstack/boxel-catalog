@@ -1489,6 +1489,9 @@ class ConversationIsolated extends ConversationBase {
   get rankValue() {
     return this.rankDraft || String(this.m.rank ?? '');
   }
+  get stageValue() {
+    return this.stageDraft || this.stage;
+  }
   @tracked noteDraft = '';
   @tracked busy = false;
   @tracked error = '';
@@ -1564,13 +1567,19 @@ class ConversationIsolated extends ConversationBase {
     e.preventDefault();
     this.busy = true;
     this.error = '';
+    let { rankDraft, stageDraft, noteDraft } = this;
     try {
+      // Only what was changed here is sent: null leaves the realm's own value, which someone may
+      // have moved since this card was opened.
       await (operations(this.args.model) as any).revise({
-        rank: Number(this.rankDraft || this.m.rank || 0),
-        stage: this.stageDraft || this.stage,
-        note: this.noteDraft,
+        rank: rankDraft ? Number(rankDraft) : null,
+        stage: stageDraft || null,
+        note: noteDraft,
       });
-      this.noteDraft = '';
+      // Sent, so back to following the card, unless it was edited again during the save.
+      if (this.rankDraft === rankDraft) this.rankDraft = '';
+      if (this.stageDraft === stageDraft) this.stageDraft = '';
+      if (this.noteDraft === noteDraft) this.noteDraft = '';
     } catch (err: any) {
       this.error = err?.message ?? String(err);
     } finally {
@@ -1648,16 +1657,17 @@ class ConversationIsolated extends ConversationBase {
               <label>Rank
                 <Input
                   @type='number'
-                  min='1'
+                  min='0'
                   max='9'
                   @value={{this.rankValue}}
+                  data-test-revise-rank
                   {{on 'input' this.setRank}}
                 /></label>
               <label>Stage
                 <NativeSelect {{on 'change' this.setStage}}>
                   {{#each this.stages as |s|}}<option
                       value={{s}}
-                      selected={{eq s this.stage}}
+                      selected={{eq s this.stageValue}}
                     >{{s}}</option>{{/each}}
                 </NativeSelect>
               </label>
@@ -1667,6 +1677,7 @@ class ConversationIsolated extends ConversationBase {
                 @type='text'
                 @placeholder='Volume halved since the last sweep'
                 @value={{this.noteDraft}}
+                data-test-revise-note
                 {{on 'input' this.setNote}}
               /></label>
             <Button
@@ -1674,6 +1685,7 @@ class ConversationIsolated extends ConversationBase {
               @appearance='accent'
               @busy={{this.busy}}
               type='submit'
+              data-test-revise-save
             >Save revision</Button>
             {{#if this.error}}<Callout
                 @tone='danger'
@@ -1940,6 +1952,7 @@ export class Conversation extends CardDef {
     append: { to: 'evidence', value: card(params('post')) },
   } satisfies OperationDeclaration;
 
+  /** A null rank or stage keeps the stored one, so a note alone never undoes someone's newer rank. */
   @operation static revise = {
     base: 'transform',
     params: {
@@ -1950,11 +1963,11 @@ export class Conversation extends CardDef {
     },
     input: bxl`. + { at: TEXT(NOW(); "yyyy-mm-dd") + "T" + TEXT(NOW(); "hh:mm:ss") + "Z" }`,
     transformations: bxl`
-      assert(["Emerging", "Rising", "Peak", "Fading", "Gone", "Watch"] | any(. == params("stage")); "Stage must be Emerging, Rising, Peak, Fading, Gone or Watch.");
-      assert([params("rank") >= 0, params("rank") <= 9] | all; "Rank is 0 to 9; 1 to 3 is the top 3.");
-      .rank = params("rank");
-      .stage = params("stage");
-      .revisions = .revisions + [{ at: params("at"), rank: params("rank"), stage: params("stage"), note: params("note") }];
+      assert(["Emerging", "Rising", "Peak", "Fading", "Gone", "Watch", null] | any(. == params("stage")); "Stage must be Emerging, Rising, Peak, Fading, Gone or Watch.");
+      assert([(params("rank") // 0) >= 0, (params("rank") // 0) <= 9] | all; "Rank is 0 to 9; 1 to 3 is the top 3.");
+      .rank = (params("rank") // .rank);
+      .stage = (params("stage") // .stage);
+      .revisions = .revisions + [{ at: params("at"), rank: .rank, stage: .stage, note: params("note") }];
     `,
   } satisfies OperationDeclaration;
 

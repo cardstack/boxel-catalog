@@ -1055,7 +1055,7 @@ export class StudioSection extends Component<SectionSignature> {
                 @parts={{this.goView.parts}}
                 @quoteOf={{this.goView.quoteOf}}
               />
-              {{#each this.goView.blanks as |b|}}
+              {{#each this.goView.blanks key='inputId' as |b|}}
                 <div class='go-fill'>
                   <label for={{b.inputId}}>Fill the blank: {{b.prompt}}</label>
                   <Input

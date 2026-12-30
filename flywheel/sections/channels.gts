@@ -5,46 +5,44 @@ import { SearchInput } from '@cardstack/pretui/components/search-input';
 import { FilterChips } from '@cardstack/pretui/components/filter-chips';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import {
+  CHANNEL_SHOW,
+  filterChannels,
+  type ChannelShow,
+  type PromoChannel,
+} from '../channels';
 import type { SectionSignature } from './context';
 
-type Filter = 'all' | 'promo' | 'engage';
+const NO_REGION = 'No region set';
 
 export class ChannelsSection extends Component<SectionSignature> {
-  @tracked filter: Filter = 'all';
+  @tracked filter: ChannelShow = 'all';
   @tracked q = '';
 
   get shown() {
-    let q = this.q.trim().toLowerCase();
-    let all = this.args.fw.channels.filter(
-      (c) =>
-        !q ||
-        [c.name, c.platform, c.region, c.rules, c.promoWhen].some((v) =>
-          (v ?? '').toLowerCase().includes(q),
-        ),
-    );
-    if (this.filter === 'promo') return all.filter((c) => c.allowSelfPromotion);
-    if (this.filter === 'engage')
-      return all.filter((c) => !c.allowSelfPromotion);
-    return all;
+    return filterChannels(this.args.fw.channels, this.filter, this.q);
   }
+  /** Every match, under the region its card names. */
   get groups() {
-    return ['US / Global', 'Malaysia']
-      .map((region) => ({
-        region,
-        rows: this.shown.filter((c) => c.region === region),
-      }))
-      .filter((g) => g.rows.length);
+    let byRegion = new Map<string, PromoChannel[]>();
+    for (let c of this.shown) {
+      let region = c.region?.trim() || NO_REGION;
+      byRegion.set(region, [...(byRegion.get(region) ?? []), c]);
+    }
+    return [...byRegion]
+      .map(([region, rows]) => ({ region, rows }))
+      .sort(
+        (a, b) =>
+          Number(a.region === NO_REGION) - Number(b.region === NO_REGION) ||
+          a.region.localeCompare(b.region),
+      );
   }
   get promoCount() {
     return this.args.fw.channels.filter((c) => c.allowSelfPromotion).length;
   }
-  setFilter = (f: string) => (this.filter = f as Filter);
+  setFilter = (f: string) => (this.filter = f as ChannelShow);
   search = (v: string) => (this.q = v);
-  filterOptions = [
-    { value: 'all', label: 'All' },
-    { value: 'promo', label: 'Self-promo OK' },
-    { value: 'engage', label: 'Engage only' },
-  ];
+  filterOptions = CHANNEL_SHOW;
 
   <template>
     <section class='head'>
@@ -63,6 +61,7 @@ export class ChannelsSection extends Component<SectionSignature> {
           @value={{this.q}}
           @onInput={{this.search}}
           aria-label='Search channels'
+          data-test-channel-search
         /></div>
       <FilterChips
         @options={{this.filterOptions}}
@@ -73,11 +72,20 @@ export class ChannelsSection extends Component<SectionSignature> {
     </section>
 
     {{#each this.groups as |g|}}
-      <section class='group' aria-label={{g.region}}>
+      <section
+        class='group'
+        aria-label={{g.region}}
+        data-test-channel-group={{g.region}}
+      >
         <h2>{{g.region}} · {{g.rows.length}}</h2>
         <div class='list'>
           {{#each g.rows key='id' as |c|}}
-            <button type='button' class='row' {{on 'click' (fn @fw.open c)}}>
+            <button
+              type='button'
+              class='row'
+              data-test-channel={{c.name}}
+              {{on 'click' (fn @fw.open c)}}
+            >
               {{#let (@fw.cmp c) as |C|}}<C
                   @format='embedded'
                   @displayContainer={{false}}
