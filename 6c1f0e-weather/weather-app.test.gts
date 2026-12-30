@@ -45,12 +45,13 @@ interface Call {
   source: string;
   payload: Record<string, unknown>;
   answer: (celsius: number) => Promise<void>;
+  reject: () => Promise<void>;
 }
 
 // The app with its calls held until the test answers them, in any order.
-function appWith(keys: Keys) {
+function appWith(keys: Keys, locations = [lisbon, dubai]) {
   let calls: Call[] = [];
-  const app = new WeatherApp({ units: 'metric', locations: [lisbon, dubai] });
+  const app = new WeatherApp({ units: 'metric', locations });
   let view!: HeldApp;
   class HeldApp extends WeatherAppView {
     constructor(owner: any, args: any) {
@@ -63,13 +64,17 @@ function appWith(keys: Keys) {
       source: string,
       payload: Record<string, unknown>,
     ): Promise<T> {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         calls.push({
           family,
           source,
           payload,
           answer: async (celsius) => {
             resolve(answerTo(family, payload, celsius) as T);
+            await flush();
+          },
+          reject: async () => {
+            reject(new Error('No answer'));
             await flush();
           },
         });
@@ -164,6 +169,7 @@ function tile(name: string) {
 }
 
 const SAMPLE = '[data-test-weather-sample]';
+const PROBLEM = '[data-test-weather-problem]';
 
 export function runTests() {
   module('Unit | weather app sample data', function () {
@@ -284,12 +290,98 @@ export function runTests() {
       });
       await flush();
       assert.dom(tile('Lisbon')).hasText('—', 'not the old reading');
-      assert.strictEqual(
-        held.calls.filter((c) => c.payload.lat === lisbon.geo.lat).length,
-        2,
+      assert.deepEqual(
+        held.calls.map((c) => c.payload.lat),
+        [lisbon.geo.lat, lisbon.geo.lat],
+        'Dubai, still on its way, is not asked for again',
       );
       await held.answer(lisbon, 'metric', 12);
       assert.dom(tile('Lisbon')).hasText('12°');
+      await held.answer(dubai, 'metric', 33, first);
+      assert.dom(tile('Dubai')).hasText('33°');
+    });
+
+    test('only a failure that still matters is shown', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      let [, lisbonForecast, dubaiCurrent] = held.calls.splice(0);
+      await click('[data-test-weather-remove="Lisbon"]');
+      await lisbonForecast.reject();
+      assert.dom(PROBLEM).doesNotExist('its place was removed');
+
+      held.view.setUnits('imperial');
+      await flush();
+      await dubaiCurrent.reject();
+      assert.dom(PROBLEM).doesNotExist('its units are no longer shown');
+
+      let withOwnKey = held.calls.splice(0);
+      keys.shared = 'ready';
+      await flush();
+      await withOwnKey[0].reject();
+      assert.dom(PROBLEM).doesNotExist('its key is no longer used');
+      await held.answer(dubai, 'imperial', 10);
+      assert.dom(tile('Dubai')).hasText('50°');
+
+      await click('[data-test-weather-place="Dubai"]');
+      await flush();
+      let air = held.calls.find((c) => c.family === 'airQuality')!;
+      held.view.setUnits('metric');
+      await flush();
+      await air.reject();
+      assert.dom(PROBLEM).doesNotExist('air quality follows the same rule');
+
+      await held.calls.find((c) => c.payload.units === 'metric')!.reject();
+      assert.dom(PROBLEM).exists('a current failure is shown');
+    });
+
+    test('a failure is shown even after another load has started', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      let [, , dubaiCurrent] = held.calls;
+      held.view.addCity({ name: 'Porto', country: 'PT', lat: 41.1, lon: -8.6 });
+      await flush();
+      await dubaiCurrent.reject();
+      assert.dom(PROBLEM).exists();
+    });
+
+    test('a place without both coordinates asks for them, not for weather', async function (assert) {
+      let keys = new Keys();
+      let cleared = new WeatherLocation({
+        name: 'Lisbon',
+        country: 'PT',
+        geo: new GeoPointField({ lat: 38.7, lon: null as unknown as number }),
+      });
+      let nullIsland = new WeatherLocation({
+        name: 'Null Island',
+        geo: new GeoPointField({ lat: 0, lon: 0 }),
+      });
+      let held = appWith(keys, [cleared, nullIsland, dubai]);
+      await held.render();
+      assert.dom(SAMPLE).exists();
+      assert.dom(tile('Lisbon')).hasText('—', 'no sample weather either');
+
+      keys.own = 'ready';
+      await flush();
+      assert.deepEqual(
+        held.calls.map((c) => c.payload.lat),
+        [0, 0, dubai.geo.lat, dubai.geo.lat],
+      );
+      await held.answer(nullIsland, 'metric', 28);
+      assert.dom(tile('Null Island')).hasText('28°');
+      assert
+        .dom('[data-test-weather-place="Lisbon"]')
+        .includesText('Needs a latitude and a longitude');
+
+      held.calls.length = 0;
+      await click('[data-test-weather-place="Lisbon"]');
+      await flush();
+      assert.dom('[data-test-weather-needs-coordinates]').exists();
+      assert.dom('[data-test-weather-radar]').doesNotExist();
+      assert.strictEqual(held.calls.length, 0);
     });
 
     test('an earlier load never replaces a later one, even in the same instant', async function (assert) {

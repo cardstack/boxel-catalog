@@ -22,6 +22,7 @@ import {
   type OperationDeclaration,
 } from '@cardstack/base/operations';
 import GeoPointField from '@cardstack/catalog/fields/geo-point/geo-point';
+import { hasValidCoordinates } from '@cardstack/catalog/fields/geo-point/util/index';
 import { realmURL, type KeyReadiness } from '@cardstack/runtime-common';
 import { Alert } from '@cardstack/pretui/components/alert';
 import { Button } from '@cardstack/pretui/components/button';
@@ -483,6 +484,11 @@ function questionOf(location: WeatherLocation, units: Units): string {
   return `${coordinatesOf(location)}|${units}`;
 }
 
+interface PendingRequest {
+  source: KeySource;
+  units: Units;
+}
+
 // A secure window request that would let the app call, with what the
 // app's prompt says about it.
 interface KeyRequest {
@@ -528,10 +534,11 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
   @tracked matches: CityMatch[] = [];
   @tracked searchMessage: string | undefined;
   places = new TrackedMap<string, PlaceWeather>();
-  // The latest request for each thing asked. Restarting a load doesn't stop
-  // the calls it already made, so an answer counts only while its request is
-  // still the latest. Removing a place forgets its requests.
-  #latest = new Map<string, object>();
+  // The latest request still on its way for each thing asked. Restarting a
+  // load doesn't stop the calls it already made, so an answer or a failure
+  // counts only while its request is here. Removing a place forgets its
+  // requests.
+  #pending = new Map<string, PendingRequest>();
   #openedWindow = false;
   // The key the app last started loading with, kept out of tracking: the
   // modifier that starts a load must not re-run because the load changed
@@ -661,6 +668,9 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
 
   weatherFor(index: number): PlaceWeather | undefined {
     let location = this.args.model.locations[index];
+    if (!hasValidCoordinates(location?.geo)) {
+      return undefined;
+    }
     return this.showsSample
       ? sampleWeather(location, this.units)
       : this.places.get(questionOf(location, this.units));
@@ -683,7 +693,9 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
             : undefined,
         removeLabel: `Remove ${location.name}${country ? `, ${country}` : ''}`,
         temp: weather ? `${Math.round(weather.current.main.temp)}°` : '—',
-        condition: weather?.current.weather[0]?.description,
+        condition: hasValidCoordinates(location.geo)
+          ? weather?.current.weather[0]?.description
+          : 'Needs a latitude and a longitude',
         range: today
           ? `H:${Math.round(today.max)}° L:${Math.round(today.min)}°`
           : undefined,
@@ -783,51 +795,76 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
     }
   });
 
-  // Notes a request as the latest for what it asks. The function it returns
-  // says whether that's still so.
-  ask(what: string): () => boolean {
-    let request = {};
-    this.#latest.set(what, request);
-    return () => this.#latest.get(what) === request;
+  // Makes a request and keeps its answer, unless a later request for the same
+  // thing, or the place's removal, has overtaken it. A failure is a problem
+  // only if it also concerns the units and the key in use now.
+  async ask<T>(
+    what: string,
+    request: PendingRequest,
+    get: () => Promise<T>,
+    keep: (answer: T) => void,
+  ): Promise<void> {
+    this.#pending.set(what, request);
+    let isLatest = () => this.#pending.get(what) === request;
+    try {
+      let answer = await get();
+      if (isLatest()) {
+        keep(answer);
+      }
+    } catch (err) {
+      let { source, units } = request;
+      if (
+        isLatest() &&
+        units === this.units &&
+        (this.source ?? source) === source
+      ) {
+        this.fail(err, source);
+      }
+    } finally {
+      if (isLatest()) {
+        this.#pending.delete(what);
+      }
+    }
   }
 
-  // Gets the weather for the places that have none yet, or for all of them
-  // when it should be `fresh`.
+  // Gets the weather for the places that have none yet and none on its way,
+  // or for all of them when it should be `fresh`. A place without both
+  // coordinates can't be asked about.
   load = restartableTask(async (source: KeySource, fresh: boolean) => {
     let units = this.units;
     let askedAt = new Date();
-    let wanted = this.args.model.locations.filter(
-      (l) => fresh || !this.places.get(questionOf(l, units))?.weather,
-    );
-    try {
-      await Promise.all(
-        wanted.map(async (location) => {
-          let question = questionOf(location, units);
-          let isLatest = this.ask(question);
-          let at = {
-            lat: location.geo.lat,
-            lon: location.geo.lon,
-            units,
-          };
-          let [current, forecast] = await Promise.all([
-            this.call<CurrentResponse>('current', source, at),
-            this.call<ForecastResponse>('forecast', source, at),
-          ]);
-          if (isLatest()) {
-            let weather = toWeather(current, forecast);
+    let wanted = this.args.model.locations.filter((l) => {
+      let question = questionOf(l, units);
+      return (
+        hasValidCoordinates(l.geo) &&
+        (fresh ||
+          (!this.places.get(question)?.weather &&
+            this.#pending.get(question)?.source !== source))
+      );
+    });
+    await Promise.all(
+      wanted.map((location) => {
+        let question = questionOf(location, units);
+        let at = { lat: location.geo.lat, lon: location.geo.lon, units };
+        return this.ask(
+          question,
+          { source, units },
+          () =>
+            Promise.all([
+              this.call<CurrentResponse>('current', source, at),
+              this.call<ForecastResponse>('forecast', source, at),
+            ]),
+          ([current, forecast]) =>
             this.places.set(question, {
               ...this.places.get(question),
-              weather,
+              weather: toWeather(current, forecast),
               askedAt,
-            });
-          }
-        }),
-      );
-      if (this.selected !== undefined) {
-        await this.loadDetail.perform(this.selected, fresh);
-      }
-    } catch (err) {
-      this.fail(err, source);
+            }),
+        );
+      }),
+    );
+    if (this.selected !== undefined && !this.problem) {
+      await this.loadDetail.perform(this.selected, fresh);
     }
   });
 
@@ -841,25 +878,27 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
   loadDetail = restartableTask(async (index: number, fresh: boolean) => {
     let source = this.source;
     let location = this.args.model.locations[index];
-    if (!source || !location) {
+    if (!source || !location || !hasValidCoordinates(location.geo)) {
       return;
     }
-    let question = questionOf(location, this.units);
-    if (!fresh && this.places.get(question)?.airQuality) {
+    let units = this.units;
+    let question = questionOf(location, units);
+    let what = `${question}|air`;
+    if (
+      !fresh &&
+      (this.places.get(question)?.airQuality ||
+        this.#pending.get(what)?.source === source)
+    ) {
       return;
     }
-    let isLatest = this.ask(`${question}|air`);
-    try {
-      let airQuality = await this.call<AirQuality>('airQuality', source, {
-        lat: location.geo.lat,
-        lon: location.geo.lon,
-      });
-      if (isLatest()) {
-        this.places.set(question, { ...this.places.get(question), airQuality });
-      }
-    } catch (err) {
-      this.fail(err, source);
-    }
+    let { lat, lon } = location.geo;
+    await this.ask(
+      what,
+      { source, units },
+      () => this.call<AirQuality>('airQuality', source, { lat, lon }),
+      (airQuality) =>
+        this.places.set(question, { ...this.places.get(question), airQuality }),
+    );
   });
 
   findCity = restartableTask(async () => {
@@ -988,7 +1027,7 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
     // Forget the place's weather and any answer still on its way, so adding it
     // again asks for it again.
     let kept = new Set(this.args.model.locations.map(coordinatesOf));
-    for (let asked of [this.places, this.#latest]) {
+    for (let asked of [this.places, this.#pending]) {
       for (let what of [...asked.keys()]) {
         if (!kept.has(what.split('|')[0])) {
           asked.delete(what);
@@ -1987,6 +2026,10 @@ class PlaceView extends GlimmerComponent<PlaceSignature> {
     return this.weather?.current;
   }
 
+  get needsCoordinates() {
+    return !hasValidCoordinates(this.args.location.geo);
+  }
+
   get offset() {
     return this.weather?.offset ?? 0;
   }
@@ -2149,6 +2192,9 @@ class PlaceView extends GlimmerComponent<PlaceSignature> {
             {{#if this.range}}
               <div class='hero-range'>{{this.range}}</div>
             {{/if}}
+          {{else if this.needsCoordinates}}
+            <p data-test-weather-needs-coordinates>To see the weather here, edit
+              this card and give the place a latitude and a longitude.</p>
           {{else}}
             <Skeleton @height='4rem' @width='8rem' />
           {{/if}}
@@ -2412,7 +2458,10 @@ const MAP_TILES = 3;
 const RAINVIEWER_FRAMES = 'https://api.rainviewer.com/public/weather-maps.json';
 
 interface RadarSignature {
-  Args: { latitude: number | undefined; longitude: number | undefined };
+  Args: {
+    latitude: number | null | undefined;
+    longitude: number | null | undefined;
+  };
 }
 
 class RadarMap extends GlimmerComponent<RadarSignature> {
@@ -2445,7 +2494,7 @@ class RadarMap extends GlimmerComponent<RadarSignature> {
 
   get center() {
     let { latitude, longitude } = this.args;
-    if (latitude === undefined || longitude === undefined) {
+    if (latitude == null || longitude == null) {
       return undefined;
     }
     let n = 2 ** MAP_ZOOM;
