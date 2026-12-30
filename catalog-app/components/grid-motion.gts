@@ -1,10 +1,7 @@
 import GlimmerComponent from '@glimmer/component';
 import { array } from '@ember/helper';
 
-// ts-ignore, not ts-expect-error: the catalog type check can't find Choreo
-// until boxel lists it as a dependency there, and must keep passing after.
-// @ts-ignore the host provides this module
-import { Choreo } from '@cardstack/choreo';
+import { Choreo, type Sprite } from '@cardstack/choreo';
 
 // The host's own motion timing (its ai-assistant/motion/tokens.ts), which cards
 // can't import. Seconds.
@@ -15,30 +12,27 @@ const EASE_IN = [0.4, 0, 1, 1];
 // A long frame slows the tiles down instead of making them skip ahead.
 const MAX_FRAME_STEP = 20;
 
-// The parts of a Choreo sprite read here, until its types resolve.
-interface Tile {
-  // Where the tile was painted before the change. A tile that just arrived has none.
-  initial?: { page: { y: number; height: number } };
-  // How far the change moved it within the grid.
-  delta?: { x: number; y: number };
-}
-
 // Few tiles fit on a screen, so a new order brings most of them in from far
 // outside it. Those fade in where they land, because flying them in would only
 // be a blur. A tile that was already in view glides.
-const wasInView = ({ initial }: Tile) =>
+const wasInView = ({ initial }: Sprite) =>
   Boolean(
     initial &&
     initial.page.y < window.innerHeight &&
     initial.page.y + initial.page.height > 0,
   );
-const slideX = (tile: Tile) =>
-  wasInView(tile) ? [-(tile.delta?.x ?? 0), 0] : [0, 0];
-const slideY = (tile: Tile) =>
-  wasInView(tile) ? [-(tile.delta?.y ?? 0), 0] : [0, 0];
+// How far the change moved a tile within the grid. Leaving Showcase also moves
+// the whole grid, up by the height of the hero, and the tiles don't show that.
+const slide = (tile: Sprite, axis: 'x' | 'y') =>
+  wasInView(tile) && tile.initial && tile.final
+    ? [tile.initial.context[axis] - tile.final.context[axis], 0]
+    : [0, 0];
+const slideX = (tile: Sprite) => slide(tile, 'x');
+const slideY = (tile: Sprite) => slide(tile, 'y');
 // Not from 0: a new order can replace every tile on screen at once, and the grid
-// would blink empty.
-const fadeIn = (tile: Tile) => (wasInView(tile) ? [1, 1] : [0.35, 1]);
+// would blink empty. A tile already in view may still be fading in from an
+// earlier change, so it carries on from the opacity it has.
+const fadeIn = (tile: Sprite) => (wasInView(tile) ? 1 : [0.35, 1]);
 
 interface Signature {
   Args: {

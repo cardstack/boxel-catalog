@@ -16,7 +16,6 @@ import {
 import { requestRemixFocus } from '../resources/remix-intent';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
-// @ts-ignore the host provides this module; see grid-motion.gts
 import { motion } from 'glimmer-motion';
 import { GridMotion } from './grid-motion';
 import ListingFittedSkeleton from './listing-fitted-skeleton';
@@ -167,8 +166,12 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
       }
       @media (hover: hover) {
         .grid-view-container:hover {
-          translate: 0 -4px;
           box-shadow: var(--shadow-lg, 0 26px 44px -22px rgba(0, 0, 0, 0.45));
+        }
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .grid-view-container:hover {
+          translate: 0 -4px;
         }
       }
 
