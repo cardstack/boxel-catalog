@@ -384,7 +384,14 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
 
   @cached
   get plan() {
-    return planCalendar(this.args.model as CompanyCalendar, this.holidays);
+    return planCalendar(
+      this.args.model as CompanyCalendar,
+      this.holidays,
+      this.otherYears.map((c) => ({
+        year: c.year,
+        days: fromPublished(c.publishedDays),
+      })),
+    );
   }
 
   @cached
@@ -1060,7 +1067,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     let model = this.args.model as CompanyCalendar;
     let commandContext = this.args.context?.commandContext;
     let realm = model[realmURL]?.href;
-    let path = feedPathOf(model);
+    let path = this.feedPath;
     if (!commandContext || !realm || !path) {
       return;
     }
@@ -1097,7 +1104,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     let { model } = this.args;
     return toIcs({
       name: model.feedName ?? 'Company holidays',
-      source: `${model[realmURL]?.href ?? 'boxel/'}${feedPathOf(model) ?? ''}`,
+      source: `${model[realmURL]?.href ?? 'boxel/'}${this.feedPath ?? ''}`,
       publishedAt,
       days,
     });
@@ -1111,10 +1118,15 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     );
   };
 
+  get feedPath(): string | undefined {
+    let { model } = this.args;
+    return feedPathOf(model, model[realmURL]?.href);
+  }
+
   get feed() {
     let { model } = this.args;
     return feedAt({
-      path: feedPathOf(model),
+      path: this.feedPath,
       realm: model[realmURL]?.href,
       info: model[realmInfo],
       years: [model, ...this.otherYears],
@@ -1748,8 +1760,11 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       .quiet {
         color: var(--muted-foreground);
       }
+      /* One width, so the panel stays in place when the address arrives. */
       .subscribe {
         display: grid;
+        inline-size: 18rem;
+        max-inline-size: 100%;
         gap: var(--boxel-sp-sm);
         font-size: var(--boxel-font-size-sm);
       }
@@ -1760,7 +1775,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       }
       .address code {
         min-width: 0;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
         font-family: var(--font-mono);
         font-size: var(--boxel-font-size-xs);
       }

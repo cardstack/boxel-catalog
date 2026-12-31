@@ -1,18 +1,30 @@
 import { module, test } from 'qunit';
 
 import { feedPathOf, hasEveryCard, planCalendar } from './calendar-plan';
-import { longDay } from './observed-days';
+import { longDay, type ObservedDay } from './observed-days';
 
 export function runTests() {
   module('Unit | calendar plan', function () {
     test('each company and region has a feed file of its own', function (assert) {
-      let path = (company: string, region: string) =>
-        feedPathOf({
-          company: { id: `https://example.com/hr/Company/${company}` },
-          region: { id: `https://example.com/hr/HolidayRegion/${region}` },
-        });
-      assert.strictEqual(path('acme', 'kl'), 'feeds/acme/kl.ics');
-      assert.notStrictEqual(path('a-b', 'c'), path('a', 'b-c'));
+      let realm = 'https://example.com/hr/';
+      let path = (company: string, region: string, here = realm) =>
+        feedPathOf({ company: { id: company }, region: { id: region } }, here);
+      let local = path(`${realm}Company/acme`, `${realm}Region/kl`);
+      assert.strictEqual(local, 'feeds/Company/acme/Region/kl.ics');
+      // A published site is a copy at another address, with the same files.
+      let site = 'https://acme.example/';
+      assert.strictEqual(
+        path(`${site}Company/acme`, `${site}Region/kl`, site),
+        local,
+      );
+      // The same file name in another folder or workspace is another place.
+      for (let other of [`${realm}copy/Region/kl`, 'https://gov.example/kl']) {
+        assert.notStrictEqual(path(`${realm}Company/acme`, other), local);
+      }
+      assert.notStrictEqual(
+        path(`${realm}a-b`, `${realm}c`),
+        path(`${realm}a`, `${realm}b-c`),
+      );
       assert.strictEqual(feedPathOf({ company: { id: 'x' } }), undefined);
     });
 
@@ -73,6 +85,22 @@ export function runTests() {
       let second = plan(2028, '2028-12-29');
       assert.deepEqual(second.problems, []);
       assert.notStrictEqual(ownKey(second), ownKey(first));
+    });
+
+    test('a holiday moved into this year waits for the year it left', function (assert) {
+      let newYear = { id: 'new-year', name: "New Year's Day" };
+      let plan = (year: number, date: string, others: ObservedDay[]) =>
+        planCalendar(
+          { year },
+          [{ ...newYear, date }],
+          [{ year: year + 1, days: others }],
+        );
+      let before = plan(2028, '2028-01-01', []);
+      assert.deepEqual(before.problems, []);
+      assert.deepEqual(plan(2027, '2027-12-31', before.days).problems, [
+        "New Year's Day is still in the published 2028 calendar. Publish that one again first, so nobody gets two dates for it.",
+      ]);
+      assert.deepEqual(plan(2027, '2027-12-31', []).problems, []);
     });
 
     test('a search that failed or was cut short is not every card', function (assert) {

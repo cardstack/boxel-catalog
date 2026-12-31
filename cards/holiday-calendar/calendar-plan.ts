@@ -79,10 +79,14 @@ export function workWeekOf(calendar: CalendarLike): WorkWeek {
   };
 }
 
-/** `holidays` is every holiday gazetted for the calendar's region and year. */
+/**
+ * `holidays` is every holiday gazetted for the calendar's region and year, and
+ * `otherYears` what staff were told for the years that share its feed.
+ */
 export function planCalendar(
   calendar: CalendarLike,
   holidays: HolidayLike[],
+  otherYears: { year?: number | null; days: ObservedDay[] }[] = [],
 ): CalendarPlan {
   let law = calendar.region?.law;
   let chosen = new Set((calendar.chosen ?? []).map((h) => h?.id));
@@ -165,6 +169,16 @@ export function planCalendar(
     // With no law on file, only the days the gazette itself moves are moved.
     moves: (law?.moves ?? 'none') as MoveRule,
   });
+  // A corrected date can move a holiday into another year. The feed can't carry
+  // it twice, so the year it left lets go of it first.
+  let keys = new Set(days.map((d) => d.key));
+  for (let other of otherYears) {
+    for (let { name } of other.days.filter((d) => keys.has(d.key))) {
+      problems.push(
+        `${name} is still in the published ${other.year} calendar. Publish that one again first, so nobody gets two dates for it.`,
+      );
+    }
+  }
   for (let day of days.filter((d) => d.reason === 'replaced')) {
     let weekday = weekdayOf(day.observedOn);
     if (
@@ -211,14 +225,22 @@ export function hasEveryCard(search: CardSearch | undefined): boolean {
 
 /**
  * One file per company and state, so a subscriber keeps it from year to year.
- * Each has its own part of the path: joined by a hyphen, `a-b` in `c` and `a`
- * in `b-c` would share a file.
+ * The whole address of each is in the path, since two cards in different
+ * folders or workspaces can have the same file name. A card in the calendar's
+ * own `realm` is named from there, so a published site has the same path.
  */
-export function feedPathOf(calendar: {
-  company?: { id?: string } | null;
-  region?: { id?: string } | null;
-}): string | undefined {
-  let company = slugOf(calendar.company?.id);
-  let region = slugOf(calendar.region?.id);
+export function feedPathOf(
+  calendar: {
+    company?: { id?: string } | null;
+    region?: { id?: string } | null;
+  },
+  realm = '',
+): string | undefined {
+  let [company, region] = [calendar.company?.id, calendar.region?.id].map(
+    (id) =>
+      realm && id?.startsWith(realm)
+        ? id.slice(realm.length)
+        : id?.replace(/^\w+:\/\//, ''),
+  );
   return company && region ? `feeds/${company}/${region}.ics` : undefined;
 }
