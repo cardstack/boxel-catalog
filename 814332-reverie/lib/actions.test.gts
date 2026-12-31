@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 
-import { moveImage, sortImage } from './actions';
+import { moveImage, saveNotes, sortImage } from './actions';
 import { BOARD_IMAGE_PAGE, groupNameOf } from './reverie';
 import { STAGED_IMAGES, fitsTutorial } from './tutorial';
 
@@ -240,6 +240,41 @@ export function runTests() {
       assert.ok(names(board).includes('Skies'), 'Skies stays');
       assert.strictEqual(groupNameOf(img, board.groups), 'Skies');
       assert.strictEqual(img.placedBy, 'me');
+    });
+
+    test("saving notes doesn't undo a move made while its group is saved", async function (assert) {
+      let board: any = {
+        groups: [{ name: 'B', key: 'gB', madeBy: 'me' }],
+        images: [] as any[],
+      };
+      let img: any = { id: 'img/1', title: 'One', mainColours: ['#336699'] };
+      board.images.push(img);
+      let ctx = holdingContext(board);
+      let learn = async () => ({
+        group: 'A',
+        isNewGroup: true,
+        reason: 'a',
+        rule: '',
+      });
+      let saving = saveNotes(ctx, img, board, 'by the sea', learn as any);
+      await ctx.waiting; // the AI's new group A is being saved
+      await moveImage(ctx, img, board, 'B');
+      ctx.release();
+      let out = await saving;
+      assert.false(out.moved, 'the notes report no move');
+      let img2 = ctx.reload(img);
+      let board2 = ctx.reload(board);
+      assert.strictEqual(img2.groupKey, 'gB', 'the saved image keeps B');
+      assert.strictEqual(img2.placedBy, 'me');
+      assert.strictEqual(
+        groupNameOf(img2, board2.groups),
+        'B',
+        'after a reload the image is in B',
+      );
+      assert.notOk(
+        board2.groups.some((g: any) => g.name === 'A'),
+        'the unused AI group is gone',
+      );
     });
 
     test('a sort that is used says so', async function (assert) {

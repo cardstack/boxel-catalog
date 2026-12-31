@@ -221,20 +221,35 @@ export async function moveImage(
   return lesson.rule;
 }
 
-/** New notes: Reverie re-reads the image, may move it, and may learn a rule. */
+/**
+ * New notes: Reverie re-reads the image, may move it, and may learn a rule.
+ * If the user moves the image while the AI is answering or while a new
+ * group is being saved, the move stands and the AI's group is not used.
+ */
 export async function saveNotes(
   toolContext: unknown,
   image: any,
   board: any,
   notes: string,
+  learn: typeof learnFromNote = learnFromNote,
 ): Promise<{ moved: boolean; rule: string }> {
   image.notes = notes;
   await saveCard(toolContext, image);
   if (!board) return { moved: false, rule: '' };
-  let out = await learnFromNote(toolContext, placeInput(image, board));
+  let started = placementOf(image);
+  let stale = () => placementOf(image) !== started;
+  let out = await learn(toolContext, placeInput(image, board));
   let moved = false;
   let current = groupNameOf(image, board.groups);
-  if (out.group && out.group !== current && image.placedBy !== 'me') {
+  if (
+    out.group &&
+    out.group !== current &&
+    image.placedBy !== 'me' &&
+    !stale()
+  ) {
+    let existed = (board.groups ?? []).some(
+      (g: any) => (g?.name ?? '').toLowerCase() === out.group.toLowerCase(),
+    );
     let name = await ensureGroup(
       toolContext,
       board,
@@ -242,7 +257,11 @@ export async function saveNotes(
       image.mainColours?.[0],
       'ai',
     );
-    if (await setGroup(toolContext, board, image, name)) {
+    if (stale()) {
+      // the image was moved meanwhile: a group made for this answer may
+      // now hold nothing
+      if (!existed) await dropIfEmpty(toolContext, board, name, image);
+    } else if (await setGroup(toolContext, board, image, name)) {
       image.aiGroup = name;
       image.placedBy = 'ai';
       image.reason = out.reason;
