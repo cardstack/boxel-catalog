@@ -27,6 +27,7 @@ import GalleryToolbar, {
   GALLERY_SORT_OPTIONS,
 } from './components/gallery-toolbar';
 import { CardsGrid } from './components/grid';
+import { scrollToStart } from './resources/scroll-to-start';
 
 import { Listing } from './listing/listing';
 
@@ -155,9 +156,10 @@ class Isolated extends Component<typeof Catalog> {
     if (typeof document === 'undefined') {
       return;
     }
-    document
-      .querySelector(selector)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    let el = document.querySelector(selector);
+    if (el) {
+      scrollToStart(el);
+    }
   }
 
   @action scrollToGallery() {
