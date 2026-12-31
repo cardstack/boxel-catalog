@@ -148,18 +148,18 @@ class Isolated extends Component<typeof Catalog> {
   // A new section or search can add or remove the hero and leave a much
   // shorter page, so it starts from the top of the gallery. Choosing a type
   // doesn't move the page.
-  private landedOnce = false;
+  private lastView: string | undefined;
   landOnGallery = modifier(
     (
       gallery: HTMLElement,
-      [_section, _search]: [string, string | undefined],
+      [section, search]: [string, string | undefined],
     ) => {
-      if (!this.landedOnce) {
-        this.landedOnce = true;
-        return;
-      }
+      // This also runs when a type is chosen, with the same section and search.
+      let view = `${section} ${search ?? ''}`;
+      let isNewView = this.lastView !== undefined && this.lastView !== view;
+      this.lastView = view;
       let scroller = gallery.closest<HTMLElement>('[data-catalog-scroller]');
-      if (scroller) {
+      if (isNewView && scroller) {
         scroller.scrollTop = gallery.offsetTop - scroller.offsetTop;
       }
     },
