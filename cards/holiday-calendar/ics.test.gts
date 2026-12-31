@@ -62,8 +62,7 @@ export function runTests() {
           path: 'feeds/acme-kl.ics',
           realm,
           info,
-          publishedAt: at('08:00'),
-          writtenAt: at('08:01'),
+          years: [{ publishedAt: at('08:00'), feedWrittenAt: at('08:01') }],
           ...rest,
         });
       let site = (time: string) => String(+at(time));
@@ -90,13 +89,51 @@ export function runTests() {
         { state: 'old-site' },
       );
       assert.deepEqual(
-        find({ visibility: 'public' }, { publishedAt: at('08:30') }),
+        find(
+          { visibility: 'public' },
+          { years: [{ publishedAt: at('08:30'), feedWrittenAt: at('08:01') }] },
+        ),
         { state: 'old-file' },
         'the days were saved and writing the file failed',
       );
-      assert.deepEqual(find({ visibility: 'public' }, { writtenAt: null }), {
-        state: 'none',
-      });
+      assert.deepEqual(
+        find(
+          { visibility: 'public' },
+          { years: [{ publishedAt: at('08:00') }] },
+        ),
+        {
+          state: 'none',
+        },
+      );
+    });
+
+    test('the years in one file agree on whether it is current', function (assert) {
+      let at = (time: string) => new Date(`2026-12-29T${time}:00.000Z`);
+      let y2027 = { publishedAt: at('08:00'), feedWrittenAt: at('08:01') };
+      let stateOf = (y2028: object, site: string) =>
+        [
+          [y2027, y2028],
+          [y2028, y2027],
+        ].map(
+          (years) =>
+            feedAt({
+              path: 'feeds/acme-kl.ics',
+              realm: 'https://example.com/acme/',
+              info: {
+                lastPublishedAt: { 'https://site.example/': +at(site) },
+              },
+              years,
+            }).state,
+        );
+      let y2028 = { publishedAt: at('10:00'), feedWrittenAt: at('10:01') };
+      assert.deepEqual(stateOf({}, '09:00'), ['site', 'site']);
+      assert.deepEqual(stateOf(y2028, '09:00'), ['old-site', 'old-site']);
+      assert.deepEqual(stateOf(y2028, '11:00'), ['site', 'site']);
+      assert.deepEqual(
+        stateOf({ publishedAt: at('10:00') }, '11:00'),
+        ['old-file', 'old-file'],
+        'writing the file failed for one year',
+      );
     });
 
     test('a date that may change is tentative', function (assert) {

@@ -58,6 +58,15 @@ export interface RealmAddresses {
   lastPublishedAt?: unknown;
 }
 
+/** One year's calendar. The ones for a company and place share a feed file. */
+export interface FeedYear {
+  publishedAt?: Date | null;
+  feedWrittenAt?: Date | null;
+}
+
+const latest = (times: (Date | null | undefined)[]) =>
+  Math.max(0, ...times.map((time) => (time ? +time : 0)));
+
 /**
  * Where a calendar app, which can't sign in, can read the feed:
  * - `live`: in the realm itself, so it follows every later change
@@ -79,19 +88,20 @@ export function feedAt({
   path,
   realm,
   info,
-  publishedAt,
-  writtenAt,
+  years,
 }: {
   path?: string;
   realm?: string;
   info?: RealmAddresses;
-  publishedAt?: Date | null;
-  writtenAt?: Date | null;
+  /** every year the file carries, since publishing any of them rewrites it */
+  years: FeedYear[];
 }): { state: FeedState; url?: string } {
+  let publishedAt = latest(years.map((y) => y.publishedAt));
+  let writtenAt = latest(years.map((y) => y.feedWrittenAt));
   if (!path || !realm || !writtenAt) {
     return { state: 'none' };
   }
-  if (publishedAt && +writtenAt < +publishedAt) {
+  if (writtenAt < publishedAt) {
     return { state: 'old-file' };
   }
   if (info?.visibility === 'public') {
@@ -107,7 +117,7 @@ export function feedAt({
     return { state: 'private' };
   }
   let [site, at] = newest;
-  return Number(at) >= +writtenAt
+  return Number(at) >= writtenAt
     ? { state: 'site', url: new URL(path, site).href }
     : { state: 'old-site' };
 }

@@ -236,17 +236,12 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   @tracked world: WorldHolidays | undefined;
   @tracked adding = false;
   @tracked addError: string | undefined;
+  @tracked placesError: string | undefined;
+  @tracked openedPlaces = false;
   @tracked publishing = false;
   @tracked rewriting = false;
   @tracked publishError: string | undefined;
   @tracked fileError: string | undefined;
-
-  constructor(owner: any, args: any) {
-    super(owner, args);
-    if (this.canEdit && !this.isPublished) {
-      this.loadPlaces();
-    }
-  }
 
   regionSearch = this.args.context?.getCards(
     this,
@@ -263,10 +258,11 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     { isLive: true },
   );
 
-  // The same company and state in other years: one feed carries them all.
+  // The same company and state in other years: one feed carries them all, so
+  // whether it's current depends on all of them, for a reader too.
   yearSearch = this.args.context?.getCards(
     this,
-    () => (this.canEdit ? this.yearQuery : undefined),
+    () => this.yearQuery,
     () => this.realms,
     { isLive: true },
   );
@@ -530,8 +526,13 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     ];
   }
 
+  /** Also shown while nobody knows yet whether the country has states. */
   get showsPlaces(): boolean {
-    return this.placeOptions.length > 1;
+    return (
+      this.placeOptions.length > 1 ||
+      this.openedPlaces ||
+      Boolean(this.place && !this.world)
+    );
   }
 
   get place(): string | undefined {
@@ -586,16 +587,28 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   }
 
   loadPlaces = async () => {
+    this.placesError = undefined;
     try {
       this.world ??= await loadWorld();
     } catch {
-      this.addError = 'The list of holidays could not be loaded. Try again.';
+      this.placesError =
+        'The full list of states could not be loaded. Open this list to try again.';
+    }
+  };
+
+  // The states come from outside this workspace, so they wait until someone
+  // reaches for them. A calendar whose holidays are all here never asks.
+  openPlaces = () => {
+    this.openedPlaces = true;
+    if (!this.world) {
+      this.loadPlaces();
     }
   };
 
   pickCountry = async (code: string) => {
     this.pickedCountry = code;
     this.pickedPlace = undefined;
+    this.openedPlaces = false;
     this.addError = undefined;
     let [only, ...others] = this.regionsHere;
     if (only && !others.length && only.code === code) {
@@ -605,7 +618,9 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     } else {
       this.pickPlace(code);
     }
-    await this.loadPlaces();
+    if (!others.length) {
+      await this.loadPlaces();
+    }
   };
 
   pickPlace = (code: string) => {
@@ -1059,8 +1074,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       path: feedPathOf(model),
       realm: model[realmURL]?.href,
       info: model[realmInfo],
-      publishedAt: model.publishedAt,
-      writtenAt: model.feedWrittenAt,
+      years: [model, ...this.otherYears],
     });
   }
 
@@ -1221,8 +1235,10 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
             {{#if this.showsPlaces}}
               <Field
                 @label='State or region'
+                @error={{this.placesError}}
                 @reserveMessage={{false}}
                 class='control'
+                {{on 'focusin' this.openPlaces}}
               >
                 <Select
                   @label='State or region'
@@ -1542,6 +1558,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
         gap: var(--boxel-sp);
       }
       .control {
+        align-self: start;
         flex: 0 1 14rem;
         min-width: 10rem;
       }
