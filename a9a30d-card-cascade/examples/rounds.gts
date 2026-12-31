@@ -341,15 +341,8 @@ export class Rounds extends CardDef {
   static prefersWideFormat = true;
   static cascadeKind = 'out';
   static cascadeHide = ['entries'];
-  static cascadeResults = [
-    'entries',
-    'picture',
-    'picture2',
-    'score',
-    'feedback',
-    'text',
-    'card',
-  ];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs: string[] = [];
   static cascadeLabels = {
     picture: 'a picture of it',
     picture2: 'a second picture',

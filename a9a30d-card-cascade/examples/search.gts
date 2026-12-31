@@ -442,7 +442,16 @@ export class Search extends CardDef {
   static displayName = 'Search';
   static icon = SearchIcon;
   static cascadeKind = 'step';
-  static cascadeResults = ['results', 'count', 'titles'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'type',
+    'example',
+    'conditions',
+    'sortBy',
+    'newestFirst',
+    'limit',
+    'everywhere',
+  ];
   static cascadeLabels = {
     type: 'the type (from a Card Type)',
     example: 'cards like this one',

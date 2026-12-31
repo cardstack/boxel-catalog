@@ -14,9 +14,12 @@
 // which the copy's code rejects). The copy never changes when the original
 // does: it has its own code.
 //
-// Unless asked to keep results, fields a card lists in `static cascadeResults`
-// (pictures it made, scores, rounds…) are left out, so the copy starts clean.
-import { CardDef, realmURL } from '@cardstack/base/card-api';
+// Unless asked to keep results, the copy starts clean: a card that runs on the
+// board keeps only the fields it lists as its settings (static cascadeInputs,
+// an allow-list, so whatever else a run wrote stays behind), inputs a wire
+// fills are left out (the next Run fills them), and so are the board's run
+// history and files wires brought to file nodes.
+import { CardDef, getFields, realmURL } from '@cardstack/base/card-api';
 import WriteTextFileCommand from '@cardstack/boxel-host/tools/write-text-file';
 import WriteBinaryFileCommand from '@cardstack/boxel-host/tools/write-binary-file';
 import GetCardCommand from '@cardstack/boxel-host/tools/get-card';
@@ -41,6 +44,22 @@ export type CopyResult = {
 
 const CODE_EXT = ['.gts', '.ts', '.gjs', '.js'];
 const isCode = (p: string) => CODE_EXT.some((e) => p.endsWith(e));
+// files code points at that are text (a skill, a shader, data): copied as text
+const TEXT_EXT = [
+  '.md',
+  '.json',
+  '.txt',
+  '.csv',
+  '.svg',
+  '.css',
+  '.html',
+  '.yaml',
+  '.yml',
+  '.glsl',
+  '.xml',
+];
+export const isText = (p: string) =>
+  TEXT_EXT.some((e) => p.toLowerCase().endsWith(e));
 
 export const slug = (s: string) =>
   (s ?? '')
@@ -124,6 +143,103 @@ export function dropRunHistory(boardDoc: any) {
     if (k === 'lastRun' || k.startsWith('lastRun.')) delete rels[k];
 }
 
+// a card's path in the workspace from its id. Ids are usually web addresses
+// under the workspace's; a card in the catalog has a prefix id instead
+// (@cardstack/catalog/samples/…), whose path is what follows the prefix
+export function pathIn(id: string, from: string): string | null {
+  if (!id) return null;
+  if (id.startsWith(from)) return id.slice(from.length);
+  const prefixed = id.match(/^@[^/]+\/[^/]+\/(.+)$/);
+  return prefixed ? prefixed[1] : null;
+}
+
+// the inputs a wire fills on each card of a board document, by the card's
+// path. Read from the saved board, so a card that won't load is covered too
+export function wiredInputs(
+  boardDoc: any,
+  boardPath: string,
+  from: string,
+): Map<string, string[]> {
+  const data = boardDoc?.data ?? {};
+  const nodes: any[] = data.attributes?.nodes ?? [];
+  const rels: Record<string, any> = data.relationships ?? {};
+  const ports = new Map<string, string[]>(); // node key → input ports
+  for (const w of data.attributes?.wires ?? []) {
+    if (!w?.to || !w?.toPort || w.mode === 'intent' || w.mode === 'part')
+      continue;
+    ports.set(w.to, [...(ports.get(w.to) ?? []), String(w.toPort)]);
+  }
+  const out = new Map<string, string[]>();
+  nodes.forEach((n, i) => {
+    const filled = ports.get(n?.key);
+    if (!filled) return;
+    const self = rels[`nodes.${i}.card`]?.links?.self;
+    if (typeof self === 'string' && self) {
+      const path = pathIn(new URL(self, from + boardPath).href, from);
+      if (path)
+        out.set(path, [...new Set([...(out.get(path) ?? []), ...filled])]);
+    }
+  });
+  return out;
+}
+
+// clears each file node whose own file a wire brings (Write text file wired
+// into a file node shows the file it wrote there): a copy without results
+// starts without it, and the next Run brings it again
+export function clearWiredFiles(boardDoc: any) {
+  const data = boardDoc?.data ?? {};
+  const rels: Record<string, any> = data.relationships ?? {};
+  const filled = new Set(
+    (data.attributes?.wires ?? [])
+      .filter(
+        (w: any) =>
+          w?.toPort === 'file' && w.mode !== 'intent' && w.mode !== 'part',
+      )
+      .map((w: any) => w.to),
+  );
+  (data.attributes?.nodes ?? []).forEach((n: any, i: number) => {
+    if (filled.has(n?.key) && !rels[`nodes.${i}.card`])
+      delete rels[`nodes.${i}.file`];
+  });
+}
+
+// What a copy without results keeps of a card.
+//   keep: the fields that are its settings; everything else it holds is what
+//         a run made. null: every field (a card the board doesn't run, like
+//         a post or a note, is content, not results)
+//   drop: fields to leave out anyway (inputs a wire fills: the next Run fills
+//         them again)
+export type CopyRule = { keep: string[] | null; drop: string[] };
+
+// the fields a card keeps as its settings. A card that runs on the board
+// (it has cascadeRun) lists them: static cascadeInputs, or
+// cascadeInputFields() when they depend on how it's set up (a Command keeps
+// the inputs of the command it's set to). It's an allow-list, so a field a
+// card adds later is left out until it's listed: a runnable card that lists
+// none keeps only its title and info. null: a card the board doesn't run
+export function inputsOf(card: any): string[] | null {
+  if (typeof card?.cascadeInputFields === 'function') {
+    try {
+      const own = card.cascadeInputFields();
+      return Array.isArray(own) ? own : [];
+    } catch {
+      return [];
+    }
+  }
+  const list = card?.constructor?.cascadeInputs;
+  if (Array.isArray(list)) return list;
+  return typeof card?.cascadeRun === 'function' ? [] : null;
+}
+
+let baseNames: Set<string> | null = null;
+// the fields every card has (its title, description, theme): never results
+function baseFieldNames() {
+  baseNames ??= new Set(
+    Object.keys(getFields(CardDef, { includeComputeds: true })),
+  );
+  return baseNames;
+}
+
 // leaves the named fields out of a card's data (attributes and links); a
 // name can be a dotted path into a contained field (cardInfo.title)
 export function stripFields(data: any, fields: string[]) {
@@ -138,6 +254,26 @@ export function stripFields(data: any, fields: string[]) {
       if (k === f || k.startsWith(`${f}.`)) delete data.relationships[k];
   }
 }
+
+// keeps only the named fields (and the ones every card has) in a card's data
+export function keepOnly(data: any, fields: string[]) {
+  const ok = new Set([...baseFieldNames(), ...fields]);
+  for (const k of Object.keys(data?.attributes ?? {}))
+    if (!ok.has(k)) delete data.attributes[k];
+  for (const k of Object.keys(data?.relationships ?? {}))
+    if (!ok.has(k.split('.')[0])) delete data.relationships[k];
+}
+
+// applies a rule to a card's data
+export function cleanCard(data: any, rule: CopyRule) {
+  if (rule.keep) keepOnly(data, rule.keep);
+  stripFields(data, rule.drop);
+}
+
+export const ruleOf = (card: any): CopyRule => ({
+  keep: inputsOf(card),
+  drop: [],
+});
 
 // the cards a node holds: its card, or each card of a group (a group has a
 // list of cards and no card of its own)
@@ -156,104 +292,57 @@ export function nodeCards(n: any): any[] {
   return out;
 }
 
-// the fields a card holds as results: what its type lists in `static
-// cascadeResults`, and what the card itself says (cascadeResultFields(), for a
-// card whose results depend on how it's set up, like a Command)
-export function resultsOf(card: any): string[] {
-  const list = card?.constructor?.cascadeResults;
-  let own: unknown;
-  try {
-    own =
-      typeof card?.cascadeResultFields === 'function'
-        ? card.cascadeResultFields()
-        : undefined;
-  } catch {
-    own = undefined;
-  }
-  return [
-    ...new Set([
-      ...(Array.isArray(list) ? list : []),
-      ...(Array.isArray(own) ? own : []),
-    ]),
-  ];
-}
-
-// the result fields of each card on the board, by its path in the workspace:
-// what it holds as results (resultsOf), plus the inputs a wire
-// fills on a node's own card (the next Run fills them again). Every card on
-// the board gets an entry, an empty one when it has no results
-export function boardResults(
-  nodes: any[],
-  wires: any[],
-  from: string,
-): Map<string, string[]> {
-  const wired = new Map<string, string[]>(); // node key → input ports
-  for (const w of wires ?? []) {
-    if (!w?.to || !w?.toPort || w.mode === 'intent' || w.mode === 'part')
-      continue;
-    wired.set(w.to, [...(wired.get(w.to) ?? []), String(w.toPort)]);
-  }
-  const results = new Map<string, string[]>();
-  for (const n of nodes ?? []) {
-    const cards = nodeCards(n);
-    let own: any;
-    try {
-      own = n?.card;
-    } catch {
-      own = undefined;
+// the rule for each card on the board that's loaded (a group's cards too), by
+// its path in the workspace; a card that isn't loaded is asked later
+export function boardRules(nodes: any[], from: string): Map<string, CopyRule> {
+  const rules = new Map<string, CopyRule>();
+  for (const n of nodes ?? [])
+    for (const card of nodeCards(n)) {
+      const path = pathIn(String(card?.id ?? ''), from);
+      if (path && !rules.has(path)) rules.set(path, ruleOf(card));
     }
-    for (const card of cards) {
-      const id = String(card?.id ?? '');
-      if (!id.startsWith(from)) continue;
-      const path = id.slice(from.length);
-      results.set(path, [
-        ...new Set([
-          ...(results.get(path) ?? []),
-          ...resultsOf(card),
-          ...(own && card === own ? (wired.get(n?.key) ?? []) : []),
-        ]),
-      ]);
-    }
-  }
-  return results;
+  return rules;
 }
 
 // leaves results out of every card the copy takes, wherever it sits: on the
 // board, stacked in a group, or linked from another card. A card not on the
-// board has its type asked (typeResults) for what it lists as results; false
-// when that can't be told, and the card stays behind
+// board is asked its rule (typeRule); when that can't be told, the card stays
+// behind (false). Wired inputs (by path) are left out on top of the rule
 export function resultStripper(opts: {
-  results: Map<string, string[]>;
-  typeResults: (path: string, data: any) => Promise<string[]>;
+  rules: Map<string, CopyRule>;
+  typeRule: (path: string, data: any) => Promise<CopyRule>;
+  wired?: Map<string, string[]>;
   keepResults?: boolean;
 }) {
   return async (path: string, data: any): Promise<boolean> => {
     if (opts.keepResults) return true;
-    let list: string[];
+    let rule: CopyRule;
     try {
-      list = opts.results.has(path)
-        ? opts.results.get(path)!
-        : await opts.typeResults(path, data);
+      rule = opts.rules.has(path)
+        ? opts.rules.get(path)!
+        : await opts.typeRule(path, data);
     } catch {
       // its type won't load, so its results can't be told apart: it isn't
       // copied, and links to it stay pointed at the original
       return false;
     }
-    stripFields(data, list);
+    cleanCard(data, {
+      keep: rule.keep,
+      drop: [...rule.drop, ...(opts.wired?.get(path) ?? [])],
+    });
     return true;
   };
 }
 
-// what a card reached only by a link holds as results, from the card itself
-// (load). Its type says which they are, asked once per type, unless its cards
-// each say their own (cascadeResultFields(), like a Command): then each card
-// is asked
-export function typeResultsVia(
+// the rule for a card reached only by a link, from the card itself (load).
+// Its type says, asked once per type, unless its cards each say their own
+// (cascadeInputFields(), like a Command): then each card is asked
+export function typeRuleVia(
   load: (path: string) => Promise<any>,
   from: string,
 ) {
-  const byType = new Map<string, string[] | null>(); // null: ask each card
-  return async (path: string, data: any) => {
+  const byType = new Map<string, CopyRule | null>(); // null: ask each card
+  return async (path: string, data: any): Promise<CopyRule> => {
     const a = data?.meta?.adoptsFrom;
     const key =
       typeof a?.module === 'string'
@@ -262,13 +351,13 @@ export function typeResultsVia(
     const known = byType.get(key);
     if (known) return known;
     const card: any = await load(path);
-    const list = resultsOf(card);
+    const rule = ruleOf(card);
     if (!byType.has(key))
       byType.set(
         key,
-        typeof card?.cascadeResultFields === 'function' ? null : list,
+        typeof card?.cascadeInputFields === 'function' ? null : rule,
       );
-    return list;
+    return rule;
   };
 }
 
@@ -380,29 +469,34 @@ export async function copyBoard(
     }
   };
 
+  // where the board sits in its workspace
+  const boardPath = pathIn(String(board.id), from);
+  if (!boardPath) throw new Error('couldn’t tell where the board is');
+
   // a folder that's free
   let folder = slug(opts.folder || (board as any).name || 'board');
-  for (
-    let n = 2;
-    (await exists(`${folder}/${rel(String(board.id))}.json`)) && n < 50;
-    n++
-  )
+  for (let n = 2; (await exists(`${folder}/${boardPath}.json`)) && n < 50; n++)
     folder = `${slug(opts.folder || (board as any).name || 'board')}-${n}`;
 
   // 1. the instances: the board and the cards on it
   say('Reading the board…');
   const docs = new Map<string, any>(); // path (no .json) → JSON doc
-  const boardPath = rel(String(board.id));
   docs.set(boardPath, JSON.parse(await read(`${boardPath}.json`)));
-  // the board's run history (lastRun → previous → each step's made cards and
-  // files) is a result too: without results it isn't followed or copied
-  if (!opts.keepResults) dropRunHistory(docs.get(boardPath));
   const nodes: any[] = (board as any).nodes ?? [];
-  // what each card on the board (a group's cards too) holds as results
-  const results = boardResults(nodes, (board as any).wires ?? [], from);
-  const own = (board.constructor as any)?.cascadeResults;
-  results.set(boardPath, Array.isArray(own) ? own : []);
-  for (const path of results.keys()) {
+  // what each card on the board (a group's cards too) keeps as its settings
+  const rules = boardRules(nodes, from);
+  // the board itself is content: its nodes and wires all come along
+  rules.set(boardPath, { keep: null, drop: [] });
+  // the inputs a wire fills, by card, from the saved board
+  const wired = wiredInputs(docs.get(boardPath), boardPath, from);
+  if (!opts.keepResults) {
+    // the board's run history (lastRun → previous → each step's made cards
+    // and files) is a result too: without results it isn't followed or copied
+    dropRunHistory(docs.get(boardPath));
+    // and so is a file a wire brought to a file node (the next Run brings it)
+    clearWiredFiles(docs.get(boardPath));
+  }
+  for (const path of rules.keys()) {
     if (docs.has(path)) continue;
     try {
       docs.set(path, JSON.parse(await read(`${path}.json`)));
@@ -411,9 +505,9 @@ export async function copyBoard(
     }
   }
 
-  // a card only linked (from a card on the board, or deeper) leaves its
-  // results out too
-  const typeResults = typeResultsVia(
+  // a card only linked (from a card on the board, or deeper), or one on the
+  // board that wasn't loaded, is asked for its rule
+  const typeRule = typeRuleVia(
     (path) =>
       new GetCardCommand(commandContext).execute({
         cardId: from + path,
@@ -422,8 +516,9 @@ export async function copyBoard(
   );
   // results go first, so the links they hold (cards a run made) aren't followed
   const stripResults = resultStripper({
-    results,
-    typeResults,
+    rules,
+    typeRule,
+    wired,
     keepResults: opts.keepResults,
   });
 
@@ -481,11 +576,15 @@ export async function copyBoard(
     }
     if (!found || asked.has(`=${found}`)) continue;
     asked.add(`=${found}`);
-    if (isCode(found)) code.set(found, text);
-    else {
+    if (!isCode(found) && !isText(found)) {
+      // a picture, a sound, a model: copied byte for byte with the files,
+      // never as text (that would garble it)
       otherFiles.add(found);
-      code.set(found, text);
+      binaries.add(found);
+      continue;
     }
+    if (!isCode(found)) otherFiles.add(found);
+    code.set(found, text);
     for (const r of referencesIn(text)) want(new URL(r, from + found).href);
   }
 
@@ -527,6 +626,8 @@ export async function copyBoard(
     )
     .map((n: any) => n.key);
   bdoc.attributes.fresh = true;
+  // a copy isn't running, whatever the original was doing
+  delete bdoc.attributes.runningAt;
   bdoc.attributes.activity = [
     {
       who: 'board',

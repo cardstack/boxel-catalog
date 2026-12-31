@@ -538,7 +538,8 @@ export class Persona extends CardDef {
     },
   });
   static cascadeHide = ['by', 'verdict'];
-  static cascadeResults = ['score', 'review', 'verdict', 'by'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['role', 'focus', 'screenshot', 'llm', 'skills'];
 
   get scoreText() {
     return typeof this.score === 'number' ? this.score.toFixed(1) : '–';
@@ -764,7 +765,8 @@ export class Synthesizer extends CardDef {
     },
   });
   static cascadeHide = ['verdict'];
-  static cascadeResults = ['feedback', 'score', 'passed', 'verdict'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['personas', 'llm', 'skills', 'passMark'];
 
   get mark() {
     return typeof this.passMark === 'number' && this.passMark > 0

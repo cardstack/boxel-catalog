@@ -142,10 +142,23 @@ export async function rewriteInPlace(
   };
   await write(`${cardPath}.json`, JSON.stringify(doc, null, 2));
   // wait until the card loads on its new code
-  for (let i = 0; i < 20; i++) {
+  let reloaded = false;
+  for (let i = 0; i < 20 && !reloaded; i++) {
     const got = await loadCard(env, String(card.id), 1);
-    if (got.card && got.card.constructor !== card.constructor) break;
-    await pause(800);
+    reloaded = !!got.card && got.card.constructor !== card.constructor;
+    if (!reloaded) await pause(800);
+  }
+  if (!reloaded) {
+    // it never came back on the new code: point it at its old code again
+    // and say so, rather than report a rewrite that didn't take
+    await write(`${cardPath}.json`, JSON.stringify(src.doc, null, 2)).catch(
+      () => undefined,
+    );
+    return {
+      ok: false,
+      by,
+      notes: `The card didn’t load on its new code (${newModule}.gts), so it kept its old code.`,
+    };
   }
   return {
     ok: true,

@@ -456,17 +456,18 @@ export class NewCard extends CardDef {
   static displayName = 'New Card';
   static icon = FilePlusIcon;
   static cascadeKind = 'out';
-  static cascadeResults = [
-    'card',
-    'cards',
-    'count',
-    'titles',
-    'report',
-    'code',
-    'notes',
-    'version',
-    'by',
-    'error',
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'type',
+    'example',
+    'values',
+    'folder',
+    'nameBy',
+    'mode',
+    'source',
+    'feedback',
+    'llm',
+    'skills',
   ];
   static cascadeMakes = [
     'the cards it makes; in code mode, each version’s code and an example card in versions/',

@@ -326,7 +326,8 @@ export class ReadDocument extends CardDef {
   static icon = FileTextIcon;
   static cascadeKind = 'step';
   static cascadeHide = ['chars'];
-  static cascadeResults = ['text'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['file'];
   static cascadeLabels = {
     file: 'the document (.docx, .xlsx, .md, .txt, .csv)',
     text: 'its text',

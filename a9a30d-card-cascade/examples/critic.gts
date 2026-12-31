@@ -240,7 +240,17 @@ export class Critic extends CardDef {
   static icon = ScaleIcon;
   static cascadeKind = 'ai';
   static cascadeHide = ['scores', 'aiModel', 'by'];
-  static cascadeResults = ['score', 'focus', 'feedback', 'scores', 'by'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'subject',
+    'criteria',
+    'work',
+    'picture',
+    'against',
+    'reference',
+    'passMark',
+    'aiModel',
+  ];
   static cascadeLabels = {
     subject: 'what it is',
     criteria: 'judge it on',

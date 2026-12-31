@@ -10,6 +10,7 @@ boxel:
     - codeRef:
         module: ../../commands/use-board
         name: default
+      requiresApproval: true
     - codeRef:
         module: ../../commands/run-board
         name: default
@@ -23,6 +24,18 @@ field of a card is a port: outputs on the right, inputs on the left. A wire says
 "this field's value goes into that field". ▶ Run sends values down the wires in
 order and lights each step up, with a caption for any step that has an
 `explain`.
+
+**Where things are.** Paths below start at the Card Cascade folder (the
+one holding `card-cascade.gts`). The catalog listing ships the
+node cards (`examples/`, `command-node.gts`, …) and four sample boards under
+`samples/`: `samples/bakery-poster`, `samples/owners-pick`,
+`samples/image-to-3d` and `samples/fruit-run` (with its wire skins). Boards
+and modules named below without `samples/` (the Receipts and Market Watch
+boards, the img-to-3d method variants, `design-review-in-place`,
+`examples/folder-tools.gts`, `examples/web-research.gts`,
+`examples/watchlist.gts`, `examples/stage-light.gts`) live only in the
+original Card Cascade workspace. When one isn't there, say so and build from
+the description instead of guessing a path.
 
 ## Building a board from a request ("make me a flow for…")
 
@@ -59,6 +72,10 @@ Check every board you build against these before you say it's done:
    - When you write a card type, give it `static cascadeLabels = { field:
      'plain words' }` for any field whose name isn't plain English, and
      `static cascadeMakes = ['…']` if it leaves files or cards behind.
+   - A card type with a `cascadeRun` lists its settings in `static
+     cascadeInputs = ['…']`: the fields a person sets up (and wires fill).
+     Use this board keeps only those when results are left out, so a field
+     it doesn't list (what a run writes) never reaches someone else's copy.
 
 ## Running a board ("run it", "try it", "what does it make?")
 
@@ -258,7 +275,7 @@ say what each part is *for*, and keep each one under about 40 words.
   - **Game Master** (`examples/game-master.gts`) calls an event every `every` seconds of play and announces it with the board's `say`. Events are a storm, a bumper crop, a market day, rain, a heatwave and road works. `mode` is `deck` (built-in events, kinder when you're behind the Ledger's pace, harder when ahead) or `ai` (an OpenRouter `model`, Haiku by default, picks and words the event in its `voice`; it falls back to the deck if the AI fails). It uses only the world actions, never a player's. It also announces the Ledger's goal-met and day-end events. Fields: `mode`, `model`, `every`, `voice`, `quiet`. Actions: `event`, `quiet`, `resume`.
 - **Deterministic steps**: for a simple transformation, prefer writing a small card with computed fields over calling an AI. A card with a `cascadeRun(env)` method does its work when the run reaches it.
 - **Cards that do work** get `env.round` and `env.rounds` (which loop round this is), and `env.say(text)`, which writes a line to the run log. A card's `cascadeSummary()` gives the short note shown after it runs and in the loop's summary, for example "score 0.62". `static cascadeHide = ['field']` keeps fields a card uses for itself off the board.
-- **Use this board** (the ⧉ button, or the `use-board` tool): copies a board, the cards on it and all the code they need into one folder of a workspace, so the copy works on its own and never changes when the original does. Results (fields a card lists in `static cascadeResults`) are left out unless `keepResults` is true. The copy highlights its starting cards until its first Run. When a user asks to use or import a board someone shared, call the tool with the board's URL and their workspace, then tell them which cards to change first.
+- **Use this board** (the ⧉ button, or the `use-board` tool): copies a board, the cards on it and all the code they need into one folder of a workspace, so the copy works on its own and never changes when the original does. Unless `keepResults` is true the copy starts clean: a card that runs on the board keeps only the settings it lists in `static cascadeInputs` (an allow-list, so anything else a run wrote stays behind; a Command keeps the inputs of the command it's set to), inputs a wire fills are left out (the next Run fills them again), and so are the board's run history and any file a wire brought to a file node. Cards the board doesn't run (a post, a note) come whole. The copy highlights its starting cards until its first Run. When a user asks to use or import a board someone shared, call the tool with the board's URL and their workspace, then tell them which cards to change first.
 - **Adapted From** (`examples/img-to-3d` AdaptedFrom): when a board copies a process from a public repository, add one with `repo` (owner/name), `pinned` (the commit it was adapted from), `licence`, and `adapted` (which of its steps became which cards, and what was left out). Its "Check for updates" lists the commits since the pin.
 
 ## The Design Review board (multi-agent + skills)
@@ -288,7 +305,7 @@ To do the same yourself when the user asks for "a card that does X": search Spec
 
 ## Taking a round of a loop (the Image to 3D board)
 
-The board `CardCascade/img-to-3d` runs img2threejs's loop: Image Generator → Forge → Render → Critic, with the Critic's `feedback` looping back to the Forge until `passed` (score ≥ `passMark`) or the round limit.
+The board `samples/image-to-3d/CardCascade/image-to-3d` runs img2threejs's loop: Image Generator → Forge → Render → Critic, with the Critic's `feedback` looping back to the Forge until `passed` (score ≥ `passMark`) or the round limit.
 
 **Forge** makes the 3D model. Two settings, both dropdowns on the card:
 - `method`: `parts` (a parts list of simple shapes), `three` (Three.js code) or `babylon` (Babylon.js code). The boards `img-to-3d`, `img-to-3d-code` and `img-to-3d-babylon` are the same loop with Forge set to each method.
@@ -307,7 +324,7 @@ Never change the Image Generator's prompt to make the score go up: the loop must
 
 ### Method: Three.js code
 
-With `method: three` (board `CardCascade/img-to-3d-code`) the AI writes the body of a Three.js function (`THREE` in, a `THREE.Group` out) instead of a parts list. The shape starts with `// three.js · view <azimuth> <elevation>`; Render, Rounds and the viewers recognise that line and build the model in a walled-off Web Worker (no page, storage or network, 12-second limit). Code that fails gets one automatic fix; a second failure stops the run with the error on the card.
+With `method: three` (board `CardCascade/img-to-3d-code`) the AI writes the body of a Three.js function (`THREE` in, a `THREE.Group` out) instead of a parts list. The shape starts with `// three.js · view <azimuth> <elevation>`; Render, Rounds and the viewers recognise that line and build the model in a separate Web Worker with a 12-second limit. The worker never sees the page, and the ways out it can take away (fetch, sockets, storage, other scripts) are gone before the code runs, but that is a best effort, not a hard sandbox: build only code you'd run yourself. Code that fails gets one automatic fix; a second failure stops the run with the error on the card.
 
 To take a round by hand, write a whole function body into `shape` (keep the first line), using only `THREE`: no imports, `eval`, `self`, textures, timers or randomness. Never change the prompt to raise the score.
 
@@ -347,7 +364,7 @@ To make a skin as an agent, write a `WireSkin` card (module `../wire-skin`, name
 | `background` | the board's background with this skin (blank keeps the board's) |
 | `vehicle`, `flipVehicle` | an emoji that drives along goods wires instead of the truck; most emoji face left, so set `flipVehicle` true |
 
-Examples in the workspace: `WireSkin/river` (blue water, 🛶) and `WireSkin/railway` (sleepers, 🚂). Old boards with `wireStyle: road` and no skin still draw roads.
+Examples: `samples/fruit-run/WireSkin/river` (blue water, 🛶) and `samples/fruit-run/WireSkin/railway` (sleepers, 🚂). Old boards with `wireStyle: road` and no skin still draw roads.
 
 
 ## Files and folders (the Receipts board)

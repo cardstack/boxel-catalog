@@ -1,16 +1,23 @@
 import { module, test } from 'qunit';
 
+import { getFields } from '@cardstack/base/card-api';
 import {
-  boardResults,
+  boardRules,
+  cleanCard,
+  clearWiredFiles,
   dropRunHistory,
   followLinks,
+  inputsOf,
   isCardDoc,
+  isText,
+  pathIn,
   relativeLink,
   resultStripper,
-  resultsOf,
-  stripFields,
-  typeResultsVia,
+  ruleOf,
+  typeRuleVia,
+  wiredInputs,
 } from '../copy-board';
+import type { CopyRule } from '../copy-board';
 import { rankByTitle } from '../catalog-picker';
 import {
   agentLog,
@@ -20,7 +27,20 @@ import {
   keepBusy,
   realmChoices,
 } from '../board-notes';
-import { ApprovedPosts, Checkpoint } from './editorial';
+import { AiReview, ApprovedPosts, Checkpoint, Newsletter } from './editorial';
+import { ImageGenerator } from './image-generator';
+import { AiAction } from './ai-action';
+import { CardAction } from './card-action';
+import { Search } from './search';
+import { WebRequest } from './web-request';
+import { Screenshot, screenshotOf } from './screenshot';
+import { AiCardGenerator } from './ai-card-generator';
+import { CardType } from './card-type';
+import { NewCard } from './new-card';
+import { ReadDocument } from './documents';
+import { SaveFile, folderOf } from './save-file';
+import { Critic } from './critic';
+import { Persona, Synthesizer } from './design-review';
 import { Command } from '../command-node';
 import { openBoards } from '../board-stage';
 
@@ -233,7 +253,6 @@ export function runTests() {
         decidedAt: new Date('2026-12-30T10:00:00.000Z'),
         askedFor: asked.askedFor,
       };
-      const fields = (Checkpoint as any).cascadeResults as string[];
 
       // with results: the reply comes along and still stands
       const kept = { attributes: { ...attributes } };
@@ -244,7 +263,7 @@ export function runTests() {
 
       // without results: no reply, no actor, and the copy asks again
       const clean = { attributes: { ...attributes } };
-      stripFields(clean, fields);
+      cleanCard(clean, ruleOf(new Checkpoint()));
       for (const f of ['decision', 'comment', 'decidedBy', 'decidedAt'])
         assert.false(f in clean.attributes, `${f} is left out`);
       const cleanCopy = new Checkpoint(clean.attributes as any);
@@ -312,13 +331,17 @@ export function runTests() {
           ],
         },
       ];
-      const results = boardResults(nodes, [], from);
+      const rules = boardRules(nodes, from);
       assert.deepEqual(
-        results.get('Checkpoint/grouped'),
-        (Checkpoint as any).cascadeResults,
-        'a group’s Checkpoint counts its results',
+        rules.get('Checkpoint/grouped'),
+        { keep: (Checkpoint as any).cascadeInputs, drop: [] },
+        'a group’s Checkpoint keeps only its settings',
       );
-      assert.deepEqual(results.get('Note/n'), [], 'a group’s note has none');
+      assert.deepEqual(
+        rules.get('Note/n'),
+        { keep: null, drop: [] },
+        'a group’s note is content: all of it stays',
+      );
 
       const copy = async (keepResults: boolean) => {
         const asked: string[] = [];
@@ -339,12 +362,15 @@ export function runTests() {
             return files[p];
           },
           strip: resultStripper({
-            results: new Map([...results, ['CardCascade/b', []]]),
+            rules: new Map([
+              ...rules,
+              ['CardCascade/b', { keep: null, drop: [] }],
+            ]),
             keepResults,
-            typeResults: async (path, data) => {
+            typeRule: async (path, data) => {
               asked.push(path);
               if (data?.meta?.adoptsFrom?.name === 'Checkpoint')
-                return (Checkpoint as any).cascadeResults;
+                return ruleOf(new Checkpoint());
               throw new Error('won’t load');
             },
           }),
@@ -414,13 +440,13 @@ export function runTests() {
         return new Command(files[`${path}.json`].data.attributes);
       };
       assert.deepEqual(
-        resultsOf(new Command({ command: 'read-text' })),
-        ['text', 'status', 'failed'],
-        'a Read text file holds what it read as its result',
+        inputsOf(new Command({ command: 'read-text' })),
+        ['command', 'path'],
+        'a Read text file keeps where it reads from, not what it read',
       );
-      assert.false(
-        resultsOf(new Command({ command: 'write-text' })).includes('text'),
-        'a Write text file’s text is what it writes, not a result',
+      assert.true(
+        inputsOf(new Command({ command: 'write-text' }))!.includes('text'),
+        'a Write text file’s text is what it writes: a setting',
       );
       const copy = async (keepResults: boolean) => {
         loaded.length = 0;
@@ -446,9 +472,9 @@ export function runTests() {
             return JSON.stringify(files[p]);
           },
           strip: resultStripper({
-            results: new Map([['TextCard/notes', []]]),
+            rules: new Map([['TextCard/notes', { keep: null, drop: [] }]]),
             keepResults,
-            typeResults: typeResultsVia(load, from),
+            typeRule: typeRuleVia(load, from),
           }),
         });
         return { docs, binaries };
@@ -526,11 +552,11 @@ export function runTests() {
             return JSON.stringify(files[p]);
           },
           strip: resultStripper({
-            results: new Map([
-              ['ApprovedPosts/inbox', resultsOf(new ApprovedPosts())],
+            rules: new Map([
+              ['ApprovedPosts/inbox', ruleOf(new ApprovedPosts())],
             ]),
             keepResults,
-            typeResults: async () => [],
+            typeRule: async () => ({ keep: null, drop: [] }),
           }),
         });
         return { docs, reads };
@@ -543,6 +569,440 @@ export function runTests() {
       assert.deepEqual(inbox.relationships, {}, 'no links to posts remain');
       const kept = await copy(true);
       assert.true(kept.docs.has('Post/launch'), 'with results, the post comes');
+    });
+
+    // a saved card document, for the copy tests below
+    const cardDoc = (
+      module: string,
+      name: string,
+      attributes: any = {},
+      rels: Record<string, string> = {},
+    ) => ({
+      data: {
+        type: 'card',
+        attributes,
+        meta: { adoptsFrom: { module, name } },
+        relationships: Object.fromEntries(
+          Object.entries(rels).map(([k, v]) => [k, { links: { self: v } }]),
+        ),
+      },
+    });
+    // copies the docs the way Use this board does, with these rules
+    const copyDocs = async (
+      start: Record<string, any>,
+      files: Record<string, any>,
+      opts: {
+        keepResults: boolean;
+        rules?: Map<string, CopyRule>;
+        wired?: Map<string, string[]>;
+        load?: (path: string) => Promise<any>;
+      },
+    ) => {
+      const from = 'https://realm.test/me/w/';
+      const reads: string[] = [];
+      const docs = new Map<string, any>(
+        Object.entries(start).map(([k, v]) => [k, structuredClone(v)]),
+      );
+      const binaries = await followLinks(docs, {
+        from,
+        read: async (p) => {
+          reads.push(p);
+          if (!(p in files)) throw new Error('404');
+          return JSON.stringify(files[p]);
+        },
+        strip: resultStripper({
+          rules: opts.rules ?? new Map(),
+          wired: opts.wired,
+          keepResults: opts.keepResults,
+          typeRule: typeRuleVia(
+            opts.load ??
+              (async () => {
+                throw new Error('won’t load');
+              }),
+            from,
+          ),
+        }),
+      });
+      return { docs, binaries, reads };
+    };
+
+    test('Use this board without results leaves out what an earlier command found after the step is switched', async function (assert) {
+      // Find cards ran and found a card; then the step was switched to Find
+      // images and ran again, so it holds both commands' outputs
+      const step = cardDoc(
+        '../command-node',
+        'Command',
+        {
+          command: 'find-images',
+          words: 'lighthouse',
+          count: '1',
+          links: 'https://img.test/a.png',
+          firstLink: 'https://img.test/a.png',
+          status: '1 image link',
+        },
+        { 'results.0': '../Post/private' },
+      );
+      const files = {
+        'Post/private.json': cardDoc('../post', 'Post', { body: 'secret' }),
+      };
+      const load = async () => new Command({ command: 'find-images' });
+      const clean = await copyDocs({ 'Command/find': step }, files, {
+        keepResults: false,
+        load,
+      });
+      const data = clean.docs.get('Command/find').data;
+      assert.deepEqual(clean.reads, [], 'the card it found is never read');
+      assert.false(clean.docs.has('Post/private'), 'or copied');
+      assert.deepEqual(data.relationships, {}, 'no link to it remains');
+      for (const f of ['count', 'links', 'firstLink', 'status'])
+        assert.false(f in data.attributes, `${f} is left out`);
+      assert.strictEqual(data.attributes.words, 'lighthouse', 'its words stay');
+      assert.strictEqual(data.attributes.command, 'find-images');
+      const kept = await copyDocs({ 'Command/find': step }, files, {
+        keepResults: true,
+        load,
+      });
+      assert.true(kept.docs.has('Post/private'), 'with results, it comes');
+    });
+
+    test('Use this board keeps the file Show file and Copy file read, and leaves out the copy Copy file made', async function (assert) {
+      for (const command of ['show-file', 'copy-file'])
+        assert.true(
+          inputsOf(new Command({ command }))!.includes('file'),
+          `${command} keeps its file`,
+        );
+      const start = {
+        'Command/show': cardDoc(
+          '../command-node',
+          'Command',
+          { command: 'show-file', status: 'Opened photo.png' },
+          { file: '../photos/photo.png' },
+        ),
+        'Command/copy': cardDoc(
+          '../command-node',
+          'Command',
+          { command: 'copy-file', workspace: 'https://realm.test/me/other/' },
+          { file: '../photos/photo.png', copied: '../photos/photo-1.png' },
+        ),
+      };
+      const load = async (path: string) =>
+        new Command({
+          command: path === 'Command/show' ? 'show-file' : 'copy-file',
+        });
+      const clean = await copyDocs(start, {}, { keepResults: false, load });
+      const show = clean.docs.get('Command/show').data;
+      const copy = clean.docs.get('Command/copy').data;
+      assert.ok(show.relationships.file, 'Show file keeps its file');
+      assert.false('status' in show.attributes, 'but not how the run went');
+      assert.ok(copy.relationships.file, 'Copy file keeps the file it copies');
+      assert.strictEqual(
+        copy.attributes.workspace,
+        'https://realm.test/me/other/',
+      );
+      assert.false(
+        'copied' in copy.relationships,
+        'the copy it made is left out',
+      );
+      assert.true(
+        clean.binaries.has('photos/photo.png'),
+        'the source file comes',
+      );
+      assert.false(
+        clean.binaries.has('photos/photo-1.png'),
+        'the copy doesn’t',
+      );
+    });
+
+    test('Use this board without results clears the file a wire brought to a file node', async function (assert) {
+      const from = 'https://realm.test/me/w/';
+      const board = cardDoc(
+        '../card-cascade',
+        'CardCascade',
+        {
+          nodes: [{ key: 'write' }, { key: 'shown' }, { key: 'photo' }],
+          wires: [
+            { from: 'write', fromPort: 'file', to: 'shown', toPort: 'file' },
+          ],
+        },
+        {
+          'nodes.0.card': '../Command/write',
+          'nodes.1.file': '../out/hello.txt',
+          'nodes.2.file': '../photos/source.png',
+        },
+      );
+      const files = {
+        'Command/write.json': cardDoc(
+          '../command-node',
+          'Command',
+          { command: 'write-text', text: 'hello', path: 'out/hello.txt' },
+          { file: '../out/hello.txt' },
+        ),
+      };
+      const load = async () => new Command({ command: 'write-text' });
+      const copy = async (keepResults: boolean) => {
+        const b = structuredClone(board);
+        if (!keepResults) clearWiredFiles(b);
+        return copyDocs({ 'CardCascade/b': b }, files, {
+          keepResults,
+          load,
+          rules: new Map([['CardCascade/b', { keep: null, drop: [] }]]),
+          wired: wiredInputs(b, 'CardCascade/b', from),
+        });
+      };
+      const clean = await copy(false);
+      assert.false(
+        clean.binaries.has('out/hello.txt'),
+        'the written file stays out, from the step and from the file node',
+      );
+      assert.true(
+        clean.binaries.has('photos/source.png'),
+        'a file node nothing is wired into keeps its file',
+      );
+      assert.false(
+        'nodes.1.file' in clean.docs.get('CardCascade/b').data.relationships,
+      );
+      const kept = await copy(true);
+      assert.true(kept.binaries.has('out/hello.txt'), 'with results, it comes');
+    });
+
+    test('Use this board without results leaves out the newsletter written and the review notes', async function (assert) {
+      const start = {
+        'Newsletter/weekly': cardDoc('../examples/editorial', 'Newsletter', {
+          name: 'The Weekly',
+          voice: 'warm',
+          subject: 'This week: Launch',
+          body: 'Ana approved “Launch” — https://example.test/launch',
+        }),
+        'AiReview/check': cardDoc('../examples/editorial', 'AiReview', {
+          headline: 'Launch',
+          guidelines: 'be kind',
+          notes: 'the draft mentions an unreleased date',
+          verdict: 'ready',
+          score: 9,
+          reviewedFor: 'abc',
+        }),
+      };
+      const rules = new Map<string, CopyRule>([
+        ['Newsletter/weekly', ruleOf(new Newsletter())],
+        ['AiReview/check', ruleOf(new AiReview())],
+      ]);
+      const clean = await copyDocs(start, {}, { keepResults: false, rules });
+      const news = clean.docs.get('Newsletter/weekly').data.attributes;
+      const review = clean.docs.get('AiReview/check').data.attributes;
+      assert.false('subject' in news, 'the subject is left out');
+      assert.false('body' in news, 'and the edition');
+      assert.strictEqual(news.name, 'The Weekly', 'its settings stay');
+      assert.strictEqual(news.voice, 'warm');
+      for (const f of ['notes', 'verdict', 'score', 'reviewedFor'])
+        assert.false(f in review, `the review’s ${f} is left out`);
+      assert.strictEqual(review.guidelines, 'be kind', 'its guidelines stay');
+      const kept = await copyDocs(start, {}, { keepResults: true, rules });
+      assert.strictEqual(
+        kept.docs.get('Newsletter/weekly').data.attributes.body,
+        start['Newsletter/weekly'].data.attributes.body,
+        'with results, the edition comes',
+      );
+      assert.strictEqual(
+        kept.docs.get('AiReview/check').data.attributes.verdict,
+        'ready',
+      );
+    });
+
+    test('Use this board leaves out a wired input even when the card wasn’t loaded', async function (assert) {
+      const from = 'https://realm.test/me/w/';
+      const board = cardDoc(
+        '../card-cascade',
+        'CardCascade',
+        {
+          nodes: [{ key: 'inbox' }, { key: 'news' }],
+          wires: [
+            { from: 'inbox', fromPort: 'digest', to: 'news', toPort: 'digest' },
+          ],
+        },
+        {
+          'nodes.0.card': '../ApprovedPosts/i',
+          'nodes.1.card': '../Newsletter/n',
+        },
+      );
+      const wired = wiredInputs(board, 'CardCascade/b', from);
+      assert.deepEqual(wired.get('Newsletter/n'), ['digest']);
+      const files = {
+        'Newsletter/n.json': cardDoc('../examples/editorial', 'Newsletter', {
+          name: 'The Weekly',
+          digest: 'Ana approved “Launch”',
+        }),
+      };
+      const clean = await copyDocs({ 'CardCascade/b': board }, files, {
+        keepResults: false,
+        wired,
+        rules: new Map([['CardCascade/b', { keep: null, drop: [] }]]),
+        load: async () => new Newsletter(),
+      });
+      const news = clean.docs.get('Newsletter/n').data.attributes;
+      assert.false('digest' in news, 'the digest a wire brought is left out');
+      assert.strictEqual(news.name, 'The Weekly', 'a typed setting stays');
+    });
+
+    test('Use this board finds a catalog board’s path from its prefix id', function (assert) {
+      const from = 'https://app.test/catalog/';
+      assert.strictEqual(
+        pathIn(`${from}a9a30d-card-cascade/samples/x/CardCascade/b`, from),
+        'a9a30d-card-cascade/samples/x/CardCascade/b',
+      );
+      assert.strictEqual(
+        pathIn(
+          '@cardstack/catalog/a9a30d-card-cascade/samples/x/CardCascade/b',
+          from,
+        ),
+        'a9a30d-card-cascade/samples/x/CardCascade/b',
+      );
+      assert.strictEqual(pathIn('https://elsewhere.test/x', from), null);
+      assert.true(isText('skills/x/SKILL.md'));
+      assert.false(isText('art/backdrop.png'), 'a picture is copied as bytes');
+    });
+
+    test('every card that runs on the board lists its settings, and only stored fields', function (assert) {
+      // (img-to-3d and Rounds load three.js from the web, so they're left out
+      // of this list; they declare theirs the same way)
+      const runnable: any[] = [
+        ImageGenerator,
+        AiAction,
+        CardAction,
+        Search,
+        WebRequest,
+        Screenshot,
+        AiCardGenerator,
+        CardType,
+        NewCard,
+        ReadDocument,
+        SaveFile,
+        Critic,
+        Persona,
+        Synthesizer,
+        Checkpoint,
+        AiReview,
+        ApprovedPosts,
+        Newsletter,
+      ];
+      for (const klass of runnable) {
+        const inputs = klass.cascadeInputs;
+        assert.true(Array.isArray(inputs), `${klass.displayName} lists them`);
+        const fields = getFields(klass);
+        for (const name of inputs ?? [])
+          assert.ok(
+            fields[name] && !(fields[name] as any).computeVia,
+            `${klass.displayName}: “${name}” is a stored field`,
+          );
+      }
+      const fields = getFields(Command);
+      for (const spec of [
+        'get-card',
+        'find-cards',
+        'copy-card',
+        'save-card',
+        'show-card',
+        'card-data',
+        'read-text',
+        'write-text',
+        'download',
+        'copy-file',
+        'show-file',
+        'find-images',
+      ])
+        for (const name of inputsOf(new Command({ command: spec }))!)
+          assert.ok(fields[name], `Command ${spec}: “${name}” is a field`);
+      assert.deepEqual(
+        inputsOf({ cascadeRun() {} }),
+        [],
+        'a card that runs and lists nothing keeps only its title and info',
+      );
+      assert.strictEqual(
+        inputsOf({}),
+        null,
+        'a card that doesn’t run keeps all',
+      );
+    });
+
+    test('a Checkpoint asks again when the question, the person or what they decide on changes', async function (assert) {
+      const env = { say: () => undefined } as any;
+      const approved = async (attrs: any) => {
+        const c = new Checkpoint(attrs);
+        await c.cascadeRun(env);
+        c.decision = 'approved';
+        c.decidedBy = '@ana:example.test';
+        return c;
+      };
+      const base = {
+        person: '@ana:example.test',
+        question: 'approves this for the blog.',
+        notes: 'x',
+      };
+      const same = await approved(base);
+      await same.cascadeRun(env);
+      assert.strictEqual(
+        same.decision,
+        'approved',
+        'nothing changed: it stands',
+      );
+      for (const [field, value] of [
+        ['question', 'approves this for the newsletter.'],
+        ['person', '@bo:example.test'],
+        ['mode', 'yesno'],
+        ['role', 'Legal'],
+      ] as const) {
+        const c = await approved(base);
+        (c as any)[field] = value;
+        await c.cascadeRun(env);
+        assert.strictEqual(c.decision, 'waiting', `a new ${field} asks again`);
+      }
+      const about = new Checkpoint({ question: 'v1' });
+      const onWork = await approved({ ...base, about });
+      about.question = 'v2';
+      await onWork.cascadeRun(env);
+      assert.strictEqual(
+        onWork.decision,
+        'waiting',
+        'a change anywhere in the work asks again, not only its title and text',
+      );
+    });
+
+    test('Save File keeps its folder inside the workspace', function (assert) {
+      assert.strictEqual(folderOf('../other'), 'other');
+      assert.strictEqual(folderOf('a/../../x'), 'a/x');
+      assert.strictEqual(folderOf('/reports/2026/'), 'reports/2026');
+      assert.strictEqual(folderOf('./'), 'outputs');
+      assert.strictEqual(folderOf(undefined), 'outputs');
+    });
+
+    test('a screenshot request goes to the Screenshot card’s own server, not the captured card’s', async function (assert) {
+      const KEY = 'boxel-realm-server-session';
+      const had = localStorage.getItem(KEY);
+      const realFetch = globalThis.fetch;
+      const asked: string[] = [];
+      localStorage.setItem(KEY, 'test-session');
+      globalThis.fetch = (async (url: any) => {
+        asked.push(String(url));
+        return new Response(
+          JSON.stringify({
+            data: { attributes: { status: 'ready', base64: 'AAAA' } },
+          }),
+          { status: 200 },
+        );
+      }) as typeof fetch;
+      try {
+        await screenshotOf(
+          'https://elsewhere.test/them/w/Card/x',
+          'https://elsewhere.test/them/w/',
+          'fitted',
+          {},
+          'https://home.test/me/w/',
+        );
+      } finally {
+        globalThis.fetch = realFetch;
+        if (had === null) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, had);
+      }
+      assert.deepEqual(asked, ['https://home.test/_screenshot-card']);
     });
 
     test('a run waiting on a person keeps the board busy past 15 minutes', async function (assert) {
@@ -632,6 +1092,12 @@ export function runTests() {
           'No run',
         ),
       );
+      const replaced = agentLog({ from, replaced: true, running, lines });
+      assert.true(
+        replaced.startsWith('Another run was started'),
+        'a later run’s lines are never passed off as the agent’s',
+      );
+      assert.false(replaced.includes('shorter intro'));
     });
 
     test('catalog search puts a matching title first', function (assert) {

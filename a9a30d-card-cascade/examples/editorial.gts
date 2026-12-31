@@ -21,6 +21,7 @@ import {
   contains,
   linksTo,
   linksToMany,
+  getFields,
   realmURL,
 } from '@cardstack/base/card-api';
 import StringField from '@cardstack/base/string';
@@ -73,6 +74,40 @@ export function textOf(card: any): { title: string; body: string } {
     typeof raw === 'object' && raw ? (raw.content ?? '') : raw,
   ).trim();
   return { title, body };
+}
+// what a card holds, as text, to tell when it changes: each stored field's
+// value (a link by what it points at, a rich text by its words), one level deep
+function contentOf(card: any): string {
+  if (!card || typeof card !== 'object') return '';
+  let fields: Record<string, unknown> = {};
+  try {
+    fields = getFields(card.constructor) as Record<string, unknown>;
+  } catch {
+    return '';
+  }
+  const one = (v: any): string => {
+    if (v === null || v === undefined) return '';
+    if (typeof v !== 'object') return String(v);
+    if (v instanceof Date) return v.toISOString();
+    if (Array.isArray(v)) return v.map(one).join('\u0002');
+    if (typeof v.id === 'string') return v.id;
+    if (typeof v.content === 'string') return v.content;
+    try {
+      return JSON.stringify(v);
+    } catch {
+      return '';
+    }
+  };
+  return Object.keys(fields)
+    .sort()
+    .map((k) => {
+      try {
+        return `${k}=${one(card[k])}`;
+      } catch {
+        return `${k}=`;
+      }
+    })
+    .join('\u0003');
 }
 // a short, stable fingerprint: has what's being asked about changed?
 function fingerprint(...parts: string[]) {
@@ -511,14 +546,18 @@ export class Checkpoint extends CardDef {
     'noLabel',
     'choice',
   ];
-  // a copy without results leaves the reply out, so it asks again
-  static cascadeResults = [
-    'decision',
-    'choice',
-    'comment',
-    'decidedBy',
-    'decidedAt',
-    'askedFor',
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'person',
+    'role',
+    'question',
+    'about',
+    'notes',
+    'approves',
+    'mode',
+    'options',
+    'yesLabel',
+    'noLabel',
   ];
   static cascadeLabels = {
     options: 'the choices (one per line)',
@@ -669,14 +708,22 @@ export class Checkpoint extends CardDef {
       .filter(Boolean);
   }
 
-  private get asking() {
+  // what's being asked, and of whom: a change to any of it (the work and
+  // everything it holds, the question, the person, how they decide) asks again
+  get asking() {
     const t = textOf(this.about);
     // new choices to pick from count as a new question too
     const parts = [
       (this.about as any)?.id ?? '',
       t.title,
       t.body,
+      contentOf(this.about),
       this.notes ?? '',
+      this.question ?? '',
+      this.person ?? '',
+      this.role ?? '',
+      this.mode ?? '',
+      this.approves ? 'approves' : '',
     ];
     if (this.mode === 'choose') parts.push(this.optionList.join('\n'));
     return fingerprint(...parts);
@@ -753,6 +800,10 @@ export class Checkpoint extends CardDef {
       });
       if (!res.ok) return;
       const a = (await res.json())?.data?.attributes ?? {};
+      // a reply counts only for the question this run asked: one given after
+      // the checkpoint was asked something else (on another screen) isn't
+      // this run's to act on
+      if ((a.askedFor ?? '') !== (this.askedFor ?? '')) return;
       for (const k of ['decision', 'comment', 'choice', 'decidedBy'] as const) {
         const v = a[k] ?? '';
         if ((this[k] ?? '') !== v) (this as any)[k] = v;
@@ -844,6 +895,8 @@ class ReviewView extends Component<typeof AiReview> {
 
 export class AiReview extends CardDef {
   static displayName = 'AI Review';
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['headline', 'draft', 'guidelines', 'aiModel'];
   static icon = ReviewIcon;
   static cascadeHide = ['reviewedFor'];
   static cascadeLabels = { notes: 'review notes', ready: 'ready?' };
@@ -1180,15 +1233,8 @@ export class ApprovedPosts extends CardDef {
   static displayName = 'Approved Posts';
   static icon = InboxIcon;
   static cascadeHide = ['sentPosts', 'lastBatch'];
-  // a copy without results leaves the posts it found (and what they said) out
-  static cascadeResults = [
-    'posts',
-    'digest',
-    'count',
-    'report',
-    'sentPosts',
-    'lastBatch',
-  ];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs: string[] = [];
   static cascadeLabels = {
     posts: 'approved posts',
     digest: 'posts to include',
@@ -1316,6 +1362,8 @@ class NewsletterView extends Component<typeof Newsletter> {
 
 export class Newsletter extends CardDef {
   static displayName = 'Newsletter';
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['name', 'digest', 'count', 'voice', 'aiModel'];
   static icon = NewspaperIcon;
   static cascadeLabels = {
     name: 'newsletter name',

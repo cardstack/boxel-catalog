@@ -480,7 +480,20 @@ export class AiAction extends CardDef {
   static icon = SparklesIcon;
   static cascadeKind = 'ai';
   static cascadeHide = ['by'];
-  static cascadeResults = ['answer', 'image', 'by'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'mode',
+    'instructions',
+    'input',
+    'picture',
+    'shape',
+    'howMany',
+    'cards',
+    'files',
+    'webSearch',
+    'skills',
+    'model',
+  ];
   static cascadeLabels = {
     mode: 'how to answer (words, list, fields, picture)',
     instructions: 'what to do',

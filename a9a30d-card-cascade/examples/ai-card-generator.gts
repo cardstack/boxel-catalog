@@ -399,7 +399,19 @@ export class AiCardGenerator extends CardDef {
   static icon = SparklesIcon;
   static cascadeKind = 'ai';
   static cascadeHide = ['by'];
-  static cascadeResults = ['cards', 'count', 'titles', 'report'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'mode',
+    'type',
+    'example',
+    'howMany',
+    'instructions',
+    'input',
+    'picture',
+    'edit',
+    'editMany',
+    'model',
+  ];
   static cascadeLabels = {
     mode: 'make or edit',
     type: 'the type (from a Card Type)',

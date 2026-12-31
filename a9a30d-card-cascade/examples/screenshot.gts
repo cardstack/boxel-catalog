@@ -61,11 +61,17 @@ export const SHOT_VIEWS = ['isolated', 'embedded', 'fitted', 'all'];
 // the realm server draws the card and returns a PNG (what `boxel screenshot`
 // uses). Boxel's capture tool only does the isolated and embedded views; this
 // also does a tile (fitted) at a given size.
+//
+// The request carries the signed-in session, so it only ever goes to the
+// server of `home` (the workspace the Screenshot card is saved in, which
+// issued that session), never to the server of the card being captured: a
+// card in someone else's workspace would otherwise receive the session.
 export async function screenshotOf(
   cardId: string,
   realm: string,
   format: string,
   captureSpec: any,
+  home: string,
 ) {
   const token =
     (typeof localStorage !== 'undefined' &&
@@ -85,7 +91,7 @@ export async function screenshotOf(
     },
   });
   for (let attempt = 0; attempt < 6; attempt++) {
-    const res = await fetch(new URL('/_screenshot-card', realm).href, {
+    const res = await fetch(screenshotEndpoint(home), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/vnd.api+json',
@@ -112,6 +118,11 @@ export async function screenshotOf(
   }
   throw new Error('the screenshot server stayed busy');
 }
+
+// where screenshot requests go: the server of the workspace a Screenshot card
+// is saved in, whichever card it captures
+export const screenshotEndpoint = (home: string) =>
+  new URL('/_screenshot-card', home).href;
 
 // saves a PNG into the workspace and hands back the image, once it loads
 async function savePicture(
@@ -491,7 +502,15 @@ export class Screenshot extends CardDef {
   static icon = CameraIcon;
   static cascadeKind = 'step';
   static cascadeHide = ['shotWidth', 'shotHeight'];
-  static cascadeResults = ['image', 'isolated', 'embedded', 'fitted'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'card',
+    'view',
+    'width',
+    'height',
+    'scale',
+    'fullPage',
+  ];
   static cascadeMakes = ['the pictures it takes, in captures/'];
   static cascadeLabels = {
     card: 'the card to capture',
@@ -567,6 +586,7 @@ export class Screenshot extends CardDef {
           targetRealm,
           shot.name,
           spec,
+          realm,
         );
         (this as any)[shot.name] = await savePicture(
           env,

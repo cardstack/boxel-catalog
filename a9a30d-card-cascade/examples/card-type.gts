@@ -186,7 +186,8 @@ export class CardType extends CardDef {
   static displayName = 'Card Type';
   static icon = ShapesIcon;
   static cascadeKind = 'in';
-  static cascadeResults = ['type', 'fields', 'fieldNames'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['type', 'example'];
   static cascadeLabels = {
     type: 'the type',
     example: 'a card of that type',

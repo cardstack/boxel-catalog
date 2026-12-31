@@ -344,9 +344,17 @@ self.onmessage = (e) => {
 };
 self.postMessage({ ready: true });`;
 
+// the last few models built, newest last: opening the same model again is
+// instant, and older ones are let go so their meshes don't pile up
 const builtCode = new Map<string, any>();
+const BUILT_KEEP = 8;
 export function runCode(code: string, timeoutMs = 12000): Promise<any> {
-  if (builtCode.has(code)) return Promise.resolve(builtCode.get(code));
+  if (builtCode.has(code)) {
+    const hit = builtCode.get(code);
+    builtCode.delete(code);
+    builtCode.set(code, hit);
+    return Promise.resolve(hit);
+  }
   const lib = codeLib(code) ?? 'three';
   const allowed = lib === 'babylon' ? 'BABYLON and scene' : 'THREE';
   // network/storage-free code only: a dynamic import could still fetch
@@ -416,6 +424,8 @@ export function runCode(code: string, timeoutMs = 12000): Promise<any> {
       }
       const result = lib === 'babylon' ? e.data.parts : e.data.json;
       builtCode.set(code, result);
+      while (builtCode.size > BUILT_KEEP)
+        builtCode.delete(builtCode.keys().next().value as string);
       resolve(result);
     };
   });
@@ -921,15 +931,8 @@ export class Sculptor extends CardDef {
   // the agent wrote these parts: use them for the next round instead of asking the AI
   @field agentTurn = contains(BooleanField);
   static cascadeHide = ['round', 'by', 'agentTurn'];
-  // what a copied board leaves out unless asked to keep results
-  static cascadeResults = [
-    'parts',
-    'notes',
-    'round',
-    'by',
-    'agentTurn',
-    'feedback',
-  ];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['subject', 'reference'];
 
   @field cardTitle = contains(StringField, {
     computeVia: function (this: Sculptor) {
@@ -1104,14 +1107,8 @@ export class CodeSculptor extends CardDef {
   // rounds where the first code failed and the AI fixed it
   @field repairs = contains(NumberField);
   static cascadeHide = ['round', 'error', 'repairs'];
-  static cascadeResults = [
-    'code',
-    'notes',
-    'round',
-    'feedback',
-    'error',
-    'repairs',
-  ];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['subject', 'reference'];
 
   // the library this sculptor writes for; Babylon Sculptor swaps it
   static lib: SculptLib = {
@@ -1414,15 +1411,13 @@ export class Forge extends CardDef {
     'method',
     'aiModel',
   ];
-  static cascadeResults = [
-    'shape',
-    'notes',
-    'round',
-    'by',
-    'agentTurn',
-    'feedback',
-    'error',
-    'repairs',
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'subject',
+    'reference',
+    'startFrom',
+    'method',
+    'aiModel',
   ];
 
   @field cardTitle = contains(StringField, {
@@ -1496,15 +1491,6 @@ export class Forge extends CardDef {
       env.say?.('Using the shape the agent wrote for this round.');
       return;
     }
-    // a picture to copy is optional: without one it builds from the words
-    if (!this.reference && !this.subject?.trim())
-      throw new Error(
-        'give it something to build: words in “what to build”, or a picture to copy',
-      );
-    const photo = this.reference ? await pictureOf(this.reference) : '';
-    const fromWords = photo
-      ? ''
-      : ' There is no photo: build it from the description, and pick a flattering three-quarter view for "view".';
     // round 1 starts over, unless a model was wired in to keep working on
     let continuing = false;
     if (round === 1 && this.startFrom?.trim()) {
@@ -1519,6 +1505,17 @@ export class Forge extends CardDef {
           `The model wired in isn’t ${this.methodInfo.label}, so this run starts over.`,
         );
     }
+    // a picture to copy is optional: without one it builds from the words;
+    // a kept model wired in is enough on its own
+    const keeping = continuing || (round > 1 && this.shapeMatches);
+    if (!keeping && !this.reference && !this.subject?.trim())
+      throw new Error(
+        'give it something to build: words in “what to build”, a picture to copy, or a model to keep working on',
+      );
+    const photo = this.reference ? await pictureOf(this.reference) : '';
+    const fromWords = photo
+      ? ''
+      : ' There is no photo: build it from the description, and pick a flattering three-quarter view for "view".';
     // a new method starts over; otherwise round 2 on refines what's there
     const fresh = (round === 1 && !continuing) || !this.shapeMatches;
     // a continued run's first round may have no critique yet
@@ -1927,7 +1924,8 @@ export class ModelRender extends CardDef {
   @field render = linksTo(ImageDef);
   @field shots = contains(NumberField);
   static cascadeHide = ['shots'];
-  static cascadeResults = ['render', 'shots', 'parts'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs: string[] = [];
 
   @field cardTitle = contains(StringField, {
     computeVia: function (this: ModelRender) {

@@ -45,5 +45,29 @@ export function runTests() {
       assert.strictEqual(req.answer, '', 'no answer from the earlier request');
       assert.strictEqual(req.value, '', 'no value from the earlier request');
     });
+
+    test('a site that never answers fails the step instead of holding the run', async function (assert) {
+      const req = new WebRequest({ url: 'https://example.test/slow' });
+      const before = WebRequest.timeoutMs;
+      WebRequest.timeoutMs = 50;
+      let error = '';
+      try {
+        await withFetch(
+          (_url, init) =>
+            new Promise<Response>((_resolve, reject) =>
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('aborted', 'AbortError')),
+              ),
+            ),
+          () => req.cascadeRun({} as any),
+        );
+      } catch (e: any) {
+        error = String(e?.message ?? e);
+      } finally {
+        WebRequest.timeoutMs = before;
+      }
+      assert.true(error.includes('didn’t answer'), error);
+      assert.notOk(req.status, 'no status is left behind');
+    });
   });
 }

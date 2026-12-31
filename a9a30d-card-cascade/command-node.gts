@@ -149,8 +149,8 @@ export const COMMANDS: Spec[] = [
     label: 'Copy file',
     group: 'Files',
     ins: ['file', 'workspace'],
-    outs: ['file'],
-    labels: { file: 'file', workspace: 'into workspace', result: 'the copy' },
+    outs: ['copied'],
+    labels: { file: 'file', workspace: 'into workspace', copied: 'the copy' },
     hint: 'Copies a file into another workspace.',
   },
   {
@@ -338,6 +338,7 @@ export class Command extends CardDef {
   @field text = contains(TextAreaField);
   @field file = linksTo(FileDef);
   // outputs
+  @field copied = linksTo(FileDef);
   @field result = linksTo(CardDef);
   @field results = linksToMany(CardDef);
   @field count = contains(StringField);
@@ -353,11 +354,12 @@ export class Command extends CardDef {
     },
   });
 
-  // what this command made (its outputs, and the line saying how it went):
-  // which fields those are depends on the command, so a copy without results
-  // asks each Command, not its type
-  cascadeResultFields() {
-    return [...specOf(this.command).outs, 'status', 'failed'];
+  // what a copy without results keeps: the command and its inputs. Everything
+  // else (its outputs, the line saying how it went, what an earlier command
+  // left behind) was made by a run. Which inputs those are depends on the
+  // command, so the copy asks each Command, not its type
+  cascadeInputFields() {
+    return ['command', ...specOf(this.command).ins];
   }
 
   // the ports this command uses, in its own words
@@ -506,7 +508,8 @@ export class Command extends CardDef {
             sourceFileIdentifier: f.id,
             targetRealm: need(this.workspace, 'a workspace to copy into'),
           } as any);
-          this.file = (await fileAt(env, r.newFileIdentifier)) as FileDef;
+          // the copy goes out on its own port; the file it copied stays put
+          this.copied = (await fileAt(env, r.newFileIdentifier)) as FileDef;
           this.status = `Copied to ${shortPath(r.newFileIdentifier)}`;
           break;
         }

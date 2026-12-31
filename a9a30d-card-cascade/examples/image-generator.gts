@@ -764,7 +764,20 @@ export class ImageGenerator extends CardDef {
   // what the current picture was made from (to tell if anything changed)
   @field madeFrom = contains(StringField);
   static cascadeHide = ['madeFrom', 'newEachRun', 'lastRun', 'gallery'];
-  static cascadeResults = ['image', 'gallery', 'lastRun', 'madeFrom'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'prompt',
+    'avoid',
+    'model',
+    'style',
+    'aspectRatio',
+    'size',
+    'creativity',
+    'seed',
+    'reference',
+    'referenceUse',
+    'newEachRun',
+  ];
 
   @field cardTitle = contains(StringField, {
     computeVia: function (this: ImageGenerator) {

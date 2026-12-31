@@ -130,11 +130,25 @@ class SaveView extends Component<typeof SaveFile> {
   </template>
 }
 
+// the folder to save into, as a plain path inside the workspace: no leading
+// or trailing slashes, and no "." or ".." steps (a wired value can't climb
+// out of where it points)
+export function folderOf(raw: string | undefined | null) {
+  return (
+    String(raw ?? '')
+      .split(/[\\/]+/)
+      .map((step) => step.trim())
+      .filter((step) => step && step !== '.' && step !== '..')
+      .join('/') || 'outputs'
+  );
+}
+
 export class SaveFile extends CardDef {
   static displayName = 'Save File';
   static icon = SaveIcon;
   static cascadeKind = 'out';
-  static cascadeResults = ['file'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['text', 'fileName', 'folder'];
   static cascadeLabels = {
     text: 'the words to save',
     fileName: 'file name (.md, .txt, .csv, .json)',
@@ -176,8 +190,7 @@ export class SaveFile extends CardDef {
     const raw = (this.fileName ?? '').trim() || 'notes.md';
     const ext = raw.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() ?? 'md';
     const base = slug(raw.replace(/\.[a-z0-9]+$/i, ''));
-    const folder =
-      (this.folder ?? '').trim().replace(/^\/+|\/+$/g, '') || 'outputs';
+    const folder = folderOf(this.folder);
     const r: any = await new WriteTextFileCommand(ctx).execute({
       path: `${folder}/${base}.${ext}`,
       realm,

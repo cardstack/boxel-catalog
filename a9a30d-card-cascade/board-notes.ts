@@ -96,11 +96,15 @@ export async function agentRun(b: {
 // reason) comes back this way, after Run board returned at the pause
 export function agentLog(b: {
   from: number | undefined; // agentRun's began, undefined if none here
+  // a later run (from the button) started since, and cleared the log
+  replaced?: boolean;
   running: boolean;
   lines: (after: number) => string[];
 }): string {
   if (b.from === undefined)
     return 'No run was started from here since the board opened, so there is no log to read.';
+  if (b.replaced)
+    return 'Another run was started on the board after yours, so the log now holds that run, not yours. Ask the user what it showed, or run again.';
   const lines = b.lines(b.from);
   if (b.running)
     lines.push(

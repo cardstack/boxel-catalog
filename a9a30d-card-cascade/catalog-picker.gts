@@ -29,6 +29,9 @@ function resolveRef(ref: string, base: string) {
   return new URL(ref, `https://prefix.invalid/${base}`).pathname.slice(1);
 }
 
+// how many card types one catalog search shows
+const PICKER_PAGE = 40;
+
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const slug = (s: string) =>
   (s ?? '')
@@ -285,7 +288,10 @@ export class CatalogPicker extends GlimmerComponent<PickerSig> {
     const words = this.text.trim();
     const every: any[] = [{ eq: { specType: 'card' } }];
     if (words) every.push({ matches: words });
-    const q: any = { filter: { on: SPEC_REF, every }, page: { size: 40 } };
+    const q: any = {
+      filter: { on: SPEC_REF, every },
+      page: { size: PICKER_PAGE },
+    };
     if (words) q.sort = [{ by: '_matchRelevance', direction: 'desc' }];
     return q;
   }
@@ -308,6 +314,11 @@ export class CatalogPicker extends GlimmerComponent<PickerSig> {
   }
   get loading() {
     return Boolean(this.cards?.isLoading);
+  }
+  // a full page came back: there may be more matches than are shown
+  pageSize = PICKER_PAGE;
+  get cutShort() {
+    return (this.cards?.instances?.length ?? 0) >= PICKER_PAGE;
   }
   get unavailable() {
     return !this.cards;
@@ -428,8 +439,6 @@ export class CatalogPicker extends GlimmerComponent<PickerSig> {
         {{else if this.unavailable}}
           <p class='cp-note'>This view can’t search the catalog; open the board
             in its workspace.</p>
-        {{else if this.loading}}
-          <p class='cp-note'>Searching…</p>
         {{else if this.entries.length}}
           <ul class='cp-list'>
             {{#each this.entries as |e|}}
@@ -456,6 +465,13 @@ export class CatalogPicker extends GlimmerComponent<PickerSig> {
               </li>
             {{/each}}
           </ul>
+          {{#if this.cutShort}}
+            <p class='cp-note'>Showing the first
+              {{this.pageSize}}
+              matches. Add a word to narrow them down.</p>
+          {{/if}}
+        {{else if this.loading}}
+          <p class='cp-note'>Searching…</p>
         {{else}}
           <p class='cp-note'>No card types match. Try one word, or two joined by
             OR.</p>

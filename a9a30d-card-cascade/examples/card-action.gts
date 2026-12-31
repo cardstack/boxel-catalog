@@ -427,7 +427,15 @@ export class CardAction extends CardDef {
   static displayName = 'Card Action';
   static icon = PencilIcon;
   static cascadeKind = 'step';
-  static cascadeResults = ['changed', 'result'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = [
+    'card',
+    'cards',
+    'mode',
+    'changes',
+    'action',
+    'payload',
+  ];
   static cascadeHide = ['keyNeeded'];
   static cascadeLabels = {
     card: 'the card to change',

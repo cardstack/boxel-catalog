@@ -3501,6 +3501,13 @@ ${list}`);
 
   removeWire = (i: number) => {
     const gone = this.wires[i];
+    // trucks know their road by its place in the list: those on this road
+    // take their goods back, and those on later roads move up with it
+    for (const t of this.trucks.filter((t) => t.wire === i)) this.sendBack(t);
+    this.trucks = this.trucks.filter((t) => t.wire !== i);
+    for (const t of this.trucks) if (t.wire > i) t.wire--;
+    this.onRoad = this.trucks.length;
+    this.lastDispatch = {};
     this.args.model.wires = this.wires.filter((_w, j) => j !== i);
     this.wireState = {};
     this.pickedWire = null;
@@ -4447,7 +4454,11 @@ ${list}`);
         this.status = '';
         return this.startRun();
       },
-      began: (id) => (this.agentFrom = id),
+      began: (id) => {
+        this.agentFrom = id;
+        // the run about to start is the next one; a later run clears the log
+        this.agentRunNo = this.runs + 1;
+      },
       onWait: (cb) => (this.onWait = cb),
       lineId: () => this.lineId,
       lines: (after) =>
@@ -4456,9 +4467,11 @@ ${list}`);
     });
   // the agent's Run board with readLog: that run's lines, nothing started
   private agentFrom?: number;
+  private agentRunNo = 0;
   logForAgent = () =>
     agentLog({
       from: this.agentFrom,
+      replaced: this.runs !== this.agentRunNo,
       running: this.running,
       lines: (after) =>
         this.log.filter((l) => l.id > after).map((l) => `${l.tag}: ${l.text}`),
@@ -4478,9 +4491,20 @@ ${list}`);
     this.runAnyway = 0;
     await this.startRun();
   };
+  // when this screen last marked the board busy (runningAt), so a run only
+  // clears its own mark, and a long run marks it again before it goes stale
+  private busyMark = 0;
+  private markBusy = () => {
+    const now = new Date();
+    this.args.model.runningAt = now;
+    this.busyMark = now.getTime();
+  };
+  private stillBusy() {
+    keepBusy(this.busyMark, Date.now(), this.markBusy);
+  }
   private startRun = async () => {
     if (this.running) return;
-    this.args.model.runningAt = new Date();
+    this.markBusy();
     this.runSteps = [];
     this.stepStats = {};
     this.ranHere = true;
@@ -4580,29 +4604,27 @@ ${list}`);
         }
       : { round: 1, rounds: 1 };
     // "only at the end": a card after a loop's start that waits for the loop
-    // to finish, then runs once
-    const atEnd = new Set(
-      order.filter(
-        (k) =>
-          this.nodes[this.indexOf(k)]?.atEnd &&
-          loops.some(({ w }) => this.downstream(w.to ?? '', order).includes(k)),
-      ),
+    // to finish, then runs once. What it feeds waits with it, so nothing
+    // reads its result before it's made
+    const endOnly = order.filter(
+      (k) =>
+        this.nodes[this.indexOf(k)]?.atEnd &&
+        loops.some(({ w }) => this.downstream(w.to ?? '', order).includes(k)),
     );
+    const atEnd = new Set(endOnly.flatMap((k) => this.downstream(k, order)));
+    // one step: a "for each" frame runs its cards once per thing in its list,
+    // in every pass (the first, a loop's rounds and the end)
+    const step = (key: string, at: { round: number; rounds: number }) => {
+      const frame = frames.find((f) => f.key === key);
+      return frame ? this.runEach(frame) : this.runStep(key, at);
+    };
     for (const key of failed ? [] : order) {
       if (this.stopAsked) {
         failed = true;
         break;
       }
       if (atEnd.has(key)) continue;
-      const frame = frames.find((f) => f.key === key);
-      if (frame) {
-        if (!(await this.runEach(frame))) {
-          failed = true;
-          break;
-        }
-        continue;
-      }
-      if (!(await this.runStep(key, first))) {
+      if (!(await step(key, first))) {
         failed = true;
         break;
       }
@@ -4643,10 +4665,7 @@ ${list}`);
           if (body.includes(v.to ?? '')) this.setWire(j, '');
         });
         for (const k of body) {
-          if (
-            this.stopAsked ||
-            !(await this.runStep(k, { round, rounds: max }))
-          ) {
+          if (this.stopAsked || !(await step(k, { round, rounds: max }))) {
             failed = true;
             break;
           }
@@ -4668,7 +4687,7 @@ ${list}`);
       );
     }
     for (const key of failed ? [] : order.filter((k) => atEnd.has(k))) {
-      if (this.stopAsked || !(await this.runStep(key, first))) {
+      if (this.stopAsked || !(await step(key, first))) {
         failed = true;
         break;
       }
@@ -4690,7 +4709,15 @@ ${list}`);
     if (this.stopAsked) this.status = '';
     this.sayRunCost();
     this.running = false;
-    this.args.model.runningAt = undefined;
+    // clear the busy mark only if it's still this run's: a run started
+    // elsewhere meanwhile (Run anyway) keeps its own
+    const mark = this.args.model.runningAt as unknown;
+    if (
+      !mark ||
+      (mark instanceof Date ? mark.getTime() : Date.parse(String(mark))) ===
+        this.busyMark
+    )
+      this.args.model.runningAt = undefined;
     // the green "done" outlines fade a moment after the run ends, so a
     // finished board doesn't look like it's still going (red and amber stay)
     const thisRun = this.runs;
@@ -4961,28 +4988,32 @@ ${list}`);
     );
   }
   // one record card per run, linked from the board's lastRun
-  private async saveRunRecord(
-    startedAt: Date,
-    seconds: number,
-    outcome: string,
-  ) {
+  // run records save one after another, so each links to the one before it
+  // even when a second run ends before the first record is saved
+  private recordQueue: Promise<void> = Promise.resolve();
+  private saveRunRecord(startedAt: Date, seconds: number, outcome: string) {
     const ctx = (this.args.context as any)?.commandContext;
     const realm = (this.args.model as any)?.[realmURL]?.href;
-    if (!ctx || !realm || !this.runSteps.length) return;
-    const record = new CascadeRun({
-      board: this.args.model,
-      previous: this.args.model?.lastRun ?? null,
-      startedAt,
-      seconds: round3(seconds),
-      outcome,
-      steps: this.runSteps,
-    } as any);
-    try {
-      await new SaveCardCommand(ctx).execute({ card: record, realm } as any);
-      this.args.model.lastRun = record;
-    } catch (e: any) {
-      this.say('info', `The run record wasn’t saved: ${shortError(e)}`);
-    }
+    if (!ctx || !realm || !this.runSteps.length) return this.recordQueue;
+    // this run's steps, taken now: the next run starts a new list
+    const steps = this.runSteps;
+    this.recordQueue = this.recordQueue.then(async () => {
+      const record = new CascadeRun({
+        board: this.args.model,
+        previous: this.args.model?.lastRun ?? null,
+        startedAt,
+        seconds: round3(seconds),
+        outcome,
+        steps,
+      } as any);
+      try {
+        await new SaveCardCommand(ctx).execute({ card: record, realm } as any);
+        this.args.model.lastRun = record;
+      } catch (e: any) {
+        this.say('info', `The run record wasn’t saved: ${shortError(e)}`);
+      }
+    });
+    return this.recordQueue;
   }
   // the link may still be loading, so open the record by its address
   openLastRun = async () => {
@@ -5056,7 +5087,7 @@ ${list}`);
     }
     // the cards inside, in the order their own lines give
     const inner = new Set(frame.members);
-    const { order: innerOrder } = runOrder(
+    const { order: innerOrder, loop: innerLoop } = runOrder(
       frame.members,
       this.wires
         .filter(
@@ -5067,8 +5098,20 @@ ${list}`);
         )
         .map((w) => ({ from: w.from ?? '', to: w.to ?? '' })),
     );
+    // cards inside that feed each other in a circle have no order to run
+    // in: the frame stops, as the board does for a circle outside a frame
+    if (innerLoop.length) {
+      this.amend(
+        line,
+        'fail',
+        `${title}: these cards feed each other in a loop: ${innerLoop.map((k) => this.titleOfKey(k)).join(', ')}. Remove the wire that goes back.`,
+      );
+      innerLoop.forEach((k) => this.setNode(k, 'failed'));
+      this.setNode(frame.key, 'failed');
+      return false;
+    }
     const rest = frame.members
-      .filter((k) => !innerOrder.includes(k))
+      .filter((k) => !innerOrder.includes(k) && !innerLoop.includes(k))
       .sort(
         (a, b) =>
           (this.nodes[this.indexOf(a)]?.x ?? 0) -
@@ -5119,6 +5162,9 @@ ${list}`);
   }
 
   private async runStep(key: string, at: { round: number; rounds: number }) {
+    // a long run marks the board busy again as it goes, not only while a
+    // Checkpoint waits
+    this.stillBusy();
     const idx = this.indexOf(key);
     const card = this.subjectOf(idx);
     const title = this.titleFor(idx);
@@ -5272,7 +5318,20 @@ ${list}`);
       if (typeof work === 'function') {
         const t0 = performance.now();
         this.amend(line, 'run', `${title}  working…`);
-        await work.call(card, this.envFor(at, stat));
+        try {
+          await work.call(card, this.envFor(at, stat));
+        } catch (e) {
+          // a card that failed has usually cleared what it held (a request
+          // that failed shows no answer): save that too, so reopening it
+          // doesn't bring back the last good run's results
+          if (card instanceof CardDef)
+            await new SaveCardCommand(
+              (this.args.context as any)?.commandContext,
+            )
+              .execute({ card, realm: (card as any)[realmURL]?.href } as any)
+              .catch(() => undefined);
+          throw e;
+        }
         stat.work += (performance.now() - t0) / 1000;
         took = `  · ${((performance.now() - t0) / 1000).toFixed(1)}s${stat.calls ? ` · ${tokenText(stat.tokensIn + stat.tokensOut)} tokens` : ''}`;
       }
@@ -5303,13 +5362,10 @@ ${list}`);
           this.onWait?.(`${title}: ${why}`);
           this.amend(line, 'run', `${title}  ⏸ waiting for a person…`);
           let looks = 0;
-          let marked = Date.now();
           while (why && !this.stopAsked) {
             await wait(1000);
             // still busy: another tab mustn't start the same steps meanwhile
-            marked = keepBusy(marked, Date.now(), () => {
-              this.args.model.runningAt = new Date();
-            });
+            this.stillBusy();
             // a decision made on someone else's screen: the card reads it
             if (
               ++looks % 3 === 0 &&
@@ -5860,6 +5916,13 @@ ${list}`);
   private async pauseSim() {
     this.simulating = false;
     cancelAnimationFrame(this.simFrame);
+    // goods on the road live only on this screen: they go back to where they
+    // came from, so what's saved adds up (nothing vanishes if the board is
+    // closed while paused)
+    const returned = this.trucks.length;
+    for (const t of this.trucks) this.sendBack(t);
+    this.trucks = [];
+    this.onRoad = 0;
     const ctx = (this.args.context as any)?.commandContext;
     const cards = this.nodes
       .map((n) => n.card as CardDef | undefined)
@@ -5879,8 +5942,8 @@ ${list}`);
         // the next pause tries again
       }
     }
-    this.status = this.onRoad
-      ? `Paused with ${this.onRoad} batches on the way (they carry on when you resume).`
+    this.status = returned
+      ? `Paused and saved. ${returned} batch${returned === 1 ? '' : 'es'} on the way went back to where ${returned === 1 ? 'it' : 'they'} came from.`
       : 'Paused and saved.';
   }
 
@@ -6014,6 +6077,19 @@ ${list}`);
       this.trucks = this.trucks.filter((t) => !arrived.includes(t));
       this.onRoad = this.trucks.length;
     }
+  }
+
+  // a truck that won't arrive: its goods go back into the stock they left
+  private sendBack(t: {
+    wire: number;
+    amount: number;
+    el: SVGGElement | null;
+  }) {
+    t.el?.remove();
+    const w = this.wires[t.wire];
+    const src = this.subjectOf(this.indexOf(w?.from)) as any;
+    if (!w?.fromPort || !src) return;
+    src[w.fromPort] = (Number(src[w.fromPort]) || 0) + t.amount;
   }
 
   private deliver(t: { wire: number; amount: number }) {

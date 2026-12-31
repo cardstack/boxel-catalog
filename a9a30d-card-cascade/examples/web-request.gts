@@ -303,10 +303,14 @@ export class WebRequest extends CardDef {
   static displayName = 'Web Request';
   static icon = GlobeIcon;
   static cascadeKind = 'step';
-  static cascadeResults = ['status', 'answer', 'value'];
+  // what a copy without results keeps (its settings); the rest is what a run made
+  static cascadeInputs = ['method', 'url', 'headers', 'body', 'path'];
   // the fetch it calls (tests swap in a fake; card code gets the host's own
   // fetch, so replacing the page's doesn't reach it)
   static fetchWith: typeof fetch | undefined;
+  // how long a request (and its answer) may take before the step gives up,
+  // so a site that never answers can't hold the run
+  static timeoutMs = 60_000;
   static cascadeLabels = {
     method: 'method (GET, POST…)',
     url: 'web address',
@@ -370,19 +374,38 @@ export class WebRequest extends CardDef {
       headers['Content-Type'] = /^\s*[[{]/.test(body)
         ? 'application/json'
         : 'text/plain';
-    let res: Response;
-    try {
-      res = await (WebRequest.fetchWith ?? fetch)(url, {
-        method,
-        headers,
-        body,
-      });
-    } catch {
-      throw new Error(
-        'that site doesn’t take requests from other sites (or the address is wrong). Open APIs usually do; others need a service card run by Card Action',
+    const limit = WebRequest.timeoutMs;
+    const timer = new AbortController();
+    const clock = setTimeout(() => timer.abort(), limit);
+    const tooSlow = () =>
+      new Error(
+        `the site didn’t answer within ${Math.round(limit / 1000)} seconds`,
       );
+    let res: Response;
+    let text: string;
+    try {
+      try {
+        res = await (WebRequest.fetchWith ?? fetch)(url, {
+          method,
+          headers,
+          body,
+          signal: timer.signal,
+        });
+      } catch {
+        if (timer.signal.aborted) throw tooSlow();
+        throw new Error(
+          'that site doesn’t take requests from other sites (or the address is wrong). Open APIs usually do; others need a service card run by Card Action',
+        );
+      }
+      try {
+        text = await res.text();
+      } catch (e) {
+        if (timer.signal.aborted) throw tooSlow();
+        throw e;
+      }
+    } finally {
+      clearTimeout(clock);
     }
-    const text = await res.text();
     this.status = res.status;
     let data: unknown = text;
     try {
