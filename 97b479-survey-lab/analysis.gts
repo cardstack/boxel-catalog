@@ -34,6 +34,8 @@ import {
   poolDuels,
   duelsEmptyNote,
   duelsResponseIds,
+  duelsPrompt,
+  DuelsPicks,
   digest,
   FEATURES,
   type Row,
@@ -63,9 +65,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
   @tracked draft = '';
   @tracked busy = false;
   @tracked error = '';
-  @tracked duels: { items: string[]; picks: any[] }[] = [];
-  @tracked duelsLoading = false;
-  private loadedKey = '';
+  picks = new DuelsPicks();
 
   // ─── the data ──────────────────────────────────────────────────────────
   get brief(): any {
@@ -110,30 +110,19 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
   get testCount() {
     return this.allRows.filter((r) => r.test).length;
   }
-  // This or that responses live in their own cards: fetch them once per set
-  loadTools = modifier((_el: Element, [key]: [string]) => {
-    if (!key || key === this.loadedKey) return;
-    this.loadedKey = key;
-    const ids = duelsResponseIds(this.rows);
+  // This or that responses live in their own cards: load them per set of IDs
+  loadTools = modifier((_el: Element, [ids]: [string[]]) => {
     const store = (this.args.context as any)?.store;
-    if (!store?.get || !ids.length) return;
-    this.duelsLoading = true;
-    Promise.all(ids.map((id) => store.get(id).catch(() => null)))
-      .then((cards: any[]) => {
-        if (this.loadedKey !== key) return; // a newer set started loading
-        this.duels = cards
-          .map((c) => parseJson<any>(c?.data, null))
-          .filter((d) => d?.items?.length && d?.picks?.length);
-      })
-      .finally(() => {
-        if (this.loadedKey === key) this.duelsLoading = false;
-      });
+    this.picks.load(
+      ids,
+      store?.get ? (id: string) => store.get(id) : undefined,
+    );
   });
-  get rowsKey() {
-    return this.rows.map((r) => `${r.id}:${r.tools.length}`).join('|');
+  get duelsIds() {
+    return duelsResponseIds(this.rows);
   }
   get pooled() {
-    return poolDuels(this.duels, this.stimuli);
+    return poolDuels(this.picks.duels, this.stimuli);
   }
 
   // ─── the canvas ────────────────────────────────────────────────────────
@@ -342,7 +331,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
       if (!d)
         return {
           isNote: true,
-          text: duelsEmptyNote(this.rows, this.duelsLoading),
+          text: duelsEmptyNote(this.rows, this.picks.loading),
         };
       const top = d.ranking.slice(0, 8);
       return {
@@ -513,7 +502,6 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
     const chat = [...this.chat, { who: 'you' as const, text: q, at: now() }];
     this.args.model.chat = JSON.stringify(chat);
     try {
-      const pooled = this.pooled;
       const out = await ask(toolCtx(this.args.context), {
         brief: `${this.brief?.title ?? ''}: ${this.brief?.brief ?? ''}`,
         measures: this.p.measures
@@ -523,9 +511,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
           )
           .join('\n'),
         digest: digest(this.rows),
-        pooled: pooled
-          ? `This or that: ${pooled.people} people, ${pooled.picks} picks. Ranking: ${pooled.ranking.map((x) => `${x.name} (${x.source}) ${x.score}`).join(', ')}. Win rate by source: ${pooled.sources.map((s) => `${s.source} ${s.rate}% of ${s.games}`).join(', ')}.`
-          : '',
+        pooled: duelsPrompt(this.pooled),
         canvas: this.tiles.map((t) => ({
           ...t,
           title: `${t.title}${t.id === this.focusId ? ' *' : ''}`,
@@ -587,7 +573,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
   }
 
   <template>
-    <div class='an side-{{this.side}}' {{this.loadTools this.rowsKey}}>
+    <div class='an side-{{this.side}}' {{this.loadTools this.duelsIds}}>
       <header class='head'>
         <div>
           <p class='kicker'>Study analysis · {{this.rows.length}} interviews</p>

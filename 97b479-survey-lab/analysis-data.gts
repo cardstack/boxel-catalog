@@ -2,6 +2,7 @@
 // plain numbers and readings, and the tools' data pooled across people. Tiles
 // draw from this, never from numbers an AI typed, so a chart can be trusted;
 // the analyst only chooses which tiles to show and writes the words.
+import { tracked } from '@glimmer/tracking';
 import { parseJson, resolveUrl } from './tool-kit';
 import { fit } from './duels';
 import type { Turn, Verdict } from './interviewer-ai';
@@ -140,6 +141,36 @@ export function duelsResponseIds(rows: Row[]): string[] {
   );
 }
 
+// The picks of those rounds, loaded from their response cards. Keyed by the
+// response IDs, so a round that finishes in place loads its picks, and a new
+// set of IDs (test runs switched off, even down to none) drops the old picks
+// and loading state at once; a load still running for an old set is ignored.
+export class DuelsPicks {
+  @tracked duels: { items: string[]; picks: Pick[] }[] = [];
+  @tracked loading = false;
+  private key: string | undefined;
+
+  load(ids: string[], get?: (id: string) => Promise<any>) {
+    const key = ids.join('\n');
+    if (key === this.key) return;
+    this.key = key;
+    if (this.duels.length) this.duels = [];
+    if (this.loading) this.loading = false;
+    if (!get || !ids.length) return;
+    this.loading = true;
+    return Promise.all(ids.map((id) => get(id).catch(() => null)))
+      .then((cards: any[]) => {
+        if (this.key !== key) return; // a newer set started loading
+        this.duels = cards
+          .map((c) => parseJson<any>(c?.data, null))
+          .filter((d) => d?.items?.length && d?.picks?.length);
+      })
+      .finally(() => {
+        if (this.key === key) this.loading = false;
+      });
+  }
+}
+
 // What the ranking tile says when there is no pooled ranking to draw
 export function duelsEmptyNote(rows: Row[], loading: boolean): string {
   const done = rows.reduce(
@@ -274,6 +305,13 @@ export function poolDuels(
     }))
     .sort((a, b) => b.rate - a.rate);
   return { ranking, sources, people: duels.length, picks: picks.length };
+}
+
+// The pooled ranking as the analyst reads it ('' when there is none)
+export function duelsPrompt(pooled: ReturnType<typeof poolDuels>): string {
+  return pooled
+    ? `This or that: ${pooled.people} people, ${pooled.picks} picks. Ranking: ${pooled.ranking.map((x) => `${x.name} (${x.source}) ${x.score}`).join(', ')}. Win rate by source: ${pooled.sources.map((s) => `${s.source} ${s.rate}% of ${s.games}`).join(', ')}.`
+    : '';
 }
 
 // ─── for the analyst: everything, compactly ──────────────────────────────
