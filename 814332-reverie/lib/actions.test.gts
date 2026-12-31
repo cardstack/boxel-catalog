@@ -277,6 +277,71 @@ export function runTests() {
       );
     });
 
+    test("an older automatic sort can't discard a newer note's placement", async function (assert) {
+      let board: any = {
+        groups: [
+          { name: 'A', key: 'gA', madeBy: 'me' },
+          { name: 'B', key: 'gB', madeBy: 'me' },
+        ],
+        images: [] as any[],
+      };
+      let img: any = { id: 'img/1', title: 'One', mainColours: ['#336699'] };
+      board.images.push(img);
+      let ctx = savingContext();
+      let answerSort!: (v: any) => void;
+      let place = () => new Promise((r) => (answerSort = r));
+      let answerNote!: (v: any) => void;
+      let learn = () => new Promise((r) => (answerNote = r));
+
+      // the image arrives and its sort asks the AI with the old notes…
+      let sorting = sortImage(ctx, img, board, place as any);
+      // …then new notes are saved while that sort is still waiting
+      let saving = saveNotes(ctx, img, board, 'by the sea', learn as any);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      // the old sort answers first, then the note
+      answerSort({ group: 'A', reason: 'old notes', title: 'One' });
+      assert.false(await sorting, 'the old sort stands down');
+      assert.notOk(img.group, 'and places nothing');
+      answerNote({ group: 'B', isNewGroup: false, reason: 'sea', rule: '' });
+      let out = await saving;
+      assert.true(out.moved, 'the note’s answer is used');
+
+      let img2 = ctx.reload(img);
+      assert.strictEqual(img2.groupKey, 'gB', 'the saved image is in B');
+      assert.strictEqual(img2.placedBy, 'ai');
+      assert.strictEqual(img2.notes, 'by the sea');
+      assert.strictEqual(
+        groupNameOf(img2, board.groups),
+        'B',
+        'after a reload the image is in B',
+      );
+    });
+
+    test('a move after new notes still wins over their answer', async function (assert) {
+      let board: any = {
+        groups: [
+          { name: 'A', key: 'gA', madeBy: 'me' },
+          { name: 'B', key: 'gB', madeBy: 'me' },
+        ],
+        images: [] as any[],
+      };
+      let img: any = { id: 'img/1', title: 'One', group: 'A', groupKey: 'gA' };
+      board.images.push(img);
+      let ctx = savingContext();
+      let answerNote!: (v: any) => void;
+      let learn = () => new Promise((r) => (answerNote = r));
+      let saving = saveNotes(ctx, img, board, 'by the sea', learn as any);
+      await Promise.resolve();
+      await moveImage(ctx, img, board, 'B');
+      answerNote({ group: 'A', isNewGroup: false, reason: 'sea', rule: '' });
+      assert.false((await saving).moved, 'the note’s answer is dropped');
+      let img2 = ctx.reload(img);
+      assert.strictEqual(img2.groupKey, 'gB');
+      assert.strictEqual(img2.placedBy, 'me');
+    });
+
     test('a sort that is used says so', async function (assert) {
       let { board, moved } = boardWith(1);
       (moved as any).mainColours = ['#336699'];
