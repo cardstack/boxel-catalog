@@ -1,5 +1,5 @@
 import GlimmerComponent from '@glimmer/component';
-import { cn, eq, not } from '@cardstack/pretui/helpers';
+import { eq } from '@cardstack/pretui/helpers';
 import type { ComponentLike } from '@glint/template';
 import { type CardContext } from '@cardstack/base/card-api';
 import {
@@ -61,7 +61,7 @@ const SORT_CHOICES = GALLERY_SORT_OPTIONS.map(({ id, displayName }) => ({
 
 // LayoutControl forms, richest first; minWidth in rem.
 const FILTER_FORMS = [
-  { name: 'chips', minWidth: 36 },
+  { name: 'chips', minWidth: 33.5 },
   { name: 'few', minWidth: 13 },
   { name: 'dropdown', minWidth: 6 },
 ];
@@ -204,7 +204,7 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
       <LayoutControl
         @label='Filter and sort listings'
         @controlHeight='2rem'
-        class={{cn 'toolbar' sort-only=(not @showTypes)}}
+        class='toolbar'
         ...attributes
         as |lc|
       >
@@ -278,9 +278,6 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
          chips and the sort. */
       .toolbar {
         justify-content: space-between;
-      }
-      .toolbar.sort-only {
-        justify-content: flex-end;
       }
       /* FilterChips reads these two tokens for an unselected chip's label and
          count. The theme's own values are too faint on the page background. */

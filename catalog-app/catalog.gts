@@ -17,6 +17,8 @@ import type { Query, AnyFilter, Filter } from '@cardstack/runtime-common';
 import { isCardInstance } from '@cardstack/runtime-common';
 import StringField from '@cardstack/base/string';
 
+import { cn, not } from '@cardstack/pretui/helpers';
+
 import LayoutGridPlusIcon from '@cardstack/boxel-icons/layout-grid-plus';
 
 import CatalogLayout from './layouts/catalog-layout';
@@ -227,7 +229,10 @@ class Isolated extends Component<typeof Catalog> {
                   preview it live — then remix.</p>
               </div>
               <GalleryToolbar
-                class='gallery-toolbar'
+                class={{cn
+                  'gallery-toolbar'
+                  sort-only=(not this.isCatalogSection)
+                }}
                 @listingModule={{this.listingModule}}
                 @showcaseExcludedTypes={{SHOWCASE_EXCLUDED_TABS}}
                 @showTypes={{this.isCatalogSection}}
@@ -299,6 +304,11 @@ class Isolated extends Component<typeof Catalog> {
       .gallery-toolbar {
         flex: 0 1 47.5rem;
         min-width: 0;
+      }
+      .gallery-toolbar.sort-only {
+        flex-basis: 12rem;
+        justify-content: flex-end;
+        margin-left: auto;
       }
       .gallery-title {
         margin: 0;
