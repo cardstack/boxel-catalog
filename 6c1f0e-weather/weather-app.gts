@@ -2479,14 +2479,20 @@ class RadarMap extends GlimmerComponent<RadarSignature> {
   fetchFrames = restartableTask(async () => {
     try {
       let response = await fetch(RAINVIEWER_FRAMES);
+      if (!response.ok) {
+        throw new Error(`RainViewer answered ${response.status}`);
+      }
       let maps = (await response.json()) as {
         host: string;
         radar?: { past?: { time: number; path: string }[] };
       };
       let latest = maps.radar?.past?.at(-1);
+      if (!latest) {
+        throw new Error('RainViewer has no radar frames');
+      }
       this.radarHost = maps.host;
-      this.radarPath = latest?.path;
-      this.radarTime = latest?.time;
+      this.radarPath = latest.path;
+      this.radarTime = latest.time;
     } catch {
       this.radarFailed = true;
     }
