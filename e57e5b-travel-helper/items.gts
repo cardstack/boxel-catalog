@@ -359,6 +359,40 @@ export const aiNotesOf = (t: any): AiNote[] =>
     photo: src(read(() => n.photo)) || undefined,
   }));
 
+// one Thing folded into another (the same thing, made twice): what the kept
+// one takes from the other. Every photo and note joins it (a photo it already
+// has isn't added twice), the user's notes are joined, and a fact the kept
+// one lacks (size, weight, where it lives) comes over.
+export function mergedThing(keep: any, gone: any): Record<string, any> {
+  const ps = photosOf(keep);
+  const seen = new Set(ps.map((p) => p.url));
+  const join = (...xs: unknown[]) =>
+    xs
+      .map((v) => String(v ?? '').trim())
+      .filter(Boolean)
+      .join('\n') || null;
+  const attrs: Record<string, any> = {
+    photos: [...ps, ...photosOf(gone).filter((p) => !seen.has(p.url))],
+    aiNotes: [...aiNotesOf(keep), ...aiNotesOf(gone)],
+    myNotes: join(keep?.myNotes, gone?.myNotes),
+  };
+  const get = (t: any, k: string) => read(() => t?.[k]);
+  if (!get(keep, 'photo') && get(gone, 'photo'))
+    Object.assign(attrs, {
+      photo: src(get(gone, 'photo')),
+      snapPhoto: src(get(gone, 'snapPhoto')) || null,
+      box: get(gone, 'box') ?? null,
+    });
+  for (const k of ['litres', 'kg', 'storedAt', 'storedBox', 'storedOn'])
+    if (!get(keep, k) && get(gone, k)) attrs[k] = get(gone, k);
+  if (!get(keep, 'storedPhoto') && get(gone, 'storedPhoto'))
+    attrs.storedPhoto = src(get(gone, 'storedPhoto'));
+  return attrs;
+}
+// how far along a line is: a merged line keeps the further of the two
+export const statusRank = (status: unknown): number =>
+  ({ packed: 3, have: 2, needed: 1, leave: 1 })[String(status)] ?? 0;
+
 // what a card write needs: plain values become attributes, links become
 // relationships (photos are image files, bags and trips are cards), and the
 // photo and note lists become their fields with a link per entry

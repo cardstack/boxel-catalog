@@ -29,6 +29,7 @@ import CloudLightningIcon from '@cardstack/boxel-icons/cloud-lightning';
 import SunIcon from '@cardstack/boxel-icons/sun';
 import WriteBinaryFileCommand from '@cardstack/boxel-host/tools/write-binary-file';
 import PatchCardInstanceCommand from '@cardstack/boxel-host/commands/patch-card-instance';
+import { SearchCardsByQueryCommand } from '@cardstack/boxel-host/commands/search-cards';
 import {
   PackItem,
   Thing,
@@ -37,6 +38,8 @@ import {
   boxStyle,
   photosOf,
   aiNotesOf,
+  mergedThing,
+  statusRank,
   day,
   src,
   toDoc,
@@ -1853,6 +1856,7 @@ class TripView extends Component<typeof Trip> {
   open = (card: any) => this.args.viewCard?.(card, 'isolated');
   // a thumbnail opens the thing big: its photos, where it lives, notes
   zoomIn = (card: any) => {
+    this.mergeTo = '';
     this.zoomFresh = '';
     this.zoomPick = '';
     this.zoom = card;
@@ -2008,6 +2012,106 @@ class TripView extends Component<typeof Trip> {
   get zoomName() {
     return cap(this.zoomView?.name ?? '');
   }
+  // ─── the same thing as another line: fold this one into it ──────────────
+  @tracked mergeTo = '';
+  @tracked merging = false;
+  get mergeOptions() {
+    const me = this.zoom?.id;
+    return this.items
+      .filter((x) => x.id !== me && x.status !== 'skip' && x.kind !== 'task')
+      .map((x) => ({
+        id: x.id,
+        name: cap(this.view(x).name),
+        cat: CATEGORY_NAMES[asCategory(this.view(x).category)],
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+  pickMerge = (e: Event) =>
+    (this.mergeTo = (e.target as HTMLSelectElement).value);
+  // this line (a) is really that one (b). If they are two Things, b's Thing
+  // keeps its name and takes a's photos, notes and missing facts; every line
+  // on any trip that pointed at a's Thing is pointed at b's, and only then is
+  // a's Thing deleted. b ends up as far along as either line was, and a's
+  // line goes. Nothing is deleted after a write that didn't save.
+  mergeIt = async () => {
+    const a = this.zoom;
+    const b = this.items.find((x) => x.id === this.mergeTo);
+    if (!a || !b || this.merging) return;
+    this.merging = true;
+    const failedBefore = this.failedWrites;
+    try {
+      const nameA = this.view(a).name;
+      const ta = this.thingOf(a);
+      const tb = this.thingOf(b);
+      let keptThing = true;
+      if (ta && !tb) {
+        // b was only a planned line: a's Thing becomes b's
+        await this.link(b, ta);
+      } else if (ta && tb && ta.id !== tb.id) {
+        // read first: which lines, on any trip, point at a's Thing
+        const found = await new SearchCardsByQueryCommand(this.ctx).execute({
+          query: {
+            filter: {
+              on: { module: ITEMS, name: 'PackItem' },
+              eq: { 'thing.id': ta.id },
+            },
+          },
+        } as any);
+        const others = new Set<string>(
+          ((found as any)?.cardIds ?? []) as string[],
+        );
+        // this trip's lines too, in case the index hasn't caught up
+        for (const x of this.items)
+          if (this.thingOf(x)?.id === ta.id) others.add(x.id);
+        others.delete(a.id);
+        await this.patchThing(tb.id, mergedThing(tb, ta));
+        let missed = 0;
+        for (const id of others) {
+          try {
+            await new PatchCardInstanceCommand(this.ctx, {
+              cardType: PackItem,
+            }).execute({
+              cardId: id,
+              patch: { relationships: { thing: { links: { self: tb.id } } } },
+            } as any);
+          } catch {
+            missed++;
+          }
+        }
+        keptThing = missed > 0 || this.failedWrites !== failedBefore;
+        if (!keptThing) await this.forget(ta.id);
+        else
+          this.error = `Merged, but ${missed || 'some'} line${missed === 1 ? '' : 's'} on other trips still point at “${cap(nameA)}”, so it was kept. Try the merge again.`;
+      }
+      const attrs: Record<string, any> = {
+        qty: Math.max(Number(a.qty) || 1, Number(b.qty) || 1),
+      };
+      if (statusRank(a.status) > statusRank(b.status))
+        Object.assign(attrs, {
+          status: a.status,
+          bag: a.status === 'packed' ? linkId(a, 'bag') : null,
+        });
+      await this.patchItem(b.id, attrs);
+      if (this.failedWrites !== failedBefore) {
+        if (keptThing && !this.error)
+          this.error = `Couldn't finish merging “${cap(nameA)}”; nothing was deleted.`;
+        return;
+      }
+      await this.forget(a.id);
+      this.say(
+        `Merged: “${cap(nameA)}” is your ${this.view(b).name}`,
+        'tick',
+        b.id,
+      );
+      this.mergeTo = '';
+      this.zoom = null;
+    } catch (e: any) {
+      this.error = `Couldn't merge them (${e?.message ?? e}).`;
+    } finally {
+      this.merging = false;
+    }
+  };
+
   // the camera got the name wrong: a line with a Thing shows the Thing's
   // name, so the Thing is renamed (on every trip it's on, as the pop-up says);
   // a line without one, or one from their own checklist, keeps its own
@@ -3623,6 +3727,35 @@ class TripView extends Component<typeof Trip> {
                         class='zbox'
                         style={{this.zoomBox}}
                       ></span>{{/if}}</div>
+                </div>
+              {{/if}}
+
+              {{#if this.mergeOptions.length}}
+                <div class='zsec'>
+                  <h3>Same thing as another line?</h3>
+                  <div class='zmerge'>
+                    <select
+                      class='zin'
+                      aria-label='The line this really is'
+                      {{on 'change' this.pickMerge}}
+                    >
+                      <option value='' selected={{eq this.mergeTo ''}}>Pick the
+                        line it really is…</option>
+                      {{#each this.mergeOptions as |m|}}<option
+                          value={{m.id}}
+                          selected={{eq m.id this.mergeTo}}
+                        >{{m.name}} · {{m.cat}}</option>{{/each}}
+                    </select>
+                    <button
+                      type='button'
+                      class='quiet'
+                      disabled={{or this.merging (eq this.mergeTo '')}}
+                      {{on 'click' this.mergeIt}}
+                    >{{if this.merging 'Merging…' 'Merge'}}</button>
+                  </div>
+                  <p class='muted small'>This line goes; its photos and notes
+                    join that one, so later scans know this look too. Lines on
+                    other trips that point at this thing will point at that one.</p>
                 </div>
               {{/if}}
 
@@ -5704,6 +5837,14 @@ class TripView extends Component<typeof Trip> {
       .zsec {
         display: grid;
         gap: 6px;
+      }
+      .zmerge {
+        display: flex;
+        gap: 8px;
+      }
+      .zmerge select {
+        flex: 1;
+        min-width: 0;
       }
       .zsec h3 {
         margin: 0;

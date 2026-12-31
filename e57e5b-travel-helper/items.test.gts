@@ -6,12 +6,14 @@ import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
 import {
   Bag,
   KINDS,
+  mergedThing,
   PackItem,
   PHOTO_ROLES,
   SNAP_MODES,
   SNAP_STATUSES,
   STATUSES,
   STATUS_NAMES,
+  statusRank,
   Thing,
   toDoc,
 } from './items';
@@ -459,6 +461,61 @@ export function runTests() {
       });
       assert.strictEqual(bag.cardTitle, 'Mum’s red roller');
       assert.strictEqual(new Bag({ type: 'duffel' }).cardTitle, 'duffel');
+    });
+
+    test('merging two Things keeps every photo and note on the kept one', function (assert) {
+      const at = '2026-12-28T03:20:00.000Z';
+      const photo = (url: string) => ({ photo: url, role: 'look', at });
+      const keep = {
+        name: 'Black beanie',
+        photo: 'https://realm.test/Items/a.jpg',
+        photos: [photo('https://realm.test/Items/a.jpg')],
+        aiNotes: [{ text: 'ribbed knit', at }],
+        myNotes: 'the warm one',
+        kg: 0.1,
+      };
+      const gone = {
+        name: 'Dark hat',
+        photo: 'https://realm.test/Items/b.jpg',
+        photos: [
+          photo('https://realm.test/Items/a.jpg'),
+          photo('https://realm.test/Items/b.jpg'),
+        ],
+        aiNotes: [{ text: 'small leather tag', at }],
+        myNotes: 'from the market',
+        litres: 0.5,
+        kg: 0.3,
+        storedAt: 'top drawer',
+      };
+      const m = mergedThing(keep, gone);
+      assert.deepEqual(
+        m.photos.map((p: any) => p.url),
+        ['https://realm.test/Items/a.jpg', 'https://realm.test/Items/b.jpg'],
+        'every photo, none twice',
+      );
+      assert.deepEqual(
+        m.aiNotes.map((n: any) => n.text),
+        ['ribbed knit', 'small leather tag'],
+      );
+      assert.strictEqual(m.myNotes, 'the warm one\nfrom the market');
+      assert.strictEqual(m.litres, 0.5, 'a missing fact comes over');
+      assert.strictEqual(m.storedAt, 'top drawer');
+      assert.notOk('kg' in m, 'a fact it has stays');
+      assert.notOk('photo' in m, 'its main photo stays');
+      assert.notOk('name' in m, 'its name stays');
+      assert.strictEqual(
+        mergedThing({ photos: [] }, gone).photo,
+        'https://realm.test/Items/b.jpg',
+        'a kept Thing with no photo takes the other one',
+      );
+    });
+
+    test('a merged line ends up as far along as either line was', function (assert) {
+      assert.ok(statusRank('packed') > statusRank('have'));
+      assert.ok(statusRank('have') > statusRank('needed'));
+      assert.strictEqual(statusRank('needed'), statusRank('leave'));
+      assert.strictEqual(statusRank('skip'), 0);
+      assert.strictEqual(statusRank(undefined), 0);
     });
 
     test('trip dates go in and out as calendar days', function (assert) {
