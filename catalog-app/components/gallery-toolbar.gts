@@ -65,6 +65,9 @@ const FILTER_FORMS = [
   { name: 'few', minWidth: 13 },
   { name: 'dropdown', minWidth: 6 },
 ];
+// Holds two digits and the slot's padding, so no chip changes width when its
+// count arrives or follows a search.
+const COUNT_SLOT = 4;
 const SORT_FORMS = [
   { name: 'label', minWidth: 9 },
   { name: 'icon', minWidth: 2 },
@@ -232,6 +235,7 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
                 @moreLabel='more types'
                 @options={{types}}
                 @reserveCounts={{true}}
+                @countDigits={{COUNT_SLOT}}
                 @value={{@activeType}}
                 @onValueChange={{@onSelectType}}
                 data-empty-types={{this.emptyTypes types}}
