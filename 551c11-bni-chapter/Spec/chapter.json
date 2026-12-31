@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# BNI Chapter\n\nGive the chapter a `name`, link a `leaderboard`, and add `roles` (a title, a group and who holds it). Members, directors and boards are found by a search of the workspace the chapter is in, so a new one appears without linking it. Keep one chapter per workspace. Change who holds a role with the pickers on the page.\n\n```ts\n@field chapter = linksTo(() => Chapter);\n```\n",
+      "ref": {
+        "module": "../chapter",
+        "name": "Chapter"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "BNI Chapter",
+      "cardDescription": "One chapter's page: who holds each role, the leaderboard, every member and every VCP board.",
+      "cardInfo": {
+        "name": "BNI Chapter",
+        "summary": "One chapter's page: who holds each role, the leaderboard, every member and every VCP board."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Chapter/riverside"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

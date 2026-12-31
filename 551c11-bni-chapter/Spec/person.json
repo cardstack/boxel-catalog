@@ -1,0 +1,26 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Chapter Person\n\nExtend it for a new kind of person. The file also has `Portrait`, a round photo, and `PhotoAdjuster`, for dragging and zooming a face into place.\n\n```ts\nexport class Guest extends BniPerson {}\n```\n",
+      "ref": {
+        "module": "../person",
+        "name": "BniPerson"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Chapter Person",
+      "cardDescription": "The name and photo that members and directors share.",
+      "cardInfo": {
+        "name": "Chapter Person",
+        "summary": "The name and photo that members and directors share."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

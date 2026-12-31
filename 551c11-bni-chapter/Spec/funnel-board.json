@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# VCP Funnel Board\n\nSet `owner` to a member. Every other member starts in Names. Drag a name down a stage, or tap it and pick the stage on a phone. The file also holds `FunnelPlacement`, the saved position of one name on one board, which the board creates for you.\n",
+      "ref": {
+        "module": "../funnel-board",
+        "name": "FunnelBoard"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "VCP Funnel Board",
+      "cardDescription": "One member's board for moving fellow members from Visibility to Credibility to Profit.",
+      "cardInfo": {
+        "name": "VCP Funnel Board",
+        "summary": "One member's board for moving fellow members from Visibility to Credibility to Profit."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../FunnelBoard/amara-osei"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

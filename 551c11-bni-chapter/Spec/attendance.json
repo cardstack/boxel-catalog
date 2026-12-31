@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Meeting Attendance\n\nCreate one per meeting, with a `meetingDate` and the `chapter`. Open it and tap a status beside each name. Tap again to correct it. Substitute asks who stood in.\n\nAnyone who can edit the workspace can mark a sheet. To let one other person mark it, put their Boxel username in `takerUserName` and grant `addMark` and `changeMark` in the workspace's policy, with this condition:\n\n```\n(\"@\" + .takerUserName + \":boxel.ai\") == actor()\n```\n\nAnyone who can read the workspace can read the sheet.\n",
+      "ref": {
+        "module": "../attendance",
+        "name": "AttendanceSheet"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Meeting Attendance",
+      "cardDescription": "Attendance for one weekly meeting: Present, Absent, Late or Substitute for every member.",
+      "cardInfo": {
+        "name": "Meeting Attendance",
+        "summary": "Attendance for one weekly meeting: Present, Absent, Late or Substitute for every member."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../AttendanceSheet/riverside-2027-01-05"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Oliver Grant",
+      "contactSphere": "Finance & Investment",
+      "classification": "Mortgage Adviser",
+      "company": "Grant Lending",
+      "offers": [
+        "Home loans",
+        "Refinancing"
+      ],
+      "lookingFor": [
+        "First-time buyers",
+        "Fixed rates ending this year"
+      ],
+      "galleryLayout": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      }
+    }
+  }
+}

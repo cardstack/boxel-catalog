@@ -1,0 +1,106 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Riverside",
+      "roles": [
+        {
+          "title": "President",
+          "group": "Leadership Team"
+        },
+        {
+          "title": "Vice President",
+          "group": "Leadership Team"
+        },
+        {
+          "title": "Secretary/Treasurer",
+          "group": "Leadership Team"
+        },
+        {
+          "title": "Attendance & Referrals",
+          "group": "Membership Committee"
+        },
+        {
+          "title": "Application Review",
+          "group": "Membership Committee"
+        },
+        {
+          "title": "Visitor Host",
+          "group": "Visitor Hosts"
+        },
+        {
+          "title": "Network Education Coordinator",
+          "group": "Leadership Support Team"
+        },
+        {
+          "title": "Launch Director",
+          "group": "Launch & Growth Directors"
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "leaderboard": {
+        "links": {
+          "self": "../Leaderboard/riverside"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      },
+      "roles.0.member": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      },
+      "roles.1.member": {
+        "links": {
+          "self": "../ReferralPartner/bram-de-vries"
+        }
+      },
+      "roles.2.member": {
+        "links": {
+          "self": "../ReferralPartner/oliver-grant"
+        }
+      },
+      "roles.3.member": {
+        "links": {
+          "self": "../ReferralPartner/leila-haddad"
+        }
+      },
+      "roles.4.member": {
+        "links": {
+          "self": "../ReferralPartner/tomas-reyes"
+        }
+      },
+      "roles.5.member": {
+        "links": {
+          "self": "../ReferralPartner/mei-lin-chua"
+        }
+      },
+      "roles.6.member": {
+        "links": {
+          "self": "../ReferralPartner/hana-sato"
+        }
+      },
+      "roles.7.director": {
+        "links": {
+          "self": "../Director/ingrid-holm"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../chapter",
+        "name": "Chapter"
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Amara Osei",
+      "contactSphere": "Property",
+      "classification": "Residential Agent",
+      "company": "Osei Homes",
+      "offers": [
+        "First-home purchases",
+        "Rental management"
+      ],
+      "lookingFor": [
+        "Couples planning to move",
+        "Landlords with an empty unit"
+      ],
+      "galleryLayout": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      }
+    }
+  }
+}
