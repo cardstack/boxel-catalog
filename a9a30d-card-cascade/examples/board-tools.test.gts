@@ -830,7 +830,13 @@ export function runTests() {
       assert.strictEqual(wire?.from, 'write', 'the wire that brings its file');
       // Write text file writes a new file; the wire puts it in the node
       const writer = new Command({ command: 'write-text' });
-      const written = new FileDef({ name: 'hello-1.txt' });
+      const writtenUrl = `${from}out/hello-1.txt`;
+      const written = new FileDef({
+        id: writtenUrl,
+        url: writtenUrl,
+        sourceUrl: writtenUrl,
+        name: 'hello-1.txt',
+      } as any);
       (writer as any).file = written;
       const node: { file?: FileDef } = {};
       const brought = coerce(
