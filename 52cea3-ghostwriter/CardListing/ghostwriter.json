@@ -89,7 +89,7 @@
       },
       "license": {
         "links": {
-          "self": null
+          "self": "../../License/open-remix"
         }
       },
       "cardInfo.theme": {
