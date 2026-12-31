@@ -10,7 +10,7 @@ export function runTests() {
       let path = (company: string, region: string, here = realm) =>
         feedPathOf({ company: { id: company }, region: { id: region } }, here);
       let local = path(`${realm}Company/acme`, `${realm}Region/kl`);
-      assert.strictEqual(local, 'feeds/Company/acme/Region/kl.ics');
+      assert.strictEqual(local, 'feeds/Company~1acme/Region~1kl.ics');
       // A published site is a copy at another address, with the same files.
       let site = 'https://acme.example/';
       assert.strictEqual(
@@ -21,9 +21,14 @@ export function runTests() {
       for (let other of [`${realm}copy/Region/kl`, 'https://gov.example/kl']) {
         assert.notStrictEqual(path(`${realm}Company/acme`, other), local);
       }
+      // Where the company's path ends and the place's begins is never in doubt.
       assert.notStrictEqual(
-        path(`${realm}a-b`, `${realm}c`),
-        path(`${realm}a`, `${realm}b-c`),
+        path(`${realm}Company/acme`, `${realm}west/Region/kl`),
+        path(`${realm}Company/acme/west`, `${realm}Region/kl`),
+      );
+      assert.notStrictEqual(
+        path(`${realm}a~1b`, `${realm}kl`),
+        path(`${realm}a/b`, `${realm}kl`),
       );
       assert.strictEqual(feedPathOf({ company: { id: 'x' } }), undefined);
     });
@@ -80,7 +85,7 @@ export function runTests() {
       assert.deepEqual(first.problems, []);
       assert.deepEqual(plan(2027, '2027-12-31').problems, []);
       assert.deepEqual(plan(2028, '2027-12-31').problems, [
-        `Shutdown is on ${longDay('2027-12-31')}, not in 2028. Edit this calendar to change its date or remove it.`,
+        `Shutdown is on ${longDay('2027-12-31')}, not in 2028. Edit this calendar to correct its date, or move it to the 2027 calendar.`,
       ]);
       let second = plan(2028, '2028-12-29');
       assert.deepEqual(second.problems, []);
@@ -98,7 +103,7 @@ export function runTests() {
       let before = plan(2028, '2028-01-01', []);
       assert.deepEqual(before.problems, []);
       assert.deepEqual(plan(2027, '2027-12-31', before.days).problems, [
-        "New Year's Day is still in the published 2028 calendar. Publish that one again first, so nobody gets two dates for it.",
+        "New Year's Day is still in the published 2028 calendar, so people would get two dates for it. Publish that calendar again first, or replace the holiday here with a new Gazetted Holiday card.",
       ]);
       assert.deepEqual(plan(2027, '2027-12-31', []).problems, []);
     });

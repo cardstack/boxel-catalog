@@ -159,7 +159,7 @@ export function planCalendar(
   for (let { name, date } of ownDays) {
     if (calendar.year && date && !date.startsWith(`${calendar.year}-`)) {
       problems.push(
-        `${name} is on ${longDay(date)}, not in ${calendar.year}. Edit this calendar to change its date or remove it.`,
+        `${name} is on ${longDay(date)}, not in ${calendar.year}. Edit this calendar to correct its date, or move it to the ${date.slice(0, 4)} calendar.`,
       );
     }
   }
@@ -175,7 +175,7 @@ export function planCalendar(
   for (let other of otherYears) {
     for (let { name } of other.days.filter((d) => keys.has(d.key))) {
       problems.push(
-        `${name} is still in the published ${other.year} calendar. Publish that one again first, so nobody gets two dates for it.`,
+        `${name} is still in the published ${other.year} calendar, so people would get two dates for it. Publish that calendar again first, or replace the holiday here with a new Gazetted Holiday card.`,
       );
     }
   }
@@ -225,9 +225,10 @@ export function hasEveryCard(search: CardSearch | undefined): boolean {
 
 /**
  * One file per company and state, so a subscriber keeps it from year to year.
- * The whole address of each is in the path, since two cards in different
- * folders or workspaces can have the same file name. A card in the calendar's
- * own `realm` is named from there, so a published site has the same path.
+ * Two cards in different folders or workspaces can have the same file name, so
+ * each is a folder or file named by its whole path, with `/` written as `~1`
+ * and `~` as `~0`. A card in the calendar's own `realm` is named from there, so
+ * a published site has the same path; any other starts with `//` and its host.
  */
 export function feedPathOf(
   calendar: {
@@ -238,9 +239,12 @@ export function feedPathOf(
 ): string | undefined {
   let [company, region] = [calendar.company?.id, calendar.region?.id].map(
     (id) =>
-      realm && id?.startsWith(realm)
+      (realm && id?.startsWith(realm)
         ? id.slice(realm.length)
-        : id?.replace(/^\w+:\/\//, ''),
+        : id?.replace(/^\w+:/, '')
+      )
+        ?.replace(/~/g, '~0')
+        .replace(/\//g, '~1'),
   );
   return company && region ? `feeds/${company}/${region}.ics` : undefined;
 }
