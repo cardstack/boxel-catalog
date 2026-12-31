@@ -951,13 +951,23 @@ export function runTests() {
             stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
           });
           await waitFor('[data-test-hero-browse]');
-          let galleryTop = () =>
-            find('[data-test-catalog-gallery]')!.getBoundingClientRect().top;
-          let topBefore = galleryTop();
+          await waitForGrid();
+          let gallery = find('[data-test-catalog-gallery]') as HTMLElement;
+          // Tall enough to reach the top however few listings it shows.
+          gallery.style.minHeight = '100rem';
+          // The catalog scrolls directly below its header.
+          let distanceFromTop = () =>
+            gallery.getBoundingClientRect().top -
+            find('[data-test-storefront-header]')!.getBoundingClientRect()
+              .bottom;
+          assert.true(distanceFromTop() > 1, 'the gallery starts lower down');
 
           await click('[data-test-hero-browse]');
 
-          assert.true(galleryTop() < topBefore, 'the gallery scrolls up');
+          assert.true(
+            Math.abs(distanceFromTop()) <= 1,
+            `the gallery lands at the top, ${distanceFromTop()}px off`,
+          );
           assert.deepEqual(
             scrolledAncestors(`[data-test-stack-card="${heroCatalogId}"]`),
             [],
