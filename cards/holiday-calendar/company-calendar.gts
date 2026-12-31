@@ -1261,8 +1261,8 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
           @title='The holidays behind this calendar are gone'
           data-test-gazette-gone
         >No gazetted holidays are left here for this place and year. Staff and
-          subscribed calendars keep the days you published. To change them, add
-          the holidays again first.</Callout>
+          subscribed calendars keep the days you published. To change them,
+          first add Gazetted Holiday cards for this place and year.</Callout>
       {{/if}}
 
       {{#if this.yearsFailed}}
