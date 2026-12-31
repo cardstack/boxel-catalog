@@ -7,7 +7,9 @@ import {
   isCardDoc,
   relativeLink,
   resultStripper,
+  resultsOf,
   stripFields,
+  typeResultsVia,
 } from '../copy-board';
 import { rankByTitle } from '../catalog-picker';
 import {
@@ -18,7 +20,8 @@ import {
   keepBusy,
   realmChoices,
 } from '../board-notes';
-import { Checkpoint } from './editorial';
+import { ApprovedPosts, Checkpoint } from './editorial';
+import { Command } from '../command-node';
 import { openBoards } from '../board-stage';
 
 export function runTests() {
@@ -379,6 +382,167 @@ export function runTests() {
       }
       assert.true(kept.docs.has('Odd/x'), 'with results, everything comes');
       assert.deepEqual(kept.asked, [], 'with results, no type is asked');
+    });
+
+    test('Use this board without results leaves out what a Read text file read, and keeps what Write text file writes', async function (assert) {
+      const from = 'https://realm.test/me/w/';
+      const step = (command: string, attributes: any, rels: any = {}) => ({
+        data: {
+          type: 'card',
+          attributes: { command, ...attributes },
+          meta: { adoptsFrom: { module: '../command-node', name: 'Command' } },
+          relationships: Object.fromEntries(
+            Object.entries(rels).map(([k, v]) => [k, { links: { self: v } }]),
+          ),
+        },
+      });
+      const files: Record<string, any> = {
+        'Command/read.json': step('read-text', {
+          path: 'notes/private.txt',
+          text: 'the private notes',
+          status: 'Read 17 characters',
+        }),
+        'Command/write.json': step(
+          'write-text',
+          { path: 'out/hello.txt', text: 'hello, world' },
+          { file: '../out/hello.txt' },
+        ),
+      };
+      const loaded: string[] = [];
+      const load = async (path: string) => {
+        loaded.push(path);
+        return new Command(files[`${path}.json`].data.attributes);
+      };
+      assert.deepEqual(
+        resultsOf(new Command({ command: 'read-text' })),
+        ['text', 'status', 'failed'],
+        'a Read text file holds what it read as its result',
+      );
+      assert.false(
+        resultsOf(new Command({ command: 'write-text' })).includes('text'),
+        'a Write text file’s text is what it writes, not a result',
+      );
+      const copy = async (keepResults: boolean) => {
+        loaded.length = 0;
+        const docs = new Map<string, any>([
+          [
+            'TextCard/notes',
+            {
+              data: {
+                type: 'card',
+                meta: { adoptsFrom: { module: '../text-card', name: 'X' } },
+                relationships: {
+                  a: { links: { self: '../Command/read' } },
+                  b: { links: { self: '../Command/write' } },
+                },
+              },
+            },
+          ],
+        ]);
+        const binaries = await followLinks(docs, {
+          from,
+          read: async (p) => {
+            if (!(p in files)) throw new Error('404');
+            return JSON.stringify(files[p]);
+          },
+          strip: resultStripper({
+            results: new Map([['TextCard/notes', []]]),
+            keepResults,
+            typeResults: typeResultsVia(load, from),
+          }),
+        });
+        return { docs, binaries };
+      };
+      const clean = await copy(false);
+      const read = clean.docs.get('Command/read').data.attributes;
+      const write = clean.docs.get('Command/write').data;
+      assert.false('text' in read, 'what it read is left out');
+      assert.false('status' in read, 'and so is the line saying how much');
+      assert.strictEqual(read.path, 'notes/private.txt', 'its input stays');
+      assert.strictEqual(
+        write.attributes.text,
+        'hello, world',
+        'what Write text file writes stays',
+      );
+      assert.false(
+        'file' in write.relationships,
+        'the file it wrote is left out',
+      );
+      assert.false(clean.binaries.has('out/hello.txt'), 'and isn’t copied');
+      assert.deepEqual(
+        loaded,
+        ['Command/read', 'Command/write'],
+        'each Command is asked, not one per type',
+      );
+      const kept = await copy(true);
+      assert.strictEqual(
+        kept.docs.get('Command/read').data.attributes.text,
+        'the private notes',
+        'with results, what it read comes along',
+      );
+    });
+
+    test('Use this board without results never reads the posts Approved Posts found', async function (assert) {
+      const from = 'https://realm.test/me/w/';
+      const files: Record<string, any> = {
+        'ApprovedPosts/inbox.json': {
+          data: {
+            type: 'card',
+            attributes: { digest: 'Ana approved “Launch”', count: 1 },
+            meta: {
+              adoptsFrom: {
+                module: '../examples/editorial',
+                name: 'ApprovedPosts',
+              },
+            },
+            relationships: {
+              'posts.0': { links: { self: '../Post/launch' } },
+              'sentPosts.0': { links: { self: '../Post/launch' } },
+              'lastBatch.0': { links: { self: '../Post/launch' } },
+            },
+          },
+        },
+        'Post/launch.json': {
+          data: {
+            type: 'card',
+            attributes: { body: 'not yet public' },
+            meta: { adoptsFrom: { module: '../post', name: 'Post' } },
+          },
+        },
+      };
+      const copy = async (keepResults: boolean) => {
+        const reads: string[] = [];
+        const docs = new Map<string, any>([
+          [
+            'ApprovedPosts/inbox',
+            structuredClone(files['ApprovedPosts/inbox.json']),
+          ],
+        ]);
+        await followLinks(docs, {
+          from,
+          read: async (p) => {
+            reads.push(p);
+            if (!(p in files)) throw new Error('404');
+            return JSON.stringify(files[p]);
+          },
+          strip: resultStripper({
+            results: new Map([
+              ['ApprovedPosts/inbox', resultsOf(new ApprovedPosts())],
+            ]),
+            keepResults,
+            typeResults: async () => [],
+          }),
+        });
+        return { docs, reads };
+      };
+      const clean = await copy(false);
+      assert.deepEqual(clean.reads, [], 'no post is read');
+      assert.false(clean.docs.has('Post/launch'), 'no post is copied');
+      const inbox = clean.docs.get('ApprovedPosts/inbox').data;
+      assert.false('digest' in inbox.attributes, 'the digest is left out');
+      assert.deepEqual(inbox.relationships, {}, 'no links to posts remain');
+      const kept = await copy(true);
+      assert.true(kept.docs.has('Post/launch'), 'with results, the post comes');
     });
 
     test('a run waiting on a person keeps the board busy past 15 minutes', async function (assert) {

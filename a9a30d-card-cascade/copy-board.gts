@@ -156,8 +156,30 @@ export function nodeCards(n: any): any[] {
   return out;
 }
 
+// the fields a card holds as results: what its type lists in `static
+// cascadeResults`, and what the card itself says (cascadeResultFields(), for a
+// card whose results depend on how it's set up, like a Command)
+export function resultsOf(card: any): string[] {
+  const list = card?.constructor?.cascadeResults;
+  let own: unknown;
+  try {
+    own =
+      typeof card?.cascadeResultFields === 'function'
+        ? card.cascadeResultFields()
+        : undefined;
+  } catch {
+    own = undefined;
+  }
+  return [
+    ...new Set([
+      ...(Array.isArray(list) ? list : []),
+      ...(Array.isArray(own) ? own : []),
+    ]),
+  ];
+}
+
 // the result fields of each card on the board, by its path in the workspace:
-// what its type lists in `static cascadeResults`, plus the inputs a wire
+// what it holds as results (resultsOf), plus the inputs a wire
 // fills on a node's own card (the next Run fills them again). Every card on
 // the board gets an entry, an empty one when it has no results
 export function boardResults(
@@ -184,11 +206,10 @@ export function boardResults(
       const id = String(card?.id ?? '');
       if (!id.startsWith(from)) continue;
       const path = id.slice(from.length);
-      const list = (card.constructor as any)?.cascadeResults;
       results.set(path, [
         ...new Set([
           ...(results.get(path) ?? []),
-          ...(Array.isArray(list) ? list : []),
+          ...resultsOf(card),
           ...(own && card === own ? (wired.get(n?.key) ?? []) : []),
         ]),
       ]);
@@ -220,6 +241,34 @@ export function resultStripper(opts: {
     }
     stripFields(data, list);
     return true;
+  };
+}
+
+// what a card reached only by a link holds as results, from the card itself
+// (load). Its type says which they are, asked once per type, unless its cards
+// each say their own (cascadeResultFields(), like a Command): then each card
+// is asked
+export function typeResultsVia(
+  load: (path: string) => Promise<any>,
+  from: string,
+) {
+  const byType = new Map<string, string[] | null>(); // null: ask each card
+  return async (path: string, data: any) => {
+    const a = data?.meta?.adoptsFrom;
+    const key =
+      typeof a?.module === 'string'
+        ? `${new URL(a.module, from + path).href}#${a.name ?? 'default'}`
+        : `=${path}`;
+    const known = byType.get(key);
+    if (known) return known;
+    const card: any = await load(path);
+    const list = resultsOf(card);
+    if (!byType.has(key))
+      byType.set(
+        key,
+        typeof card?.cascadeResultFields === 'function' ? null : list,
+      );
+    return list;
   };
 }
 
@@ -363,23 +412,14 @@ export async function copyBoard(
   }
 
   // a card only linked (from a card on the board, or deeper) leaves its
-  // results out too: its type says which they are, asked once per type
-  const byType = new Map<string, string[]>();
-  const typeResults = async (path: string, data: any) => {
-    const a = data?.meta?.adoptsFrom;
-    const key =
-      typeof a?.module === 'string'
-        ? `${new URL(a.module, from + path).href}#${a.name ?? 'default'}`
-        : `=${path}`;
-    if (!byType.has(key)) {
-      const card: any = await new GetCardCommand(commandContext).execute({
+  // results out too
+  const typeResults = typeResultsVia(
+    (path) =>
+      new GetCardCommand(commandContext).execute({
         cardId: from + path,
-      } as any);
-      const list = card?.constructor?.cascadeResults;
-      byType.set(key, Array.isArray(list) ? list : []);
-    }
-    return byType.get(key)!;
-  };
+      } as any),
+    from,
+  );
   // results go first, so the links they hold (cards a run made) aren't followed
   const stripResults = resultStripper({
     results,

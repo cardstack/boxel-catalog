@@ -1180,6 +1180,15 @@ export class ApprovedPosts extends CardDef {
   static displayName = 'Approved Posts';
   static icon = InboxIcon;
   static cascadeHide = ['sentPosts', 'lastBatch'];
+  // a copy without results leaves the posts it found (and what they said) out
+  static cascadeResults = [
+    'posts',
+    'digest',
+    'count',
+    'report',
+    'sentPosts',
+    'lastBatch',
+  ];
   static cascadeLabels = {
     posts: 'approved posts',
     digest: 'posts to include',

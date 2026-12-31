@@ -353,6 +353,13 @@ export class Command extends CardDef {
     },
   });
 
+  // what this command made (its outputs, and the line saying how it went):
+  // which fields those are depends on the command, so a copy without results
+  // asks each Command, not its type
+  cascadeResultFields() {
+    return [...specOf(this.command).outs, 'status', 'failed'];
+  }
+
   // the ports this command uses, in its own words
   cascadePorts() {
     const s = specOf(this.command);
