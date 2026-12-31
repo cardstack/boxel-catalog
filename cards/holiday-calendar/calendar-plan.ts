@@ -85,8 +85,10 @@ export function planCalendar(
 ): CalendarPlan {
   let law = calendar.region?.law;
   let chosen = new Set((calendar.chosen ?? []).map((h) => h?.id));
-  let optional = holidays.filter((h) => h.standing === 'choice');
-  let compulsory = holidays.filter((h) => h.standing !== 'choice');
+  // One with no date gives nobody a day off, so it counts toward nothing.
+  let dated = holidays.filter((h) => isoDayOf(h.date));
+  let optional = dated.filter((h) => h.standing === 'choice');
+  let compulsory = dated.filter((h) => h.standing !== 'choice');
   let given = [...compulsory, ...optional.filter((h) => chosen.has(h.id))];
   let picked = new Map(
     (calendar.replacements ?? []).map((r) => [
@@ -106,11 +108,17 @@ export function planCalendar(
     tentative: h.tentative ?? false,
     replacedOn: replaceable.includes(h) ? picked.get(h.id) : undefined,
   });
-  let ownDays = (calendar.ownDays ?? []).map((d, i) => ({
-    key: `own-${isoDayOf(d.date)}-${i}`,
-    name: d.name?.trim() || 'Company holiday',
-    date: isoDayOf(d.date),
-  }));
+  // Known by year and name, so a day that moves stays the same event in a
+  // subscriber's calendar. Days that share a name are numbered in order.
+  let used = new Map<string, number>();
+  let ownDays = (calendar.ownDays ?? []).map((d) => {
+    let name = d.name?.trim() || 'Company holiday';
+    let date = isoDayOf(d.date);
+    let key = `own-${date.slice(0, 4)}-${name.toLowerCase().replace(/\s+/g, '-')}`;
+    let count = (used.get(key) ?? 0) + 1;
+    used.set(key, count);
+    return { key: count > 1 ? `${key}-${count}` : key, name, date };
+  });
   let week = workWeekOf(calendar);
   let minimum = law?.minimumDays ?? 0;
   let namedByLaw = law?.compulsoryDays ?? 0;
@@ -130,6 +138,13 @@ export function planCalendar(
     problems.push(
       `Choose ${missing} more ${missing === 1 ? 'holiday' : 'holidays'} to reach the ${minimum} the law asks for.`,
     );
+  }
+  for (let h of holidays) {
+    if (!dated.includes(h) && (h.standing !== 'choice' || chosen.has(h.id))) {
+      problems.push(
+        `${h.cardTitle || h.name || 'A holiday'} has no date. Open it and add one.`,
+      );
+    }
   }
   let days = observedDays(given.map(input), week, {
     ownDays,

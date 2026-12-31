@@ -26,6 +26,8 @@ export class YearCalendarExampleMark extends FieldDef {
   };
 }
 
+const TONES = ['primary', 'accent', 'secondary'] as const;
+
 function isoDay(date: Date): string {
   let month = String(date.getMonth() + 1).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${String(date.getDate()).padStart(2, '0')}`;
@@ -39,18 +41,24 @@ class ExampleView extends Component<typeof YearCalendarExample> {
   }
 
   get marks(): YearMark[] {
-    return (this.args.model.marks ?? []).flatMap((mark, i) =>
-      mark.date
-        ? [
-            {
-              id: String(i),
-              date: isoDay(mark.date),
-              label: mark.label ?? '',
-              tone: (mark.tone || 'primary') as YearMark['tone'],
-            },
-          ]
-        : [],
-    );
+    let used = new Map<string, number>();
+    return (this.args.model.marks ?? []).flatMap((mark) => {
+      if (!mark.date) {
+        return [];
+      }
+      // By label, not position, so removing one mark doesn't move the others.
+      let label = mark.label ?? '';
+      let count = (used.get(label) ?? 0) + 1;
+      used.set(label, count);
+      return [
+        {
+          id: `${label}-${count}`,
+          date: isoDay(mark.date),
+          label,
+          tone: TONES.find((tone) => tone === mark.tone) ?? 'primary',
+        },
+      ];
+    });
   }
 
   <template>

@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 
-import { feedPathOf, hasEveryCard } from './calendar-plan';
+import { feedPathOf, hasEveryCard, planCalendar } from './calendar-plan';
 
 export function runTests() {
   module('Unit | calendar plan', function () {
@@ -13,6 +13,36 @@ export function runTests() {
       assert.strictEqual(path('acme', 'kl'), 'feeds/acme/kl.ics');
       assert.notStrictEqual(path('a-b', 'c'), path('a', 'b-c'));
       assert.strictEqual(feedPathOf({ company: { id: 'x' } }), undefined);
+    });
+
+    test('a holiday with no date is a problem, not a day given', function (assert) {
+      let plan = planCalendar({}, [
+        { id: 'a', name: 'Labour Day', date: '2027-05-01' },
+        { id: 'b', name: 'State day', movedTo: '2027-06-01' },
+        { id: 'c', name: 'Not chosen', standing: 'choice' },
+      ]);
+      assert.strictEqual(plan.given, 1);
+      assert.deepEqual(plan.problems, [
+        'State day has no date. Open it and add one.',
+      ]);
+    });
+
+    test('a company day keeps its key when it moves or another goes', function (assert) {
+      let keys = (...ownDays: [string, string][]) =>
+        planCalendar(
+          { ownDays: ownDays.map(([name, date]) => ({ name, date })) },
+          [],
+        ).days.map((d) => d.key);
+      assert.deepEqual(
+        keys(['Picnic', '2027-04-02'], ['Closed', '2027-12-24']),
+        ['own-2027-picnic', 'own-2027-closed'],
+      );
+      assert.deepEqual(keys(['Closed', '2027-12-27']), ['own-2027-closed']);
+      assert.deepEqual(keys(['Closed', '2028-12-27']), ['own-2028-closed']);
+      assert.deepEqual(
+        keys(['Closed', '2027-12-24'], ['Closed', '2027-12-27']),
+        ['own-2027-closed', 'own-2027-closed-2'],
+      );
     });
 
     test('a search that failed or was cut short is not every card', function (assert) {

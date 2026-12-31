@@ -43,7 +43,10 @@ export interface WorldHoliday {
   tentative: boolean;
 }
 
-/** Loaded only when someone picks a place that has no holidays here yet. */
+/**
+ * Loaded when someone opens the state picker, picks a country with at most one
+ * place saved here, or adds a place's holidays. Never just to show a calendar.
+ */
 export async function loadWorld(): Promise<WorldHolidays> {
   let module = await import(DATA_SET);
   return module.default;
@@ -121,7 +124,7 @@ export function readHolidays(
       );
     if (original && far(original.date, substitute.date) <= 7 * 86400000) {
       original.movedTo = substitute.date;
-    } else {
+    } else if (givesSubstitutes) {
       holidays.push(substitute);
     }
   }
