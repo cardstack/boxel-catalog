@@ -157,36 +157,78 @@ export interface Duel {
 // set of IDs (test runs switched off, even down to none) drops the old picks
 // and loading state at once. Every change of set bumps a generation, so a
 // load started for any earlier set (even one with the same IDs as now) is
-// ignored when it settles.
+// ignored when it settles. Rounds whose picks couldn't be read are counted in
+// `missing`, so the tile and the analyst can say the ranking leaves them out;
+// when a read failed, loading the same set again (or `retry`) reads it again.
 export class DuelsPicks {
   @tracked duels: Duel[] = [];
   @tracked loading = false;
+  @tracked missing = 0; // finished rounds whose picks aren't in `duels`
+  @tracked failed = false; // a read failed, so a retry might bring it back
+  // load runs inside a modifier: it checks these untracked copies, never the
+  // tracked fields, so a settling read doesn't rerun it (a read that keeps
+  // failing would otherwise retry forever) and it only writes what changes
   private key: string | undefined;
   private generation = 0;
+  private shown = false; // duels or missing nonempty
+  private busy = false;
+  private broken = false;
+  private rounds: DuelsRound[] = [];
+  private get?: (id: string) => Promise<any>;
 
   load(rounds: DuelsRound[], get?: (id: string) => Promise<any>) {
     const key = rounds.map((r) => `${r.interview} ${r.id}`).join('\n');
-    if (key === this.key) return;
+    const same = key === this.key;
+    if (same && (this.busy || !this.broken)) return;
     this.key = key;
+    this.rounds = rounds;
+    this.get = get;
     const mine = ++this.generation;
-    if (this.duels.length) this.duels = [];
-    if (this.loading) this.loading = false;
+    // a retry of the same set keeps what it has on show until it settles
+    if (!same && this.shown) {
+      this.duels = [];
+      this.missing = 0;
+      this.shown = false;
+    }
+    if (this.broken) this.failed = this.broken = false;
+    if (this.busy) this.loading = this.busy = false;
     if (!get || !rounds.length) return;
-    this.loading = true;
-    return Promise.all(rounds.map((r) => get(r.id).catch(() => null)))
-      .then((cards: any[]) => {
+    this.loading = this.busy = true;
+    return Promise.all(
+      rounds.map((r) =>
+        get(r.id).then(
+          (card) => ({ card }),
+          () => null,
+        ),
+      ),
+    )
+      .then((reads) => {
         if (this.generation !== mine) return; // a newer set came along
-        this.duels = cards
-          .map((c, k) => {
-            const d = parseJson<any>(c?.data, null);
-            return d ? { ...d, interview: rounds[k].interview } : null;
-          })
-          .filter((d) => d?.items?.length && d?.picks?.length);
+        const duels: Duel[] = [];
+        reads.forEach((read, k) => {
+          const d = parseJson<any>(read?.card?.data, null);
+          if (d?.items?.length && d?.picks?.length)
+            duels.push({ ...d, interview: rounds[k].interview });
+        });
+        this.duels = duels;
+        this.missing = rounds.length - duels.length;
+        this.shown = true;
+        this.failed = this.broken = reads.some((read) => !read);
       })
       .finally(() => {
-        if (this.generation === mine) this.loading = false;
+        if (this.generation === mine) this.loading = this.busy = false;
       });
   }
+
+  // read the current set again after a failed read
+  retry = () => this.load(this.rounds, this.get);
+}
+
+// What the ranking tile adds when some finished rounds are left out of it
+export function duelsPartialNote(missing: number): string {
+  return missing
+    ? `${missing} finished round${missing === 1 ? '' : 's'} couldn’t be loaded, so ${missing === 1 ? 'it isn’t' : 'they aren’t'} in this ranking.`
+    : '';
 }
 
 // What the ranking tile says when there is no pooled ranking to draw
@@ -339,9 +381,13 @@ export function duelsCount(pooled: NonNullable<ReturnType<typeof poolDuels>>) {
 }
 
 // The pooled ranking as the analyst reads it ('' when there is none)
-export function duelsPrompt(pooled: ReturnType<typeof poolDuels>): string {
+// (partial when some finished rounds couldn't be loaded, and it says so)
+export function duelsPrompt(
+  pooled: ReturnType<typeof poolDuels>,
+  missing = 0,
+): string {
   return pooled
-    ? `This or that: ${duelsCount(pooled)}, ${pooled.picks} picks. Ranking: ${pooled.ranking.map((x) => `${x.name} (${x.source}) ${x.score}`).join(', ')}. Win rate by source: ${pooled.sources.map((s) => `${s.source} ${s.rate}% of ${s.games}`).join(', ')}.`
+    ? `This or that: ${duelsCount(pooled)}, ${pooled.picks} picks. Ranking: ${pooled.ranking.map((x) => `${x.name} (${x.source}) ${x.score}`).join(', ')}. Win rate by source: ${pooled.sources.map((s) => `${s.source} ${s.rate}% of ${s.games}`).join(', ')}.${missing ? ` PARTIAL: ${duelsPartialNote(missing)} Say so when you cite it.` : ''}`
     : '';
 }
 

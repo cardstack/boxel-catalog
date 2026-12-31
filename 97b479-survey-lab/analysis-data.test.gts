@@ -5,6 +5,7 @@ import {
   duelsRounds,
   duelsEmptyNote,
   duelsPrompt,
+  duelsPartialNote,
   poolDuels,
   duelsCount,
   DuelsPicks,
@@ -76,7 +77,8 @@ function shown(rows: ReturnType<typeof rowsOf>, picks: DuelsPicks) {
   return {
     ranking: pooled?.ranking.map((x) => x.name) ?? [],
     note: pooled ? '' : duelsEmptyNote(rows, picks.loading),
-    prompt: duelsPrompt(pooled),
+    prompt: duelsPrompt(pooled, picks.missing),
+    partial: duelsPartialNote(picks.missing),
   };
 }
 
@@ -198,6 +200,7 @@ export function runTests() {
         ranking: [],
         note: 'No This-or-that rounds yet.',
         prompt: '',
+        partial: '',
       };
 
       // before the tester's picks arrive
@@ -323,6 +326,96 @@ export function runTests() {
         [],
       );
       assert.strictEqual(duelsCount(two!), '2 people');
+    });
+    test('a round that fails to load is named, and loading the same rounds again reads it', async function (assert) {
+      const iv = interview({ kind: 'duels', status: 'done' });
+      iv.turns = JSON.stringify(
+        ['r1', 'r2'].map((r) => ({
+          who: 'tool',
+          text: '',
+          at: '2026-11-10T05:01:00.000Z',
+          tool: { kind: 'duels', status: 'done', responseId: `../R/${r}` },
+        })),
+      );
+      const rows = rowsOf([iv], protocol);
+      const store = controlledStore();
+      const picks = new DuelsPicks();
+
+      // one round loads, the other fails
+      const first = picks.load(duelsRounds(rows), store.get);
+      store.loads[0].resolve(PICKS);
+      store.loads[1].reject(new Error('offline'));
+      await first;
+      let view = shown(rows, picks);
+      assert.strictEqual(poolDuels(picks.duels, [])?.rounds, 1);
+      assert.strictEqual(
+        view.partial,
+        '1 finished round couldn’t be loaded, so it isn’t in this ranking.',
+        'the tile says the ranking is partial',
+      );
+      assert.ok(
+        view.prompt.includes('PARTIAL: 1 finished round couldn’t be loaded'),
+        'so does the analyst’s data',
+      );
+      assert.true(picks.failed, 'a retry is offered');
+
+      // the same IDs again (a re-render) read both rounds again
+      const second = picks.load(duelsRounds(rows), store.get);
+      assert.strictEqual(store.loads.length, 4, 'both rounds read again');
+      picks.load(duelsRounds(rows), store.get);
+      assert.strictEqual(store.loads.length, 4, 'once, while it loads');
+      assert.strictEqual(
+        poolDuels(picks.duels, [])?.rounds,
+        1,
+        'the partial ranking stays on show meanwhile',
+      );
+      store.loads[2].resolve(PICKS);
+      store.loads[3].resolve(PICKS);
+      await second;
+      view = shown(rows, picks);
+      assert.strictEqual(poolDuels(picks.duels, [])?.rounds, 2, 'both count');
+      assert.strictEqual(view.partial, '', 'the warning clears');
+      assert.false(view.prompt.includes('PARTIAL'), 'for the analyst too');
+      assert.ok(view.prompt.startsWith('This or that: 1 person, 2 rounds'));
+      assert.false(picks.failed);
+
+      // and with nothing failed, the same IDs don't read again
+      picks.load(duelsRounds(rows), store.get);
+      assert.strictEqual(store.loads.length, 4);
+    });
+
+    test('Try again reads a failed round without new IDs', async function (assert) {
+      const rows = rowsOf(
+        [
+          interview({
+            kind: 'duels',
+            status: 'done',
+            responseId: '../R/r1',
+          }),
+        ],
+        protocol,
+      );
+      const store = controlledStore();
+      const picks = new DuelsPicks();
+      const first = picks.load(duelsRounds(rows), store.get);
+      store.loads[0].reject(new Error('offline'));
+      await first;
+      assert.strictEqual(
+        shown(rows, picks).note,
+        '1 This-or-that round finished, but the picks couldn’t be loaded.',
+      );
+      assert.true(picks.failed);
+      const again = picks.retry();
+      assert.strictEqual(store.loads.length, 2);
+      assert.false(picks.failed, 'no second Try again while it loads');
+      assert.strictEqual(
+        shown(rows, picks).note,
+        'Loading the This-or-that picks…',
+      );
+      store.loads[1].resolve(PICKS);
+      await again;
+      assert.strictEqual(shown(rows, picks).ranking.length, 3);
+      assert.strictEqual(picks.missing, 0);
     });
   });
 }

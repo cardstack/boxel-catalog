@@ -36,6 +36,7 @@ import {
   duelsRounds,
   duelsCount,
   duelsPrompt,
+  duelsPartialNote,
   DuelsPicks,
   digest,
   FEATURES,
@@ -334,6 +335,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
         return {
           isNote: true,
           text: duelsEmptyNote(this.rows, this.picks.loading),
+          retry: this.picks.failed,
         };
       const top = d.ranking.slice(0, 8);
       return {
@@ -348,6 +350,8 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
           style: htmlSafe(`width:${s.rate}%`),
         })),
         foot: `${duelsCount(d)} · ${d.picks} picks · score = chance of beating an average screen`,
+        partial: duelsPartialNote(this.picks.missing),
+        retry: this.picks.failed,
       };
     }
     if (t.kind === 'gallery') {
@@ -513,7 +517,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
           )
           .join('\n'),
         digest: digest(this.rows),
-        pooled: duelsPrompt(this.pooled),
+        pooled: duelsPrompt(this.pooled, this.picks.missing),
         canvas: this.tiles.map((t) => ({
           ...t,
           title: `${t.title}${t.id === this.focusId ? ' *' : ''}`,
@@ -731,6 +735,15 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
                               class='bv'
                             >{{s.rate}}%</span></li>{{/each}}</ul>
                       <p class='foot'>{{c.foot}}</p>
+                      {{#if c.partial}}<p
+                          class='partial'
+                          role='status'
+                        >{{c.partial}}{{#if c.retry}}
+                            <button
+                              type='button'
+                              class='quiet'
+                              {{on 'click' this.picks.retry}}
+                            >Try again</button>{{/if}}</p>{{/if}}
                     {{else if c.isGallery}}
                       <div class='gal'>{{#each c.pics as |g|}}<figure><img
                               src={{g.image}}
@@ -748,6 +761,11 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
                           >Nothing yet.</li>{{/each}}</ul>
                     {{else}}
                       <p class='note'>{{c.text}}</p>
+                      {{#if c.retry}}<button
+                          type='button'
+                          class='quiet'
+                          {{on 'click' this.picks.retry}}
+                        >Try again</button>{{/if}}
                     {{/if}}
                   </div>
                 </article>
@@ -1032,6 +1050,12 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
         color: var(--muted);
         text-transform: uppercase;
         letter-spacing: 0.05em;
+      }
+      .partial {
+        margin: 6px 0 0;
+        color: var(--ink);
+        font-size: 12px;
+        font-weight: 600;
       }
       .note {
         margin: 0;
