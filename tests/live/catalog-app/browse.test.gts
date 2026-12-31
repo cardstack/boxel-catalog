@@ -74,6 +74,41 @@ const threeExampleIds = [
   `${nonCatalogRealmURL}photo-post/PhotoPost/example`,
 ];
 
+// The app's elements around `selector` that are scrolled down.
+function scrolledAncestors(selector: string) {
+  let scrolled: string[] = [];
+  let el = find(selector)!.parentElement;
+  while (el && el.id !== 'ember-testing') {
+    if (el.scrollTop > 0) {
+      scrolled.push(`${el.className}: ${el.scrollTop}px`);
+    }
+    el = el.parentElement;
+  }
+  return scrolled;
+}
+
+// Answers the reduced-motion query with `reduceMotion` until the returned
+// function is called.
+function stubReducedMotion(reduceMotion: boolean) {
+  let originalMatchMedia = window.matchMedia;
+  window.matchMedia = (query: string) =>
+    query === '(prefers-reduced-motion: reduce)'
+      ? ({
+          matches: reduceMotion,
+          media: query,
+          onchange: null,
+          addEventListener() {},
+          removeEventListener() {},
+          addListener() {},
+          removeListener() {},
+          dispatchEvent: () => false,
+        } as MediaQueryList)
+      : originalMatchMedia.call(window, query);
+  return () => {
+    window.matchMedia = originalMatchMedia;
+  };
+}
+
 export function runTests() {
   module('Acceptance | Catalog | catalog app - browse tests', function (hooks) {
     setupApplicationTest(hooks);
@@ -394,39 +429,26 @@ export function runTests() {
 
         // Opens the author listing through its tile's Remix, with the
         // reduced-motion query answering `reduceMotion`, and returns the
-        // argument of each scrollIntoView call made on the remix panel.
-        async function remixPanelScrollCalls(reduceMotion: boolean) {
-          let calls: unknown[] = [];
-          let originalMatchMedia = window.matchMedia;
-          let originalScrollIntoView = Element.prototype.scrollIntoView;
+        // behavior of each scroll made on an element around the remix panel.
+        async function remixPanelScrolls(reduceMotion: boolean) {
+          let behaviors: unknown[] = [];
+          let restoreMotion = stubReducedMotion(reduceMotion);
+          let originalScrollBy = Element.prototype.scrollBy;
           // The panel only scrolls in the one-column layout, which the
           // listing picks when its content is at most 56rem wide. Capping the
           // listing's stack card keeps it under that at any window size.
           let narrowStackCard = document.createElement('style');
           narrowStackCard.textContent = `[data-test-stack-card="${authorListingId}"] { max-width: 40rem !important; }`;
           document.head.append(narrowStackCard);
-          window.matchMedia = (query: string) =>
-            query === '(prefers-reduced-motion: reduce)'
-              ? ({
-                  matches: reduceMotion,
-                  media: query,
-                  onchange: null,
-                  addEventListener() {},
-                  removeEventListener() {},
-                  addListener() {},
-                  removeListener() {},
-                  dispatchEvent: () => false,
-                } as MediaQueryList)
-              : originalMatchMedia.call(window, query);
-          Element.prototype.scrollIntoView = function (
+          Element.prototype.scrollBy = function (
             this: Element,
-            arg?: boolean | ScrollIntoViewOptions,
+            options?: ScrollToOptions | number,
           ) {
-            if (this.matches('[data-remix-panel]')) {
-              calls.push(arg);
-              return;
+            let scroll = options as ScrollToOptions;
+            if (this.querySelector('[data-remix-panel]')) {
+              behaviors.push(scroll.behavior);
             }
-            originalScrollIntoView.call(this, arg);
+            originalScrollBy.apply(this, [scroll] as any);
           };
           try {
             await selectTab('card');
@@ -446,23 +468,24 @@ export function runTests() {
               `[data-test-stack-card="${authorListingId}"] [data-remix-panel]`,
             );
           } finally {
-            window.matchMedia = originalMatchMedia;
-            Element.prototype.scrollIntoView = originalScrollIntoView;
+            restoreMotion();
+            Element.prototype.scrollBy = originalScrollBy;
             narrowStackCard.remove();
           }
-          return calls;
+          return behaviors;
         }
 
         test('the remix panel scrolls into view smoothly in the one-column layout', async function (assert) {
-          assert.deepEqual(await remixPanelScrollCalls(false), [
-            { behavior: 'smooth', block: 'start' },
-          ]);
+          assert.deepEqual(await remixPanelScrolls(false), ['smooth']);
         });
 
         test('the remix panel scrolls into view instantly when reduced motion is preferred', async function (assert) {
-          assert.deepEqual(await remixPanelScrollCalls(true), [
-            { behavior: 'instant', block: 'start' },
-          ]);
+          assert.deepEqual(await remixPanelScrolls(true), ['instant']);
+          assert.deepEqual(
+            scrolledAncestors(`[data-test-stack-card="${authorListingId}"]`),
+            [],
+            'nothing outside the listing scrolls',
+          );
         });
 
         test('after clicking "Preview" button, the first example card opens up onto the stack', async function (assert) {
@@ -894,6 +917,30 @@ export function runTests() {
         await click(details);
         await waitForCardOnStack(authorListingId);
         assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
+      });
+
+      test('"Browse the catalog" scrolls the catalog and nothing around it', async function (assert) {
+        let restoreMotion = stubReducedMotion(true);
+        try {
+          await visitOperatorMode({
+            stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
+          });
+          await waitFor('[data-test-hero-browse]');
+          let galleryTop = () =>
+            find('[data-test-catalog-gallery]')!.getBoundingClientRect().top;
+          let topBefore = galleryTop();
+
+          await click('[data-test-hero-browse]');
+
+          assert.true(galleryTop() < topBefore, 'the gallery scrolls up');
+          assert.deepEqual(
+            scrolledAncestors(`[data-test-stack-card="${heroCatalogId}"]`),
+            [],
+            'nothing outside the catalog scrolls',
+          );
+        } finally {
+          restoreMotion();
+        }
       });
     });
 
