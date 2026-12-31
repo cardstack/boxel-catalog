@@ -342,6 +342,51 @@ export function runTests() {
       assert.strictEqual(img2.placedBy, 'me');
     });
 
+    test('saving notes during a move into a new group keeps the move', async function (assert) {
+      let board: any = {
+        groups: [
+          { name: 'A', key: 'gA', madeBy: 'ai' },
+          { name: 'B', madeBy: 'me' }, // made in the edit form: no key yet
+        ],
+        images: [] as any[],
+      };
+      let img: any = {
+        id: 'img/1',
+        title: 'One',
+        group: 'A',
+        groupKey: 'gA',
+        aiGroup: 'A',
+        placedBy: 'ai',
+      };
+      board.images.push(img, { id: 'img/2', title: 'Two', group: 'A' });
+      let ctx = holdingContext(board);
+      let moving = moveImage(ctx, img, board, 'B');
+      await ctx.waiting; // B is getting its first key; that save is held
+      let learn = async () => ({
+        group: 'A',
+        isNewGroup: false,
+        reason: 'still A',
+        rule: '',
+      });
+      let out = await saveNotes(ctx, img, board, 'by the sea', learn as any);
+      assert.false(out.moved, 'the notes move nothing');
+      ctx.release();
+      await moving;
+      let img2 = ctx.reload(img);
+      let board2 = ctx.reload(board);
+      assert.ok(
+        board2.groups.find((g: any) => g.name === 'B').key,
+        'B was saved with its key',
+      );
+      assert.strictEqual(
+        groupNameOf(img2, board2.groups),
+        'B',
+        'after a reload the image is in B',
+      );
+      assert.strictEqual(img2.placedBy, 'me', 'the move is recorded as mine');
+      assert.strictEqual(img2.notes, 'by the sea', 'the note is kept');
+    });
+
     test('a sort that is used says so', async function (assert) {
       let { board, moved } = boardWith(1);
       (moved as any).mainColours = ['#336699'];
