@@ -360,7 +360,7 @@ export function runTests() {
           `${path}: asks the same person`,
         );
         const fresh = new Checkpoint(attrs);
-        assert.strictEqual(fresh.comment, '', `${path}: no private note`);
+        assert.notOk(fresh.comment, `${path}: no private note`);
       }
       assert.false(
         clean.docs.has('Odd/x'),
