@@ -5202,7 +5202,7 @@ ${list}`);
     // Checkpoint waits
     this.stillBusy();
     const idx = this.indexOf(key);
-    const card = this.subjectOf(idx);
+    let card = this.subjectOf(idx);
     const title = this.titleFor(idx);
     const began = performance.now();
     const stat = newStat();
@@ -5265,7 +5265,11 @@ ${list}`);
           self: true,
         });
         const n = this.nodes[idx];
-        if (n && file instanceof FileDef) n.file = file;
+        if (n && file instanceof FileDef) {
+          n.file = file;
+          // the step now runs on the file it was just given
+          card = this.subjectOf(idx);
+        }
       } catch {
         // what the wire carries isn't a file: the slot stays empty
       }
