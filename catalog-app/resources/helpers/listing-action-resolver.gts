@@ -41,6 +41,20 @@ export async function previewListing(
   return Boolean(preview);
 }
 
+// The URL of the card a listing's Preview opens, or undefined when it has no
+// examples. Read from the link, so it doesn't load the example.
+export function previewURLOf(listing: Listing): string | undefined {
+  let reference = getRelationshipMembershipState(listing, 'examples')
+    .membership?.[0]?.reference;
+  return reference ? getStore(listing).openableURL(reference) : undefined;
+}
+
+// Whether a click asks the browser for a new tab, a new window or a download.
+export function isModifiedClick(event: Event): boolean {
+  let { metaKey, ctrlKey, shiftKey, altKey } = event as MouseEvent;
+  return metaKey || ctrlKey || shiftKey || altKey;
+}
+
 // Typed available actions mapped to function signatures
 
 export interface BaseAction {

@@ -10,7 +10,10 @@ import { CardDef, CardContext, openableURLOf } from '@cardstack/base/card-api';
 import { type Listing } from '../listing/listing';
 import { typeMetaForDisplayName } from '../listing/listing-type-meta';
 import ListingHoverCard from './listing-hover-card';
-import { viewListing } from '../resources/helpers/listing-action-resolver';
+import {
+  isModifiedClick,
+  viewListing,
+} from '../resources/helpers/listing-action-resolver';
 
 interface SlideSignature {
   Args: {
@@ -49,11 +52,18 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
     return openableURLOf(this.listing);
   }
 
-  // The hover card's buttons stop their clicks, so this gets the rest.
-  openListing = async () => {
-    if (this.listing.id) {
-      await viewListing(this.args.context, this.listing.id);
+  // Until the app has started there are no handlers, and the browser follows
+  // the link.
+  openListing = async (event: Event) => {
+    if (
+      !this.listing.id ||
+      !this.args.context?.commandContext ||
+      isModifiedClick(event)
+    ) {
+      return;
     }
+    event.preventDefault();
+    await viewListing(this.args.context, this.listing.id);
   };
 
   get monogram(): string {
@@ -78,46 +88,50 @@ class HeroSpotlightSlide extends GlimmerComponent<SlideSignature> {
   }
 
   <template>
-    {{! Pointer-only: the slide isn't a card, so no card overlay opens it.
-        Keyboard users have the hover card's View details. }}
-    {{! template-lint-disable no-invalid-interactive }}
-    <div
-      class='slide'
-      {{on 'click' this.openListing}}
-      data-test-hero-slide={{@index}}
-      ...attributes
-    >
+    <div class='slide' data-test-hero-slide={{@index}} ...attributes>
       <ListingHoverCard
         @listing={{this.listing}}
         @context={{@context}}
         @detailsHref={{this.detailsHref}}
       >
-        {{#if this.imageUrl}}
-          {{! Image holds the frame on its loading ground and fades the
-              screenshot in once decoded, so a half-downloaded picture never
-              paints with the hero showing through below it. }}
-          <Image
-            @src={{this.imageUrl}}
-            @alt={{if this.listing.name this.listing.name ''}}
-            @loading='eager'
-            @position='top center'
-          />
-        {{else}}
-          <div class='cover' style={{this.coverStyle}}>
-            <span
-              class='monogram'
-              style={{this.monogramStyle}}
-            >{{this.monogram}}</span>
-          </div>
-        {{/if}}
+        {{! Pointer-only: keyboard users have View details, the same link. }}
+        <a
+          class='slide-link'
+          href={{this.detailsHref}}
+          tabindex='-1'
+          {{on 'click' this.openListing}}
+          data-test-hero-slide-link
+        >
+          {{#if this.imageUrl}}
+            {{! Image holds the frame on its loading ground and fades the
+                screenshot in once decoded, so a half-downloaded picture never
+                paints with the hero showing through below it. }}
+            <Image
+              @src={{this.imageUrl}}
+              @alt={{if this.listing.name this.listing.name ''}}
+              @loading='eager'
+              @position='top center'
+            />
+          {{else}}
+            <div class='cover' style={{this.coverStyle}}>
+              <span
+                class='monogram'
+                style={{this.monogramStyle}}
+              >{{this.monogram}}</span>
+            </div>
+          {{/if}}
+        </a>
       </ListingHoverCard>
     </div>
 
     <style scoped>
-      .slide {
+      .slide,
+      .slide-link {
         display: block;
         height: 100%;
-        cursor: pointer;
+      }
+      .slide-link {
+        text-decoration: none;
       }
       .cover {
         width: 100%;

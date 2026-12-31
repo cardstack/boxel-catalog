@@ -967,6 +967,40 @@ export function runTests() {
         assert.dom('[data-test-hero-pause]').doesNotExist();
       });
 
+      // Until the app has started the browser follows these links, so each has
+      // to go where its click goes once the app runs.
+      test('Remix, Preview and the slide are links to what they open', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
+        });
+        let slide = '[data-test-hero-slide="0"]';
+        await waitFor(`${slide} [data-test-listing-fitted-preview]`);
+        assert
+          .dom(`${slide} a[data-test-listing-fitted-remix]`)
+          .hasAttribute('href', authorListingId);
+        assert
+          .dom(`${slide} a[data-test-listing-fitted-preview]`)
+          .hasAttribute('href', threeExampleIds[0]);
+        assert
+          .dom(`${slide} a[data-test-hero-slide-link]`)
+          .hasAttribute('href', authorListingId);
+
+        await click(`${slide} [data-test-listing-fitted-preview]`);
+        await waitForCardOnStack(threeExampleIds[0]);
+        assert.dom(`[data-test-stack-card="${threeExampleIds[0]}"]`).exists();
+      });
+
+      test('clicking the slide opens the listing on the stack', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
+        });
+        let link = '[data-test-hero-slide="0"] [data-test-hero-slide-link]';
+        await waitFor(link);
+        await click(link);
+        await waitForCardOnStack(authorListingId);
+        assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
+      });
+
       // The page shows stored HTML until the app has started, and a click on a
       // button there does nothing. A link works in both.
       test('"View details" is a link to the listing, and a click opens it on the stack', async function (assert) {
