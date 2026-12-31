@@ -6,7 +6,6 @@
 // thing from a score: blinks, syllable-timed mouth shapes, the smile,
 // breathing, a slow camera drift and a push-in. The pointer adds parallax on
 // top. Every image is AI-generated: the person does not exist.
-import window from 'ember-window-mock';
 import {
   CardDef,
   Component,
