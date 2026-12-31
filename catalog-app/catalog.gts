@@ -150,10 +150,7 @@ class Isolated extends Component<typeof Catalog> {
   // doesn't move the page.
   private lastView: string | undefined;
   landOnGallery = modifier(
-    (
-      gallery: HTMLElement,
-      [section, search]: [string, string | undefined],
-    ) => {
+    (gallery: HTMLElement, [section, search]: [string, string | undefined]) => {
       // This also runs when a type is chosen, with the same section and search.
       let view = `${section} ${search ?? ''}`;
       let isNewView = this.lastView !== undefined && this.lastView !== view;
