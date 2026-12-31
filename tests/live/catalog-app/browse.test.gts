@@ -1124,6 +1124,39 @@ export function runTests() {
           .exists('Skill is attached to the skill menu');
       });
 
+      test('the "Use Skills" button shows it is working until the skill is added, and ignores a second click', async function (assert) {
+        let button = '[data-test-listing-use-skills-button]';
+        let spinner = `${button} [data-test-boxel-button-loading-indicator]`;
+        await visitOperatorMode({
+          stacks: [[{ id: pirateSkillListingId, format: 'isolated' }]],
+        });
+        assert.dom(spinner).doesNotExist('no spinner before the click');
+
+        // Hold the skill's upload open, so the button is caught mid-way.
+        let matrixService = getService('matrix-service');
+        let uploadCards = matrixService.uploadCards.bind(matrixService);
+        let finishUpload!: () => void;
+        let uploadHeld = new Promise<void>((resolve) => {
+          finishUpload = resolve;
+        });
+        let uploads = 0;
+        matrixService.uploadCards = async (cards) => {
+          uploads++;
+          await uploadHeld;
+          return await uploadCards(cards);
+        };
+
+        let firstClick = click(button);
+        await waitFor(spinner);
+        await waitUntil(() => uploads === 1);
+        (find(button) as HTMLElement).click();
+        finishUpload();
+        await firstClick;
+
+        assert.dom(spinner).doesNotExist('the spinner goes once it is done');
+        assert.strictEqual(uploads, 1, 'the second click added nothing');
+      });
+
       test('after clicking "Preview" button, the first example card opens up onto the stack', async function (assert) {
         await click(
           `[data-test-card="${authorListingId}"] [data-test-listing-preview-button]`,
