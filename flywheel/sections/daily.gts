@@ -241,6 +241,14 @@ export class DailySection extends Component<SectionSignature> {
       null
     );
   }
+  // Without a show for today the latest one is on screen, and says which day it is.
+  get showTitle() {
+    let day = this.show?.day;
+    if (day === this.today) return 'Today’s rundown';
+    if (!day) return 'Latest rundown';
+    let p = dayParts(day);
+    return `Rundown for ${p.mon.charAt(0)}${p.mon.slice(1).toLowerCase()} ${p.dom}`;
+  }
   get showHead() {
     return [
       'The morning show',
@@ -963,7 +971,7 @@ export class DailySection extends Component<SectionSignature> {
         <div class='rd-head'>
           <div class='rd-title'>
             <span class='eyebrow'>{{this.showHead}}</span>
-            <h2>Today’s rundown</h2>
+            <h2>{{this.showTitle}}</h2>
           </div>
           <button
             type='button'

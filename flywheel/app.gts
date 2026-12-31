@@ -263,7 +263,8 @@ class AppIsolated extends Component<typeof FlywheelApp> implements FwData {
     'Changes requested',
     'Approved',
   ]);
-  ideaData = this.loadOpen('./plan', 'Idea', 'heardAt', 'desc', ['Heard']);
+  // The Ideas page has a tab for every status, so the decided ones load too.
+  ideaData = this.loadPaged('./plan', 'Idea', 'heardAt', 'desc', 6);
   playData = this.load('./playbook', 'Play', 'code');
   accountData = this.load('./network', 'Account', 'handle');
   creatorData = this.load('./network', 'Creator', 'name');

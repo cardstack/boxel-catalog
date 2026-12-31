@@ -67,9 +67,16 @@ export class IdeasSection extends Component<SectionSignature> {
   setOrigin = (v: string) => {
     this.origin = v;
   };
+  /** The origin picked, while the status shown still has ideas from it. */
+  get shownOrigin() {
+    return this.originOptions.some((o) => o.value === this.origin)
+      ? this.origin
+      : 'All';
+  }
   get list() {
+    let origin = this.shownOrigin;
     return this.inStatus
-      .filter((i) => this.origin === 'All' || originOf(i) === this.origin)
+      .filter((i) => origin === 'All' || originOf(i) === origin)
       .sort(
         (a, b) =>
           time(b.heardAt ?? b.decidedAt) - time(a.heardAt ?? a.decidedAt),
@@ -117,7 +124,7 @@ export class IdeasSection extends Component<SectionSignature> {
       />
       <FilterChips
         @options={{this.originOptions}}
-        @value={{this.origin}}
+        @value={{this.shownOrigin}}
         @onValueChange={{this.setOrigin}}
         @label='Where the idea came from'
       />

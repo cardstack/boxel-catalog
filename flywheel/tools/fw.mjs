@@ -690,7 +690,8 @@ try {
       out(
         await ops([
           invoke(await card('conversation', a1), 'revise', {
-            rank: flags.rank ? Number(flags.rank) : null,
+            // A bare --rank is parsed as true, which Number would make rank 1.
+            rank: typeof flags.rank === 'string' ? Number(flags.rank) : null,
             stage: flags.stage,
             note: flags.note ?? '',
           }),
