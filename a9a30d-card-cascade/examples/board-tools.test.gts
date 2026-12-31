@@ -820,7 +820,13 @@ export function runTests() {
       // the first run: the node's own wire is found before it would be
       // passed over as an empty slot
       const first = { round: 1, rounds: 1 };
-      const wire = fileWireInto(copied.attributes.wires, 'shown', first);
+      const wires: {
+        from: string;
+        fromPort: string;
+        to: string;
+        toPort: string;
+      }[] = copied.attributes.wires;
+      const wire = fileWireInto(wires, 'shown', first);
       assert.strictEqual(wire?.from, 'write', 'the wire that brings its file');
       // Write text file writes a new file; the wire puts it in the node
       const writer = new Command({ command: 'write-text' });
