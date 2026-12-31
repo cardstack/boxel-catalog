@@ -67,6 +67,9 @@ import {
   replanPatch,
   bagAllowance,
   JustMade,
+  mergeLines,
+  savePhotoLine,
+  fillable,
   armTap,
   bagShape,
   sameBag,
@@ -84,6 +87,9 @@ import {
   type Note,
   type Palette,
   type PlanBag,
+  type CardWrites,
+  type MergePlan,
+  type PhotoSaved,
 } from './travel-ai';
 
 // @ts-ignore import.meta is fine here (the host loads cards as ES modules); the catalog's CommonJS type check rejects it
@@ -363,7 +369,7 @@ interface Ask {
   preview: string;
   bag: BagSeen | null;
   one: Omit<OneThing, 'category'> & { category: string };
-  saved: { photo?: string; snap?: string; look?: any; thing?: any };
+  saved: PhotoSaved & { photo?: string; look?: any; thing?: any };
 }
 // the camera frame's size, and the viewfinder's, when a frame was read
 interface View {
@@ -1026,13 +1032,26 @@ class TripView extends Component<typeof Trip> {
     );
   };
   bringBack = (id: string) => this.patchItem(id, { status: 'have', why: '' });
-  forget = async (id: string) => {
+  // a delete that throws when it doesn't happen, for jobs of several writes
+  private async remove(id: string) {
+    const store = (this.args.context as any)?.store;
+    if (!store?.delete)
+      throw new Error('open the trip from its workspace to delete things');
     this.deleted = [...this.deleted, id];
     try {
-      await (this.args.context as any)?.store?.delete(id);
-    } catch (e: any) {
+      await store.delete(id);
+    } catch (e) {
       this.deleted = this.deleted.filter((x) => x !== id);
+      throw e;
+    }
+  }
+  forget = async (id: string) => {
+    try {
+      await this.remove(id);
+      return true;
+    } catch (e: any) {
       this.error = `Couldn't delete it (${e?.message ?? e}).`;
+      return false;
     }
   };
   get stillNeeded() {
@@ -1639,7 +1658,9 @@ class TripView extends Component<typeof Trip> {
   // a change that didn't save is said, never dropped: `failedWrites` counts
   // them so a bigger job (redoing the list) can report how many
   private failedWrites = 0;
-  private async patchItem(
+  // one write that throws when it doesn't save, for jobs of several writes
+  // (see `CardWrites`): the job stops there instead of carrying on
+  private async mustPatch(
     id: string,
     values: Record<string, any>,
     cardType: any = PackItem,
@@ -1648,13 +1669,32 @@ class TripView extends Component<typeof Trip> {
     this.lastWrite = Date.now();
     const { attributes, relationships } = toDoc(values);
     Object.assign(relationships, extra);
+    await new PatchCardInstanceCommand(this.ctx, { cardType }).execute({
+      cardId: id,
+      patch: Object.keys(relationships).length
+        ? { attributes, relationships }
+        : { attributes },
+    } as any);
+  }
+  private get writes(): CardWrites {
+    return {
+      patch: (id, values, type) =>
+        this.mustPatch(id, values, type === 'Thing' ? Thing : PackItem),
+      add: (type, values, links) =>
+        this.addCard(type, values, links ?? { trip: this.tripId }),
+      remove: (id) => this.remove(id),
+    };
+  }
+  // one change on its own: true when it saved
+  private async patchItem(
+    id: string,
+    values: Record<string, any>,
+    cardType: any = PackItem,
+    extra: Record<string, any> = {},
+  ): Promise<boolean> {
     try {
-      await new PatchCardInstanceCommand(this.ctx, { cardType }).execute({
-        cardId: id,
-        patch: Object.keys(relationships).length
-          ? { attributes, relationships }
-          : { attributes },
-      } as any);
+      await this.mustPatch(id, values, cardType, extra);
+      return true;
     } catch (e: any) {
       // plain values can go on the live copy, which saves itself; links can't
       const it = [
@@ -1665,12 +1705,14 @@ class TripView extends Component<typeof Trip> {
       ].find((x) => x?.id === id);
       const plain = !Object.keys(values).some((k) => LINK_KEYS.includes(k));
       if (it && plain) {
-        for (const [k, v] of Object.entries(attributes)) it[k] = v;
-        return;
+        for (const [k, v] of Object.entries(toDoc(values).attributes))
+          it[k] = v;
+        return true;
       }
       this.failedWrites++;
       const name = it ? this.view(it).name || it.name || 'a card' : 'a card';
       this.error = `A change to ${name} didn't save (${e?.message ?? e}). Try again.`;
+      return false;
     }
   }
   private patchThing(id: string, attributes: Record<string, any>) {
@@ -2029,25 +2071,32 @@ class TripView extends Component<typeof Trip> {
   pickMerge = (e: Event) =>
     (this.mergeTo = (e.target as HTMLSelectElement).value);
   // this line (a) is really that one (b). If they are two Things, b's Thing
-  // keeps its name and takes a's photos, notes and missing facts; every line
-  // on any trip that pointed at a's Thing is pointed at b's, and only then is
-  // a's Thing deleted. b ends up as far along as either line was, and a's
-  // line goes. Nothing is deleted after a write that didn't save.
+  // keeps its name and takes a's photos, notes and missing facts, and every
+  // line on any trip that pointed at a's Thing is pointed at b's. b ends up
+  // as far along as either line was, a's line goes, and a's Thing goes last.
+  // A write that doesn't save stops the merge with nothing deleted that
+  // anything still links to; merging again carries on (see `mergeLines`).
   mergeIt = async () => {
     const a = this.zoom;
     const b = this.items.find((x) => x.id === this.mergeTo);
     if (!a || !b || this.merging) return;
     this.merging = true;
-    const failedBefore = this.failedWrites;
+    const nameA = this.view(a).name;
     try {
-      const nameA = this.view(a).name;
       const ta = this.thingOf(a);
       const tb = this.thingOf(b);
-      let keptThing = true;
-      if (ta && !tb) {
-        // b was only a planned line: a's Thing becomes b's
-        await this.link(b, ta);
-      } else if (ta && tb && ta.id !== tb.id) {
+      const lineB: Record<string, any> = {
+        qty: Math.max(Number(a.qty) || 1, Number(b.qty) || 1),
+      };
+      if (statusRank(a.status) > statusRank(b.status))
+        Object.assign(lineB, {
+          status: a.status,
+          bag: a.status === 'packed' ? linkId(a, 'bag') : null,
+        });
+      // b was only a planned line: a's Thing becomes b's, in the same write
+      if (ta && !tb) lineB.thing = ta.id;
+      let things: MergePlan['things'];
+      if (ta && tb && ta.id !== tb.id) {
         // read first: which lines, on any trip, point at a's Thing
         const found = await new SearchCardsByQueryCommand(this.ctx).execute({
           query: {
@@ -2064,40 +2113,22 @@ class TripView extends Component<typeof Trip> {
         for (const x of this.items)
           if (this.thingOf(x)?.id === ta.id) others.add(x.id);
         others.delete(a.id);
-        await this.patchThing(tb.id, mergedThing(tb, ta));
-        let missed = 0;
-        for (const id of others) {
-          try {
-            await new PatchCardInstanceCommand(this.ctx, {
-              cardType: PackItem,
-            }).execute({
-              cardId: id,
-              patch: { relationships: { thing: { links: { self: tb.id } } } },
-            } as any);
-          } catch {
-            missed++;
-          }
-        }
-        keptThing = missed > 0 || this.failedWrites !== failedBefore;
-        if (!keptThing) await this.forget(ta.id);
-        else
-          this.error = `Merged, but ${missed || 'some'} line${missed === 1 ? '' : 's'} on other trips still point at “${cap(nameA)}”, so it was kept. Try the merge again.`;
+        others.delete(b.id);
+        things = {
+          keep: tb.id,
+          gone: ta.id,
+          keepValues: mergedThing(tb, ta),
+          others: [...others],
+        };
       }
-      const attrs: Record<string, any> = {
-        qty: Math.max(Number(a.qty) || 1, Number(b.qty) || 1),
-      };
-      if (statusRank(a.status) > statusRank(b.status))
-        Object.assign(attrs, {
-          status: a.status,
-          bag: a.status === 'packed' ? linkId(a, 'bag') : null,
-        });
-      await this.patchItem(b.id, attrs);
-      if (this.failedWrites !== failedBefore) {
-        if (keptThing && !this.error)
-          this.error = `Couldn't finish merging “${cap(nameA)}”; nothing was deleted.`;
-        return;
-      }
-      await this.forget(a.id);
+      const { thingLeft } = await mergeLines(this.writes, {
+        a: a.id,
+        b: b.id,
+        lineB,
+        things,
+      });
+      if (thingLeft)
+        this.error = `Merged, but the old “${cap(nameA)}” couldn't be deleted (${thingLeft}). Nothing points at it any more.`;
       this.say(
         `Merged: “${cap(nameA)}” is your ${this.view(b).name}`,
         'tick',
@@ -2106,7 +2137,7 @@ class TripView extends Component<typeof Trip> {
       this.mergeTo = '';
       this.zoom = null;
     } catch (e: any) {
-      this.error = `Couldn't merge them (${e?.message ?? e}).`;
+      this.error = `Couldn't finish merging “${cap(nameA)}” (${e?.message ?? e}). Nothing that's still linked was deleted; merge again to finish.`;
     } finally {
       this.merging = false;
     }
@@ -2772,13 +2803,11 @@ class TripView extends Component<typeof Trip> {
           name: CATEGORY_NAMES[key],
           on: key === one.category,
         })),
-        lines: this.items
-          .filter((x) => x.status === 'needed')
-          .map((x) => ({
-            id: x.id,
-            name: cap(this.view(x).name),
-            on: x.id === one.fills,
-          })),
+        lines: fillable(this.items).map((x) => ({
+          id: x.id,
+          name: cap(this.view(x).name),
+          on: x.id === one.fills,
+        })),
         verb: a.bag
           ? 'Add this bag'
           : a.mode === 'packing'
@@ -2859,40 +2888,40 @@ class TripView extends Component<typeof Trip> {
     const where = packing
       ? { status: 'packed', bag: this.activeBag?.id ?? null }
       : { status: 'have', bag: null };
-    // the needed line they picked becomes this thing; otherwise a new line
-    const it = fills
-      ? this.items.find((x) => x.id === fills && x.status === 'needed')
-      : null;
-    let id: string;
-    if (it) {
-      const was = this.view(it).name;
-      await this.patchItem(it.id, { ...where, seenAt: takenAt });
-      await this.link(it, thing);
-      id = it.id;
+    // the needed thing they picked becomes this one; otherwise a new line.
+    // The line takes its status, bag and Thing in one write, and only once
+    // it and the Snap have saved is it said; a retry carries on from there
+    const it =
+      !saved.line && fills
+        ? fillable(this.items).find((x) => x.id === fills)
+        : null;
+    const was = it ? this.view(it).name : '';
+    const { line: id, filled } = await savePhotoLine(this.writes, saved, {
+      thing: thing.id,
+      trip: this.tripId,
+      fills: it?.id ?? null,
+      where: { ...where, seenAt: takenAt },
+      newLine: { name, category, qty: 1 },
+      snap: (onNeeded) => ({
+        photo: saved.photo,
+        mode: a.mode,
+        takenAt,
+        status: 'done',
+        found: `${onNeeded ? '✓' : '+'} ${name} (photo)`,
+      }),
+    });
+    if (filled)
       this.say(
-        `${packing ? 'Packed' : 'Found'}: ${name} (for “${was}”)`,
+        `${packing ? 'Packed' : 'Found'}: ${name}${was ? ` (for “${was}”)` : ''}`,
         packing ? 'packed' : 'tick',
         id,
       );
-    } else {
-      const card = await this.addItem(
-        { name, category, ...where, qty: 1, seenAt: takenAt },
-        thing.id,
-      );
-      id = card.id;
+    else
       this.say(
         `${packing ? 'Packed' : 'Added'}: ${name} · ${CATEGORY_NAMES[asCategory(category)]}`,
         packing ? 'packed' : 'add',
         id,
       );
-    }
-    await this.addCard('Snap', {
-      photo: saved.photo,
-      mode: a.mode,
-      takenAt,
-      status: 'done',
-      found: `${it ? '✓' : '+'} ${name} (photo)`,
-    });
   }
   // a photographed bag is always a bag of its own, under the name they gave it
   private async addBagFrom(a: Ask, name: string, line: string) {

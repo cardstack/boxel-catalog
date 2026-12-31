@@ -1101,3 +1101,102 @@ export class JustMade {
     for (const [k, v] of this.made) if (v === entry) this.made.delete(k);
   }
 }
+
+// ─── jobs of several writes ─────────────────────────────────────────────
+// Each write here throws when it doesn't save, and the job stops there. The
+// steps run in an order where stopping anywhere leaves every link pointing
+// at a card that exists, and what already saved is recorded so trying again
+// carries on from the first step that didn't.
+export interface CardWrites {
+  patch(
+    id: string,
+    values: Record<string, any>,
+    type: 'PackItem' | 'Thing',
+  ): Promise<unknown>;
+  add(
+    type: 'PackItem' | 'Snap',
+    values: Record<string, any>,
+    links?: Record<string, string | null | undefined>,
+  ): Promise<{ id: string }>;
+  remove(id: string): Promise<unknown>;
+}
+
+// line a is really line b. With two Things, b's Thing takes a's details and
+// every other line that points at a's Thing is pointed at b's first; then b
+// is brought as far along as either line; then a's line goes; and a's Thing
+// goes last, once nothing points at it. Says whether a's Thing was left
+// behind (its delete failed: nothing links to it, so nothing breaks).
+export interface MergePlan {
+  a: string;
+  b: string;
+  lineB: Record<string, any>; // b's new values (a's Thing as `thing` if b had none)
+  things?: {
+    keep: string;
+    gone: string;
+    keepValues: Record<string, any>;
+    others: string[]; // other lines, on any trip, on the gone Thing
+  };
+}
+export async function mergeLines(w: CardWrites, p: MergePlan) {
+  if (p.things) {
+    await w.patch(p.things.keep, p.things.keepValues, 'Thing');
+    for (const id of p.things.others)
+      await w.patch(id, { thing: p.things.keep }, 'PackItem');
+  }
+  await w.patch(p.b, p.lineB, 'PackItem');
+  await w.remove(p.a);
+  if (!p.things) return { thingLeft: null };
+  try {
+    await w.remove(p.things.gone);
+    return { thingLeft: null };
+  } catch (e: any) {
+    return { thingLeft: String(e?.message ?? e) };
+  }
+}
+
+// a photographed thing's line and its photo record, after its Thing saved:
+// the needed line it fills takes its status, bag and Thing in one write, or
+// a new line is made; then the Snap. `saved` remembers each step that saved,
+// so a retry never writes the line twice and only adds the missing Snap.
+export interface PhotoSaved {
+  line?: string;
+  filled?: boolean;
+  snap?: string;
+}
+export async function savePhotoLine(
+  w: CardWrites,
+  saved: PhotoSaved,
+  p: {
+    thing: string;
+    trip: string;
+    fills: string | null; // a needed line on this trip, already checked
+    where: Record<string, any>; // status and bag
+    newLine: Record<string, any>; // a new line's name, category, qty …
+    snap: (filled: boolean) => Record<string, any>;
+  },
+) {
+  if (!saved.line) {
+    if (p.fills) {
+      await w.patch(p.fills, { ...p.where, thing: p.thing }, 'PackItem');
+      saved.line = p.fills;
+      saved.filled = true;
+    } else {
+      const card = await w.add(
+        'PackItem',
+        { ...p.newLine, ...p.where },
+        { trip: p.trip, thing: p.thing },
+      );
+      saved.line = card.id;
+      saved.filled = false;
+    }
+  }
+  saved.snap ??= (await w.add('Snap', p.snap(Boolean(saved.filled)))).id;
+  return { line: saved.line, filled: Boolean(saved.filled) };
+}
+
+// the lines a photographed thing can fill: things still needed. A task from
+// their checklist ("check charger compatibility") is never one, so a photo
+// can't tick it off or take a thing out of the packing count
+export const fillable = <T extends { kind?: unknown; status?: unknown }>(
+  lines: T[],
+): T[] => lines.filter((x) => x.kind !== 'task' && x.status === 'needed');

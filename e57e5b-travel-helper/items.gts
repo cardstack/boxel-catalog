@@ -362,19 +362,23 @@ export const aiNotesOf = (t: any): AiNote[] =>
 // one Thing folded into another (the same thing, made twice): what the kept
 // one takes from the other. Every photo and note joins it (a photo it already
 // has isn't added twice), the user's notes are joined, and a fact the kept
-// one lacks (size, weight, where it lives) comes over.
+// one lacks (size, weight, where it lives) comes over. Merging the same two
+// again (a merge that stopped part way) adds nothing twice.
 export function mergedThing(keep: any, gone: any): Record<string, any> {
   const ps = photosOf(keep);
   const seen = new Set(ps.map((p) => p.url));
-  const join = (...xs: unknown[]) =>
-    xs
-      .map((v) => String(v ?? '').trim())
-      .filter(Boolean)
-      .join('\n') || null;
+  const ns = aiNotesOf(keep);
+  const noteKey = (n: AiNote) => `${n.text}|${n.at ?? ''}`;
+  const had = new Set(ns.map(noteKey));
+  const mine = String(keep?.myNotes ?? '').trim();
+  const theirs = String(gone?.myNotes ?? '').trim();
   const attrs: Record<string, any> = {
     photos: [...ps, ...photosOf(gone).filter((p) => !seen.has(p.url))],
-    aiNotes: [...aiNotesOf(keep), ...aiNotesOf(gone)],
-    myNotes: join(keep?.myNotes, gone?.myNotes),
+    aiNotes: [...ns, ...aiNotesOf(gone).filter((n) => !had.has(noteKey(n)))],
+    myNotes:
+      [mine, theirs && !`\n${mine}\n`.includes(`\n${theirs}\n`) ? theirs : '']
+        .filter(Boolean)
+        .join('\n') || null,
   };
   const get = (t: any, k: string) => read(() => t?.[k]);
   if (!get(keep, 'photo') && get(gone, 'photo'))

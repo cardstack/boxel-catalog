@@ -24,8 +24,10 @@ import {
   bagWords,
   CATEGORIES,
   dayDate,
+  fillable,
   isoDay,
   JustMade,
+  mergeLines,
   modelsFor,
   parseOne,
   party,
@@ -33,10 +35,12 @@ import {
   replanPatch,
   RESEARCHER,
   sameBag,
+  savePhotoLine,
   SCAN,
   tripLine,
   VISION,
   WRITER,
+  type CardWrites,
 } from './travel-ai';
 
 export function runTests() {
@@ -516,6 +520,222 @@ export function runTests() {
       assert.strictEqual(statusRank('needed'), statusRank('leave'));
       assert.strictEqual(statusRank('skip'), 0);
       assert.strictEqual(statusRank(undefined), 0);
+    });
+
+    // a workspace held in memory, for the jobs of several writes in trip.gts:
+    // `failOn` makes the next matching write throw, as a rejected save would
+    function workspace(cards: Record<string, Record<string, any>>) {
+      const failOn: ((op: string, id: string, v?: any) => boolean)[] = [];
+      let n = 0;
+      const check = (op: string, id: string, v?: any) => {
+        const i = failOn.findIndex((f) => f(op, id, v));
+        if (i >= 0) {
+          failOn.splice(i, 1);
+          throw new Error(`${op} ${id} rejected`);
+        }
+      };
+      const w: CardWrites = {
+        async patch(id, values) {
+          check('patch', id, values);
+          if (!cards[id]) throw new Error(`${id} is gone`);
+          Object.assign(cards[id], values);
+        },
+        async add(type, values, links) {
+          const id = `${type}/new-${++n}`;
+          check('add', id, values);
+          cards[id] = { ...values, ...links };
+          return { id };
+        },
+        async remove(id) {
+          check('remove', id);
+          delete cards[id];
+        },
+      };
+      // what a reload sees: every line's Thing is a card that exists
+      const dangling = () =>
+        Object.entries(cards)
+          .filter(([id, c]) => id.startsWith('PackItem/') && c.thing)
+          .filter(([, c]) => !cards[c.thing])
+          .map(([id]) => id);
+      const of = (type: string) =>
+        Object.keys(cards).filter((id) => id.startsWith(`${type}/`));
+      return { cards, w, failOn, dangling, of };
+    }
+    // a packed line a merged into a needed line b, on two Things, with a
+    // line on another trip on a's Thing
+    const mergeCase = () => {
+      const ws = workspace({
+        'Thing/a': { name: 'Dark hat' },
+        'Thing/b': { name: 'Black beanie' },
+        'PackItem/a': { status: 'packed', bag: 'Bag/1', thing: 'Thing/a' },
+        'PackItem/b': { status: 'needed', thing: 'Thing/b' },
+        'PackItem/lisbon': { status: 'have', thing: 'Thing/a' },
+      });
+      const plan = {
+        a: 'PackItem/a',
+        b: 'PackItem/b',
+        lineB: { qty: 1, status: 'packed', bag: 'Bag/1' },
+        things: {
+          keep: 'Thing/b',
+          gone: 'Thing/a',
+          keepValues: { myNotes: 'from the market' },
+          others: ['PackItem/lisbon'],
+        },
+      };
+      return { ...ws, plan };
+    };
+
+    test('a merge that fails at b’s write deletes nothing still linked', async function (assert) {
+      const { cards, w, failOn, dangling, plan } = mergeCase();
+      failOn.push((op, id) => op === 'patch' && id === 'PackItem/b');
+      await assert.rejects(mergeLines(w, plan), /PackItem\/b rejected/);
+      assert.ok(cards['Thing/a'], 'a’s Thing is kept');
+      assert.ok(cards['PackItem/a'], 'a’s line is kept');
+      assert.strictEqual(cards['PackItem/lisbon'].thing, 'Thing/b');
+      assert.deepEqual(dangling(), [], 'every line resolves after a reload');
+      // merging again finishes it
+      assert.deepEqual(await mergeLines(w, plan), { thingLeft: null });
+      assert.notOk(cards['PackItem/a']);
+      assert.notOk(cards['Thing/a']);
+      assert.strictEqual(cards['PackItem/b'].status, 'packed');
+      assert.strictEqual(cards['PackItem/b'].bag, 'Bag/1');
+      assert.deepEqual(dangling(), []);
+    });
+
+    test('a merge whose line delete fails keeps the Thing it points at', async function (assert) {
+      const { cards, w, failOn, dangling, plan } = mergeCase();
+      failOn.push((op, id) => op === 'remove' && id === 'PackItem/a');
+      await assert.rejects(mergeLines(w, plan), /PackItem\/a rejected/);
+      assert.ok(cards['PackItem/a'], 'a’s line is still there');
+      assert.ok(cards['Thing/a'], 'so is the Thing it points at');
+      assert.deepEqual(dangling(), [], 'every line resolves after a reload');
+      await mergeLines(w, plan);
+      assert.notOk(cards['Thing/a']);
+      assert.deepEqual(dangling(), []);
+    });
+
+    test('a merge that fails on another trip’s line stops before b and a', async function (assert) {
+      const { cards, w, failOn, dangling, plan } = mergeCase();
+      failOn.push((op, id) => op === 'patch' && id === 'PackItem/lisbon');
+      await assert.rejects(mergeLines(w, plan));
+      assert.strictEqual(cards['PackItem/b'].status, 'needed');
+      assert.ok(cards['PackItem/a']);
+      assert.ok(cards['Thing/a']);
+      assert.deepEqual(dangling(), []);
+    });
+
+    test('a merge whose last delete fails leaves nothing pointing at it', async function (assert) {
+      const { cards, w, failOn, dangling, plan } = mergeCase();
+      failOn.push((op, id) => op === 'remove' && id === 'Thing/a');
+      const { thingLeft } = await mergeLines(w, plan);
+      assert.ok(thingLeft, 'the leftover is said');
+      assert.notOk(cards['PackItem/a']);
+      assert.deepEqual(dangling(), []);
+      // a planned line takes a's Thing in its own write: nothing is deleted
+      const two = workspace({
+        'Thing/a': { name: 'Dark hat' },
+        'PackItem/a': { status: 'have', thing: 'Thing/a' },
+        'PackItem/b': { status: 'needed' },
+      });
+      await mergeLines(two.w, {
+        a: 'PackItem/a',
+        b: 'PackItem/b',
+        lineB: { qty: 1, status: 'have', bag: null, thing: 'Thing/a' },
+      });
+      assert.strictEqual(two.cards['PackItem/b'].thing, 'Thing/a');
+      assert.ok(two.cards['Thing/a']);
+      assert.deepEqual(two.dangling(), []);
+    });
+
+    test('merging the same two Things again adds nothing twice', function (assert) {
+      const at = '2026-12-28T03:20:00.000Z';
+      const keep: any = {
+        photos: [{ photo: 'https://realm.test/Items/a.jpg', role: 'look', at }],
+        aiNotes: [{ text: 'ribbed knit', at }],
+        myNotes: 'the warm one',
+      };
+      const gone = {
+        photos: [{ photo: 'https://realm.test/Items/b.jpg', role: 'look', at }],
+        aiNotes: [{ text: 'small leather tag', at }],
+        myNotes: 'from the market\nsecond line',
+      };
+      const once = mergedThing(keep, gone);
+      const again = mergedThing(
+        {
+          photos: once.photos.map((p: any) => ({ ...p, photo: p.url })),
+          aiNotes: once.aiNotes,
+          myNotes: once.myNotes,
+        },
+        gone,
+      );
+      assert.strictEqual(again.photos.length, 2);
+      assert.strictEqual(again.aiNotes.length, 2);
+      assert.strictEqual(again.myNotes, once.myNotes);
+    });
+
+    // a photographed thing, its Thing saved, on a needed line or a new one
+    const photoCase = (fills: string | null) => ({
+      thing: 'Thing/new',
+      trip: 'Trip/hokkaido',
+      fills,
+      where: { status: 'packed', bag: 'Bag/1', seenAt: 'now' },
+      newLine: { name: 'Grey beanie', category: 'wardrobe', qty: 1 },
+      snap: (filled: boolean) => ({
+        status: 'done',
+        found: `${filled ? '✓' : '+'} Grey beanie (photo)`,
+      }),
+    });
+
+    test('a photo retried after its Snap failed adds one line and one Snap', async function (assert) {
+      const { w, failOn, of, cards } = workspace({ 'Thing/new': {} });
+      const saved = {};
+      failOn.push((op, id) => op === 'add' && id.startsWith('Snap/'));
+      await assert.rejects(savePhotoLine(w, saved, photoCase(null)));
+      assert.strictEqual(of('PackItem').length, 1, 'the line saved');
+      assert.strictEqual(of('Snap').length, 0);
+      await savePhotoLine(w, saved, photoCase(null));
+      assert.strictEqual(of('Thing').length, 1, 'one Thing');
+      assert.strictEqual(of('PackItem').length, 1, 'still one line');
+      assert.strictEqual(of('Snap').length, 1, 'one Snap');
+      assert.strictEqual(cards[of('PackItem')[0]].thing, 'Thing/new');
+    });
+
+    test('a needed line that won’t take the photo leaves no Snap behind', async function (assert) {
+      const { w, failOn, of, cards } = workspace({
+        'Thing/new': {},
+        'PackItem/hat': { status: 'needed' },
+      });
+      const saved = {};
+      failOn.push((op, id) => op === 'patch' && id === 'PackItem/hat');
+      await assert.rejects(savePhotoLine(w, saved, photoCase('PackItem/hat')));
+      assert.strictEqual(cards['PackItem/hat'].status, 'needed');
+      assert.notOk(cards['PackItem/hat'].thing, 'no Thing linked on its own');
+      assert.strictEqual(of('Snap').length, 0, 'no photo recorded as done');
+      // the retry: status, bag and Thing go in one write, then the Snap
+      const r = await savePhotoLine(w, saved, photoCase('PackItem/hat'));
+      assert.deepEqual(r, { line: 'PackItem/hat', filled: true });
+      assert.strictEqual(cards['PackItem/hat'].status, 'packed');
+      assert.strictEqual(cards['PackItem/hat'].bag, 'Bag/1');
+      assert.strictEqual(cards['PackItem/hat'].thing, 'Thing/new');
+      assert.strictEqual(of('PackItem').length, 1, 'no new line made');
+      assert.strictEqual(cards[of('Snap')[0]].found, '✓ Grey beanie (photo)');
+    });
+
+    test('a photo can only fill a needed thing, never a task', function (assert) {
+      // PackItem/hokkaido-09.json, a task from the sample checklist
+      const task = new PackItem({
+        name: 'Check charger compatibility',
+        category: 'electronics',
+        status: 'needed',
+        kind: 'task',
+      });
+      const charger = new PackItem({
+        name: 'phone charger',
+        category: 'electronics',
+        status: 'needed',
+      });
+      const packed = new PackItem({ name: 'beanie', status: 'packed' });
+      assert.deepEqual(fillable([task, charger, packed]), [charger]);
     });
 
     test('trip dates go in and out as calendar days', function (assert) {
