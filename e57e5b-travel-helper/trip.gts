@@ -60,6 +60,9 @@ import {
   research,
   palette,
   plan,
+  replanPatch,
+  bagAllowance,
+  JustMade,
   sky,
   isoDay,
   dayDate,
@@ -1055,15 +1058,20 @@ class TripView extends Component<typeof Trip> {
         },
         name: b.name || `Bag ${i + 1}`,
         limitKg,
-        allowance:
-          limitKg || (i === 0 ? Number(this.args.model.allowanceKg) || 0 : 0),
+        allowance: bagAllowance(this.args.model, limitKg, i === 0),
       };
     });
   }
   // the bag the plan is written for, with the limit the bag itself holds
   get planBag(): PlanBag | null {
     const b = this.activeBag;
-    return b ? { ...b.seen, limitKg: b.limitKg || null } : null;
+    return b
+      ? {
+          ...b.seen,
+          limitKg: b.limitKg || null,
+          first: b.id === this.bags[0]?.id,
+        }
+      : null;
   }
   get activeBag() {
     return this.bags.find((b) => b.id === this.bagTab) ?? this.bags[0] ?? null;
@@ -1188,7 +1196,7 @@ class TripView extends Component<typeof Trip> {
     const cap = bag?.litres || 0;
     const allowance = b
       ? b.allowance
-      : Number(this.args.model.allowanceKg) || 0;
+      : bagAllowance(this.args.model, null, true);
     const pct = (n: number, d: number) =>
       d ? Math.min(100, Math.round((n / d) * 100)) : 0;
     const packedL = vol(packed);
@@ -1477,18 +1485,10 @@ class TripView extends Component<typeof Trip> {
         const { it, th } = this.resolveMatch(n.match);
         if (it) {
           matched.add(it.id);
-          // a line with a Thing shows the Thing's category: it goes there
-          const t = this.thingOf(it);
-          await this.patchItem(it.id, {
-            need: n.qty,
-            why: n.why,
-            ...(t ? {} : { category: n.category }),
-            ...(it.status === 'leave' || it.status === 'skip'
-              ? { status: 'have' }
-              : {}),
-          });
-          if (t && n.category && t.category !== n.category)
-            await this.patchThing(t.id, { category: n.category });
+          await this.patchItem(
+            it.id,
+            replanPatch(n, it, Boolean(this.thingOf(it))),
+          );
         } else if (th) {
           // something they own from an earlier trip: on the list, to find
           await this.addItem(
@@ -2307,7 +2307,11 @@ class TripView extends Component<typeof Trip> {
       // made from a photo a moment ago and not back from the index yet: the
       // same thing again, not a new one
       const recent =
-        !m.it && !m.th && !away ? this.justMadeFor(s.name, s.category) : null;
+        !m.it && !m.th && !away
+          ? this.justMade.find(s.name, s.category, (id) =>
+              this.items.some((x) => x.id === id),
+            )
+          : null;
       const it = m.it ?? recent?.item ?? null;
       const th = m.th;
       const t = it ? (this.thingOf(it) ?? recent?.thing ?? null) : (th ?? null);
@@ -2378,123 +2382,129 @@ class TripView extends Component<typeof Trip> {
     for (const { s, it, th, t, kind, cut } of plan) {
       if (kind === 'off' || kind === 'dup') continue; // taken off the list, or being made by another photo
       // claimed before the first wait, so a photo read meanwhile doesn't make it too
-      const claim = kind === 'new' ? this.claimNew(s.name, s.category) : null;
-      const c = cut ? await cutout(blob, s.box!) : null;
-      const look = c
-        ? {
-            url: await this.saveFile(`Items/${slug(s.name)}.jpg`, c),
-            snap: photo,
-            box: JSON.stringify(s.box),
-          }
-        : null;
-      if (c && view && kind === 'new') this.fly(c, view, s.box!, s.category);
-      if (away) {
-        const thing =
-          t ??
-          (it
-            ? await this.ensureThing(it)
-            : await this.addThing(
-                {
-                  name: s.name,
-                  category: s.category,
-                  litres: s.litres || null,
-                  kg: s.kg || null,
-                  seenAt: takenAt,
-                },
-                null,
-                keepNote(s.note),
-              ));
-        await this.putAway(thing, photo, s.box, res.spot, look);
-        found.push(`⌂ ${thing.name ?? s.name}`);
-        this.say(
-          `Put away: ${thing.name ?? s.name}${res.spot ? ` · ${res.spot}` : ''}`,
-          'packed',
-        );
-        continue;
-      }
-      if (it) {
-        const wasNeeded = it.status === 'needed';
-        const nm = wasNeeded && !it.fromList ? s.name : this.view(it).name;
-        const attrs: Record<string, any> = {
-          seenAt: takenAt,
-          qty: Math.max(Number(it.qty) || 0, s.qty),
-        };
-        if (kind === 'packed')
-          Object.assign(attrs, {
-            status: 'packed',
-            bag: this.activeBag?.id ?? null,
-          });
-        if (kind === 'found') attrs.status = 'have';
-        await this.patchItem(it.id, attrs);
-        // the line becomes the real thing: a planned "warm hat" is now their
-        // black beanie (a line from their own checklist keeps its wording)
-        const thing =
-          t ?? (await this.ensureThing(it, wasNeeded ? s.name : undefined));
-        if (look && !thing.photo)
-          await this.addLook(thing, look, keepNote(s.note));
-        const fill: Record<string, any> = {};
-        if (!thing.litres && s.litres) fill.litres = s.litres;
-        if (!thing.kg && s.kg) fill.kg = s.kg;
-        if (Object.keys(fill).length) await this.patchThing(thing.id, fill);
-        if (kind !== 'seen') {
-          found.push(`✓ ${nm}`);
+      const claim =
+        kind === 'new' ? this.justMade.claim(s.name, s.category) : null;
+      try {
+        const c = cut ? await cutout(blob, s.box!) : null;
+        const look = c
+          ? {
+              url: await this.saveFile(`Items/${slug(s.name)}.jpg`, c),
+              snap: photo,
+              box: JSON.stringify(s.box),
+            }
+          : null;
+        if (c && view && kind === 'new') this.fly(c, view, s.box!, s.category);
+        if (away) {
+          const thing =
+            t ??
+            (it
+              ? await this.ensureThing(it)
+              : await this.addThing(
+                  {
+                    name: s.name,
+                    category: s.category,
+                    litres: s.litres || null,
+                    kg: s.kg || null,
+                    seenAt: takenAt,
+                  },
+                  null,
+                  keepNote(s.note),
+                ));
+          await this.putAway(thing, photo, s.box, res.spot, look);
+          found.push(`⌂ ${thing.name ?? s.name}`);
           this.say(
-            `${kind === 'packed' ? 'Packed' : 'Found'}: ${nm}`,
-            kind === 'packed' ? 'packed' : 'tick',
+            `Put away: ${thing.name ?? s.name}${res.spot ? ` · ${res.spot}` : ''}`,
+            'packed',
+          );
+          continue;
+        }
+        if (it) {
+          const wasNeeded = it.status === 'needed';
+          const nm = wasNeeded && !it.fromList ? s.name : this.view(it).name;
+          const attrs: Record<string, any> = {
+            seenAt: takenAt,
+            qty: Math.max(Number(it.qty) || 0, s.qty),
+          };
+          if (kind === 'packed')
+            Object.assign(attrs, {
+              status: 'packed',
+              bag: this.activeBag?.id ?? null,
+            });
+          if (kind === 'found') attrs.status = 'have';
+          await this.patchItem(it.id, attrs);
+          // the line becomes the real thing: a planned "warm hat" is now their
+          // black beanie (a line from their own checklist keeps its wording)
+          const thing =
+            t ?? (await this.ensureThing(it, wasNeeded ? s.name : undefined));
+          if (look && !thing.photo)
+            await this.addLook(thing, look, keepNote(s.note));
+          const fill: Record<string, any> = {};
+          if (!thing.litres && s.litres) fill.litres = s.litres;
+          if (!thing.kg && s.kg) fill.kg = s.kg;
+          if (Object.keys(fill).length) await this.patchThing(thing.id, fill);
+          if (kind !== 'seen') {
+            found.push(`✓ ${nm}`);
+            this.say(
+              `${kind === 'packed' ? 'Packed' : 'Found'}: ${nm}`,
+              kind === 'packed' ? 'packed' : 'tick',
+            );
+          }
+        } else if (th) {
+          const card = await this.addItem(
+            {
+              name: th.name,
+              category: th.category,
+              status: packing ? 'packed' : 'have',
+              bag: packing ? (this.activeBag?.id ?? null) : null,
+              qty: s.qty,
+              seenAt: takenAt,
+            },
+            th.id,
+          );
+          if (look && !th.photo) await this.addLook(th, look);
+          this.justMade.remember(th.name, th.category, th, card);
+          found.push(`✓ ${th.name} (theirs)`);
+          this.say(
+            `${packing ? 'Packed' : 'On the list'}: ${th.name} (from an earlier trip)`,
+            packing ? 'packed' : 'tick',
+            card.id,
+          );
+        } else {
+          const thing = await this.addThing(
+            {
+              name: s.name,
+              category: s.category,
+              litres: s.litres || null,
+              kg: s.kg || null,
+              seenAt: takenAt,
+            },
+            look,
+            keepNote(s.note),
+          );
+          const card = await this.addItem(
+            {
+              name: s.name,
+              category: s.category,
+              status: packing ? 'packed' : 'have',
+              bag: packing ? (this.activeBag?.id ?? null) : null,
+              qty: s.qty,
+              seenAt: takenAt,
+            },
+            thing.id,
+          );
+          if (claim) Object.assign(claim, { thing, item: card });
+          found.push(
+            `+ ${s.name}${s.qty > 1 ? ` ×${s.qty}` : ''} (${s.category})`,
+          );
+          this.say(
+            `New: ${s.name}${s.qty > 1 ? ` ×${s.qty}` : ''} · ${CATEGORY_NAMES[s.category]}`,
+            'add',
+            card.id,
           );
         }
-      } else if (th) {
-        const card = await this.addItem(
-          {
-            name: th.name,
-            category: th.category,
-            status: packing ? 'packed' : 'have',
-            bag: packing ? (this.activeBag?.id ?? null) : null,
-            qty: s.qty,
-            seenAt: takenAt,
-          },
-          th.id,
-        );
-        if (look && !th.photo) await this.addLook(th, look);
-        this.rememberMade(th.name, th.category, th, card);
-        found.push(`✓ ${th.name} (theirs)`);
-        this.say(
-          `${packing ? 'Packed' : 'On the list'}: ${th.name} (from an earlier trip)`,
-          packing ? 'packed' : 'tick',
-          card.id,
-        );
-      } else {
-        const thing = await this.addThing(
-          {
-            name: s.name,
-            category: s.category,
-            litres: s.litres || null,
-            kg: s.kg || null,
-            seenAt: takenAt,
-          },
-          look,
-          keepNote(s.note),
-        );
-        const card = await this.addItem(
-          {
-            name: s.name,
-            category: s.category,
-            status: packing ? 'packed' : 'have',
-            bag: packing ? (this.activeBag?.id ?? null) : null,
-            qty: s.qty,
-            seenAt: takenAt,
-          },
-          thing.id,
-        );
-        if (claim) Object.assign(claim, { thing, item: card });
-        found.push(
-          `+ ${s.name}${s.qty > 1 ? ` ×${s.qty}` : ''} (${s.category})`,
-        );
-        this.say(
-          `New: ${s.name}${s.qty > 1 ? ` ×${s.qty}` : ''} · ${CATEGORY_NAMES[s.category]}`,
-          'add',
-          card.id,
-        );
+      } finally {
+        // a cutout or card that didn't save: the next photo makes it again
+        if (claim) this.justMade.drop(claim);
       }
     }
     await this.addCard('Snap', {
@@ -2509,38 +2519,8 @@ class TripView extends Component<typeof Trip> {
       this.say(res.notes, 'hint');
   }
 
-  // things made from photos in the last minute and a half, by name and
-  // category: the index can lag behind the camera, and a thing seen in two
-  // quick frames must not become two things
-  private justMade = new Map<string, { at: number; thing?: any; item?: any }>();
-  private madeKey = (name: string, category: string) =>
-    `${norm(name)}|${category || 'other'}`;
-  private justMadeFor(name: string, category: string) {
-    const k = this.madeKey(name, category);
-    const hit = this.justMade.get(k);
-    if (!hit) return null;
-    // once the index has it, the usual matching takes over
-    if (
-      Date.now() - hit.at > (hit.item ? 90_000 : 30_000) ||
-      (hit.item && this.items.some((x) => x.id === hit.item.id))
-    ) {
-      this.justMade.delete(k);
-      return null;
-    }
-    return hit;
-  }
-  private claimNew(name: string, category: string) {
-    const entry = { at: Date.now() } as { at: number; thing?: any; item?: any };
-    this.justMade.set(this.madeKey(name, category), entry);
-    return entry;
-  }
-  private rememberMade(name: string, category: string, thing: any, item: any) {
-    this.justMade.set(this.madeKey(name, category), {
-      at: Date.now(),
-      thing,
-      item,
-    });
-  }
+  // things made from photos a moment ago, not back from the index yet
+  private justMade = new JustMade();
 
   // boxes and labels over the viewfinder, where the things were in the frame
   private showMarks(

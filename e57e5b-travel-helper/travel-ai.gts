@@ -808,16 +808,43 @@ const PLANNER = `You plan what someone should pack, from the trip, the weather, 
 - dossier (markdown, under 300 words): # Trip: <place> · ## Trip (dates, plans, bag) · ## Weather (one line per stop: range, rain/snow days, whether forecast or typical) · ## Notes that matter (only the ones that change packing) · ## Packing state (counts per category, the gaps) · ## Next moves (1-3, e.g. "photograph shoes and toiletries").
 Answer ONLY with JSON: {"needs": [{"match": str|null, "name": str, "category": str, "qty": int, "why": str, "litres": number (packed volume of one), "kg": number (one)}], "extras": [{"key": str, "why": str}], "dossier": str}`;
 
-// the bag the plan is for: what the camera saw, and the limit the bag itself holds
+// what redoing the list writes to a line it kept: the count and the reason.
+// A line with a Thing shows the Thing's category, and that Thing is on every
+// trip it went on, so a plan never recategorises it (a need the model gave no
+// category reads as "other")
+export const replanPatch = (
+  need: Pick<Need, 'qty' | 'why' | 'category'>,
+  line: { status?: string | null },
+  hasThing: boolean,
+): Record<string, any> => ({
+  need: need.qty,
+  why: need.why,
+  ...(hasThing ? {} : { category: need.category }),
+  ...(line.status === 'leave' || line.status === 'skip'
+    ? { status: 'have' }
+    : {}),
+});
+
+// the bag the plan is for: what the camera saw, the limit the bag itself
+// holds, and whether it's the trip's first bag
 export interface PlanBag {
   type: string;
   litres: number;
   carryOn: boolean;
   limitKg?: number | null;
+  first?: boolean;
 }
-// the bag's own limit wins; the trip's allowance only stands in while no bag has one
+// the limit a bag works to: its own, else the trip's allowance, which covers
+// the first bag only (a second bag with no limit of its own has none). The
+// weight dial and the planner both read this.
+export const bagAllowance = (
+  trip: any,
+  limitKg: unknown,
+  first: boolean,
+): number => Number(limitKg) || (first ? Number(trip?.allowanceKg) || 0 : 0);
+// no bag yet: the trip's allowance
 export const planAllowance = (trip: any, bag: PlanBag | null): number =>
-  Number(bag?.limitKg) || Number(trip?.allowanceKg) || 0;
+  bagAllowance(trip, bag?.limitKg, !bag || Boolean(bag.first));
 
 export async function plan(
   ctx: any,
@@ -856,4 +883,51 @@ export async function plan(
       .filter((x: any): x is { id: string; why: string } => Boolean(x.id)),
     dossier: typeof j?.dossier === 'string' ? j.dossier : '',
   };
+}
+
+// things made from photos in the last minute and a half, by name and
+// category: the index can lag behind the camera, and a thing seen in two
+// quick frames must not become two things. A new thing is claimed before its
+// writes start and holds its Thing and line once both are saved; a claim
+// whose writes failed is dropped, so the next photo makes it again.
+export interface Made {
+  at: number;
+  thing?: any;
+  item?: any;
+}
+export class JustMade {
+  private made = new Map<string, Made>();
+  private key = (name: string, category: string) =>
+    `${String(name ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()}|${category || 'other'}`;
+  // `indexed`: whether the index has that line yet
+  find(name: string, category: string, indexed: (id: string) => boolean) {
+    const k = this.key(name, category);
+    const hit = this.made.get(k);
+    if (!hit) return null;
+    // once the index has it, the usual matching takes over
+    if (
+      Date.now() - hit.at > (hit.item ? 90_000 : 30_000) ||
+      (hit.item && indexed(hit.item.id))
+    ) {
+      this.made.delete(k);
+      return null;
+    }
+    return hit;
+  }
+  claim(name: string, category: string): Made {
+    const entry: Made = { at: Date.now() };
+    this.made.set(this.key(name, category), entry);
+    return entry;
+  }
+  remember(name: string, category: string, thing: any, item: any) {
+    this.made.set(this.key(name, category), { at: Date.now(), thing, item });
+  }
+  // a claim that never got its line: its writes failed
+  drop(entry: Made) {
+    if (entry.item) return;
+    for (const [k, v] of this.made) if (v === entry) this.made.delete(k);
+  }
 }

@@ -16,11 +16,15 @@ import {
   toDoc,
 } from './items';
 import {
+  asCategory,
+  bagAllowance,
   CATEGORIES,
   dayDate,
   isoDay,
+  JustMade,
   party,
   planAllowance,
+  replanPatch,
   tripLine,
 } from './travel-ai';
 
@@ -90,6 +94,73 @@ export function runTests() {
         'no limit on the bag: the trip’s allowance stands in',
       );
       assert.strictEqual(planAllowance({}, null), 0);
+    });
+
+    test('a second bag with no limit has none, for the planner and the dial alike', function (assert) {
+      const trip = { allowanceKg: 20 };
+      const second = {
+        type: 'duffel',
+        litres: 40,
+        carryOn: false,
+        limitKg: null,
+        first: false,
+      };
+      // the dial's allowance for the bag tab, and the planner's for the same bag
+      assert.strictEqual(bagAllowance(trip, null, false), 0);
+      assert.strictEqual(planAllowance(trip, second), 0);
+      assert.strictEqual(
+        planAllowance(trip, { ...second, first: true }),
+        bagAllowance(trip, null, true),
+      );
+      assert.strictEqual(bagAllowance(trip, null, true), 20);
+      assert.strictEqual(planAllowance(trip, { ...second, limitKg: 15 }), 15);
+      assert.strictEqual(planAllowance(trip, null), 20, 'no bag yet');
+    });
+
+    test('redoing one trip’s list leaves a shared Thing’s category alone', function (assert) {
+      const thing = new Thing({ name: 'Antihistamines', category: 'medicine' });
+      const hokkaido = new PackItem({ status: 'have', thing });
+      const lisbon = new PackItem({ status: 'packed', thing });
+      // the planner matched the line but gave no category: it reads as "other"
+      const need = { qty: 1, why: 'pollen', category: asCategory(undefined) };
+      assert.strictEqual(need.category, 'other');
+      const patch = replanPatch(need, hokkaido, Boolean(hokkaido.thing));
+      assert.deepEqual(patch, { need: 1, why: 'pollen' });
+      Object.assign(hokkaido, patch);
+      assert.strictEqual(thing.category, 'medicine');
+      assert.strictEqual(hokkaido.itemCategory, 'medicine');
+      assert.strictEqual(lisbon.itemCategory, 'medicine');
+      // a line with no Thing is this trip's own: it takes the plan's category
+      assert.strictEqual(
+        replanPatch(need, { status: 'skip' }, false).category,
+        'other',
+      );
+    });
+
+    test('a scan whose cutout upload failed is made again by the next photo', async function (assert) {
+      const made = new JustMade();
+      const saved: { id: string }[] = [];
+      let uploadFails = true;
+      const indexed = () => false; // the index hasn't caught up yet
+      // the scan's path for a new thing: claim, upload the cutout, write the cards
+      const scan = async () => {
+        if (made.find('Grey beanie', 'wardrobe', indexed)) return 'seen';
+        const claim = made.claim('Grey beanie', 'wardrobe');
+        try {
+          if (uploadFails) throw new Error('upload rejected');
+          const item = { id: `PackItem/${saved.length + 1}` };
+          saved.push(item);
+          Object.assign(claim, { thing: { id: 'Thing/1' }, item });
+          return 'new';
+        } finally {
+          made.drop(claim);
+        }
+      };
+      await assert.rejects(scan(), /upload rejected/);
+      uploadFails = false;
+      assert.strictEqual(await scan(), 'new', 'the retry saves it');
+      assert.strictEqual(await scan(), 'seen', 'a third frame is the same one');
+      assert.strictEqual(saved.length, 1);
     });
 
     test('the prompts assume no home country or party size', function (assert) {
