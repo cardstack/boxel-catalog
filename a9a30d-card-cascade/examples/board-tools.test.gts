@@ -33,7 +33,7 @@ import { AiAction } from './ai-action';
 import { CardAction } from './card-action';
 import { Search } from './search';
 import { WebRequest } from './web-request';
-import { Screenshot, screenshotOf } from './screenshot';
+import { Screenshot, screenshotFetch, screenshotOf } from './screenshot';
 import { AiCardGenerator } from './ai-card-generator';
 import { CardType } from './card-type';
 import { NewCard } from './new-card';
@@ -977,10 +977,9 @@ export function runTests() {
     test('a screenshot request goes to the Screenshot card’s own server, not the captured card’s', async function (assert) {
       const KEY = 'boxel-realm-server-session';
       const had = localStorage.getItem(KEY);
-      const realFetch = globalThis.fetch;
       const asked: string[] = [];
       localStorage.setItem(KEY, 'test-session');
-      globalThis.fetch = (async (url: any) => {
+      screenshotFetch.with = (async (url: any) => {
         asked.push(String(url));
         return new Response(
           JSON.stringify({
@@ -998,7 +997,7 @@ export function runTests() {
           'https://home.test/me/w/',
         );
       } finally {
-        globalThis.fetch = realFetch;
+        screenshotFetch.with = undefined;
         if (had === null) localStorage.removeItem(KEY);
         else localStorage.setItem(KEY, had);
       }

@@ -91,15 +91,20 @@ export async function screenshotOf(
     },
   });
   for (let attempt = 0; attempt < 6; attempt++) {
-    const res = await fetch(screenshotEndpoint(home), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/vnd.api+json',
-        Accept: 'application/vnd.api+json',
-        Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
+    const res = await (screenshotFetch.with ?? fetch)(
+      screenshotEndpoint(home),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/vnd.api+json',
+          Accept: 'application/vnd.api+json',
+          Authorization: token.startsWith('Bearer ')
+            ? token
+            : `Bearer ${token}`,
+        },
+        body,
       },
-      body,
-    });
+    );
     if (res.status === 503) {
       await pause(4000);
       continue;
@@ -118,6 +123,10 @@ export async function screenshotOf(
   }
   throw new Error('the screenshot server stayed busy');
 }
+
+// tests swap in their own fetch here (the page's fetch is wrapped by the
+// host, so replacing the global doesn't reach this module)
+export const screenshotFetch: { with?: typeof fetch } = {};
 
 // where screenshot requests go: the server of the workspace a Screenshot card
 // is saved in, whichever card it captures
