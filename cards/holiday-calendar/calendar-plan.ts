@@ -162,12 +162,35 @@ export function planCalendar(
   };
 }
 
-/** One file per company and state, so a subscriber keeps it from year to year. */
+interface CardSearch {
+  isLoading?: boolean;
+  instances?: unknown[];
+  meta?: { page?: { total?: number }; incomplete?: boolean };
+}
+
+/**
+ * True once a search has answered with every card it matches. A failed search
+ * also stops loading and gives a total of 0, and says so only in `incomplete`.
+ */
+export function hasEveryCard(search: CardSearch | undefined): boolean {
+  let { isLoading, instances, meta } = search ?? {};
+  return (
+    !isLoading &&
+    !meta?.incomplete &&
+    (instances ?? []).filter(Boolean).length >= (meta?.page?.total ?? 0)
+  );
+}
+
+/**
+ * One file per company and state, so a subscriber keeps it from year to year.
+ * Each has its own part of the path: joined by a hyphen, `a-b` in `c` and `a`
+ * in `b-c` would share a file.
+ */
 export function feedPathOf(calendar: {
   company?: { id?: string } | null;
   region?: { id?: string } | null;
 }): string | undefined {
   let company = slugOf(calendar.company?.id);
   let region = slugOf(calendar.region?.id);
-  return company && region ? `feeds/${company}-${region}.ics` : undefined;
+  return company && region ? `feeds/${company}/${region}.ics` : undefined;
 }

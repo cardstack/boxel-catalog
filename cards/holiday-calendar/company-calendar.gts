@@ -53,7 +53,13 @@ import { YearCalendar, type YearMark } from '../../components/year-calendar';
 
 import { LegalEntity } from '../legal/legal-entity';
 import { Detail, Metric, RichFittedCard } from '../shared/rich-fitted-card';
-import { feedPathOf, planCalendar, slugOf, workWeekOf } from './calendar-plan';
+import {
+  feedPathOf,
+  hasEveryCard,
+  planCalendar,
+  slugOf,
+  workWeekOf,
+} from './calendar-plan';
 import { Gazette, GazettedHoliday } from './gazetted-holiday';
 import { HolidayRegion, WeekdayField } from './holiday-region';
 import { feedAt, toIcs, type FeedState } from './ics';
@@ -362,12 +368,12 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   }
 
   // Publishing without a year that hasn't loaded would drop it from the feed.
-  get isLoadingYears(): boolean {
-    let loaded = (this.yearSearch?.instances ?? []).filter(Boolean).length;
-    return (
-      (this.yearSearch?.isLoading ?? false) ||
-      loaded < (this.yearSearch?.meta?.page?.total ?? 0)
-    );
+  get isMissingYears(): boolean {
+    return !hasEveryCard(this.yearSearch);
+  }
+
+  get yearsFailed(): boolean {
+    return Boolean(this.canEdit && this.yearSearch?.meta?.incomplete);
   }
 
   @cached
@@ -946,7 +952,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return (
       !this.canPublish ||
       this.isLoading ||
-      this.isLoadingYears ||
+      this.isMissingYears ||
       this.rewriting
     );
   }
@@ -1018,7 +1024,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   };
 
   get rewriteBlocked(): boolean {
-    return this.hasTwin || this.isLoadingYears || this.publishing;
+    return this.hasTwin || this.isMissingYears || this.publishing;
   }
 
   private async writeFile(others: ObservedDay[]) {
@@ -1200,6 +1206,15 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
             Staff and subscribed calendars keep the old days until you publish
             again.</:default>
         </Callout>
+      {{/if}}
+
+      {{#if this.yearsFailed}}
+        <Callout
+          @tone='warning'
+          @title='The other years could not be loaded'
+          data-test-years-failed
+        >Publishing and writing the calendar file wait until they are, so that
+          no year is dropped from the file. Reload the page to try again.</Callout>
       {{/if}}
 
       {{#if this.fileError}}
