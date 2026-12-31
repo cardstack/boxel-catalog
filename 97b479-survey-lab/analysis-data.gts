@@ -132,41 +132,59 @@ export function rowsOf(interviews: any[], p: StudyProtocol): Row[] {
 }
 
 // This or that rounds that finished and saved their picks: the response cards
-// to load for the pooled ranking
-export function duelsResponseIds(rows: Row[]): string[] {
+// to load for the pooled ranking, each with the interview it came from (one
+// person can play more than one round)
+export interface DuelsRound {
+  id: string; // the response card
+  interview: string;
+}
+export function duelsRounds(rows: Row[]): DuelsRound[] {
   return rows.flatMap((r) =>
     r.tools
       .filter((t) => t.kind === 'duels' && t.status === 'done' && t.responseId)
-      .map((t) => t.responseId!),
+      .map((t) => ({ id: t.responseId!, interview: r.id })),
   );
+}
+
+export interface Duel {
+  items: string[];
+  picks: Pick[];
+  interview?: string;
 }
 
 // The picks of those rounds, loaded from their response cards. Keyed by the
 // response IDs, so a round that finishes in place loads its picks, and a new
 // set of IDs (test runs switched off, even down to none) drops the old picks
-// and loading state at once; a load still running for an old set is ignored.
+// and loading state at once. Every change of set bumps a generation, so a
+// load started for any earlier set (even one with the same IDs as now) is
+// ignored when it settles.
 export class DuelsPicks {
-  @tracked duels: { items: string[]; picks: Pick[] }[] = [];
+  @tracked duels: Duel[] = [];
   @tracked loading = false;
   private key: string | undefined;
+  private generation = 0;
 
-  load(ids: string[], get?: (id: string) => Promise<any>) {
-    const key = ids.join('\n');
+  load(rounds: DuelsRound[], get?: (id: string) => Promise<any>) {
+    const key = rounds.map((r) => `${r.interview} ${r.id}`).join('\n');
     if (key === this.key) return;
     this.key = key;
+    const mine = ++this.generation;
     if (this.duels.length) this.duels = [];
     if (this.loading) this.loading = false;
-    if (!get || !ids.length) return;
+    if (!get || !rounds.length) return;
     this.loading = true;
-    return Promise.all(ids.map((id) => get(id).catch(() => null)))
+    return Promise.all(rounds.map((r) => get(r.id).catch(() => null)))
       .then((cards: any[]) => {
-        if (this.key !== key) return; // a newer set started loading
+        if (this.generation !== mine) return; // a newer set came along
         this.duels = cards
-          .map((c) => parseJson<any>(c?.data, null))
+          .map((c, k) => {
+            const d = parseJson<any>(c?.data, null);
+            return d ? { ...d, interview: rounds[k].interview } : null;
+          })
           .filter((d) => d?.items?.length && d?.picks?.length);
       })
       .finally(() => {
-        if (this.key === key) this.loading = false;
+        if (this.generation === mine) this.loading = false;
       });
   }
 }
@@ -259,10 +277,7 @@ interface Pick {
   won: 'a' | 'b' | 'tie';
   ms: number;
 }
-export function poolDuels(
-  duels: { items: string[]; picks: Pick[] }[],
-  stimuli: Stimulus[],
-) {
+export function poolDuels(duels: Duel[], stimuli: Stimulus[]) {
   const items = [...new Set(duels.flatMap((d) => d.items))];
   const picks = duels.flatMap((d) => d.picks);
   if (!items.length || !picks.length) return null;
@@ -304,13 +319,29 @@ export function poolDuels(
       rate: Math.round((e.wins / e.games) * 100),
     }))
     .sort((a, b) => b.rate - a.rate);
-  return { ranking, sources, people: duels.length, picks: picks.length };
+  // people, not rounds: two rounds in one interview are one person
+  const people = new Set(duels.map((d, k) => d.interview ?? `round ${k}`)).size;
+  return {
+    ranking,
+    sources,
+    people,
+    rounds: duels.length,
+    picks: picks.length,
+  };
+}
+
+// "2 people" or "1 person, 2 rounds" when someone played more than once
+export function duelsCount(pooled: NonNullable<ReturnType<typeof poolDuels>>) {
+  const people = `${pooled.people} ${pooled.people === 1 ? 'person' : 'people'}`;
+  return pooled.rounds === pooled.people
+    ? people
+    : `${people}, ${pooled.rounds} rounds`;
 }
 
 // The pooled ranking as the analyst reads it ('' when there is none)
 export function duelsPrompt(pooled: ReturnType<typeof poolDuels>): string {
   return pooled
-    ? `This or that: ${pooled.people} people, ${pooled.picks} picks. Ranking: ${pooled.ranking.map((x) => `${x.name} (${x.source}) ${x.score}`).join(', ')}. Win rate by source: ${pooled.sources.map((s) => `${s.source} ${s.rate}% of ${s.games}`).join(', ')}.`
+    ? `This or that: ${duelsCount(pooled)}, ${pooled.picks} picks. Ranking: ${pooled.ranking.map((x) => `${x.name} (${x.source}) ${x.score}`).join(', ')}. Win rate by source: ${pooled.sources.map((s) => `${s.source} ${s.rate}% of ${s.games}`).join(', ')}.`
     : '';
 }
 

@@ -2,10 +2,11 @@ import { module, test } from 'qunit';
 
 import {
   rowsOf,
-  duelsResponseIds,
+  duelsRounds,
   duelsEmptyNote,
   duelsPrompt,
   poolDuels,
+  duelsCount,
   DuelsPicks,
 } from './analysis-data';
 import { resolveUrl } from './tool-kit';
@@ -55,6 +56,20 @@ function deferredStore() {
   };
 }
 
+// a store whose loads each settle on their own, in any order
+function controlledStore() {
+  const loads: {
+    id: string;
+    resolve: (card: unknown) => void;
+    reject: (e: unknown) => void;
+  }[] = [];
+  return {
+    loads,
+    get: (id: string) =>
+      new Promise((resolve, reject) => loads.push({ id, resolve, reject })),
+  };
+}
+
 // what the view shows: the ranking tile's note and the analyst's line
 function shown(rows: ReturnType<typeof rowsOf>, picks: DuelsPicks) {
   const pooled = poolDuels(picks.duels, []);
@@ -101,8 +116,8 @@ export function runTests() {
         ],
         protocol,
       );
-      assert.deepEqual(duelsResponseIds(rows), [
-        'https://example.test/lab/DuelsResponse/r1',
+      assert.deepEqual(duelsRounds(rows), [
+        { id: 'https://example.test/lab/DuelsResponse/r1', interview: IV },
       ]);
     });
 
@@ -116,7 +131,7 @@ export function runTests() {
         [interview({ kind: 'duels', status: 'done' })],
         protocol,
       );
-      assert.deepEqual(duelsResponseIds(rows), [], 'no picks were saved');
+      assert.deepEqual(duelsRounds(rows), [], 'no picks were saved');
       assert.strictEqual(
         duelsEmptyNote(rows, false),
         '1 This-or-that round finished, but the picks couldn’t be loaded.',
@@ -134,7 +149,7 @@ export function runTests() {
       const picks = new DuelsPicks();
       const iv = interview({ kind: 'duels', status: 'open' });
       let rows = rowsOf([iv], protocol);
-      picks.load(duelsResponseIds(rows), store.get);
+      picks.load(duelsRounds(rows), store.get);
       assert.deepEqual(store.calls, [], 'an open round has nothing to load');
 
       // the interview finishes the round in place: same interview, same count
@@ -147,8 +162,8 @@ export function runTests() {
         },
       ]);
       rows = rowsOf([iv], protocol);
-      const done = picks.load(duelsResponseIds(rows), store.get);
-      picks.load(duelsResponseIds(rows), store.get); // a re-render
+      const done = picks.load(duelsRounds(rows), store.get);
+      picks.load(duelsRounds(rows), store.get); // a re-render
       assert.deepEqual(store.calls, ['https://example.test/lab/R/r1']);
       assert.strictEqual(
         shown(rows, picks).note,
@@ -163,7 +178,7 @@ export function runTests() {
         'Screen 1',
         'Screen 3',
       ]);
-      assert.ok(shown(rows, picks).prompt.includes('1 people, 3 picks'));
+      assert.ok(shown(rows, picks).prompt.includes('1 person, 3 picks'));
     });
 
     test('switching off test runs drops a tester’s picks, loaded or not', async function (assert) {
@@ -188,9 +203,9 @@ export function runTests() {
       // before the tester's picks arrive
       let store = deferredStore();
       let picks = new DuelsPicks();
-      const stale = picks.load(duelsResponseIds(all), store.get);
+      const stale = picks.load(duelsRounds(all), store.get);
       assert.true(picks.loading);
-      picks.load(duelsResponseIds(real), store.get);
+      picks.load(duelsRounds(real), store.get);
       assert.deepEqual(shown(real, picks), expected, 'cleared at once');
       store.resolveAll(PICKS);
       await stale;
@@ -200,12 +215,114 @@ export function runTests() {
       // after they arrived
       store = deferredStore();
       picks = new DuelsPicks();
-      const loaded = picks.load(duelsResponseIds(all), store.get);
+      const loaded = picks.load(duelsRounds(all), store.get);
       store.resolveAll(PICKS);
       await loaded;
       assert.strictEqual(shown(all, picks).ranking.length, 3, 'tester shown');
-      picks.load(duelsResponseIds(real), store.get);
+      picks.load(duelsRounds(real), store.get);
       assert.deepEqual(shown(real, picks), expected, 'tester dropped');
+    });
+    test('an older load of the same rounds can’t erase a newer ranking', async function (assert) {
+      const all = rowsOf(
+        [
+          interview(
+            { kind: 'duels', status: 'done', responseId: '../R/t1' },
+            'https://example.test/lab/Interview/t',
+            'Tester',
+          ),
+        ],
+        protocol,
+      );
+      const real = all.filter((r) => !r.test);
+      const store = controlledStore();
+      const picks = new DuelsPicks();
+
+      // load with test runs, switch them off, then on again: same rounds twice
+      const first = picks.load(duelsRounds(all), store.get);
+      picks.load(duelsRounds(real), store.get);
+      const second = picks.load(duelsRounds(all), store.get);
+      assert.strictEqual(store.loads.length, 2, 'two loads in flight');
+
+      // the newer load succeeds, then the older one fails
+      store.loads[1].resolve(PICKS);
+      await second;
+      assert.deepEqual(shown(all, picks).ranking, [
+        'Screen 2',
+        'Screen 1',
+        'Screen 3',
+      ]);
+      store.loads[0].reject(new Error('gone'));
+      await first;
+      assert.deepEqual(
+        shown(all, picks).ranking,
+        ['Screen 2', 'Screen 1', 'Screen 3'],
+        'the ranking stays',
+      );
+      assert.ok(shown(all, picks).prompt.includes('3 picks'), 'analyst too');
+      assert.false(picks.loading);
+    });
+
+    test('a stale load settling can’t end the newer load’s loading state', async function (assert) {
+      const all = rowsOf(
+        [
+          interview(
+            { kind: 'duels', status: 'done', responseId: '../R/t1' },
+            'https://example.test/lab/Interview/t',
+            'Tester',
+          ),
+        ],
+        protocol,
+      );
+      const store = controlledStore();
+      const picks = new DuelsPicks();
+      const first = picks.load(duelsRounds(all), store.get);
+      picks.load([], store.get); // cleared
+      picks.load(duelsRounds(all), store.get);
+      store.loads[0].resolve(PICKS);
+      await first;
+      assert.true(picks.loading, 'still waiting on the newer load');
+      assert.deepEqual(picks.duels, [], 'the stale picks stay out');
+    });
+
+    test('two rounds in one interview count as one person', async function (assert) {
+      const iv = interview({ kind: 'duels', status: 'done' });
+      iv.turns = JSON.stringify(
+        ['r1', 'r2'].map((r) => ({
+          who: 'tool',
+          text: '',
+          at: '2026-11-10T05:01:00.000Z',
+          tool: { kind: 'duels', status: 'done', responseId: `../R/${r}` },
+        })),
+      );
+      const rows = rowsOf([iv], protocol);
+      assert.deepEqual(
+        duelsRounds(rows).map((r) => r.interview),
+        [IV, IV],
+      );
+      const store = deferredStore();
+      const picks = new DuelsPicks();
+      const done = picks.load(duelsRounds(rows), store.get);
+      store.resolveAll(PICKS);
+      await done;
+      const pooled = poolDuels(picks.duels, []);
+      assert.strictEqual(pooled?.people, 1);
+      assert.strictEqual(pooled?.rounds, 2);
+      assert.strictEqual(duelsCount(pooled!), '1 person, 2 rounds');
+      assert.ok(
+        duelsPrompt(pooled).startsWith(
+          'This or that: 1 person, 2 rounds, 6 picks.',
+        ),
+      );
+
+      // and two people with a round each are two people
+      const two = poolDuels(
+        [
+          { ...JSON.parse(PICKS.data), interview: 'a' },
+          { ...JSON.parse(PICKS.data), interview: 'b' },
+        ],
+        [],
+      );
+      assert.strictEqual(duelsCount(two!), '2 people');
     });
   });
 }

@@ -33,12 +33,14 @@ import {
   compare,
   poolDuels,
   duelsEmptyNote,
-  duelsResponseIds,
+  duelsRounds,
+  duelsCount,
   duelsPrompt,
   DuelsPicks,
   digest,
   FEATURES,
   type Row,
+  type DuelsRound,
 } from './analysis-data';
 import {
   ask,
@@ -111,15 +113,15 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
     return this.allRows.filter((r) => r.test).length;
   }
   // This or that responses live in their own cards: load them per set of IDs
-  loadTools = modifier((_el: Element, [ids]: [string[]]) => {
+  loadTools = modifier((_el: Element, [rounds]: [DuelsRound[]]) => {
     const store = (this.args.context as any)?.store;
     this.picks.load(
-      ids,
+      rounds,
       store?.get ? (id: string) => store.get(id) : undefined,
     );
   });
-  get duelsIds() {
-    return duelsResponseIds(this.rows);
+  get duelsRounds() {
+    return duelsRounds(this.rows);
   }
   get pooled() {
     return poolDuels(this.picks.duels, this.stimuli);
@@ -345,7 +347,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
           ...s,
           style: htmlSafe(`width:${s.rate}%`),
         })),
-        foot: `${d.people} people · ${d.picks} picks · score = chance of beating an average screen`,
+        foot: `${duelsCount(d)} · ${d.picks} picks · score = chance of beating an average screen`,
       };
     }
     if (t.kind === 'gallery') {
@@ -573,7 +575,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
   }
 
   <template>
-    <div class='an side-{{this.side}}' {{this.loadTools this.duelsIds}}>
+    <div class='an side-{{this.side}}' {{this.loadTools this.duelsRounds}}>
       <header class='head'>
         <div>
           <p class='kicker'>Study analysis · {{this.rows.length}} interviews</p>
