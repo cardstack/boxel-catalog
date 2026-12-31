@@ -62,6 +62,8 @@ export async function agentRun(b: {
   here: boolean; // already running on this page
   elsewhere: number; // minutes since a run started elsewhere, 0 if none
   start: () => Promise<void>;
+  // where this run's lines begin, so agentLog can read them back later
+  began?: (lineId: number) => void;
   onWait: (cb: ((why: string) => void) | undefined) => void;
   lineId: () => number;
   lines: (after: number) => string[];
@@ -72,6 +74,7 @@ export async function agentRun(b: {
   if (b.elsewhere && !b.anyway)
     return `This board was started somewhere else ${b.elsewhere} min ago (another tab or person), and two runs at once overwrite each other's cards. Ask the user, then run again with anyway: true.`;
   const before = b.lineId();
+  b.began?.(before);
   const paused = await Promise.race([
     b.start().then(() => ''),
     new Promise<string>((ok) => b.onWait(ok)),
@@ -86,4 +89,42 @@ export async function agentRun(b: {
   if (!lines.length)
     return b.status() || 'Nothing ran: the board has no cards with work to do.';
   return lines.join('\n');
+}
+
+// the agent's Run board with readLog: what the run it last started has said,
+// without starting another. A Checkpoint's later request for changes (and its
+// reason) comes back this way, after Run board returned at the pause
+export function agentLog(b: {
+  from: number | undefined; // agentRun's began, undefined if none here
+  running: boolean;
+  lines: (after: number) => string[];
+}): string {
+  if (b.from === undefined)
+    return 'No run was started from here since the board opened, so there is no log to read.';
+  const lines = b.lines(b.from);
+  if (b.running)
+    lines.push(
+      'still running: the run hasn’t finished (a Checkpoint may still be waiting for a person). Read it again later.',
+    );
+  return lines.join('\n') || 'The run hasn’t said anything yet.';
+}
+
+// how long ago a run elsewhere marked the board busy (runningAt), in minutes,
+// 0 once 15 minutes have passed without a mark
+export const BUSY_FOR = 15 * 60000;
+export function busyMinutes(runningAt: unknown, now = Date.now()) {
+  const at =
+    runningAt instanceof Date
+      ? runningAt.getTime()
+      : Date.parse(String(runningAt ?? ''));
+  return Number.isFinite(at) && now - at < BUSY_FOR
+    ? Math.max(1, Math.round((now - at) / 60000))
+    : 0;
+}
+// a run waiting on a person marks the board busy again every 5 minutes, so a
+// wait of hours never looks like a run that's gone
+export function keepBusy(lastMark: number, now: number, mark: () => void) {
+  if (now - lastMark < 5 * 60000) return lastMark;
+  mark();
+  return now;
 }

@@ -5,9 +5,18 @@ import {
   followLinks,
   isCardDoc,
   relativeLink,
+  stripFields,
 } from '../copy-board';
 import { rankByTitle } from '../catalog-picker';
-import { agentRun, cantAdd, realmChoices } from '../board-notes';
+import {
+  agentLog,
+  agentRun,
+  busyMinutes,
+  cantAdd,
+  keepBusy,
+  realmChoices,
+} from '../board-notes';
+import { Checkpoint } from './editorial';
 import { openBoards } from '../board-stage';
 
 export function runTests() {
@@ -202,6 +211,130 @@ export function runTests() {
       assert.false(
         held.includes('waiting:'),
         'a decision is not reported as pending',
+      );
+    });
+
+    test('Use this board without results leaves a Checkpoint reply behind, so the copy asks again', async function (assert) {
+      const said: string[] = [];
+      const env = { say: (t: string) => said.push(t) } as any;
+      const asked = new Checkpoint({ person: '@ana:example.test', notes: 'x' });
+      await asked.cascadeRun(env);
+      const attributes = {
+        person: '@ana:example.test',
+        notes: 'x',
+        decision: 'approved',
+        comment: 'private note',
+        decidedBy: '@ana:example.test',
+        decidedAt: new Date('2026-12-30T10:00:00.000Z'),
+        askedFor: asked.askedFor,
+      };
+      const fields = (Checkpoint as any).cascadeResults as string[];
+
+      // with results: the reply comes along and still stands
+      const kept = { attributes: { ...attributes } };
+      const keptCopy = new Checkpoint(kept.attributes as any);
+      await keptCopy.cascadeRun(env);
+      assert.strictEqual(keptCopy.decision, 'approved', 'kept approval stands');
+      assert.true(said.some((t) => t.includes('already approved')));
+
+      // without results: no reply, no actor, and the copy asks again
+      const clean = { attributes: { ...attributes } };
+      stripFields(clean, fields);
+      for (const f of ['decision', 'comment', 'decidedBy', 'decidedAt'])
+        assert.false(f in clean.attributes, `${f} is left out`);
+      const cleanCopy = new Checkpoint(clean.attributes as any);
+      await cleanCopy.cascadeRun(env);
+      assert.strictEqual(cleanCopy.decision, 'waiting', 'it asks again');
+      assert.strictEqual(cleanCopy.comment, '');
+      assert.strictEqual(cleanCopy.decidedBy, '');
+    });
+
+    test('a run waiting on a person keeps the board busy past 15 minutes', async function (assert) {
+      const t0 = Date.parse('2026-12-31T09:00:00Z');
+      const board: { runningAt: unknown } = { runningAt: new Date(t0) };
+      let starts = 0;
+      const secondTab = (now: number) =>
+        agentRun({
+          anyway: false,
+          here: false,
+          elsewhere: busyMinutes(board.runningAt, now),
+          start: async () => {
+            starts++;
+          },
+          onWait: () => undefined,
+          lineId: () => 0,
+          lines: () => [],
+          status: () => '',
+        });
+      // the first tab waits at a Checkpoint for an hour, a look a minute
+      let marked = t0;
+      for (let min = 1; min <= 60; min++) {
+        const now = t0 + min * 60000;
+        marked = keepBusy(marked, now, () => {
+          board.runningAt = new Date(now);
+        });
+        if (min === 16 || min === 60) {
+          const said = await secondTab(now);
+          assert.true(said.includes('anyway: true'), `minute ${min} warns`);
+        }
+      }
+      assert.strictEqual(starts, 0, 'the second run never starts');
+      assert.strictEqual(
+        busyMinutes(new Date(t0), t0 + 16 * 60000),
+        0,
+        'an unrenewed mark would have expired',
+      );
+    });
+
+    test('Run board reads a later request for changes without a second run', async function (assert) {
+      let waitCb: ((why: string) => void) | undefined;
+      let finish = () => {};
+      let starts = 0;
+      let from: number | undefined;
+      let running = false;
+      const log: { id: number; text: string }[] = [];
+      const say = (text: string) => log.push({ id: log.length + 1, text });
+      say('info: an earlier run');
+      const lines = (after: number) =>
+        log.filter((l) => l.id > after).map((l) => l.text);
+      const paused = await agentRun({
+        anyway: false,
+        here: false,
+        elsewhere: 0,
+        start: () => {
+          starts++;
+          running = true;
+          say('ok: Draft');
+          return new Promise<void>((done) => {
+            finish = done;
+            setTimeout(() => waitCb?.('Review: Waiting for ana to decide'));
+          });
+        },
+        began: (id) => (from = id),
+        onWait: (cb) => (waitCb = cb),
+        lineId: () => log.length,
+        lines,
+        status: () => '',
+      });
+      assert.true(paused.includes('waiting:'));
+      assert.true(
+        agentLog({ from, running, lines }).includes('still running'),
+        'read while waiting: not over yet',
+      );
+      // ana asks for changes; the run ends held
+      say('held: Review  ⏸ ana asked for changes: “shorter intro”');
+      say('held: Held at Review after 40.0s');
+      running = false;
+      finish();
+      const read = agentLog({ from, running, lines });
+      assert.true(read.includes('asked for changes: “shorter intro”'));
+      assert.false(read.includes('earlier run'), 'only that run’s lines');
+      assert.false(read.includes('still running'));
+      assert.strictEqual(starts, 1, 'only one run started');
+      assert.true(
+        agentLog({ from: undefined, running: false, lines }).startsWith(
+          'No run',
+        ),
       );
     });
 

@@ -64,8 +64,11 @@ import { WireSkin, ROAD_SKIN, skinOf, skinStyle, type Skin } from './wire-skin';
 import { SearchCardsByTypeAndTitleCommand } from '@cardstack/boxel-host/commands/search-cards';
 import { copyBoard, writableRealms, slug as folderSlug } from './copy-board';
 import {
+  agentLog,
   agentRun,
+  busyMinutes,
   cantAdd,
+  keepBusy,
   realmChoices,
   recentCopyRealms,
   rememberCopyRealm,
@@ -1340,6 +1343,7 @@ class CascadeBoard extends Component<typeof CardCascade> implements StageHost {
       const entry: OpenBoard = {
         title: this.boardTitle,
         run: this.runForAgent,
+        log: this.logForAgent,
       };
       this.openEntry = { id: this.boardId, entry };
       openBoards.set(this.boardId, entry);
@@ -4443,18 +4447,24 @@ ${list}`);
         this.status = '';
         return this.startRun();
       },
+      began: (id) => (this.agentFrom = id),
       onWait: (cb) => (this.onWait = cb),
       lineId: () => this.lineId,
       lines: (after) =>
         this.log.filter((l) => l.id > after).map((l) => `${l.tag}: ${l.text}`),
       status: () => this.status,
     });
+  // the agent's Run board with readLog: that run's lines, nothing started
+  private agentFrom?: number;
+  logForAgent = () =>
+    agentLog({
+      from: this.agentFrom,
+      running: this.running,
+      lines: (after) =>
+        this.log.filter((l) => l.id > after).map((l) => `${l.tag}: ${l.text}`),
+    });
   get runningElsewhere() {
-    const v = this.args.model?.runningAt as unknown;
-    const at = v instanceof Date ? v.getTime() : Date.parse(String(v ?? ''));
-    return !this.running && Number.isFinite(at) && Date.now() - at < 15 * 60000
-      ? Math.max(1, Math.round((Date.now() - at) / 60000))
-      : 0;
+    return this.running ? 0 : busyMinutes(this.args.model?.runningAt);
   }
   // the ▶ Run button: a second press within 8 seconds runs anyway
   run = async () => {
@@ -5293,8 +5303,13 @@ ${list}`);
           this.onWait?.(`${title}: ${why}`);
           this.amend(line, 'run', `${title}  ⏸ waiting for a person…`);
           let looks = 0;
+          let marked = Date.now();
           while (why && !this.stopAsked) {
             await wait(1000);
+            // still busy: another tab mustn't start the same steps meanwhile
+            marked = keepBusy(marked, Date.now(), () => {
+              this.args.model.runningAt = new Date();
+            });
             // a decision made on someone else's screen: the card reads it
             if (
               ++looks % 3 === 0 &&

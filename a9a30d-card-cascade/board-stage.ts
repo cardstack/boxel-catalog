@@ -15,6 +15,8 @@ export type OpenBoard = {
   title: string;
   // runs the board and resolves with what the run log said
   run: (anyway: boolean) => Promise<string>;
+  // what the run the agent last started has said, starting nothing
+  log: () => string;
 };
 // One list for the whole page: a board copied with "Use this board" has its
 // own copy of this file, and the agent's Run must still find it.

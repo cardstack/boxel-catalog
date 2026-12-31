@@ -124,6 +124,21 @@ export function dropRunHistory(boardDoc: any) {
     if (k === 'lastRun' || k.startsWith('lastRun.')) delete rels[k];
 }
 
+// leaves the named fields out of a card's data (attributes and links); a
+// name can be a dotted path into a contained field (cardInfo.title)
+export function stripFields(data: any, fields: string[]) {
+  for (const f of fields) {
+    const steps = f.split('.');
+    let holder: any = data?.attributes;
+    for (const step of steps.slice(0, -1))
+      holder = holder && typeof holder === 'object' ? holder[step] : undefined;
+    if (holder && typeof holder === 'object')
+      delete holder[steps[steps.length - 1]];
+    for (const k of Object.keys(data?.relationships ?? {}))
+      if (k === f || k.startsWith(`${f}.`)) delete data.relationships[k];
+  }
+}
+
 // follows links from the docs to cards in the same workspace (`from`), adding
 // each card read to docs; returns the files to copy. A path is read once,
 // failed or not, and a .json file that isn't a card is a file, not a card
@@ -267,18 +282,7 @@ export async function copyBoard(
 
   // results go first, so the links they hold (cards a run made) aren't followed
   const stripResults = (path: string, data: any) => {
-    for (const f of !opts.keepResults ? (results.get(path) ?? []) : []) {
-      // a port can be a dotted path into a contained field (cardInfo.title)
-      const steps = f.split('.');
-      let holder: any = data.attributes;
-      for (const step of steps.slice(0, -1))
-        holder =
-          holder && typeof holder === 'object' ? holder[step] : undefined;
-      if (holder && typeof holder === 'object')
-        delete holder[steps[steps.length - 1]];
-      for (const k of Object.keys(data.relationships ?? {}))
-        if (k === f || k.startsWith(`${f}.`)) delete data.relationships[k];
-    }
+    if (!opts.keepResults) stripFields(data, results.get(path) ?? []);
   };
 
   // 1b. the cards those cards link to in the same workspace (the board's saved

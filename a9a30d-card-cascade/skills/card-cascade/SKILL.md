@@ -75,6 +75,9 @@ words, saying what each step made and where any step failed and why.
 - `waiting:` means a Checkpoint is waiting for a person to decide. The run
   is paused on the board, not over, and carries on by itself once they
   decide. Tell the user who needs to decide and where. Don't decide for them.
+  To learn what they decided, call **Run board** again with `readLog: true`:
+  it starts nothing and returns that run's log so far. Don't run again to
+  find out: a new run asks them again.
 - `held:` means the person decided and asked for changes; the line gives
   their reason. Pass it on, offer to make the changes, then run again.
 - If the run stops (a `fail:` line, or it ends "Stopped after…"), say which
@@ -374,7 +377,7 @@ Examples in the workspace: `WireSkin/river` (blue water, 🛶) and `WireSkin/rai
 
 `examples/watchlist.gts` (Watchlist) is the start of Market Watch: companies with a lens ("Tesla | EV, car"), the topics that count and a window, turned into two queries per company (`queries`), plus `names` for Row Check's `expect`.
 
-The board marks itself busy while it runs (`runningAt`). A second Run elsewhere in the next 15 minutes warns first: two runs at once overwrite each other's cards.
+The board marks itself busy while it runs (`runningAt`, marked again every 5 minutes while a Checkpoint waits for a person). A second Run elsewhere within 15 minutes of the last mark warns first: two runs at once overwrite each other's cards.
 
 ## People in the flow: Checkpoint (Editorial Desk, Morning Edition)
 

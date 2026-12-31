@@ -511,6 +511,15 @@ export class Checkpoint extends CardDef {
     'noLabel',
     'choice',
   ];
+  // a copy without results leaves the reply out, so it asks again
+  static cascadeResults = [
+    'decision',
+    'choice',
+    'comment',
+    'decidedBy',
+    'decidedAt',
+    'askedFor',
+  ];
   static cascadeLabels = {
     options: 'the choices (one per line)',
     about: 'what they decide on',
