@@ -22,10 +22,15 @@ import {
   dayDate,
   isoDay,
   JustMade,
+  modelsFor,
   party,
   planAllowance,
   replanPatch,
+  RESEARCHER,
+  SCAN,
   tripLine,
+  VISION,
+  WRITER,
 } from './travel-ai';
 
 export function runTests() {
@@ -237,6 +242,27 @@ export function runTests() {
       assert.deepEqual(toDoc({ bag: null }).relationships, {
         bag: { links: { self: null } },
       });
+    });
+
+    test('every AI call names backup models, and none is retired', function (assert) {
+      for (const m of [VISION, SCAN, WRITER, RESEARCHER]) {
+        const list = modelsFor(m);
+        assert.strictEqual(list[0], m, `${m} is tried first`);
+        assert.ok(list.length >= 2 && list.length <= 3, `${m} has a backup`);
+        assert.strictEqual(new Set(list).size, list.length, 'no repeats');
+        assert.notOk(
+          list.some((x) => /gemini-2\.5-flash(?!-lite)/.test(x)),
+          'no retired 2.5 flash',
+        );
+      }
+      assert.ok(
+        modelsFor(RESEARCHER).every((m) => m.endsWith(':online')),
+        'the researcher keeps web search on every backup',
+      );
+      assert.notOk(
+        modelsFor(WRITER).some((m) => m.endsWith(':online')),
+        'the writer does not search the web',
+      );
     });
 
     test('trip dates go in and out as calendar days', function (assert) {

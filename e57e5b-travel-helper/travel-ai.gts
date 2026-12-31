@@ -3,10 +3,20 @@
 // (Open-Meteo for places and weather), so nothing needs a key in the card.
 import SendRequestViaProxyCommand from '@cardstack/boxel-host/tools/send-request-via-proxy';
 
-export const VISION = 'google/gemini-2.5-flash'; // fast, cheap, and gives boxes
-export const SCAN = 'google/gemini-2.5-flash-lite'; // live scanning: speed first
-export const WRITER = 'google/gemini-2.5-flash';
-export const RESEARCHER = 'google/gemini-2.5-flash:online'; // OpenRouter adds web search
+export const VISION = 'google/gemini-3.8-flash'; // fast, cheap, and gives boxes
+export const SCAN = 'google/gemini-3.5-flash-lite'; // live scanning: speed first
+export const WRITER = 'google/gemini-3.8-flash';
+export const RESEARCHER = 'google/gemini-3.8-flash:online'; // OpenRouter adds web search
+
+// OpenRouter tries these in order when a model is down or retired, inside the
+// one request: a retired model no longer breaks the card
+const BACKUPS = ['google/gemini-3.5-flash', 'google/gemini-3.5-flash-lite'];
+export function modelsFor(model: string): string[] {
+  const online = model.endsWith(':online');
+  const base = online ? model.slice(0, -':online'.length) : model;
+  const list = [base, ...BACKUPS.filter((m) => m !== base)].slice(0, 3);
+  return online ? list.map((m) => `${m}:online`) : list;
+}
 
 export const SESSION_EXPIRED =
   'Your Boxel sign-in has expired. Reload the page; everything so far is saved.';
@@ -79,7 +89,9 @@ async function proxyJson(ctx: any, body: any): Promise<any> {
       'HTTP-Referer': globalThis.location?.origin ?? 'https://app.boxel.ai',
       'X-Title': 'Travel helper',
     },
-    requestBody: JSON.stringify(body),
+    requestBody: JSON.stringify(
+      body.models ? body : { ...body, models: modelsFor(body.model) },
+    ),
   } as any);
   const response = (result as any)?.response ?? result;
   if (response?.ok === false) {
@@ -178,12 +190,15 @@ export async function askJson(
     ],
   };
   if (opts.json !== false) body.response_format = { type: 'json_object' };
-  // scanning wants speed over deliberation: no thinking; if the provider
-  // refuses the setting, ask again without it
+  // scanning wants speed over deliberation: as little thinking as the model
+  // allows; if the provider refuses the setting, ask again without it
   let data: any;
   if (opts.fast) {
     try {
-      data = await proxyJson(ctx, { ...body, reasoning: { max_tokens: 0 } });
+      data = await proxyJson(ctx, {
+        ...body,
+        reasoning: { effort: 'minimal' },
+      });
     } catch (e: any) {
       if (e?.message === SESSION_EXPIRED) throw e;
       data = await proxyJson(ctx, body);
