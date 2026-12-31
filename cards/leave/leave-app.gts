@@ -61,10 +61,11 @@ class Everyone extends GlimmerComponent<EveryoneSignature> {
     );
   }
 
-  // The total is 0 until the search first answers.
+  // The total is 0 until the search first answers, and when it fails.
   get hasEveryRequest(): boolean {
     return (
       !this.requestSearch?.isLoading &&
+      !this.requestSearch?.meta?.incomplete &&
       this.requests.length >= (this.requestSearch?.meta?.page?.total ?? 0)
     );
   }
@@ -112,7 +113,9 @@ class Everyone extends GlimmerComponent<EveryoneSignature> {
             type: b.type,
             text: ready ? `${b.remaining} of ${b.allowed}` : '—',
           })),
-          waiting: theirs.filter((r) => r.state === 'pending').length,
+          waiting: this.hasEveryRequest
+            ? theirs.filter((r) => r.state === 'pending').length
+            : '—',
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));

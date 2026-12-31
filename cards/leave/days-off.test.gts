@@ -11,6 +11,8 @@ import {
 import {
   calendarsReady,
   daysOffIn,
+  daysUsed,
+  hasEveryResult,
   yearFor,
   type LeaveCalendarLike,
 } from './days-off';
@@ -116,6 +118,34 @@ export function runTests() {
       assert.true(calendarsReady([{ restDay: 'sunday' }]));
       assert.false(calendarsReady([calendar(), undefined]));
       assert.false(calendarsReady([calendar({ region: undefined })]));
+    });
+
+    test('leave no year covers has no count, rather than every day', function (assert) {
+      let week = leave('2027-03-08', '2027-03-14');
+      assert.strictEqual(daysUsed(week, { calendars: [calendar()] }), 3);
+      assert.strictEqual(daysUsed(week, { calendars: [] }), 7);
+      assert.strictEqual(daysUsed(week, undefined), undefined);
+      assert.strictEqual(daysUsed(week, { calendars: [undefined] }), undefined);
+    });
+
+    test('a search that failed or was cut short is not everything', function (assert) {
+      let found = { entries: [{ id: 'a' }], isLoading: false };
+      let none = {
+        entries: [],
+        isLoading: false,
+        meta: { page: { total: 0 } },
+      };
+      assert.true(hasEveryResult({ ...found, meta: { page: { total: 1 } } }));
+      assert.true(hasEveryResult(none));
+      assert.false(hasEveryResult({ ...found, meta: { page: { total: 2 } } }));
+      assert.false(hasEveryResult({ ...none, isLoading: true }));
+      assert.false(hasEveryResult({ ...none, errors: [{}] }));
+      assert.false(
+        hasEveryResult({
+          ...none,
+          meta: { page: { total: 0 }, incomplete: true },
+        }),
+      );
     });
 
     test('a day belongs to the leave year that covers it', function (assert) {

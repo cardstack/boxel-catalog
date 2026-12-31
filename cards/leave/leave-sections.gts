@@ -35,7 +35,14 @@ import { YearCalendar, type YearMark } from '../../components/year-calendar';
 import { workWeekOf } from '../holiday-calendar/calendar-plan';
 import { WEEKDAYS } from '../holiday-calendar/observed-days';
 import { firstDayIn } from '../holiday-calendar/world-holidays';
-import { calendarsReady, daysOffIn, yearFor } from './days-off';
+import {
+  calendarsReady,
+  daysOffIn,
+  daysUsed,
+  hasEveryResult,
+  yearFor,
+  type Results,
+} from './days-off';
 import { LeaveYear } from './leave-year';
 
 type Tone = 'neutral' | 'success' | 'warning' | 'danger';
@@ -45,16 +52,6 @@ const STATE_TONES: Record<string, Tone> = {
   approved: 'success',
   declined: 'danger',
 };
-
-interface Entries {
-  id: string;
-}
-
-interface Results {
-  entries: Entries[];
-  isLoading: boolean;
-  meta?: { page?: { total?: number } };
-}
 
 export function leaveRefusal(err: unknown): string {
   if (err instanceof OperationsError) {
@@ -84,8 +81,6 @@ const stateLabel = (state: string | null | undefined): string =>
 
 const ofAllowed = (b: LeaveBalance): string =>
   `of ${daysLabel(b.allowed)} · ${b.used} used`;
-
-const either = (a: number, b: number): boolean => a > 0 || b > 0;
 
 const overlaps = (a: LeaveLike, b: LeaveLike): boolean =>
   dayKeyOf(a.startDate) <= dayKeyOf(b.endDate) &&
@@ -228,13 +223,12 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
   // A count made before every request and calendar is here would be wrong, so
   // nothing is claimed until then.
   get isReady(): boolean {
-    let { entries, isLoading, meta } = this.args.requests;
+    let { requests } = this.args;
     return Boolean(
       this.year &&
       calendarsReady(this.year.calendars) &&
-      !isLoading &&
-      this.requests.length === entries.length &&
-      entries.length >= (meta?.page?.total ?? 0),
+      hasEveryResult(requests) &&
+      this.requests.length === requests.entries.length,
     );
   }
 
@@ -257,15 +251,13 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
         )
       : this.requests;
     return shown.map((card) => {
-      let year = yearFor(this.years, dayKeyOf(card.startDate));
+      let days = daysUsed(card, yearFor(this.years, dayKeyOf(card.startDate)));
       return {
         id: card.id,
         card,
         type: typeLabel(card.ptoType),
         range: rangeLabel(card),
-        days: calendarsReady(year?.calendars)
-          ? daysLabel(countLeave(card, daysOffIn(year?.calendars)).days.length)
-          : '—',
+        days: days === undefined ? '—' : daysLabel(days),
         state: card.state,
         note: card.declared
           ? 'Approved when filed'
@@ -744,7 +736,8 @@ interface LeaveApprovalsSignature {
 
 /**
  * The requests waiting on whoever is signed in. Draws nothing for someone who
- * manages nobody.
+ * manages nobody, unless the search for requests failed: that can't be told
+ * from having none, so the section stays and says so.
  */
 export class LeaveApprovals extends GlimmerComponent<LeaveApprovalsSignature> {
   team = operations<typeof LeaveYear>(LeaveYear).myTeam.query({});
@@ -755,6 +748,11 @@ export class LeaveApprovals extends GlimmerComponent<LeaveApprovalsSignature> {
   approved = operations<typeof LeaveRequest>(LeaveRequest).teamLeave.query({
     since: `${new Date().getFullYear() - 1}-01-01`,
   });
+
+  shows = (team: Results, queue: Results): boolean =>
+    team.entries.length > 0 ||
+    queue.entries.length > 0 ||
+    (!queue.isLoading && !hasEveryResult(queue));
 
   <template>
     {{#if @context.searchResultsComponent}}
@@ -768,7 +766,7 @@ export class LeaveApprovals extends GlimmerComponent<LeaveApprovalsSignature> {
           @overlays={{false}}
           as |queue|
         >
-          {{#if (either team.entries.length queue.entries.length)}}
+          {{#if (this.shows team queue)}}
             <@context.searchResultsComponent
               @query={{this.approved}}
               @overlays={{false}}
@@ -836,17 +834,25 @@ class ApprovalsBody extends GlimmerComponent<ApprovalsBodySignature> {
 
   // Part of the approved leave would show more days left than there are.
   get isReady(): boolean {
-    let { entries, isLoading, meta } = this.args.approved;
+    let { approved } = this.args;
     return (
-      !isLoading &&
-      this.approved.length === entries.length &&
-      entries.length >= (meta?.page?.total ?? 0)
+      hasEveryResult(approved) &&
+      this.approved.length === approved.entries.length
     );
+  }
+
+  get isQueueShort(): boolean {
+    let { queue } = this.args;
+    return !queue.isLoading && !hasEveryResult(queue);
   }
 
   get isLoadingQueue(): boolean {
     let { entries, isLoading } = this.args.queue;
     return isLoading || (this.queueCards?.cards ?? []).length < entries.length;
+  }
+
+  get isQueueClear(): boolean {
+    return !this.isQueueShort;
   }
 
   nameOf(userId: string | null | undefined): string {
@@ -865,10 +871,9 @@ class ApprovalsBody extends GlimmerComponent<ApprovalsBodySignature> {
         this.team.filter((y) => y.userId === card.userId),
         dayKeyOf(card.startDate),
       );
-      let counted = calendarsReady(year?.calendars);
-      let days = countLeave(card, daysOffIn(year?.calendars)).days.length;
+      let days = daysUsed(card, year);
       let left: number | undefined;
-      if (year && counted && this.isReady) {
+      if (year && days !== undefined && this.isReady) {
         let theirs = this.approved.filter((r) => r.userId === card.userId);
         let balance = balancesOf(year, theirs).find(
           (b) => b.type === card.ptoType,
@@ -886,7 +891,7 @@ class ApprovalsBody extends GlimmerComponent<ApprovalsBodySignature> {
         who: this.nameOf(card.userId),
         type: typeLabel(card.ptoType),
         range: rangeLabel(card),
-        days: counted ? daysLabel(days) : '—',
+        days: days === undefined ? '—' : daysLabel(days),
         left:
           left === undefined
             ? ''
@@ -977,12 +982,16 @@ class ApprovalsBody extends GlimmerComponent<ApprovalsBodySignature> {
         </ul>
       {{else if this.isLoadingQueue}}
         <p class='quiet' role='status'>Looking up requests…</p>
-      {{else}}
+      {{else if this.isQueueClear}}
         <EmptyState
           @size='s'
           @title='Nothing is waiting for you'
           @texture={{false}}
         />
+      {{/if}}
+      {{#if this.isQueueShort}}
+        <p class='quiet' role='status' data-test-queue-short>Not every request
+          could be loaded. Reload the page to try again.</p>
       {{/if}}
     </section>
     <style scoped>

@@ -2,7 +2,12 @@
 // to. A holiday counts from the day the calendar is published, on the day staff
 // were told, so moving and publishing it again moves every balance with it.
 
-import type { DayOff, DayOffLookup } from '../attendance/leave-days';
+import {
+  countLeave,
+  type DayOff,
+  type DayOffLookup,
+  type LeaveLike,
+} from '../attendance/leave-days';
 import {
   workWeekOf,
   type CalendarLike,
@@ -62,6 +67,45 @@ export function daysOffIn(calendars: LeaveCalendars): DayOffLookup | undefined {
       ? { name: weekday, holiday: false }
       : undefined;
   };
+}
+
+/**
+ * The days a request uses up, or undefined while that can't be known: no leave
+ * year covers it, or the year's calendars aren't here yet. Counting anyway would
+ * charge for weekends and holidays.
+ */
+export function daysUsed(
+  leave: LeaveLike,
+  year: { calendars?: LeaveCalendars } | undefined,
+): number | undefined {
+  return year && calendarsReady(year.calendars)
+    ? countLeave(leave, daysOffIn(year.calendars)).days.length
+    : undefined;
+}
+
+export interface Results {
+  entries: { id: string }[];
+  isLoading: boolean;
+  meta?: { page?: { total?: number }; incomplete?: boolean };
+  errors?: unknown[];
+}
+
+/**
+ * True once a search has answered with everything it matches. A failed search
+ * also stops loading and gives a total of 0.
+ */
+export function hasEveryResult({
+  entries,
+  isLoading,
+  meta,
+  errors,
+}: Results): boolean {
+  return (
+    !isLoading &&
+    !errors?.length &&
+    !meta?.incomplete &&
+    entries.length >= (meta?.page?.total ?? 0)
+  );
 }
 
 interface YearLike {
