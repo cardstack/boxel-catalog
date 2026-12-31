@@ -61,14 +61,9 @@ const FALLBACK: ListingTypeMeta = {
   colorVar: '--type-app',
 };
 
-// The pill row order on the storefront (App is implicit under "All", not a pill).
-export const PILL_TYPE_KEYS = [
-  'card',
-  'component',
-  'field',
-  'skill',
-  'theme',
-] as const;
+// The pill row order on the storefront, after "All". Themes and skills have
+// their own sections in the header nav instead.
+export const PILL_TYPE_KEYS = ['app', 'card', 'component', 'field'] as const;
 
 export function typeMetaForDisplayName(
   displayName: string | undefined,

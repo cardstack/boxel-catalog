@@ -41,6 +41,7 @@ export default class StorefrontHeader extends GlimmerComponent<StorefrontHeaderS
               @kind='text-only'
               @size='auto'
               class={{cn 'nav-link' is-active=(this.isActive tab.tabId)}}
+              aria-current={{if (this.isActive tab.tabId) 'true'}}
               data-test-storefront-tab={{tab.tabId}}
               {{on 'click' (fn @onSelectTab tab.tabId)}}
             >
@@ -161,12 +162,29 @@ export default class StorefrontHeader extends GlimmerComponent<StorefrontHeaderS
       }
 
       @container (max-width: 56rem) {
-        .nav {
-          display: none;
-        }
         .header-inner {
           padding: 0 var(--boxel-sp);
           gap: var(--boxel-sp);
+        }
+      }
+      /* The search gets a row of its own. */
+      @container (max-width: 40rem) {
+        .header-inner {
+          flex-wrap: wrap;
+          height: auto;
+          padding-block: var(--boxel-sp-xs);
+          row-gap: var(--boxel-sp-xs);
+        }
+        .nav {
+          margin-left: auto;
+        }
+        div.search {
+          width: 100%;
+        }
+      }
+      @container (max-width: 27rem) {
+        .brand-name {
+          display: none;
         }
       }
     </style>

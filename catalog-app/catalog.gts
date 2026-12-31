@@ -1,5 +1,6 @@
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { modifier } from 'ember-modifier';
 import { debounce } from 'lodash';
 
 import {
@@ -30,16 +31,14 @@ import { CardsGrid } from './components/grid';
 
 import { Listing } from './listing/listing';
 
+// The header's sections. The type pills filter the first one.
 const TAB_OPTIONS = [
-  { tabId: 'showcase', displayName: 'Showcase' },
-  { tabId: 'card', displayName: 'Cards' },
-  { tabId: 'field', displayName: 'Fields' },
-  { tabId: 'component', displayName: 'Components' },
-  { tabId: 'skill', displayName: 'Skills' },
+  { tabId: 'showcase', displayName: 'Catalog' },
   { tabId: 'theme', displayName: 'Themes' },
+  { tabId: 'skill', displayName: 'Skills' },
 ];
 
-// Showcase leaves these types to their own tabs.
+// The first section leaves these types to their own sections.
 const SHOWCASE_EXCLUDED_TABS = ['theme', 'skill'];
 
 const capitalize = (str: string) => str[0].toUpperCase() + str.slice(1);
@@ -47,6 +46,7 @@ const capitalize = (str: string) => str[0].toUpperCase() + str.slice(1);
 class Isolated extends Component<typeof Catalog> {
   tabFilterOptions = TAB_OPTIONS;
 
+  // A section of the header, or a type the pills narrow the first section to.
   @tracked activeTabId = 'showcase';
   @tracked searchValue: string | undefined = undefined;
   @tracked activeSort = GALLERY_SORT_OPTIONS[0];
@@ -55,7 +55,17 @@ class Isolated extends Component<typeof Catalog> {
     this.activeTabId = tabId;
   }
 
-  // Pill 'all' is the Showcase tab; the type pills mirror the nav tabs.
+  get activeSectionId() {
+    return SHOWCASE_EXCLUDED_TABS.includes(this.activeTabId)
+      ? this.activeTabId
+      : 'showcase';
+  }
+
+  get isCatalogSection() {
+    return this.activeSectionId === 'showcase';
+  }
+
+  // Pill 'all' is the whole first section.
   get activePillKey() {
     return this.activeTabId === 'showcase' ? 'all' : this.activeTabId;
   }
@@ -66,11 +76,6 @@ class Isolated extends Component<typeof Catalog> {
 
   @action setSort(option: (typeof GALLERY_SORT_OPTIONS)[number]) {
     this.activeSort = option;
-  }
-
-  // Showcase shows no pill for a type its grid leaves out.
-  get hiddenPillKeys() {
-    return this.activeTabId === 'showcase' ? SHOWCASE_EXCLUDED_TABS : [];
   }
 
   private debouncedSetSearchKey = debounce((value: string) => {
@@ -132,16 +137,33 @@ class Isolated extends Component<typeof Catalog> {
   }
 
   get isShowcaseView() {
-    return this.activeTabId === 'showcase' && !this.hasActiveFilters;
+    return this.isCatalogSection && !this.hasActiveFilters;
   }
 
   get galleryTitle() {
-    if (this.activeTabId === 'showcase') {
-      return 'The Catalog';
-    }
     let tab = this.tabFilterOptions.find((t) => t.tabId === this.activeTabId);
-    return tab ? tab.displayName : 'The Catalog';
+    return tab && !this.isCatalogSection ? tab.displayName : 'The Catalog';
   }
+
+  // A new section or search can add or remove the hero and leave a much
+  // shorter page, so it starts from the top of the gallery. Choosing a type
+  // doesn't move the page.
+  private landedOnce = false;
+  landOnGallery = modifier(
+    (
+      gallery: HTMLElement,
+      [_section, _search]: [string, string | undefined],
+    ) => {
+      if (!this.landedOnce) {
+        this.landedOnce = true;
+        return;
+      }
+      let scroller = gallery.closest<HTMLElement>('[data-catalog-scroller]');
+      if (scroller) {
+        scroller.scrollTop = gallery.offsetTop - scroller.offsetTop;
+      }
+    },
+  );
 
   private get realms() {
     return [this.args.model[realmURL]!];
@@ -177,7 +199,7 @@ class Isolated extends Component<typeof Catalog> {
       <:header>
         <StorefrontHeader
           @tabs={{this.tabFilterOptions}}
-          @activeTabId={{this.activeTabId}}
+          @activeTabId={{this.activeSectionId}}
           @onSelectTab={{this.setActiveTab}}
           @searchValue={{this.searchValue}}
           @onSearchInput={{this.onSearchInput}}
@@ -198,6 +220,7 @@ class Isolated extends Component<typeof Catalog> {
           <section
             class='gallery'
             data-catalog-gallery
+            {{this.landOnGallery this.activeSectionId this.searchValue}}
             data-test-catalog-gallery
           >
             <div class='gallery-head'>
@@ -210,7 +233,8 @@ class Isolated extends Component<typeof Catalog> {
                 class='gallery-toolbar'
                 @listingModule={{this.listingModule}}
                 @showcaseExcludedTypes={{SHOWCASE_EXCLUDED_TABS}}
-                @hiddenTypes={{this.hiddenPillKeys}}
+                @showTypes={{this.isCatalogSection}}
+                @searchFilter={{this.searchFilter}}
                 @activeType={{this.activePillKey}}
                 @onSelectType={{this.selectPill}}
                 @activeSort={{this.activeSort}}
@@ -253,10 +277,15 @@ class Isolated extends Component<typeof Catalog> {
         font-family: var(--font-sans, 'IBM Plex Sans', sans-serif);
       }
 
+      /* A definite height, for the gallery's to be a share of. The sections
+         run past it. */
       .storefront-body {
-        min-height: 100%;
+        height: 100%;
       }
+      /* Fills the view however few listings it shows, so the page never gets
+         too short to stay where it is when the type changes. */
       .gallery {
+        min-height: 100%;
         padding: 3rem 2rem 5.625rem;
         scroll-margin-top: 0;
       }
