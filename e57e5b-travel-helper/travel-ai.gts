@@ -900,15 +900,19 @@ export async function plan(
   };
 }
 
-// things made from photos in the last minute and a half, by name and
-// category: the index can lag behind the camera, and a thing seen in two
-// quick frames must not become two things. A new thing is claimed before its
-// writes start and holds its Thing and line once both are saved; a claim
-// whose writes failed is dropped, so the next photo makes it again.
+// things made from photos in the last minute and a half: the index can lag
+// behind the camera, and a thing seen in two quick frames must not become two
+// things. Each entry is found by name and category and, once it has a Thing,
+// by the Thing's id too, so a frame that matches the new Thing by id finds it.
+// An entry is busy while its writes run (another frame waits for it). When
+// its writes end, an entry with nothing saved is dropped, so the next photo
+// makes it again; one whose Thing saved but whose line didn't stays, so the
+// retry writes only the line and never a second Thing.
 export interface Made {
   at: number;
   thing?: any;
   item?: any;
+  busy?: boolean;
 }
 export class JustMade {
   private made = new Map<string, Made>();
@@ -917,32 +921,68 @@ export class JustMade {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, ' ')
       .trim()}|${category || 'other'}`;
-  // `indexed`: whether the index has that line yet
-  find(name: string, category: string, indexed: (id: string) => boolean) {
-    const k = this.key(name, category);
+  private thingKey = (id: string) => `thing:${id}`;
+  private live(k: string, indexed: (id: string) => boolean) {
     const hit = this.made.get(k);
     if (!hit) return null;
-    // once the index has it, the usual matching takes over
+    // once the index has the line, the usual matching takes over
     if (
-      Date.now() - hit.at > (hit.item ? 90_000 : 30_000) ||
+      (!hit.busy &&
+        Date.now() - hit.at > (hit.item || hit.thing ? 90_000 : 30_000)) ||
       (hit.item && indexed(hit.item.id))
     ) {
-      this.made.delete(k);
+      this.forget(hit);
       return null;
     }
     return hit;
   }
+  // `indexed`: whether the index has that line yet
+  find(name: string, category: string, indexed: (id: string) => boolean) {
+    return this.live(this.key(name, category), indexed);
+  }
+  findThing(id: string, indexed: (id: string) => boolean) {
+    return id ? this.live(this.thingKey(id), indexed) : null;
+  }
+  // a new thing, claimed before its first write; a Thing left without its
+  // line by a failed write is picked up again
   claim(name: string, category: string): Made {
-    const entry: Made = { at: Date.now() };
-    this.made.set(this.key(name, category), entry);
+    const k = this.key(name, category);
+    const old = this.made.get(k);
+    if (old?.thing && !old.item && !old.busy) return this.reuse(old);
+    const entry: Made = { at: Date.now(), busy: true };
+    this.made.set(k, entry);
     return entry;
   }
-  remember(name: string, category: string, thing: any, item: any) {
-    this.made.set(this.key(name, category), { at: Date.now(), thing, item });
+  // a Thing they already own, joining this trip
+  claimThing(thing: any): Made {
+    const old = this.made.get(this.thingKey(thing.id));
+    if (old && !old.item && !old.busy) return this.reuse(old);
+    const entry: Made = { at: Date.now(), busy: true };
+    this.saved(entry, thing);
+    this.made.set(this.key(thing.name, thing.category), entry);
+    return entry;
   }
-  // a claim that never got its line: its writes failed
-  drop(entry: Made) {
-    if (entry.item) return;
+  // the Thing is saved: from now on a retry reuses it
+  saved(entry: Made, thing: any) {
+    entry.thing = thing;
+    this.made.set(this.thingKey(thing.id), entry);
+  }
+  // the line is saved too
+  done(entry: Made, item: any) {
+    entry.item = item;
+    entry.at = Date.now();
+  }
+  // the writes ended, saved or not
+  release(entry: Made) {
+    entry.busy = false;
+    if (!entry.item && !entry.thing) this.forget(entry);
+  }
+  private reuse(entry: Made) {
+    entry.busy = true;
+    entry.at = Date.now();
+    return entry;
+  }
+  private forget(entry: Made) {
     for (const [k, v] of this.made) if (v === entry) this.made.delete(k);
   }
 }

@@ -143,30 +143,89 @@ export function runTests() {
       );
     });
 
-    test('a scan whose cutout upload failed is made again by the next photo', async function (assert) {
-      const made = new JustMade();
-      const saved: { id: string }[] = [];
-      let uploadFails = true;
-      const indexed = () => false; // the index hasn't caught up yet
-      // the scan's path for a new thing: claim, upload the cutout, write the cards
-      const scan = async () => {
-        if (made.find('Grey beanie', 'wardrobe', indexed)) return 'seen';
-        const claim = made.claim('Grey beanie', 'wardrobe');
+    // the scan's write path in trip.gts, with the index held back: `owned`
+    // is what the index lists as theirs, `lines` what it lists on this trip
+    function scanner(made: JustMade) {
+      const things: { id: string; name: string }[] = [];
+      const lines: { id: string; thing: string }[] = [];
+      const fail = { upload: false, line: false };
+      const indexed = () => false;
+      // `match`: the Thing id the AI matched, if any
+      const scan = async (match: string | null = null) => {
+        const th = match ? things.find((t) => t.id === match) : null;
+        const recent = th
+          ? made.findThing(th.id, indexed)
+          : made.find('Grey beanie', 'wardrobe', indexed);
+        if (recent?.item) return 'seen';
+        if (recent?.busy) return 'dup';
+        const claim = th
+          ? made.claimThing(th)
+          : made.claim('Grey beanie', 'wardrobe');
         try {
-          if (uploadFails) throw new Error('upload rejected');
-          const item = { id: `PackItem/${saved.length + 1}` };
-          saved.push(item);
-          Object.assign(claim, { thing: { id: 'Thing/1' }, item });
-          return 'new';
+          await Promise.resolve(); // the cutout upload
+          if (fail.upload) throw new Error('upload rejected');
+          let thing = claim.thing;
+          if (!thing) {
+            thing = { id: `Thing/${things.length + 1}`, name: 'Grey beanie' };
+            things.push(thing);
+            made.saved(claim, thing);
+          }
+          if (fail.line) throw new Error('line rejected');
+          const item = { id: `PackItem/${lines.length + 1}`, thing: thing.id };
+          lines.push(item);
+          made.done(claim, item);
+          return th ? 'joins' : 'new';
         } finally {
-          made.drop(claim);
+          made.release(claim);
         }
       };
+      return { scan, things, lines, fail };
+    }
+
+    test('a scan whose cutout upload failed is made again by the next photo', async function (assert) {
+      const { scan, things, lines, fail } = scanner(new JustMade());
+      fail.upload = true;
       await assert.rejects(scan(), /upload rejected/);
-      uploadFails = false;
+      fail.upload = false;
       assert.strictEqual(await scan(), 'new', 'the retry saves it');
       assert.strictEqual(await scan(), 'seen', 'a third frame is the same one');
-      assert.strictEqual(saved.length, 1);
+      assert.strictEqual(things.length, 1);
+      assert.strictEqual(lines.length, 1);
+    });
+
+    test('a line that failed to save is retried without a second Thing', async function (assert) {
+      const { scan, things, lines, fail } = scanner(new JustMade());
+      fail.line = true;
+      await assert.rejects(scan(), /line rejected/);
+      assert.strictEqual(things.length, 1, 'the Thing saved');
+      fail.line = false;
+      assert.strictEqual(await scan(), 'new', 'the retry writes the line');
+      assert.strictEqual(things.length, 1, 'still one Thing');
+      assert.strictEqual(lines.length, 1);
+      assert.strictEqual(lines[0].thing, things[0].id, 'linked to that Thing');
+      // the AI may match the new Thing by id before its line is indexed
+      assert.strictEqual(await scan(things[0].id), 'seen');
+      assert.strictEqual(lines.length, 1);
+    });
+
+    test('an owned Thing seen in two frames joins the trip once', async function (assert) {
+      const made = new JustMade();
+      const { scan, things, lines } = scanner(made);
+      things.push({ id: 'Thing/owned', name: 'Grey beanie' });
+      assert.strictEqual(await scan('Thing/owned'), 'joins');
+      // the index still lists it as "owned, not on this list"
+      assert.strictEqual(await scan('Thing/owned'), 'seen');
+      assert.strictEqual(lines.length, 1, 'one trip entry');
+      // two frames read at once: the second waits for the first
+      const made2 = new JustMade();
+      const two = scanner(made2);
+      two.things.push({ id: 'Thing/owned', name: 'Grey beanie' });
+      const [a, b] = await Promise.all([
+        two.scan('Thing/owned'),
+        two.scan('Thing/owned'),
+      ]);
+      assert.deepEqual([a, b].sort(), ['dup', 'joins']);
+      assert.strictEqual(two.lines.length, 1);
     });
 
     test('the prompts assume no home country or party size', function (assert) {

@@ -2304,18 +2304,24 @@ class TripView extends Component<typeof Trip> {
     const away = mode === 'away';
     const plan = res.items.map((s) => {
       const m = this.resolveMatch(s.match);
-      // made from a photo a moment ago and not back from the index yet: the
-      // same thing again, not a new one
+      // made or joined from a photo a moment ago and not back from the index
+      // yet: the same thing again, not a new one. A Thing they own still
+      // looks "not on this list" until its new line is indexed, so a match by
+      // Thing id checks the recent entries too.
+      const indexed = (id: string) => this.items.some((x) => x.id === id);
       const recent =
-        !m.it && !m.th && !away
-          ? this.justMade.find(s.name, s.category, (id) =>
-              this.items.some((x) => x.id === id),
-            )
-          : null;
+        m.it || away
+          ? null
+          : m.th
+            ? this.justMade.findThing(m.th.id, indexed)
+            : this.justMade.find(s.name, s.category, indexed);
       const it = m.it ?? recent?.item ?? null;
       const th = m.th;
-      const t = it ? (this.thingOf(it) ?? recent?.thing ?? null) : (th ?? null);
-      if (recent && !recent.item)
+      // a Thing whose line failed to save: the retry writes only the line
+      const t = it
+        ? (this.thingOf(it) ?? recent?.thing ?? null)
+        : (th ?? recent?.thing ?? null);
+      if (recent?.busy && !recent.item)
         return { s, it, th, t, kind: 'dup', name: s.name, cut: false };
       // new: never seen; off: taken off this trip; found: a need filled;
       // joins: theirs from an earlier trip, not on this list yet
@@ -2335,8 +2341,7 @@ class TripView extends Component<typeof Trip> {
             ? 'joins'
             : 'new';
       const name = it ? this.view(it).name : (th?.name ?? s.name);
-      const cut =
-        kind !== 'off' && Boolean(s.box) && (kind === 'new' || !t?.photo);
+      const cut = kind !== 'off' && Boolean(s.box) && !t?.photo;
       return { s, it, th, t, kind, name, cut };
     });
     if (view)
@@ -2383,7 +2388,11 @@ class TripView extends Component<typeof Trip> {
       if (kind === 'off' || kind === 'dup') continue; // taken off the list, or being made by another photo
       // claimed before the first wait, so a photo read meanwhile doesn't make it too
       const claim =
-        kind === 'new' ? this.justMade.claim(s.name, s.category) : null;
+        kind === 'new'
+          ? this.justMade.claim(s.name, s.category)
+          : kind === 'joins'
+            ? this.justMade.claimThing(th)
+            : null;
       try {
         const c = cut ? await cutout(blob, s.box!) : null;
         const look = c
@@ -2461,8 +2470,8 @@ class TripView extends Component<typeof Trip> {
             },
             th.id,
           );
+          this.justMade.done(claim!, card);
           if (look && !th.photo) await this.addLook(th, look);
-          this.justMade.remember(th.name, th.category, th, card);
           found.push(`✓ ${th.name} (theirs)`);
           this.say(
             `${packing ? 'Packed' : 'On the list'}: ${th.name} (from an earlier trip)`,
@@ -2470,17 +2479,24 @@ class TripView extends Component<typeof Trip> {
             card.id,
           );
         } else {
-          const thing = await this.addThing(
-            {
-              name: s.name,
-              category: s.category,
-              litres: s.litres || null,
-              kg: s.kg || null,
-              seenAt: takenAt,
-            },
-            look,
-            keepNote(s.note),
-          );
+          // a retry after a failed line write keeps the Thing it saved
+          let thing = claim!.thing;
+          if (!thing) {
+            thing = await this.addThing(
+              {
+                name: s.name,
+                category: s.category,
+                litres: s.litres || null,
+                kg: s.kg || null,
+                seenAt: takenAt,
+              },
+              look,
+              keepNote(s.note),
+            );
+            this.justMade.saved(claim!, thing);
+          } else if (look && !thing.photo) {
+            await this.addLook(thing, look);
+          }
           const card = await this.addItem(
             {
               name: s.name,
@@ -2492,7 +2508,7 @@ class TripView extends Component<typeof Trip> {
             },
             thing.id,
           );
-          if (claim) Object.assign(claim, { thing, item: card });
+          this.justMade.done(claim!, card);
           found.push(
             `+ ${s.name}${s.qty > 1 ? ` ×${s.qty}` : ''} (${s.category})`,
           );
@@ -2503,8 +2519,9 @@ class TripView extends Component<typeof Trip> {
           );
         }
       } finally {
-        // a cutout or card that didn't save: the next photo makes it again
-        if (claim) this.justMade.drop(claim);
+        // nothing saved: the next photo makes it again; a Thing saved without
+        // its line: the next photo writes only the line
+        if (claim) this.justMade.release(claim);
       }
     }
     await this.addCard('Snap', {
