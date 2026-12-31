@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Pick one body part. What can it help you do?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "openEnded": true,
+      "choices": []
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

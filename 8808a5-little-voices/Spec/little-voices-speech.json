@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Speech\n\nSays a word or a lyric line aloud with the browser's speech voice. Used by the songs, symbols and choice boards.\n\nA helper module of Little Voices; the cards import it by relative path.\n",
+      "ref": {
+        "module": "../little-voices/speech",
+        "name": "speak"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Speech",
+      "cardDescription": "Says a word or a lyric line aloud with the browser's speech voice. Used by the songs, symbols and choice boards.",
+      "cardInfo": {
+        "name": "Speech",
+        "summary": "Says a word or a lyric line aloud with the browser's speech voice. Used by the songs, symbols and choice boards."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

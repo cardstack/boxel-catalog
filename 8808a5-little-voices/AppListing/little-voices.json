@@ -1,0 +1,123 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Little Voices",
+      "summary": "Sing-along songs and nursery rhymes with AAC picture symbols, for children ages 3–7 and every kind of voice. Each song is a card: lyrics with picture-marked key words, a flip book, a melody player, picture games, questions at three levels and printable worksheets. Open the library to browse songs by category or month, tap a picture to hear its word, and answer the questions at the AAC, Regular or Advanced level. Two songs come with it; add your own and they appear in the library. Pictograms by Sergio Palao, ARASAAC (CC BY-NC-SA 4.0).",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": "../outputs/little-voices.png",
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/little-voices-library"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/little-voices-activity"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/little-voices-choice-board"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/little-voices-symbol"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../little-voices/ActivityLibrary/little-voices"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/community"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/user-contributed"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/education-courses"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/family-relationships"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../outputs/little-voices.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../ListingImages/little-voices.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../ListingImages/little-voices-song.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../outputs/little-voices.png"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/little-voices-speech"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/little-voices-sounds"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/little-voices-melody"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/little-voices-worksheet-pdf"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../little-voices/AacActivity/the-itsy-bitsy-spider"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../little-voices/AacActivity/head-shoulders-knees-and-toes"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

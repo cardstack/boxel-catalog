@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "label": "cow",
+      "wordClass": "thing",
+      "alsoMatches": [
+        "cows"
+      ],
+      "pictogramURL": "https://static.arasaac.org/pictograms/2609/2609_500.png",
+      "attribution": "Pictogram by Sergio Palao · ARASAAC (arasaac.org), CC BY-NC-SA 4.0"
+    },
+    "relationships": {
+      "picture": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-symbol",
+        "name": "AacSymbol"
+      }
+    }
+  }
+}

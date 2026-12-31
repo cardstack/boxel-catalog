@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Why do we sing it faster each time?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "openEnded": false,
+      "choices": [
+        {
+          "label": "To make it a fun challenge",
+          "isCorrect": true
+        },
+        {
+          "label": "Because the song is too long",
+          "isCorrect": false
+        },
+        {
+          "label": "To make it quieter",
+          "isCorrect": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

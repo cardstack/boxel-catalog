@@ -1,0 +1,238 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "title": "Head, Shoulders, Knees and Toes",
+      "occasion": "Nursery rhyme · Sung to “There Is a Tavern in the Town”",
+      "lines": [
+        "*Head*, *shoulders*, knees and toes, knees and toes,",
+        "Head, shoulders, *knees* and *toes*, knees and toes,",
+        "And *eyes* and *ears* and *mouth* and *nose*,",
+        "*Head*, *shoulders*, *knees* and *toes*, knees and toes!"
+      ],
+      "teacherNotes": "**Touch each body part as you sing it.** Sing it once slowly, then again a little faster, then super fast — kids love the challenge. For a learner who can't reach their toes, touching the picture on the page counts.\n\n**Ask** — *What do we see with?*, *hear with?*, *smell with?* — point to the body part together after each answer.\n\n**Talk** — open board for comments: *more*, *faster*, *again*, *my turn*, *all done*.\n\n**Try a silent round** — sing it again but leave out *head* (just touch it), then leave out *shoulders* too, and so on.",
+      "defaultLevel": "aac",
+      "tune": "tavern-in-the-town",
+      "categories": [
+        "nursery",
+        "movement"
+      ]
+    },
+    "relationships": {
+      "vocabulary.0": {
+        "links": {
+          "self": "../AacSymbol/head"
+        }
+      },
+      "vocabulary.1": {
+        "links": {
+          "self": "../AacSymbol/shoulder"
+        }
+      },
+      "vocabulary.2": {
+        "links": {
+          "self": "../AacSymbol/knee"
+        }
+      },
+      "vocabulary.3": {
+        "links": {
+          "self": "../AacSymbol/toes"
+        }
+      },
+      "vocabulary.4": {
+        "links": {
+          "self": "../AacSymbol/eye"
+        }
+      },
+      "vocabulary.5": {
+        "links": {
+          "self": "../AacSymbol/ear"
+        }
+      },
+      "vocabulary.6": {
+        "links": {
+          "self": "../AacSymbol/mouth"
+        }
+      },
+      "vocabulary.7": {
+        "links": {
+          "self": "../AacSymbol/nose"
+        }
+      },
+      "vocabulary.8": {
+        "links": {
+          "self": "../AacSymbol/i"
+        }
+      },
+      "vocabulary.9": {
+        "links": {
+          "self": "../AacSymbol/you"
+        }
+      },
+      "vocabulary.10": {
+        "links": {
+          "self": "../AacSymbol/want"
+        }
+      },
+      "vocabulary.11": {
+        "links": {
+          "self": "../AacSymbol/like"
+        }
+      },
+      "vocabulary.12": {
+        "links": {
+          "self": "../AacSymbol/more"
+        }
+      },
+      "vocabulary.13": {
+        "links": {
+          "self": "../AacSymbol/again"
+        }
+      },
+      "vocabulary.14": {
+        "links": {
+          "self": "../AacSymbol/all-done"
+        }
+      },
+      "vocabulary.15": {
+        "links": {
+          "self": "../AacSymbol/my-turn"
+        }
+      },
+      "vocabulary.16": {
+        "links": {
+          "self": "../AacSymbol/help"
+        }
+      },
+      "vocabulary.17": {
+        "links": {
+          "self": "../AacSymbol/stop"
+        }
+      },
+      "vocabulary.18": {
+        "links": {
+          "self": "../AacSymbol/happy"
+        }
+      },
+      "vocabulary.19": {
+        "links": {
+          "self": "../AacSymbol/sing"
+        }
+      },
+      "choiceBoards.0": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-aac-see"
+        }
+      },
+      "choiceBoards.1": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-aac-hear"
+        }
+      },
+      "choiceBoards.2": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-aac-smell"
+        }
+      },
+      "choiceBoards.3": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-aac-eat"
+        }
+      },
+      "choiceBoards.4": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-aac-top"
+        }
+      },
+      "choiceBoards.5": {
+        "links": {
+          "self": "../AacChoiceBoard/sing-again"
+        }
+      },
+      "choiceBoards.6": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-reg-after-head"
+        }
+      },
+      "choiceBoards.7": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-reg-bottom"
+        }
+      },
+      "choiceBoards.8": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-reg-how-many-eyes"
+        }
+      },
+      "choiceBoards.9": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-reg-hear"
+        }
+      },
+      "choiceBoards.10": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-reg-not-in"
+        }
+      },
+      "choiceBoards.11": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-reg-first"
+        }
+      },
+      "choiceBoards.12": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-adv-rhyme"
+        }
+      },
+      "choiceBoards.13": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-adv-faster"
+        }
+      },
+      "choiceBoards.14": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-adv-bend"
+        }
+      },
+      "choiceBoards.15": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-adv-face"
+        }
+      },
+      "choiceBoards.16": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-adv-new-line"
+        }
+      },
+      "choiceBoards.17": {
+        "links": {
+          "self": "../AacChoiceBoard/hs-adv-part"
+        }
+      },
+      "coverImage": {
+        "links": {
+          "self": "../covers/head-shoulders-knees-and-toes.svg"
+        }
+      },
+      "shareImage": {
+        "links": {
+          "self": "../covers/share/head-shoulders-knees-and-toes.png"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/little-voices"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-activity",
+        "name": "AacActivity"
+      }
+    }
+  }
+}
