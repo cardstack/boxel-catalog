@@ -122,7 +122,7 @@ export function runTests() {
       );
 
       await fillIn(
-        '[data-test-image-source-url-input] input',
+        '[data-test-image-source-url-input]',
         'https://example.com/added.jpg',
       );
       await click('[data-test-image-source-url-add]');
@@ -169,7 +169,7 @@ export function runTests() {
       let labels = findAll(
         '[data-test-image-source-edit] label',
       ) as HTMLLabelElement[];
-      let inputs = findAll('[data-test-image-source-url-input] input');
+      let inputs = findAll('[data-test-image-source-url-input]');
       assert.strictEqual(inputs.length, 2, 'both editors show a url input');
       assert.true(labels[0].control === inputs[0], 'the first label');
       assert.true(labels[1].control === inputs[1], 'the second label');

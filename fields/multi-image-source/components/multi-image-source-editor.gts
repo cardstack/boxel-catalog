@@ -29,33 +29,32 @@ const UrlAddForm: TemplateOnlyComponent<UrlAddFormSignature> = <template>
   <form class='url-form' {{on 'submit' @onSubmit}}>
     {{#let (uniqueId) as |urlId|}}
       <label class='visually-hidden' for={{urlId}}>Image URL</label>
-      <div data-test-multi-image-source-url-input>
-        <Input
-          @controlId={{urlId}}
-          @placeholder='Paste image URL…'
-          @value={{@urlDraft}}
-          @onInput={{@onUrlInput}}
-        >
-          <:prefix>
-            <LinkIcon
-              class='url-icon'
-              width='14'
-              height='14'
-              aria-hidden='true'
-            />
-          </:prefix>
-          <:suffix>
-            <PretButton
-              type='submit'
-              @tone='primary'
-              @appearance='plain'
-              data-test-multi-image-source-url-add
-            >
-              Add
-            </PretButton>
-          </:suffix>
-        </Input>
-      </div>
+      <Input
+        @controlId={{urlId}}
+        @placeholder='Paste image URL…'
+        @value={{@urlDraft}}
+        @onInput={{@onUrlInput}}
+        data-test-multi-image-source-url-input
+      >
+        <:prefix>
+          <LinkIcon
+            class='url-icon'
+            width='14'
+            height='14'
+            aria-hidden='true'
+          />
+        </:prefix>
+        <:suffix>
+          <PretButton
+            type='submit'
+            @tone='primary'
+            @appearance='plain'
+            data-test-multi-image-source-url-add
+          >
+            Add
+          </PretButton>
+        </:suffix>
+      </Input>
     {{/let}}
   </form>
   <style scoped>
