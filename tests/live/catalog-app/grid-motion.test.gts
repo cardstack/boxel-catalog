@@ -94,24 +94,42 @@ export function runTests() {
       assert.deepEqual([top('a'), top('b')], before);
     });
 
-    test('a second change carries on a fade that is part-way through', async function (assert) {
-      state.tiles = ['a', 'b', 'c'];
+    test('tiles arrive and leave at once while the others glide', async function (assert) {
+      let [first, second] = [top('a'), top('b')];
+      state.tiles = ['c', 'a'];
+      await settled();
+
+      await seekTo(0.05);
+      assert.true(top('a') > first && top('a') < second, 'one tile glides');
+      assert.strictEqual(top('c'), first, 'the new tile is in its place');
+      assert.strictEqual(opacity('c'), 1, 'the new tile is opaque');
+      assert.strictEqual(orphanCount(), 0, 'the tile that left is gone');
+    });
+
+    test('nothing animates when every tile is replaced', async function (assert) {
+      let [first, second] = [top('a'), top('b')];
+      state.tiles = ['c', 'd'];
+      await settled();
+
+      await seekTo(0);
+      assert.deepEqual([top('c'), top('d')], [first, second], 'in place');
+      assert.deepEqual([opacity('c'), opacity('d')], [1, 1], 'opaque');
+      assert.strictEqual(orphanCount(), 0, 'the old tiles are gone');
+    });
+
+    test('a second change starts from where the tiles are', async function (assert) {
+      state.tiles = ['b', 'a'];
       await settled();
       await seekTo(0.05);
-      let before = opacity('c');
-      assert.true(before > 0.7 && before < 1, 'the new tile is fading in');
+      let before = top('a');
 
-      state.tiles = ['c', 'a'];
+      state.tiles = ['a', 'b'];
       await settled();
       await seekTo(0);
       assert.true(
-        Math.abs(opacity('c') - before) < 0.05,
-        `carries on from ${before}, and is ${opacity('c')}`,
+        Math.abs(top('a') - before) <= 1,
+        `carries on from ${before}, and is at ${top('a')}`,
       );
-      assert.strictEqual(orphanCount(), 1, 'the tile that left is fading out');
-
-      await seekTo(1);
-      assert.strictEqual(opacity('c'), 1, 'ends opaque');
     });
   });
 }

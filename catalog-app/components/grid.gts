@@ -150,10 +150,8 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
 
       /* Card chrome lives on the grid cell (the fitted template must not own
          radius/background/shadow per delegated-render-control). Height comes
-         from a landscape aspect-ratio so cards stay short and responsive.
-         Selected without the list, which a tile is moved out of to fade away. */
-      .grid-view-container {
-        list-style: none;
+         from a landscape aspect-ratio so cards stay short and responsive. */
+      .cards.grid-view .grid-view-container {
         aspect-ratio: 4 / 3;
         border-radius: 1rem;
         overflow: hidden;
@@ -165,12 +163,12 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
           box-shadow 160ms ease;
       }
       @media (hover: hover) {
-        .grid-view-container:hover {
+        .cards.grid-view .grid-view-container:hover {
           box-shadow: var(--shadow-lg, 0 26px 44px -22px rgba(0, 0, 0, 0.45));
         }
       }
       @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-        .grid-view-container:hover {
+        .cards.grid-view .grid-view-container:hover {
           translate: 0 -4px;
         }
       }
@@ -207,8 +205,7 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
         cursor: pointer;
       }
 
-      .cards :deep(.field-component-card.fitted-format),
-      .grid-view-container :deep(.field-component-card.fitted-format) {
+      .cards :deep(.field-component-card.fitted-format) {
         height: 100%;
       }
 
