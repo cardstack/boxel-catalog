@@ -1710,6 +1710,98 @@ export function runTests() {
         );
       });
 
+      test('while a workspace is being created, neither button starts another', async function (assert) {
+        let listing = `[data-test-card="${catalogRealmAuthorListingId}"]`;
+        let button = (name: string) =>
+          `${listing} [data-test-catalog-listing-action="${name}"]`;
+        let createRealmCalls = 0;
+        let release!: () => void;
+        let held = new Promise<void>((resolve) => (release = resolve));
+        getService('realm-server').createRealm = async () => {
+          createRealmCalls++;
+          await held;
+          return new URL(newWorkspaceURL);
+        };
+        let installs = 0;
+        let { virtualNetwork } = getService('network');
+        let countInstalls = async (request: Request) => {
+          if (request.url === `${newWorkspaceURL}_atomic`) {
+            installs++;
+          }
+          return null;
+        };
+        virtualNetwork.mount(countInstalls, { prepend: true });
+        try {
+          await openRemixMenu('Remix');
+          // Not awaited while the create is held: a click resolves only once
+          // the app settles.
+          let clicks = [click(newWorkspaceItem)];
+          await waitUntil(() => createRealmCalls === 1 && !find(menu));
+          for (let name of ['Remix', 'Remix into my realm']) {
+            await waitFor(
+              `${button(name)} [data-test-boxel-button-loading-indicator]`,
+            );
+            clicks.push(click(button(name)));
+            await waitFor(newWorkspaceItem);
+            clicks.push(click(newWorkspaceItem));
+            await waitUntil(() => !find(menu));
+          }
+          release();
+          await Promise.all(clicks);
+          let state = getService('operator-mode-state-service');
+          await waitUntil(() => state.state.submode === 'code', {
+            timeout: 30_000,
+            timeoutMessage: 'the remix did not open code mode',
+          });
+          await settled();
+          assert.strictEqual(createRealmCalls, 1, 'one workspace was created');
+          assert.strictEqual(installs, 1, 'the listing was remixed once');
+        } finally {
+          release();
+          virtualNetwork.unmount(countInstalls);
+        }
+      });
+
+      test('only the latest failure shows, whichever kind it is', async function (assert) {
+        getService('realm-server').createRealm = async () => {
+          throw new Error('realm creation refused');
+        };
+        let { virtualNetwork } = getService('network');
+        let refuseWrite = async (request: Request) =>
+          request.url === `${testDestinationRealmURL}_atomic`
+            ? new Response(
+                JSON.stringify({ errors: [{ detail: 'write refused' }] }),
+                { status: 500 },
+              )
+            : null;
+        virtualNetwork.mount(refuseWrite, { prepend: true });
+        let listing = `[data-test-card="${catalogRealmAuthorListingId}"]`;
+        let panelButton = `${listing} [data-test-catalog-listing-action="Remix into my realm"]`;
+        let titleRowButton = `${listing} [data-test-catalog-listing-action="Remix"]`;
+        let existingItem = `${menu} [data-test-boxel-menu-item-text="Test Workspace B"]`;
+        let remixError = '[data-test-catalog-listing-action-error]';
+        let createError = '[data-test-catalog-listing-create-workspace-error]';
+        try {
+          await openRemixMenu('Remix');
+          await click(existingItem);
+          await waitFor(remixError, { timeout: 30_000 });
+
+          await click(panelButton);
+          await waitFor(newWorkspaceItem);
+          await click(newWorkspaceItem);
+          await waitFor(createError);
+          assert.dom(remixError).doesNotExist('the create cleared it');
+
+          await click(titleRowButton);
+          await waitFor(existingItem);
+          await click(existingItem);
+          await waitFor(remixError, { timeout: 30_000 });
+          assert.dom(createError).doesNotExist('the remix cleared it');
+        } finally {
+          virtualNetwork.unmount(refuseWrite);
+        }
+      });
+
       test('a failed create keeps the listing open and says so', async function (assert) {
         getService('realm-server').createRealm = async () => {
           throw new Error('realm creation refused');

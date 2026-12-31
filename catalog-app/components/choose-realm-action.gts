@@ -1,7 +1,6 @@
 import GlimmerComponent from '@glimmer/component';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
-import { tracked } from '@glimmer/tracking';
 
 import {
   BoxelDropdown,
@@ -17,10 +16,10 @@ import { Alert } from '@cardstack/pretui/components/alert';
 import { task } from 'ember-concurrency';
 
 // A failed attempt: the `@name` of the button it ran through, and the
-// workspace it failed for.
+// workspace it failed for. No workspace means that creating one failed.
 export interface ChooseRealmActionFailure {
   action: string;
-  realmName: string;
+  realmName?: string;
 }
 
 interface ChooseRealmActionSignature {
@@ -36,6 +35,10 @@ interface ChooseRealmActionSignature {
     // share it: an attempt through any of them clears the alert on all.
     failure?: ChooseRealmActionFailure;
     onFailureChange?: (failure: ChooseRealmActionFailure | undefined) => void;
+    // The owner holds this too, so that only one of the buttons sharing it
+    // creates a workspace at a time.
+    isCreatingWorkspace: boolean;
+    onCreatingWorkspaceChange: (isCreating: boolean) => void;
     context?: CardContext;
     size?: 'extra-small';
     hide?: boolean;
@@ -93,15 +96,16 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     return options;
   }
 
-  @tracked createWorkspaceFailed = false;
-
   // The host names the new workspace and opens it.
   createWorkspace = task(async (opts?: { thenRunAction?: boolean }) => {
-    let commandContext = this.args.context?.commandContext;
-    if (!commandContext) {
+    let { name, context, onFailureChange, onCreatingWorkspaceChange } =
+      this.args;
+    let commandContext = context?.commandContext;
+    if (!commandContext || this.args.isCreatingWorkspace) {
       return;
     }
-    this.createWorkspaceFailed = false;
+    onCreatingWorkspaceChange(true);
+    onFailureChange?.(undefined);
     try {
       if (opts?.thenRunAction) {
         await this.createWorkspaceAndRunAction(commandContext);
@@ -110,7 +114,9 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
       }
     } catch (error) {
       console.error('Creating a workspace to remix into failed', error);
-      this.createWorkspaceFailed = true;
+      onFailureChange?.({ action: name });
+    } finally {
+      onCreatingWorkspaceChange(false);
     }
   });
 
@@ -141,7 +147,7 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
   }
 
   get isBusy() {
-    return this.runAction.isRunning || this.createWorkspace.isRunning;
+    return this.runAction.isRunning || this.args.isCreatingWorkspace;
   }
 
   // this is neeeded to prevent click on the remix/build button
@@ -153,10 +159,10 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     e.stopPropagation();
   }
 
-  // Name of the workspace the last attempt through this button failed for.
-  get failedRealmName() {
+  // The last attempt, if it failed and was made through this button.
+  get failure() {
     let failure = this.args.failure;
-    return failure?.action === this.args.name ? failure.realmName : undefined;
+    return failure?.action === this.args.name ? failure : undefined;
   }
 
   runAction = task(async (realm: string) => {
@@ -168,7 +174,7 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
       this.args.onFailureChange?.({
         action: this.args.name,
         realmName:
-          this.args.writableRealms.find((r) => r.url === realm)?.name ??
+          this.args.writableRealms.find((r) => r.url === realm)?.name ||
           'that workspace',
       });
     }
@@ -199,24 +205,23 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
           />
         </:content>
       </BoxelDropdown>
-      {{#if this.createWorkspaceFailed}}
-        <Alert
-          class='action-error'
-          @tone='danger'
-          data-test-catalog-listing-create-workspace-error={{@name}}
-        >
-          Couldn't create a workspace. Try again.
-        </Alert>
-      {{/if}}
-      {{#if this.failedRealmName}}
+      {{#if this.failure.realmName}}
         <Alert
           class='action-error'
           @tone='danger'
           data-test-catalog-listing-action-error={{@name}}
         >
           Couldn't remix into
-          {{this.failedRealmName}}. Check you can write to that workspace and
+          {{this.failure.realmName}}. Check you can write to that workspace and
           try again.
+        </Alert>
+      {{else if this.failure}}
+        <Alert
+          class='action-error'
+          @tone='danger'
+          data-test-catalog-listing-create-workspace-error={{@name}}
+        >
+          Couldn't create a workspace. Try again.
         </Alert>
       {{/if}}
     {{/unless}}
