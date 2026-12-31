@@ -1,5 +1,6 @@
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { modifier } from 'ember-modifier';
 import { debounce } from 'lodash';
 
 import {
@@ -30,16 +31,14 @@ import { CardsGrid } from './components/grid';
 
 import { Listing } from './listing/listing';
 
+// The header's links. Each one chooses the pill of the same type.
 const TAB_OPTIONS = [
-  { tabId: 'showcase', displayName: 'Showcase' },
-  { tabId: 'card', displayName: 'Cards' },
-  { tabId: 'field', displayName: 'Fields' },
-  { tabId: 'component', displayName: 'Components' },
-  { tabId: 'skill', displayName: 'Skills' },
+  { tabId: 'showcase', displayName: 'Catalog' },
   { tabId: 'theme', displayName: 'Themes' },
+  { tabId: 'skill', displayName: 'Skills' },
 ];
 
-// Showcase leaves these types to their own tabs.
+// 'All' leaves these types to their own pills.
 const SHOWCASE_EXCLUDED_TABS = ['theme', 'skill'];
 
 const capitalize = (str: string) => str[0].toUpperCase() + str.slice(1);
@@ -47,15 +46,24 @@ const capitalize = (str: string) => str[0].toUpperCase() + str.slice(1);
 class Isolated extends Component<typeof Catalog> {
   tabFilterOptions = TAB_OPTIONS;
 
+  // 'showcase' or a type key.
   @tracked activeTabId = 'showcase';
   @tracked searchValue: string | undefined = undefined;
   @tracked activeSort = GALLERY_SORT_OPTIONS[0];
 
-  @action setActiveTab(tabId: string) {
+  // The header is in reach from anywhere on the page, so its links also go to
+  // the listings. Choosing a pill doesn't move the page.
+  @action openTab(tabId: string) {
     this.activeTabId = tabId;
+    this.scrollToListings();
   }
 
-  // Pill 'all' is the Showcase tab; the type pills mirror the nav tabs.
+  get activeLinkId() {
+    return SHOWCASE_EXCLUDED_TABS.includes(this.activeTabId)
+      ? this.activeTabId
+      : 'showcase';
+  }
+
   get activePillKey() {
     return this.activeTabId === 'showcase' ? 'all' : this.activeTabId;
   }
@@ -66,11 +74,6 @@ class Isolated extends Component<typeof Catalog> {
 
   @action setSort(option: (typeof GALLERY_SORT_OPTIONS)[number]) {
     this.activeSort = option;
-  }
-
-  // Showcase shows no pill for a type its grid leaves out.
-  get hiddenPillKeys() {
-    return this.activeTabId === 'showcase' ? SHOWCASE_EXCLUDED_TABS : [];
   }
 
   private debouncedSetSearchKey = debounce((value: string) => {
@@ -132,16 +135,32 @@ class Isolated extends Component<typeof Catalog> {
   }
 
   get isShowcaseView() {
-    return this.activeTabId === 'showcase' && !this.hasActiveFilters;
+    return !this.hasActiveFilters;
   }
 
-  get galleryTitle() {
-    if (this.activeTabId === 'showcase') {
-      return 'The Catalog';
+  // This catalog's own gallery: another one can be open beside it.
+  private gallery: HTMLElement | undefined;
+
+  private scrollToListings() {
+    let { gallery } = this;
+    let scroller = gallery?.closest<HTMLElement>('[data-catalog-scroller]');
+    if (gallery && scroller) {
+      scroller.scrollTop = gallery.offsetTop - scroller.offsetTop;
     }
-    let tab = this.tabFilterOptions.find((t) => t.tabId === this.activeTabId);
-    return tab ? tab.displayName : 'The Catalog';
   }
+
+  // A new search can add or remove the hero and leave a much shorter page, so
+  // it starts from the top of the gallery.
+  private lastSearch: string | undefined;
+  landOnGallery = modifier(
+    (gallery: HTMLElement, [search]: [string | undefined]) => {
+      this.gallery = gallery;
+      if (this.lastSearch !== search) {
+        this.lastSearch = search;
+        this.scrollToListings();
+      }
+    },
+  );
 
   private get realms() {
     return [this.args.model[realmURL]!];
@@ -177,8 +196,8 @@ class Isolated extends Component<typeof Catalog> {
       <:header>
         <StorefrontHeader
           @tabs={{this.tabFilterOptions}}
-          @activeTabId={{this.activeTabId}}
-          @onSelectTab={{this.setActiveTab}}
+          @activeTabId={{this.activeLinkId}}
+          @onSelectTab={{this.openTab}}
           @searchValue={{this.searchValue}}
           @onSearchInput={{this.onSearchInput}}
         />
@@ -198,11 +217,12 @@ class Isolated extends Component<typeof Catalog> {
           <section
             class='gallery'
             data-catalog-gallery
+            {{this.landOnGallery this.searchValue}}
             data-test-catalog-gallery
           >
             <div class='gallery-head'>
               <div>
-                <h2 class='gallery-title'>{{this.galleryTitle}}</h2>
+                <h2 class='gallery-title'>The Catalog</h2>
                 <p class='gallery-sub'>Hand-built, fork-ready. Hover any card to
                   preview it live — then remix.</p>
               </div>
@@ -210,7 +230,7 @@ class Isolated extends Component<typeof Catalog> {
                 class='gallery-toolbar'
                 @listingModule={{this.listingModule}}
                 @showcaseExcludedTypes={{SHOWCASE_EXCLUDED_TABS}}
-                @hiddenTypes={{this.hiddenPillKeys}}
+                @searchFilter={{this.searchFilter}}
                 @activeType={{this.activePillKey}}
                 @onSelectType={{this.selectPill}}
                 @activeSort={{this.activeSort}}
@@ -253,10 +273,15 @@ class Isolated extends Component<typeof Catalog> {
         font-family: var(--font-sans, 'IBM Plex Sans', sans-serif);
       }
 
+      /* A definite height, for the gallery's to be a share of. The sections
+         run past it. */
       .storefront-body {
-        min-height: 100%;
+        height: 100%;
       }
+      /* Fills the view however few listings it shows, so the page never gets
+         too short to stay where it is when the type changes. */
       .gallery {
+        min-height: 100%;
         padding: 3rem 2rem 5.625rem;
         scroll-margin-top: 0;
       }
@@ -271,7 +296,7 @@ class Isolated extends Component<typeof Catalog> {
       /* Beside the title when there is room for the full toolbar, otherwise on
          a row of its own, where it fits its controls to the width. */
       .gallery-toolbar {
-        flex: 0 1 47.5rem;
+        flex: 0 1 62rem;
         min-width: 0;
       }
       .gallery-title {

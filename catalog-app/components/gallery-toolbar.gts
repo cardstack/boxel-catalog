@@ -1,8 +1,9 @@
 import GlimmerComponent from '@glimmer/component';
-import { eq } from '@cardstack/boxel-ui/helpers';
+import { eq } from '@cardstack/pretui/helpers';
 import type { ComponentLike } from '@glint/template';
 import { type CardContext } from '@cardstack/base/card-api';
 import {
+  type AnyFilter,
   type SearchEntryWireQuery,
   type SearchResultsYield,
   searchEntryWireQueryFromQuery,
@@ -60,10 +61,13 @@ const SORT_CHOICES = GALLERY_SORT_OPTIONS.map(({ id, displayName }) => ({
 
 // LayoutControl forms, richest first; minWidth in rem.
 const FILTER_FORMS = [
-  { name: 'chips', minWidth: 36 },
+  { name: 'chips', minWidth: 47.5 },
   { name: 'few', minWidth: 13 },
   { name: 'dropdown', minWidth: 6 },
 ];
+// Holds two digits and the slot's padding, so no chip changes width when its
+// count arrives or follows a search.
+const COUNT_SLOT = 4;
 const SORT_FORMS = [
   { name: 'label', minWidth: 9 },
   { name: 'icon', minWidth: 2 },
@@ -72,8 +76,8 @@ const SORT_FORMS = [
 const TYPE_OPTIONS: FilterChipOption[] = [
   { value: 'all', label: 'All' },
   ...PILL_TYPE_KEYS.map((key) => {
-    let { label, colorVar } = typeMetaForKey(key);
-    return { value: key, label, hue: `var(${colorVar})` };
+    let { plural, colorVar } = typeMetaForKey(key);
+    return { value: key, label: plural, hue: `var(${colorVar})` };
   }),
 ];
 
@@ -81,6 +85,7 @@ interface WithCountsSignature {
   Args: {
     listingModule: string;
     showcaseExcludedTypes: readonly string[];
+    searchFilter?: AnyFilter;
     realms: string[];
     context?: CardContext;
   };
@@ -102,6 +107,7 @@ class WithCounts extends GlimmerComponent<WithCountsSignature> {
               module: this.args.listingModule,
               name: 'Listing',
             },
+            every: this.args.searchFilter ? [this.args.searchFilter] : [],
           },
         },
         { fields: ['item.name'] },
@@ -131,10 +137,16 @@ class WithCounts extends GlimmerComponent<WithCountsSignature> {
       (total, key) => total - countOf(key),
       results.meta.page.total,
     );
-    return TYPE_OPTIONS.map((option) => ({
-      ...option,
-      count: option.value === 'all' ? showcaseTotal : countOf(option.value),
-    }));
+    return TYPE_OPTIONS.map(({ value, label, hue }) => {
+      let count = value === 'all' ? showcaseTotal : countOf(value);
+      let isDimmed = count === 0 && hue;
+      return {
+        value,
+        label,
+        count,
+        hue: isDimmed ? `color-mix(in oklab, ${hue} 30%, transparent)` : hue,
+      };
+    });
   };
 
   <template>
@@ -152,7 +164,7 @@ interface GalleryToolbarSignature {
   Args: {
     listingModule: string;
     showcaseExcludedTypes: readonly string[]; // type keys the 'All' chip leaves out
-    hiddenTypes: readonly string[]; // type keys that get no chip
+    searchFilter?: AnyFilter; // narrows the counts to what a search matches
     activeType: string; // 'all' or a type key
     onSelectType: (key: string) => void;
     activeSort: GallerySortOption;
@@ -164,8 +176,11 @@ interface GalleryToolbarSignature {
 }
 
 export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSignature> {
-  shownTypes = (types: FilterChipOption[]) =>
-    types.filter(({ value }) => !this.args.hiddenTypes.includes(value));
+  emptyTypes = (types: FilterChipOption[]) =>
+    types
+      .filter(({ count }) => count === 0)
+      .map(({ value }) => value)
+      .join(' ');
 
   selectSort = (id: string) => {
     let option = GALLERY_SORT_OPTIONS.find((o) => o.id === id);
@@ -180,6 +195,7 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
     <WithCounts
       @listingModule={{@listingModule}}
       @showcaseExcludedTypes={{@showcaseExcludedTypes}}
+      @searchFilter={{@searchFilter}}
       @realms={{@realms}}
       @context={{@context}}
       as |types|
@@ -201,7 +217,7 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
           {{#if (eq form 'dropdown')}}
             <PickMenu
               @label='Type'
-              @options={{this.shownTypes types}}
+              @options={{types}}
               @value={{@activeType}}
               @onSelect={{@onSelectType}}
               @icon={{FilterIcon}}
@@ -215,10 +231,12 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
               @display={{if (eq form 'few') 'few' 'all'}}
               @visibleCount={{2}}
               @moreLabel='more types'
-              @options={{this.shownTypes types}}
+              @options={{types}}
               @reserveCounts={{true}}
+              @countDigits={{COUNT_SLOT}}
               @value={{@activeType}}
               @onValueChange={{@onSelectType}}
+              data-empty-types={{this.emptyTypes types}}
               data-test-type-pills
             />
           {{/if}}
@@ -267,6 +285,24 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
           var(--background)
         );
         --ink-3: var(--muted-foreground);
+      }
+      /* Dims a type with no listings and leaves it in place. FilterChips has
+         no state for one of its options, so this reaches its label. */
+      .type-chips[data-empty-types~='all']
+        :deep(label:has(input[value='all']:not(:checked))),
+      .type-chips[data-empty-types~='app']
+        :deep(label:has(input[value='app']:not(:checked))),
+      .type-chips[data-empty-types~='card']
+        :deep(label:has(input[value='card']:not(:checked))),
+      .type-chips[data-empty-types~='component']
+        :deep(label:has(input[value='component']:not(:checked))),
+      .type-chips[data-empty-types~='field']
+        :deep(label:has(input[value='field']:not(:checked))),
+      .type-chips[data-empty-types~='theme']
+        :deep(label:has(input[value='theme']:not(:checked))),
+      .type-chips[data-empty-types~='skill']
+        :deep(label:has(input[value='skill']:not(:checked))) {
+        opacity: 0.8;
       }
       /* The row's own gap spaces the divider. */
       .toolbar-divider {

@@ -30,7 +30,7 @@ export default class CatalogLayout extends GlimmerComponent<CatalogLayoutSignatu
           </aside>
         {{/if}}
 
-        <main class='layout-content'>
+        <main class='layout-content' data-catalog-scroller>
           {{yield to='content'}}
         </main>
       </div>
