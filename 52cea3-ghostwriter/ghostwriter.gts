@@ -161,7 +161,7 @@ class Replay extends Component<typeof Ghostwriter> {
       loop: this.loops,
       loopPause: 3,
       onEnd: () => {
-        if (this.args.model?.showCardAtEnd && this.args.model?.preview)
+        if (after && this.args.model?.showCardAtEnd && this.args.model?.preview)
           this.view = 'card';
       },
     });
@@ -173,6 +173,8 @@ class Replay extends Component<typeof Ghostwriter> {
   // (the indexer's prerender, a screenshot) and people who asked for less
   // motion get the finished code, still. Otherwise it plays, and pauses while
   // the view is scrolled out of sight, so a grid of tiles costs nothing.
+  // While the linked card's code is still being read there is nothing to
+  // play: the clock waits, and the one built once the code arrives starts.
   runClock = modifier((el: HTMLElement, [clock]: [ReplayClock]) => {
     let stopWatching: (() => void) | undefined;
     queueMicrotask(() => {
@@ -180,9 +182,11 @@ class Replay extends Component<typeof Ghostwriter> {
         clock.finish();
         return;
       }
+      if (!this.code) return;
       // looping views open on the finished code, sit on it, then type again
       if (this.loops) clock.seek(clock.timeline.duration * 0.999);
-      if (this.autoplay) clock.play();
+      // someone who already flipped to the card isn't made to watch the code
+      if (this.autoplay && this.view === 'code') clock.play();
       // hold still while scrolled out of sight (Motion's inView)
       clock.setVisible(false);
       stopWatching = inView(el, () => {
@@ -256,7 +260,12 @@ class Replay extends Component<typeof Ghostwriter> {
   }
   pickSpeed = (v: string) => this.clock.setSpeed(Number(v));
   pickView = (v: string) => (v === 'card' ? this.showCard() : this.showCode());
+  // nothing to play until there is code; showing the card still works
+  get noCode() {
+    return !this.code;
+  }
   seekTo = (v: number) => {
+    if (this.noCode) return;
     this.view = 'code';
     this.clock.pause();
     this.clock.seek(v);
@@ -266,10 +275,12 @@ class Replay extends Component<typeof Ghostwriter> {
     return code ? code.split('\n').length : 0;
   }
   toggle = () => {
+    if (this.noCode) return;
     this.view = 'code';
     this.clock.toggle();
   };
   restart = () => {
+    if (this.noCode) return;
     this.view = 'code';
     this.clock.restart();
   };
@@ -417,6 +428,7 @@ class Isolated extends Replay {
             @tone='primary'
             @appearance='accent'
             @shape='pill'
+            @disabled={{this.noCode}}
             data-ots-play
             {{on 'click' this.toggle}}
           />
@@ -426,6 +438,7 @@ class Isolated extends Replay {
             @tone='neutral'
             @appearance='outlined'
             @shape='pill'
+            @disabled={{this.noCode}}
             data-ots-replay
             {{on 'click' this.restart}}
           />
@@ -438,6 +451,8 @@ class Isolated extends Replay {
             @value={{this.positionValue}}
             @formatValue={{this.formatPosition}}
             @onValueChange={{this.seekTo}}
+            inert={{this.noCode}}
+            data-ots-scrub
           />
           <span class='time'>{{this.timeLabel}}</span>
           <SegmentedControl
@@ -445,6 +460,7 @@ class Isolated extends Replay {
             @options={{this.speedOptions}}
             @value={{this.speedValue}}
             @onValueChange={{this.pickSpeed}}
+            @disabled={{this.noCode}}
           />
           {{#if this.hasCard}}
             <SegmentedControl
@@ -626,6 +642,7 @@ class Embedded extends Replay {
             type='button'
             class='chip {{this.frame.phase}}'
             aria-label={{if this.clock.playing 'Pause' 'Play'}}
+            disabled={{this.noCode}}
             {{on 'click' this.toggle}}
           >{{if this.clock.playing '❚❚' '▶'}} {{this.stageLabel}}</button>
         </header>
