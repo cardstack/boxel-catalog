@@ -55,10 +55,7 @@ class Isolated extends Component<typeof Catalog> {
   // the listings. Choosing a pill doesn't move the page.
   @action openTab(tabId: string) {
     this.activeTabId = tabId;
-    let gallery = document.querySelector<HTMLElement>('[data-catalog-gallery]');
-    if (gallery) {
-      this.startAt(gallery);
-    }
+    this.scrollToListings();
   }
 
   get activeLinkId() {
@@ -141,9 +138,13 @@ class Isolated extends Component<typeof Catalog> {
     return !this.hasActiveFilters;
   }
 
-  private startAt(gallery: HTMLElement) {
-    let scroller = gallery.closest<HTMLElement>('[data-catalog-scroller]');
-    if (scroller) {
+  // This catalog's own gallery: another one can be open beside it.
+  private gallery: HTMLElement | undefined;
+
+  private scrollToListings() {
+    let { gallery } = this;
+    let scroller = gallery?.closest<HTMLElement>('[data-catalog-scroller]');
+    if (gallery && scroller) {
       scroller.scrollTop = gallery.offsetTop - scroller.offsetTop;
     }
   }
@@ -153,9 +154,10 @@ class Isolated extends Component<typeof Catalog> {
   private lastSearch: string | undefined;
   landOnGallery = modifier(
     (gallery: HTMLElement, [search]: [string | undefined]) => {
+      this.gallery = gallery;
       if (this.lastSearch !== search) {
         this.lastSearch = search;
-        this.startAt(gallery);
+        this.scrollToListings();
       }
     },
   );

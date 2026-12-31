@@ -715,6 +715,43 @@ export function runTests() {
               `the gallery is at the top, ${galleryTop()}px off`,
             );
           });
+
+          test('a header link scrolls its own catalog when two are open', async function (assert) {
+            let left = `[data-test-stack-card="${nonCatalogRealmURL}index"]`;
+            let right = `[data-test-stack-card="${heroCatalogId}"]`;
+            await visitOperatorMode({
+              stacks: [
+                [{ id: `${nonCatalogRealmURL}index`, format: 'isolated' }],
+                [{ id: heroCatalogId, format: 'isolated' }],
+              ],
+            });
+            for (let side of [left, right]) {
+              await waitFor(`${side} [data-test-cards-grid-item]`, {
+                timeout: 10_000,
+              });
+            }
+            let scrollTop = (side: string) =>
+              Math.round(find(`${side} [data-catalog-scroller]`)!.scrollTop);
+
+            for (let [clicked, other] of [
+              [right, left],
+              [left, right],
+            ]) {
+              for (let side of [left, right]) {
+                find(`${side} [data-catalog-scroller]`)!.scrollTop = 0;
+              }
+              await click(`${clicked} [data-test-storefront-tab="theme"]`);
+              assert.true(
+                scrollTop(clicked) > 1,
+                'the catalog whose link was clicked went to its listings',
+              );
+              assert.strictEqual(
+                scrollTop(other),
+                0,
+                'the other catalog stayed where it was',
+              );
+            }
+          });
         });
 
         module('filters', function () {
@@ -866,7 +903,11 @@ export function runTests() {
               'Themes0',
               'Skills0',
             ]);
-            assert.strictEqual(tileCount(), 1, 'as many as the grid shows');
+            // The grid has a search of its own, which can answer after the counts'.
+            await waitForTiles(1);
+            assert
+              .dom(`[data-test-cards-grid-item="${personListingId}"]`)
+              .exists('the grid shows the one listing counted');
 
             await selectTab('card');
             await waitForTiles(1);
