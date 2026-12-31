@@ -39,11 +39,6 @@
       },
       "examples.3": {
         "links": {
-          "self": "../MortgageCalculator/example"
-        }
-      },
-      "examples.4": {
-        "links": {
           "self": "../TicTacToeShowdown/example"
         }
       },
@@ -70,11 +65,6 @@
       "images.4": {
         "links": {
           "self": "../Screenshots/tic-tac-toe-card.png"
-        }
-      },
-      "images.5": {
-        "links": {
-          "self": "../Screenshots/library-tiles.png"
         }
       },
       "categories.0": {

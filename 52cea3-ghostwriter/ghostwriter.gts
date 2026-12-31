@@ -721,7 +721,7 @@ class Fitted extends Replay {
         <div class='meta'>
           <span class='icon'><CodeIcon width='16' height='16' /></span>
           <span class='title'>{{@model.cardTitle}}</span>
-          <span class='sub'>{{this.lineCount}} lines · {{this.lang}}</span>
+          <span class='sub'>{{#if this.code}}{{this.lineCount}} lines · {{/if}}{{this.lang}}</span>
         </div>
       </article>
     </OtsFrame>
