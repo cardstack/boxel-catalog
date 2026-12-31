@@ -10,14 +10,13 @@ export function orEmpty<T>(x: T | null | undefined): T | '' {
   return x ?? '';
 }
 
-export function fmtDate(d?: Date | string | null, year = true): string {
-  if (!d) return '';
-  let date = d instanceof Date ? d : new Date(d);
-  if (Number.isNaN(date.getTime())) return '';
+// Takes only a Date: DateField holds local midnight, but `new Date('2026-08-25')`
+// is UTC midnight, which shows the day before west of UTC.
+export function fmtDate(d?: Date | null, year = true): string {
+  if (!d || Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
     year: year ? 'numeric' : undefined,
-    timeZone: 'UTC',
-  }).format(date);
+  }).format(d);
 }

@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Worksheet PDF\n\nBuilds a song's printable worksheet (word search, crossword, questions) as a PDF, using jsPDF loaded from cdnjs.\n\nA helper module of Little Voices; the cards import it by relative path.\n",
+      "ref": {
+        "module": "../little-voices/worksheet-pdf",
+        "name": "downloadWorksheet"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Worksheet PDF",
+      "cardDescription": "Builds a song's printable worksheet (word search, crossword, questions) as a PDF, using jsPDF loaded from cdnjs.",
+      "cardInfo": {
+        "name": "Worksheet PDF",
+        "summary": "Builds a song's printable worksheet (word search, crossword, questions) as a PDF, using jsPDF loaded from cdnjs."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Melody\n\nThe nursery-rhyme tunes and the player that sings a song's lines to its tune.\n\nA helper module of Little Voices; the cards import it by relative path.\n",
+      "ref": {
+        "module": "../little-voices/melody",
+        "name": "playSingAlong"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Melody",
+      "cardDescription": "The nursery-rhyme tunes and the player that sings a song's lines to its tune.",
+      "cardInfo": {
+        "name": "Melody",
+        "summary": "The nursery-rhyme tunes and the player that sings a song's lines to its tune."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

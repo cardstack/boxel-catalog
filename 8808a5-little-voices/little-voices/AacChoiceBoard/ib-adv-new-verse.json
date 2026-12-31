@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Write a new verse. What else could the itsy bitsy spider climb?",
+      "level": "advanced",
+      "sentenceFrame": "The itsy bitsy spider climbed up the ___.",
+      "openEnded": true,
+      "choices": []
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

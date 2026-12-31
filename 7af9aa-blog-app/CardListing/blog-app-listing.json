@@ -187,6 +187,16 @@
           "self": "../Screenshots/04-theme-reskin.png"
         }
       },
+      "images.4": {
+        "links": {
+          "self": "../Screenshots/05-theme-reskin-post-reader.png"
+        }
+      },
+      "images.5": {
+        "links": {
+          "self": "../Screenshots/06-theme-reskin-picks-and-latest.png"
+        }
+      },
       "skills": {
         "links": {
           "self": null

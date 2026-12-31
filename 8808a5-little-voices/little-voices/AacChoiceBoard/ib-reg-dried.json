@@ -1,0 +1,48 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What dried up the rain?",
+      "level": "regular",
+      "sentenceFrame": "Out came the ___.",
+      "openEnded": false,
+      "choices": [
+        {
+          "isCorrect": true
+        },
+        {
+          "isCorrect": false
+        },
+        {
+          "isCorrect": false
+        }
+      ]
+    },
+    "relationships": {
+      "choices.0.symbol": {
+        "links": {
+          "self": "../AacSymbol/sun"
+        }
+      },
+      "choices.1.symbol": {
+        "links": {
+          "self": "../AacSymbol/rain"
+        }
+      },
+      "choices.2.symbol": {
+        "links": {
+          "self": "../AacSymbol/bus"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

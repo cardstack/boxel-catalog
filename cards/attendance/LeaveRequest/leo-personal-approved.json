@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ptoType": "personal",
+      "startDate": "2026-12-04",
+      "endDate": "2026-12-04",
+      "reason": "Moving day.",
+      "requestedDate": "2026-12-01",
+      "userId": "@leo.park:boxel.example",
+      "managerUserId": "@marcus.webb:boxel.example",
+      "state": "approved",
+      "declared": true,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "employee": {
+        "links": {
+          "self": "../../hr/Employee/leo-park"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../leave-request",
+        "name": "LeaveRequest"
+      }
+    }
+  }
+}

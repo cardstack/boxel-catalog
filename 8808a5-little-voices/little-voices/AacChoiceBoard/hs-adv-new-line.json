@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Write a new line for the song with other body parts.",
+      "level": "advanced",
+      "sentenceFrame": "___, ___, elbows and ___!",
+      "openEnded": true,
+      "choices": []
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What does the sun do to the rain?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "openEnded": false,
+      "choices": [
+        {
+          "label": "Dries it up",
+          "isCorrect": true
+        },
+        {
+          "label": "Makes more rain",
+          "isCorrect": false
+        },
+        {
+          "label": "Turns it into snow",
+          "isCorrect": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

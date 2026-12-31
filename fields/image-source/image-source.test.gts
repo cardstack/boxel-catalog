@@ -1,15 +1,20 @@
-import { click, fillIn } from '@ember/test-helpers';
+import { click, fillIn, findAll, render } from '@ember/test-helpers';
 import { module, test } from 'qunit';
+
+import type { BoxComponent } from '@cardstack/base/card-api';
 
 import { setupBaseRealm } from '@cardstack/host/tests/helpers/base-realm';
 import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
 
 import ImageSourceField from './image-source';
+import ImageSourceEditor from './components/image-source-editor';
 
 import {
   buildField,
   renderField,
 } from '../../tests/helpers/field-test-helpers';
+
+const FileField = <template></template> as unknown as BoxComponent;
 
 export function runTests() {
   module('Rendering | image-source fields', function (hooks) {
@@ -117,7 +122,7 @@ export function runTests() {
       );
 
       await fillIn(
-        '[data-test-image-source-url-input] input',
+        '[data-test-image-source-url-input]',
         'https://example.com/added.jpg',
       );
       await click('[data-test-image-source-url-add]');
@@ -149,6 +154,25 @@ export function runTests() {
       assert
         .dom('[data-test-image-source-file-field]')
         .exists('back to the empty state');
+    });
+
+    test('two image-source editors each label their own url input', async function (assert) {
+      const first = { url: null, file: null, sourceMode: null };
+      const second = { url: null, file: null, sourceMode: null };
+      await render(
+        <template>
+          <ImageSourceEditor @model={{first}} @fileField={{FileField}} />
+          <ImageSourceEditor @model={{second}} @fileField={{FileField}} />
+        </template>,
+      );
+
+      let labels = findAll(
+        '[data-test-image-source-edit] label',
+      ) as HTMLLabelElement[];
+      let inputs = findAll('[data-test-image-source-url-input]');
+      assert.strictEqual(inputs.length, 2, 'both editors show a url input');
+      assert.true(labels[0].control === inputs[0], 'the first label');
+      assert.true(labels[1].control === inputs[1], 'the second label');
     });
   });
 }

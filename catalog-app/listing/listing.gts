@@ -14,6 +14,8 @@ import {
 } from '@cardstack/base/card-api';
 import { commandData } from '@cardstack/base/resources/command-data';
 import MarkdownField from '@cardstack/base/markdown';
+import { FileVideo } from '@cardstack/base/file-formats/file-resources';
+import { VideoDef } from '@cardstack/base/video-file-def';
 import { Spec } from '@cardstack/base/spec';
 import { Skill } from '@cardstack/base/skill';
 import type {
@@ -21,7 +23,7 @@ import type {
   RealmMetaField,
 } from '@cardstack/base/command';
 
-import { fn } from '@ember/helper';
+import { fn, get } from '@ember/helper';
 import { on } from '@ember/modifier';
 import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
@@ -35,6 +37,7 @@ import {
 } from '@cardstack/boxel-ui/helpers';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
+import PlayIcon from '@cardstack/boxel-icons/player-play';
 import Refresh from '@cardstack/boxel-icons/refresh';
 import Wand from '@cardstack/boxel-icons/wand';
 import Package from '@cardstack/boxel-icons/package';
@@ -61,6 +64,17 @@ import { Category } from './category';
 import { License } from './license';
 import { Tag } from './tag';
 
+// A listing video is a short loop, not a walkthrough: a longer file is a large
+// download for every visitor, so it is not shown at all.
+const MAX_VIDEO_SECONDS = 30;
+// Bounds the download whatever the file's length or bitrate, and covers a file
+// whose length could not be read. A 30 second clip at this size averages about
+// 0.8 Mbps.
+const MAX_VIDEO_BYTES = 3 * 1024 * 1024;
+// How long an autoplaying video may take to have something to show before the
+// page stops loading it and goes back to the screenshot.
+const VIDEO_START_TIMEOUT_MS = 5000;
+
 const DETAIL_TABS = ['Summary', 'Includes', 'Examples', 'License'];
 
 // Temporary alongside push-to-submissions.yml, so reviewers can remix a PR preview.
@@ -71,6 +85,10 @@ const REMIXABLE_REVIEW_REALMS = [
 class EmbeddedTemplate extends Component<typeof Listing> {
   @tracked selectedTab = 'Summary';
   @tracked selectedShot = 0;
+  // A listing with a video opens on it; picking a screenshot switches away.
+  @tracked showVideo = true;
+  // Set once the visitor picks the video themselves.
+  videoAsked = false;
   // Shared by both Remix buttons, so a new attempt through either clears it.
   @tracked remixFailure: ChooseRealmActionFailure | undefined;
   setRemixFailure = (failure: ChooseRealmActionFailure | undefined) => {
@@ -197,6 +215,42 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     return this.images.length > 1;
   }
 
+  // A video over either limit is not shown at all. A file whose length could
+  // not be read at indexing has no `duration`; the size limit still bounds it.
+  get videoURL(): string | undefined {
+    let video = this.args.model.video;
+    if (
+      (video?.duration ?? 0) > MAX_VIDEO_SECONDS ||
+      (video?.contentSize ?? 0) > MAX_VIDEO_BYTES
+    ) {
+      return undefined;
+    }
+    return video?.url ?? undefined;
+  }
+
+  get hasPreview() {
+    return this.playsVideo || this.hasImages;
+  }
+
+  get playsVideo() {
+    return this.showVideo && Boolean(this.videoURL);
+  }
+
+  // The video thumbnail borrows the first screenshot, so without one there is
+  // nothing to switch between.
+  get hasThumbs() {
+    return this.hasMultipleImages || (Boolean(this.videoURL) && this.hasImages);
+  }
+
+  // Nothing is fetched until playback starts (`preload='none'`), so a visitor
+  // who asked for reduced motion, and the prerenderer, never download the file.
+  get autoplayVideo() {
+    return (
+      !(globalThis as any).__boxelRenderContext &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
   // The examples link list, read without reading the field: the field's
   // getter loads every card it links to, and the Summary tab is the default
   // one, so reading `model.examples` there loaded all of them on every view.
@@ -258,7 +312,58 @@ class EmbeddedTemplate extends Component<typeof Listing> {
 
   selectShot = (index: number) => {
     this.selectedShot = index;
+    this.showVideo = false;
   };
+
+  selectVideo = () => {
+    this.videoAsked = true;
+    this.showVideo = true;
+  };
+
+  // Only a video that started by itself is timed: one the visitor asked for
+  // is theirs to wait for. The limit counts time the tab is visible, since a
+  // hidden tab may not have started loading, so the timer starts again each
+  // time the tab is shown. With a screenshot to fall back on, dropping `src`
+  // is what makes the browser stop the download. Without one the player
+  // stays, reset so that it waits for the visitor to press play.
+  giveUpOnSlowVideo = modifier((el: HTMLVideoElement) => {
+    if (!el.autoplay || this.videoAsked) {
+      return undefined;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let giveUp = () => {
+      if (
+        !el.autoplay ||
+        this.videoAsked ||
+        el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA
+      ) {
+        return;
+      }
+      if (this.hasImages) {
+        el.removeAttribute('src');
+        el.load();
+        this.showVideo = false;
+      } else {
+        el.autoplay = false;
+        el.load();
+      }
+    };
+    let startTimer = () => {
+      clearTimeout(timer);
+      if (!document.hidden) {
+        timer = setTimeout(giveUp, VIDEO_START_TIMEOUT_MS);
+      }
+    };
+    startTimer();
+    document.addEventListener('visibilitychange', startTimer);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', startTimer);
+    };
+  });
+
+  isActiveShot = (index: number) =>
+    !this.playsVideo && index === this.selectedShot;
 
   preview = () => {
     this.actions?.preview?.();
@@ -381,16 +486,31 @@ class EmbeddedTemplate extends Component<typeof Listing> {
               <span class='chrome-dot amber'></span>
               <span class='chrome-dot green'></span>
               <span class='chrome-label'>{{@model.name}}{{if
-                  this.hasImages
-                  ' · screenshot'
+                  this.playsVideo
+                  ' · video'
+                  (if this.hasImages ' · screenshot')
                 }}</span>
             </div>
-            <div class='preview {{unless this.hasImages "preview-empty"}}'>
-              {{#if this.previewImage}}
+            <div class='preview {{unless this.hasPreview "preview-empty"}}'>
+              {{#if this.playsVideo}}
+                <FileVideo
+                  class='preview-video'
+                  @src={{this.videoURL}}
+                  @poster={{get this.images 0}}
+                  @autoplay={{this.autoplayVideo}}
+                  @muted={{true}}
+                  @loop={{true}}
+                  @preload='none'
+                  aria-label='Video of {{@model.name}}'
+                  data-test-listing-video
+                  {{this.giveUpOnSlowVideo}}
+                />
+              {{else if this.previewImage}}
                 <img
                   src={{this.previewImage}}
                   alt={{@model.name}}
                   class='preview-img'
+                  data-test-listing-screenshot
                 />
               {{else}}
                 <div class='cover' style={{this.coverStyle}}>
@@ -403,18 +523,30 @@ class EmbeddedTemplate extends Component<typeof Listing> {
             </div>
           </div>
 
-          {{#if this.hasMultipleImages}}
+          {{#if this.hasThumbs}}
             <div class='thumbs'>
+              {{#if this.videoURL}}
+                <BoxelButton
+                  @kind='text-only'
+                  @size='auto'
+                  class='thumb thumb-video {{if this.playsVideo "is-active"}}'
+                  aria-pressed={{if this.playsVideo 'true' 'false'}}
+                  aria-label='Video'
+                  data-test-listing-thumb='video'
+                  {{on 'click' this.selectVideo}}
+                >
+                  <img src={{get this.images 0}} alt='' />
+                  <span class='thumb-video-icon' aria-hidden='true'>
+                    <PlayIcon width='14' height='14' />
+                  </span>
+                </BoxelButton>
+              {{/if}}
               {{#each this.images as |shot index|}}
                 <BoxelButton
                   @kind='text-only'
                   @size='auto'
-                  class='thumb {{if (eq index this.selectedShot) "is-active"}}'
-                  aria-pressed={{if
-                    (eq index this.selectedShot)
-                    'true'
-                    'false'
-                  }}
+                  class='thumb {{if (this.isActiveShot index) "is-active"}}'
+                  aria-pressed={{if (this.isActiveShot index) 'true' 'false'}}
                   data-test-listing-thumb={{index}}
                   {{on 'click' (fn this.selectShot index)}}
                 >
@@ -818,6 +950,13 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         object-position: top center;
         display: block;
       }
+      /* Contain, not cover: a recording's edges are part of what it shows. */
+      .preview-video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
       .cover {
         width: 100%;
         height: 100%;
@@ -843,6 +982,22 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         cursor: pointer;
         background: #2a1410;
         border: 2px solid transparent;
+      }
+      .thumb-video {
+        position: relative;
+      }
+      .thumb-video-icon {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 1.75rem;
+        height: 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgb(0 0 0 / 70%);
+        color: #fff;
       }
       .thumb.is-active {
         border-color: var(--foreground, #16161c);
@@ -1141,6 +1296,10 @@ export class Listing extends CardDef {
   @field tags = linksToMany(() => Tag, { searchable: true });
   @field license = linksTo(() => License, { searchable: true });
   @field images = linksToMany(ImageDef, { searchable: true });
+  @field video = linksTo(VideoDef, {
+    description:
+      'A silent clip of at most 30 seconds and 3 MB; a longer or larger file is not shown. It plays muted and carries no captions, so it must make sense without sound.',
+  });
   @field examples = linksToMany(() => CardDef);
   // installed alongside examples but never rendered in the listing detail view
   @field supportingCards = linksToMany(() => CardDef);

@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "label": "sun",
+      "wordClass": "thing",
+      "alsoMatches": [
+        "sunny"
+      ],
+      "pictogramURL": "https://static.arasaac.org/pictograms/7252/7252_500.png",
+      "attribution": "Pictogram by Sergio Palao · ARASAAC (arasaac.org), CC BY-NC-SA 4.0"
+    },
+    "relationships": {
+      "picture": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-symbol",
+        "name": "AacSymbol"
+      }
+    }
+  }
+}

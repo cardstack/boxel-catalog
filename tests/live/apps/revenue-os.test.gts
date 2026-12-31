@@ -19,6 +19,7 @@ const catalogRealmURL: string = new URL('../../../', import.meta.url).href;
 const realmURL = 'http://test-realm/revenue-os/';
 const appModule = `${catalogRealmURL}cards/revenue-os/revenue-os`;
 const opportunityModule = `${catalogRealmURL}cards/crm/opportunity`;
+const dealModule = `${catalogRealmURL}cards/commerce/deal`;
 const accountModule = `${catalogRealmURL}cards/crm/account`;
 const subscriptionModule = `${catalogRealmURL}cards/commerce/subscription`;
 
@@ -400,6 +401,44 @@ export function runTests() {
       assert.true(
         row('Globex plan').includes('5,600/yr'),
         `so does a subscription's: ${row('Globex plan')}`,
+      );
+    });
+
+    test('an opened deal with no stage shows its probability once', async function (assert) {
+      await setupAcceptanceTestRealm({
+        realmURL,
+        mockMatrixUtils,
+        contents: {
+          ...SYSTEM_CARD_FIXTURE_CONTENTS,
+          'Deal/unstaged.json': {
+            data: {
+              type: 'card',
+              attributes: {
+                name: 'Unstaged deal',
+                probability: 30,
+                value: money(1000, 'USD'),
+              },
+              meta: { adoptsFrom: { module: dealModule, name: 'Deal' } },
+            },
+          },
+        },
+      });
+      await visitOperatorMode({
+        stacks: [[{ id: `${realmURL}Deal/unstaged`, format: 'isolated' }]],
+      });
+      let title = () => document.querySelector('[data-test-deal-title]');
+      await waitUntil(() => title(), { timeout: 30000 });
+
+      assert.strictEqual(
+        title()?.textContent?.trim(),
+        'Unstaged deal',
+        'no chip stands in for the missing stage',
+      );
+      assert.true(
+        title()
+          ?.closest('article')
+          ?.textContent?.includes('at 30%, set by hand'),
+        'the probability is under Weighted',
       );
     });
   });

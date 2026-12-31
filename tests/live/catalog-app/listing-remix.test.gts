@@ -5,6 +5,8 @@ import { module, test } from 'qunit';
 
 import ListingRemixCommand from '../../../commands/listing-remix';
 
+import { APP_BOXEL_ROOM_SKILLS_EVENT_TYPE } from '@cardstack/runtime-common';
+
 import type { CardDef } from '@cardstack/base/card-api';
 
 import {
@@ -24,6 +26,7 @@ import {
   setCatalogRealmURL,
   setupRealmCacheTeardown,
   withCachedRealmSetup,
+  skillsRealmURL,
 } from '@cardstack/host/tests/helpers';
 import { setupMockMatrix } from '@cardstack/host/tests/helpers/mock-matrix';
 import { setupApplicationTest } from '@cardstack/host/tests/helpers/setup';
@@ -56,7 +59,43 @@ export function runTests() {
         activeRealms: [mockCatalogURL, testDestinationRealmURL],
       });
 
-      let { createAndJoinRoom } = mockMatrixUtils;
+      let { createAndJoinRoom, getRoomIds, getRoomState } = mockMatrixUtils;
+
+      // The source URLs of the skills enabled in the one AI room created since
+      // `roomsBefore` was taken. Other new rooms, such as realm session rooms,
+      // carry no skills state.
+      function enabledSkillsOfNewRoom(
+        assert: Assert,
+        roomsBefore: string[],
+      ): string[] {
+        let skillStates = getRoomIds()
+          .filter((id) => !roomsBefore.includes(id))
+          .flatMap((id) => {
+            try {
+              return [getRoomState(id, APP_BOXEL_ROOM_SKILLS_EVENT_TYPE)];
+            } catch {
+              return [];
+            }
+          });
+        assert.strictEqual(skillStates.length, 1, 'one AI room was created');
+        return (skillStates[0]?.enabledSkillCards ?? []).map(
+          (file: { sourceUrl: string }) => file.sourceUrl,
+        );
+      }
+
+      function assertSkillsEnabled(
+        assert: Assert,
+        enabled: string[],
+        names: string[],
+      ) {
+        for (let name of names) {
+          let url = `${skillsRealmURL}${name}/SKILL.md`;
+          assert.true(
+            enabled.includes(url),
+            `${url} is enabled in the room (enabled: ${enabled.join(', ')})`,
+          );
+        }
+      }
 
       hooks.beforeEach(async function () {
         createAndJoinRoom({
@@ -192,6 +231,26 @@ export function runTests() {
               .dom(`[data-test-code-mode-card-renderer-header="${cardId}"]`)
               .exists();
           });
+        });
+
+        test('"remix" opens an AI room with the boxel, boxel-environment, source-code-editing and catalog-listing skills enabled', async function (assert) {
+          let roomsBefore = getRoomIds();
+          await executeCommand(
+            ListingRemixCommand,
+            `${mockCatalogURL}Listing/author`,
+            testDestinationRealmURL,
+          );
+          await settled();
+          assertSkillsEnabled(
+            assert,
+            enabledSkillsOfNewRoom(assert, roomsBefore),
+            [
+              'boxel',
+              'boxel-environment',
+              'source-code-editing',
+              'catalog-listing',
+            ],
+          );
         });
 
         test('"remix" is successful even if target realm does not have a trailing slash', async function (assert) {

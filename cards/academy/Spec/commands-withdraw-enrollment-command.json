@@ -2,20 +2,20 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Withdraw Enrollment Command\n\nA shared module of the catalog's `cards/academy` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: WithdrawEnrollmentInput, WithdrawEnrollmentResult, default.",
+      "readMe": "## Withdraw Enrollment\n\nSets an Enrollment's `enrollmentStatus` to `withdrawn` and stamps `withdrawnAt`. The learner's submissions and grades are left as they are.\n\n```ts\nimport WithdrawEnrollmentCommand from '@cardstack/catalog/cards/academy/commands/withdraw-enrollment-command';\n```\n\nInput: `enrollment`, required. The result has the `enrollment` and a `message` naming the learner.\n\nIt works on an invited or active enrollment. It refuses a completed one, which is final, and one already withdrawn.\n\n### Non-goals\nDoesn't delete the enrollment, tell the learner or revoke a certificate.",
       "ref": {
         "module": "../commands/withdraw-enrollment-command",
-        "name": "WithdrawEnrollmentInput"
+        "name": "default"
       },
-      "specType": "card",
+      "specType": "command",
       "containedExamples": [],
-      "cardTitle": "Withdraw Enrollment Command",
-      "cardDescription": "Withdraw Enrollment Command: a shared module in cards/academy that exports WithdrawEnrollmentInput, WithdrawEnrollmentResult, default.",
+      "cardTitle": "Withdraw Enrollment",
+      "cardDescription": "Takes a learner out of a cohort: frees the seat and keeps their work.",
       "cardInfo": {
         "name": null,
         "summary": null,
         "cardThumbnailURL": null,
-        "notes": "generated:module-spec"
+        "notes": null
       }
     },
     "relationships": {

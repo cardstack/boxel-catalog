@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Sounds\n\nThe right-answer ding and wrong-answer sound for the picture games.\n\nA helper module of Little Voices; the cards import it by relative path.\n",
+      "ref": {
+        "module": "../little-voices/sounds",
+        "name": "playDing"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Sounds",
+      "cardDescription": "The right-answer ding and wrong-answer sound for the picture games.",
+      "cardInfo": {
+        "name": "Sounds",
+        "summary": "The right-answer ding and wrong-answer sound for the picture games."
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
