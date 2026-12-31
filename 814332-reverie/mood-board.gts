@@ -221,7 +221,8 @@ class BoardView extends Component<typeof MoodBoard> {
       this.tried.add(im.id);
       this.sorting = new Set([...this.sorting, im.id]);
       sortImage(toolContext, im, this.b)
-        .then(() => {
+        .then((placed) => {
+          if (!placed) return;
           this.status = `Reverie put “${im.title || 'the new image'}” in ${this.groupNameFor(im)}.`;
         })
         .catch((e: any) => {

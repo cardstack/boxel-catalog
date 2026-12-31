@@ -42,6 +42,32 @@ function savingContext() {
   };
 }
 
+// Like savingContext, but the first save of `held` waits until release() is
+// called, so a test can act while that save is still under way.
+function holdingContext(held: object) {
+  let ctx = savingContext();
+  let release!: () => void;
+  let reached!: () => void;
+  let waiting = new Promise<void>((r) => (reached = r));
+  let holding = true;
+  return {
+    ...ctx,
+    saveCard: (card: object) => {
+      if (!holding || card !== held) return ctx.saveCard(card);
+      holding = false;
+      return new Promise<void>((resolve) => {
+        release = () => {
+          ctx.saveCard(card);
+          resolve();
+        };
+        reached();
+      });
+    },
+    waiting,
+    release: () => release(),
+  };
+}
+
 export function runTests() {
   module('Unit | Reverie | moving images', function () {
     test('an AI group emptied by a move goes', async function (assert) {
@@ -157,13 +183,71 @@ export function runTests() {
       let sorting = sortImage(undefined, moved, board, slowPlace as any);
       await moveImage(undefined, moved, board, 'Mine');
       answer({ group: 'Skies', reason: 'blue', title: 'Van' });
-      await sorting;
+      assert.false(await sorting, 'the sort reports it was not used');
       assert.strictEqual(moved.group, 'Mine', 'the manual move stands');
       assert.strictEqual((moved as any).placedBy, 'me');
       assert.notOk(
         names(board).includes('Skies'),
         'no group is made for the late answer',
       );
+    });
+
+    test("a late first-key save doesn't undo a move made meanwhile", async function (assert) {
+      let board: any = {
+        groups: [
+          { name: 'A', madeBy: 'me' },
+          { name: 'B', key: 'gB', madeBy: 'me' },
+        ],
+        images: [] as any[],
+      };
+      let img: any = { id: 'img/1', title: 'One', mainColours: ['#336699'] };
+      board.images.push(img);
+      let ctx = holdingContext(board);
+      let place = async () => ({ group: 'A', reason: 'a', title: 'One' });
+      let sorting = sortImage(ctx, img, board, place as any);
+      await ctx.waiting; // A is getting its first key; that save is held
+      await moveImage(ctx, img, board, 'B');
+      ctx.release();
+      assert.false(await sorting, 'the sort reports it was not used');
+      let img2 = ctx.reload(img);
+      assert.strictEqual(img2.groupKey, 'gB', 'the saved image keeps B');
+      assert.strictEqual(img2.placedBy, 'me');
+      assert.strictEqual(
+        groupNameOf(img2, ctx.reload(board).groups),
+        'B',
+        'after a reload the image is in B',
+      );
+    });
+
+    test("a late sort's cleanup keeps the group the user just chose", async function (assert) {
+      let board: any = {
+        groups: [{ name: 'Mine', key: 'gM', madeBy: 'me' }],
+        images: [] as any[],
+      };
+      let img: any = { id: 'img/1', title: 'One', mainColours: ['#336699'] };
+      board.images.push(img);
+      let ctx = holdingContext(board);
+      let place = async () => ({
+        group: 'Skies',
+        reason: 'blue',
+        title: 'One',
+      });
+      let sorting = sortImage(ctx, img, board, place as any);
+      await ctx.waiting; // the AI's new Skies group is being saved
+      await moveImage(ctx, img, board, 'Skies');
+      ctx.release();
+      assert.false(await sorting, 'the sort reports it was not used');
+      assert.ok(names(board).includes('Skies'), 'Skies stays');
+      assert.strictEqual(groupNameOf(img, board.groups), 'Skies');
+      assert.strictEqual(img.placedBy, 'me');
+    });
+
+    test('a sort that is used says so', async function (assert) {
+      let { board, moved } = boardWith(1);
+      (moved as any).mainColours = ['#336699'];
+      let place = async () => ({ group: 'Mine', reason: 'mine', title: 'Van' });
+      assert.true(await sortImage(undefined, moved, board, place as any));
+      assert.strictEqual(moved.group, 'Mine');
     });
 
     test('a group the user made stays when emptied', async function (assert) {

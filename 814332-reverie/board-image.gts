@@ -184,10 +184,10 @@ class ImageView extends Component<typeof BoardImage> {
     this.tried = true;
     this.placing = true;
     sortImage(toolContext, im, im.board)
-      .then(
-        () =>
-          (this.message = `Reverie put it in ${this.groupName}${im.reason ? `: ${im.reason}` : '.'}`),
-      )
+      .then((placed) => {
+        if (placed)
+          this.message = `Reverie put it in ${this.groupName}${im.reason ? `: ${im.reason}` : '.'}`;
+      })
       .catch(
         (e: any) =>
           (this.error = `Reverie could not place it: ${e?.message ?? e}`),

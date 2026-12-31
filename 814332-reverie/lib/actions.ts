@@ -4,6 +4,7 @@ import { BoardGroup } from '../fields/board-group';
 import {
   BOARD_IMAGE_PAGE,
   groupNameOf,
+  groupOf,
   learnFromMove,
   learnFromNote,
   newGroupKey,
@@ -76,26 +77,28 @@ const placementOf = (image: any) => placements.get(image) ?? 0;
  * its name so a later rename keeps the image there. A group made in the
  * edit form has no key yet: it gets one here, and then the board is saved
  * before the image, so the saved image never names a key the saved board
- * doesn't have.
+ * doesn't have. Returns false when the image was placed again while that
+ * save was under way: the later placement stands and the caller stops.
  */
 async function setGroup(
   toolContext: unknown,
   board: any,
   image: any,
   name: string,
-) {
-  placements.set(image, placementOf(image) + 1);
-  image.group = name || null;
-  if (!name) {
-    image.groupKey = null;
-    return;
-  }
-  let group = (board?.groups ?? []).find((g: any) => g?.name === name);
+): Promise<boolean> {
+  let mine = placementOf(image) + 1;
+  placements.set(image, mine);
+  let group = name
+    ? (board?.groups ?? []).find((g: any) => g?.name === name)
+    : undefined;
   if (group && !group.key) {
     group.key = newGroupKey();
     await saveCard(toolContext, board);
+    if (placementOf(image) !== mine) return false;
   }
+  image.group = name || null;
   image.groupKey = group?.key ?? null;
+  return true;
 }
 
 /** A group the AI made that no image is in any more goes away. */
@@ -108,6 +111,8 @@ async function dropIfEmpty(
   if (!board || !name) return;
   let group = (board.groups ?? []).find((g: any) => g.name === name);
   if (!group || group.madeBy !== 'ai') return;
+  // the image was put back in this group meanwhile (a late sort's cleanup)
+  if (groupOf(moved, board.groups) === group) return;
   let images = board.images ?? [];
   // a full page means the board may hold images this load didn't read, so
   // an AI group that looks empty here might not be: keep it
@@ -124,23 +129,24 @@ async function dropIfEmpty(
 /**
  * Reads an image's colours if needed, asks the AI where it goes, and places
  * it. If the image is moved while the AI is answering, the answer is
- * dropped: the user's choice stands.
+ * dropped: the user's choice stands. Returns whether the AI's answer was
+ * used.
  */
 export async function sortImage(
   toolContext: unknown,
   image: any,
   board: any,
   place: typeof placeImage = placeImage,
-) {
+): Promise<boolean> {
   let started = placementOf(image);
   let stale = () => placementOf(image) !== started;
   if (!(image.mainColours ?? []).length && image.imageUrl) {
     let colours = await readMainColours(image.imageUrl);
-    if (stale()) return;
+    if (stale()) return false;
     if (colours.length) image.mainColours = colours;
   }
   let placed = await place(toolContext, placeInput(image, board));
-  if (stale()) return;
+  if (stale()) return false;
   let name = await ensureGroup(
     toolContext,
     board,
@@ -151,9 +157,9 @@ export async function sortImage(
   if (stale()) {
     // the group made for this answer may now hold nothing
     await dropIfEmpty(toolContext, board, name, image);
-    return;
+    return false;
   }
-  await setGroup(toolContext, board, image, name);
+  if (!(await setGroup(toolContext, board, image, name))) return false;
   image.aiGroup = name;
   image.placedBy = 'ai';
   image.reason = placed.reason;
@@ -163,6 +169,7 @@ export async function sortImage(
   ).length;
   image.lastMovedAt = new Date();
   await saveCard(toolContext, image);
+  return true;
 }
 
 /**
@@ -179,7 +186,7 @@ export async function moveImage(
   // so moving into a new group with that same name still records its key
   let from = groupNameOf(image, board?.groups);
   if (!to || from === to) return undefined;
-  await setGroup(toolContext, board, image, to);
+  if (!(await setGroup(toolContext, board, image, to))) return undefined;
   image.placedBy = 'me';
   image.lastMovedAt = new Date();
   await saveCard(toolContext, image);
@@ -235,12 +242,13 @@ export async function saveNotes(
       image.mainColours?.[0],
       'ai',
     );
-    await setGroup(toolContext, board, image, name);
-    image.aiGroup = name;
-    image.placedBy = 'ai';
-    image.reason = out.reason;
-    image.lastMovedAt = new Date();
-    moved = true;
+    if (await setGroup(toolContext, board, image, name)) {
+      image.aiGroup = name;
+      image.placedBy = 'ai';
+      image.reason = out.reason;
+      image.lastMovedAt = new Date();
+      moved = true;
+    }
   }
   let skill = board.preferencesSkill;
   if (out.rule && skill) {
