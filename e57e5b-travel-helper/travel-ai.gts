@@ -360,11 +360,44 @@ export interface Seen {
 }
 export interface BagSeen {
   type: string;
+  colour?: string; // tells two bags of the same kind apart
   litres: number;
   kg: number;
   carryOn: boolean;
   note: string;
 }
+
+// which drawing a bag gets, from what the camera called it; a suitcase when unsure
+export const bagShape = (type: string): 'case' | 'backpack' | 'duffel' =>
+  /back ?pack|rucksack|day ?pack|school ?bag|knapsack/i.test(type)
+    ? 'backpack'
+    : /duffel|duffle|holdall|weekender|gym|tote|messenger|shoulder|sling|hand ?bag|sports? bag/i.test(
+          type,
+        )
+      ? 'duffel'
+      : 'case';
+// the bag in a new photo, among the bags already known: the same kind at
+// about the same size, and the same colour, is a new photo of that bag. The
+// camera words a kind differently each time ("day backpack", "daypack"), so
+// the kind is compared by the drawing it gets. A bag with no colour yet (or
+// a photo where the colour couldn't be told) matches any colour.
+export function sameBag<
+  K extends { type: string; litres: number; colour?: string },
+>(seen: BagSeen, known: K[]): K | null {
+  const hue = (c?: string) => !c || !seen.colour || c === seen.colour;
+  return (
+    known.find(
+      (k) =>
+        bagShape(k.type) === bagShape(seen.type) &&
+        Math.abs((k.litres || 0) - seen.litres) <=
+          Math.max(4, seen.litres * 0.25) &&
+        hue(k.colour),
+    ) ?? null
+  );
+}
+// how a message names a bag: "black cabin roller"
+export const bagWords = (b: { type: string; colour?: string }) =>
+  [b.colour, b.type].filter(Boolean).join(' ');
 
 const SEE = `You look at a photo someone took while packing for a trip, and list the travel things in it.
 - One entry per distinct thing. Identical things together get one entry with a count ("3 pairs of socks"). If you can't count a heap, give your best guess and say so in "note".
@@ -381,7 +414,7 @@ const AWAY = `
 THIS PHOTO IS DIFFERENT: they are home from a trip, putting things back where they live. Also give "spot": where these things are being stored, as one short line they'd recognise a year later (which furniture, shelf, drawer, box or bag, and the room if you can tell), e.g. "grey vacuum bag, top shelf of the bedroom wardrobe". If you can't tell, describe what you see around them. Add "spot" to the JSON answer.`;
 
 const SEE_BAG = `You look at a photo of a travel bag (empty or partly packed). Say what it is and estimate its capacity.
-Answer ONLY with JSON: {"type": str (e.g. "cabin roller", "40 L backpack", "large check-in suitcase"), "litres": number (capacity), "kg": number (its own empty weight), "carryOn": bool (would most airlines take it in the cabin), "note": str (one short line: anything that matters for packing, e.g. "two compartments; front pocket for documents")}`;
+Answer ONLY with JSON: {"type": str (e.g. "cabin roller", "40 L backpack", "large check-in suitcase"), "colour": str (its main colour in one or two plain words, e.g. "black", "dark blue"), "litres": number (capacity), "kg": number (its own empty weight), "carryOn": bool (would most airlines take it in the cabin), "note": str (one short line: anything that matters for packing, e.g. "two compartments; front pocket for documents")}`;
 
 export async function see(
   ctx: any,
@@ -406,6 +439,9 @@ export async function see(
       items: [],
       bag: {
         type: String(j?.type ?? 'bag'),
+        colour: String(j?.colour ?? '')
+          .trim()
+          .toLowerCase(),
         litres: Number.isFinite(litres) && litres > 0 ? litres : 40,
         kg: Number(j?.kg) || 0,
         carryOn: Boolean(j?.carryOn),
@@ -475,6 +511,64 @@ export async function see(
 
 // the live scan's fast model names things well but places boxes loosely; before
 // a cutout is kept, a careful pass places the box for each new thing
+// a photo they took on purpose is ONE thing to add as its own, never folded
+// into something already on the list: the AI only suggests what to call it
+const ONE = `Someone took a photo of ONE thing they're bringing on a trip, to add it to their packing list. If other things are in view, it's the one in the middle, biggest or most in focus.
+- name: plainly and specifically, as the owner would, with colour ("black boxer briefs", "purple power strip with 3 USB ports").
+- line: under 15 words that would tell this exact one apart from similar ones they own: brand or model if you can read it, material, marks, anything attached. Only what you can see.
+- category: one of wardrobe (clothes, shoes, accessories worn), electronics (devices, chargers, cables, adapters), toiletries, documents (passport, cards, cash, tickets), medicine, other.
+- box_2d: [ymin, xmin, ymax, xmax] around it, in 0-1000 units of the image.
+- litres: rough packed volume, folded as it would go in a bag. kg: rough weight.
+- NEEDED lists things on their list they haven't found yet. If this thing is one of them (a black beanie is "warm hat"; a USB-C charger is "phone charger"), set "fills" to its key (e.g. "i3"), else null.
+Answer ONLY with JSON: {"name": str, "line": str, "category": str, "box_2d": [int,int,int,int], "litres": number, "kg": number, "fills": str|null}`;
+export interface OneThing {
+  name: string;
+  line: string; // how to tell it apart: goes in their own notes if they keep it
+  category: Category;
+  box: number[] | null;
+  litres: number;
+  kg: number;
+  fills: string | null; // id of a needed line it is
+}
+// the AI's answer about one photographed thing, checked
+export function parseOne(j: any, needed: KnownItem[]): OneThing {
+  const byKey = new Map(needed.map((k, i) => [`i${i + 1}`, k.id]));
+  const box =
+    Array.isArray(j?.box_2d) &&
+    j.box_2d.length === 4 &&
+    j.box_2d.every((x: any) => Number.isFinite(Number(x)))
+      ? j.box_2d.map(Number)
+      : null;
+  return {
+    name: String(j?.name ?? '').trim(),
+    line: String(j?.line ?? '').trim(),
+    category: asCategory(j?.category),
+    box,
+    litres: Math.max(0, Number(j?.litres) || 0),
+    kg: Math.max(0, Number(j?.kg) || 0),
+    // only a key it gave: a look-alike name is for them to pick, not to assume
+    fills: byKey.get(String(j?.fills ?? '').trim()) ?? null,
+  };
+}
+export async function identify(
+  ctx: any,
+  photo: string,
+  needed: KnownItem[],
+): Promise<OneThing> {
+  const { list } = keyed(needed);
+  const { j } = await askJson(
+    ctx,
+    ONE,
+    `NEEDED (key | name | category):\n${list}`,
+    {
+      images: [photo],
+      model: VISION,
+      temperature: 0.2,
+    },
+  );
+  return parseOne(j, needed);
+}
+
 const PLACE = `You get a photo and a numbered list of things in it. For each, give the tightest box around that one thing.
 box_2d: [ymin, xmin, ymax, xmax] in 0-1000 units of the image. If you can't find a thing, use null.
 Answer ONLY with JSON: {"boxes": [{"n": int, "box_2d": [int,int,int,int] | null}]}`;
@@ -898,6 +992,27 @@ export async function plan(
       .filter((x: any): x is { id: string; why: string } => Boolean(x.id)),
     dossier: typeof j?.dossier === 'string' ? j.dossier : '',
   };
+}
+
+// a removal that takes two taps: the first arms it (the button asks
+// "Remove?"), a second on the same one within `ms` confirms it, and the arm
+// lapses on its own
+export interface Armable {
+  armed: string;
+  armTimer: ReturnType<typeof setTimeout> | null;
+}
+export function armTap(host: Armable, id: string, ms = 4000): boolean {
+  if (host.armTimer) clearTimeout(host.armTimer);
+  host.armTimer = null;
+  if (host.armed !== id) {
+    host.armed = id;
+    host.armTimer = setTimeout(() => {
+      if (host.armed === id) host.armed = '';
+    }, ms);
+    return false;
+  }
+  host.armed = '';
+  return true;
 }
 
 // things made from photos in the last minute and a half: the index can lag

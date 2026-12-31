@@ -8,7 +8,7 @@ import { QrCode } from '@cardstack/pretui/components/qr-code';
 import { TripBase, DayWeatherField, TripNoteField } from './trip-base';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
-import { fn } from '@ember/helper';
+import { concat, fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { modifier } from 'ember-modifier';
 import { eq, or } from '@cardstack/boxel-ui/helpers';
@@ -52,6 +52,7 @@ import {
   cutout,
   blobToBase64,
   see,
+  identify,
   placeBoxes,
   readChecklist,
   describe,
@@ -63,6 +64,10 @@ import {
   replanPatch,
   bagAllowance,
   JustMade,
+  armTap,
+  bagShape,
+  sameBag,
+  bagWords,
   sky,
   isoDay,
   dayDate,
@@ -71,6 +76,7 @@ import {
   type SnapMode,
   type KnownItem,
   type BagSeen,
+  type OneThing,
   type DayWeather,
   type Note,
   type Palette,
@@ -116,6 +122,12 @@ const SKY_ICON: Record<string, any> = {
 };
 // AI names come lower-case ("black beanie"); the list reads better capitalised
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+// "Tue" for a "YYYY-MM-DD" day
+const weekday = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    timeZone: 'UTC',
+  });
 
 // ─── the trip's colours ──────────────────────────────────────────────────
 // The page takes its colours from the place (three the AI picks for that
@@ -322,15 +334,6 @@ const norm = (s: string) =>
     .trim();
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const round1 = (n: number) => Math.round(n * 10) / 10;
-// which drawing a bag gets, from what the camera called it; a suitcase when unsure
-const bagShape = (type: string): 'case' | 'backpack' | 'duffel' =>
-  /back ?pack|rucksack|day ?pack|school ?bag|knapsack/i.test(type)
-    ? 'backpack'
-    : /duffel|duffle|holdall|weekender|gym|tote|messenger|shoulder|sling|hand ?bag|sports? bag/i.test(
-          type,
-        )
-      ? 'duffel'
-      : 'case';
 // a web page's words, one block per line (scripts, styles and markup dropped)
 function htmlText(raw: string) {
   const doc = new DOMParser().parseFromString(raw, 'text/html');
@@ -348,6 +351,17 @@ function htmlText(raw: string) {
     .trim();
 }
 
+// a photo taken on purpose, waiting for them to name it; what got saved
+// before a failed write is kept, so trying again doesn't save it twice
+interface Ask {
+  id: number;
+  mode: SnapMode;
+  blob: Blob;
+  preview: string;
+  bag: BagSeen | null;
+  one: Omit<OneThing, 'category'> & { category: string };
+  saved: { photo?: string; snap?: string; look?: any; thing?: any };
+}
 // the camera frame's size, and the viewfinder's, when a frame was read
 interface View {
   vw: number;
@@ -408,7 +422,12 @@ class TripView extends Component<typeof Trip> {
   @tracked zoom: any = null; // the item whose photo is open big
   @tracked thingTints: Tint[] = []; // the strongest colours among the things going
   private paletteAsked = false;
-  private queue: { blob: Blob; mode: SnapMode; view: View | null }[] = [];
+  private queue: {
+    blob: Blob;
+    mode: SnapMode;
+    view: View | null;
+    force: boolean;
+  }[] = [];
   private running = false;
   private stream: MediaStream | null = null;
   private video: HTMLVideoElement | null = null;
@@ -1031,7 +1050,12 @@ class TripView extends Component<typeof Trip> {
   @tracked bagTab = ''; // the bag shown, and the one Packing mode fills
   @tracked dropping = false;
   private dragId = '';
-  private newBags: { id: string; type: string; litres: number }[] = [];
+  private newBags: {
+    id: string;
+    type: string;
+    litres: number;
+    colour?: string;
+  }[] = [];
   @tracked goneBags: string[] = []; // removed here; the index catches up
   // each Bag card of this trip, oldest first; the first takes the trip's
   // allowance until it has its own limit
@@ -1051,6 +1075,7 @@ class TripView extends Component<typeof Trip> {
         id: b.id as string,
         seen: {
           type: b.type ?? 'bag',
+          colour: b.colour ?? '',
           litres: Number(b.litres) || 0,
           kg: Number(b.kg) || 0,
           carryOn: Boolean(b.carryOn),
@@ -1085,6 +1110,7 @@ class TripView extends Component<typeof Trip> {
       id: b.id,
       name: b.name,
       on: b.id === on,
+      armed: this.armed === b.id,
       count: this.items.filter((x) => this.bagOf(x) === b.id).length,
     }));
   }
@@ -1112,11 +1138,18 @@ class TripView extends Component<typeof Trip> {
     else this.args.model.allowanceKg = val ?? undefined;
   };
   // not a bag of theirs after all: the tab goes, and what was in it is back to "Have it"
+  // (it takes a second tap within 4 s: on a phone the tab's ✕ is easy to hit by mistake)
+  @tracked armed = '';
+  armTimer: ReturnType<typeof setTimeout> | null = null;
+  get armedActive() {
+    return Boolean(this.armed) && this.armed === this.activeBag?.id;
+  }
   removeBag = async (id?: string) => {
     const b =
       (typeof id === 'string' && this.bags.find((x) => x.id === id)) ||
       this.activeBag;
     if (!b) return;
+    if (!armTap(this, b.id)) return;
     const inIt = this.items.filter((x) => this.bagOf(x) === b.id);
     this.goneBags = [...this.goneBags, b.id];
     await this.patchItem(b.id, { removed: true }, Bag);
@@ -1268,6 +1301,9 @@ class TripView extends Component<typeof Trip> {
       days: ds.map((d) => ({
         ...d,
         sky: sky(d.code, d.snow),
+        // the phone shows each day's date on the day itself
+        dow: weekday(d.date),
+        dm: Number(d.date.slice(8, 10)),
         icon: SKY_ICON[sky(d.code, d.snow)] ?? CloudIcon,
         hiR: Math.round(d.hi),
         loR: Math.round(d.lo),
@@ -1279,13 +1315,7 @@ class TripView extends Component<typeof Trip> {
   // the dates once, above every stop's row
   get weatherDates() {
     const first = this.weatherRows[0];
-    return (first?.days ?? []).map((d) => ({
-      dow: new Date(`${d.date}T00:00:00Z`).toLocaleDateString('en-GB', {
-        weekday: 'short',
-        timeZone: 'UTC',
-      }),
-      dm: Number(d.date.slice(8, 10)),
-    }));
+    return (first?.days ?? []).map((d) => ({ dow: d.dow, dm: d.dm }));
   }
   get typical() {
     return this.days.some((d) => d.typical);
@@ -1299,6 +1329,10 @@ class TripView extends Component<typeof Trip> {
         source: n.source ?? '',
         asOf: isoDay(n.asOf),
       }));
+  }
+  // the phone shows the notes and the dossier after the list
+  get hasNotes() {
+    return this.notes.length > 0 || Boolean(this.args.model.dossier);
   }
   get notesTop() {
     return this.notes.slice(0, 2);
@@ -1974,6 +2008,26 @@ class TripView extends Component<typeof Trip> {
   get zoomName() {
     return cap(this.zoomView?.name ?? '');
   }
+  // the camera got the name wrong: a line with a Thing shows the Thing's
+  // name, so the Thing is renamed (on every trip it's on, as the pop-up says);
+  // a line without one, or one from their own checklist, keeps its own
+  get zoomNameShared() {
+    return Boolean(this.zoomThing) && !this.zoom?.fromList;
+  }
+  rename = async (e: Event) => {
+    const it = this.zoom;
+    const input = e.target as HTMLInputElement;
+    const name = input.value.trim();
+    if (!it) return;
+    if (!name) {
+      input.value = this.zoomName;
+      return;
+    }
+    if (name === this.view(it).name) return;
+    const t = this.thingOf(it);
+    if (t && !it.fromList) await this.patchThing(t.id, { name });
+    else await this.patchItem(it.id, { name });
+  };
   // the camera's shot, unless it's the same photo already shown as where it lives
   get zoomSnapShown() {
     const s = this.zoomSnap;
@@ -2191,11 +2245,12 @@ class TripView extends Component<typeof Trip> {
 
   pick = (e: Event) => {
     const input = e.target as HTMLInputElement;
-    for (const f of Array.from(input.files ?? [])) this.enqueue(f);
+    for (const f of Array.from(input.files ?? [])) this.enqueue(f, null, true);
     input.value = '';
   };
-  enqueue(blob: Blob, view: View | null = null) {
-    this.queue.push({ blob, mode: this.mode, view });
+  // force: a photo taken on purpose (not a scanning frame) is one thing to add as its own
+  enqueue(blob: Blob, view: View | null = null, force = false) {
+    this.queue.push({ blob, mode: this.mode, view, force });
     this.pending = this.queue.length + (this.running ? 1 : 0);
     this.drain();
   }
@@ -2206,7 +2261,7 @@ class TripView extends Component<typeof Trip> {
       const job = this.queue.shift()!;
       this.pending = this.queue.length + 1;
       try {
-        await this.read(job.blob, job.mode, job.view);
+        await this.read(job.blob, job.mode, job.view, job.force);
       } catch (e: any) {
         this.say(`Couldn't read that photo: ${e?.message ?? e}`, 'err');
       }
@@ -2218,8 +2273,14 @@ class TripView extends Component<typeof Trip> {
   // the AI reads first, so the labels show as soon as it answers; the photo
   // and cards are written after. A live frame that only re-sees known things
   // isn't kept, so a long scan doesn't leave hundreds of photos behind.
-  private async read(raw: Blob, mode: SnapMode, view: View | null) {
+  private async read(
+    raw: Blob,
+    mode: SnapMode,
+    view: View | null,
+    force = false,
+  ) {
     const { blob } = view ? { blob: raw } : await shrink(raw, 1600);
+    if (force && mode !== 'away') return this.askAbout(blob, mode);
     const t0 = Date.now();
     const res = await see(
       this.ctx,
@@ -2233,29 +2294,26 @@ class TripView extends Component<typeof Trip> {
     if (res.bag) {
       const photo = await this.saveFile(`Snaps/${stamp()}.jpg`, blob);
       const nb = res.bag;
-      // the same bag again (same kind, about the same size) is a new photo of it, not another tab
-      // (the camera words it differently each time: "day backpack", "daypack backpack"; and a bag
-      // added a moment ago may not be back from the index yet)
-      const like = (t: string, l: number) =>
-        bagShape(t) === bagShape(nb.type) &&
-        Math.abs((l || 0) - nb.litres) <= Math.max(4, nb.litres * 0.25);
+      // the same bag again (same kind, size and colour) is a new photo of it, not another tab;
+      // two cabin rollers of the same size are still two bags when they're different colours
+      // (a bag added a moment ago may not be back from the index yet)
       const known = [
         ...this.bags.map((b) => ({
           id: b.id,
           type: b.seen.type,
           litres: b.seen.litres,
-          b,
+          colour: b.seen.colour,
         })),
         ...this.newBags.filter((n) => !this.bags.some((b) => b.id === n.id)),
       ];
-      const hit = known.find((k) => like(k.type, k.litres));
+      const hit = sameBag(nb, known);
       const same = hit
         ? (this.bags.find((b) => b.id === hit.id) ?? {
             id: hit.id,
             name: 'that bag',
           })
         : null;
-      const seen = `${nb.type}, about ${nb.litres} L${nb.carryOn ? ', cabin size' : ''}${nb.kg ? `, ${nb.kg} kg empty` : ''}`;
+      const seen = `${bagWords(nb)}, about ${nb.litres} L${nb.carryOn ? ', cabin size' : ''}${nb.kg ? `, ${nb.kg} kg empty` : ''}`;
       const snap = await this.addCard('Snap', {
         photo,
         mode,
@@ -2264,7 +2322,7 @@ class TripView extends Component<typeof Trip> {
         found: seen,
         notes: nb.note || null,
       });
-      const facts = {
+      const facts: Record<string, any> = {
         type: nb.type,
         litres: nb.litres || null,
         kg: nb.kg || null,
@@ -2272,12 +2330,15 @@ class TripView extends Component<typeof Trip> {
         note: nb.note || null,
         photo,
       };
+      // a colour once noted stays: a photo where it couldn't be told doesn't clear it
+      if (nb.colour) facts.colour = nb.colour;
       if (same) {
         // a new photo of it: what the camera saw updates, its limit stays
+        // (a bag seen before colours were noted takes this one's colour from now on)
         await this.patchItem(same.id, { ...facts, snap: snap.id }, Bag);
         this.bagTab = same.id;
         this.say(
-          `Same bag again: ${same.name} (${nb.type}), about ${nb.litres} L`,
+          `Same bag again: ${same.name} (${bagWords(nb)}), about ${nb.litres} L. A different bag? Take a photo of it instead`,
           'bag',
         );
       } else {
@@ -2291,10 +2352,15 @@ class TripView extends Component<typeof Trip> {
           },
           { trip: this.tripId, snap: snap.id },
         );
-        this.newBags.push({ id: card.id, type: nb.type, litres: nb.litres });
+        this.newBags.push({
+          id: card.id,
+          type: nb.type,
+          litres: nb.litres,
+          colour: nb.colour,
+        });
         this.bagTab = card.id;
         this.say(
-          `Bag ${this.bags.length + 1}: ${nb.type}, about ${nb.litres} L${nb.carryOn ? ' (cabin size)' : ''}`,
+          `Bag ${this.bags.length + 1}: ${bagWords(nb)}, about ${nb.litres} L${nb.carryOn ? ' (cabin size)' : ''}`,
           'bag',
         );
       }
@@ -2536,6 +2602,239 @@ class TripView extends Component<typeof Trip> {
       this.say(res.notes, 'hint');
   }
 
+  // ─── a photo taken on purpose: name it, then it's added as its own ──────
+  // Scanning is the quick way in (whatever the camera recognises merges with
+  // what's on the list). A photo is the exact way: it's always a new thing of
+  // theirs, even if it looks like another (two black underwear, two brands),
+  // and they name it and say how to tell it apart before it's added.
+  @tracked asks: Ask[] = [];
+  @tracked askBusy = false;
+  private askId = 0;
+  private async askAbout(blob: Blob, mode: SnapMode) {
+    const data = `data:image/jpeg;base64,${await blobToBase64(blob)}`;
+    const base = {
+      id: ++this.askId,
+      mode,
+      blob,
+      preview: URL.createObjectURL(blob),
+      saved: {},
+    };
+    if (mode === 'bag') {
+      const nb = (await see(this.ctx, data, 'bag', [])).bag!;
+      this.asks = [
+        ...this.asks,
+        {
+          ...base,
+          bag: nb,
+          one: {
+            name: bagWords(nb),
+            line: nb.note,
+            category: 'other',
+            box: null,
+            litres: nb.litres,
+            kg: nb.kg,
+            fills: null,
+          },
+        },
+      ];
+      return;
+    }
+    const one = await identify(
+      this.ctx,
+      data,
+      this.known.filter((k) => k.status === 'needed'),
+    );
+    this.asks = [...this.asks, { ...base, bag: null, one }];
+  }
+  // one at a time (keyed, so each photo gets a fresh form)
+  get askNow() {
+    const a = this.asks[0];
+    if (!a) return [];
+    const { one } = a;
+    const twin = a.bag
+      ? null
+      : this.items.find(
+          (x) =>
+            x.status !== 'skip' && norm(this.view(x).name) === norm(one.name),
+        );
+    return [
+      {
+        ...a,
+        box: one.box ? boxStyle(JSON.stringify(one.box)) : null,
+        more: this.asks.length - 1,
+        twin: twin ? cap(this.view(twin).name) : '',
+        cats: CATEGORIES.map((key) => ({
+          key,
+          name: CATEGORY_NAMES[key],
+          on: key === one.category,
+        })),
+        lines: this.items
+          .filter((x) => x.status === 'needed')
+          .map((x) => ({
+            id: x.id,
+            name: cap(this.view(x).name),
+            on: x.id === one.fills,
+          })),
+        verb: a.bag
+          ? 'Add this bag'
+          : a.mode === 'packing'
+            ? 'Pack it'
+            : 'Add it',
+      },
+    ];
+  }
+  skipAsk = () => {
+    const a = this.asks[0];
+    if (!a || this.askBusy) return;
+    URL.revokeObjectURL(a.preview);
+    this.asks = this.asks.slice(1);
+  };
+  confirmAsk = async (ev: Event) => {
+    ev.preventDefault();
+    const a = this.asks[0];
+    if (!a || this.askBusy) return;
+    const f = new FormData(ev.target as HTMLFormElement);
+    const name =
+      String(f.get('name') ?? '').trim() || a.one.name || 'Something';
+    const line = String(f.get('line') ?? '').trim();
+    this.askBusy = true;
+    let ok = false;
+    try {
+      if (a.bag) await this.addBagFrom(a, name, line);
+      else
+        await this.addOne(
+          a,
+          name,
+          line,
+          asCategory(f.get('category')),
+          String(f.get('fills') ?? ''),
+        );
+      ok = true;
+    } catch (e: any) {
+      // the form stays open to try again; what saved is kept, not saved twice
+      this.say(`Couldn't add ${name}: ${e?.message ?? e}`, 'err');
+    } finally {
+      this.askBusy = false;
+    }
+    if (ok) this.skipAsk();
+  };
+  private async addOne(
+    a: Ask,
+    name: string,
+    line: string,
+    category: string,
+    fills: string,
+  ) {
+    const takenAt = new Date().toISOString();
+    const saved = a.saved;
+    saved.photo ??= await this.saveFile(`Snaps/${stamp()}.jpg`, a.blob);
+    if (!saved.look) {
+      const c = a.one.box ? await cutout(a.blob, a.one.box) : null;
+      saved.look = c
+        ? {
+            url: await this.saveFile(`Items/${slug(name)}.jpg`, c),
+            snap: saved.photo,
+            box: JSON.stringify(a.one.box),
+          }
+        : { url: saved.photo };
+    }
+    // what they wrote to tell it apart is theirs: it goes in their own notes
+    saved.thing ??= await this.addThing(
+      {
+        name,
+        category,
+        litres: a.one.litres || null,
+        kg: a.one.kg || null,
+        seenAt: takenAt,
+        myNotes: line || null,
+      },
+      saved.look,
+    );
+    const thing = saved.thing;
+    const packing = a.mode === 'packing';
+    const where = packing
+      ? { status: 'packed', bag: this.activeBag?.id ?? null }
+      : { status: 'have', bag: null };
+    // the needed line they picked becomes this thing; otherwise a new line
+    const it = fills
+      ? this.items.find((x) => x.id === fills && x.status === 'needed')
+      : null;
+    let id: string;
+    if (it) {
+      const was = this.view(it).name;
+      await this.patchItem(it.id, { ...where, seenAt: takenAt });
+      await this.link(it, thing);
+      id = it.id;
+      this.say(
+        `${packing ? 'Packed' : 'Found'}: ${name} (for “${was}”)`,
+        packing ? 'packed' : 'tick',
+        id,
+      );
+    } else {
+      const card = await this.addItem(
+        { name, category, ...where, qty: 1, seenAt: takenAt },
+        thing.id,
+      );
+      id = card.id;
+      this.say(
+        `${packing ? 'Packed' : 'Added'}: ${name} · ${CATEGORY_NAMES[asCategory(category)]}`,
+        packing ? 'packed' : 'add',
+        id,
+      );
+    }
+    await this.addCard('Snap', {
+      photo: saved.photo,
+      mode: a.mode,
+      takenAt,
+      status: 'done',
+      found: `${it ? '✓' : '+'} ${name} (photo)`,
+    });
+  }
+  // a photographed bag is always a bag of its own, under the name they gave it
+  private async addBagFrom(a: Ask, name: string, line: string) {
+    const nb = a.bag!;
+    const takenAt = new Date().toISOString();
+    const saved = a.saved;
+    saved.photo ??= await this.saveFile(`Snaps/${stamp()}.jpg`, a.blob);
+    saved.snap ??= (
+      await this.addCard('Snap', {
+        photo: saved.photo,
+        mode: 'bag',
+        takenAt,
+        status: 'done',
+        found: `${name}: ${bagWords(nb)}, about ${nb.litres} L${nb.carryOn ? ', cabin size' : ''}${nb.kg ? `, ${nb.kg} kg empty` : ''}`,
+        notes: line || nb.note || null,
+      })
+    ).id;
+    const card = await this.addCard(
+      'Bag',
+      {
+        name,
+        type: nb.type,
+        colour: nb.colour || null,
+        litres: nb.litres || null,
+        kg: nb.kg || null,
+        carryOn: Boolean(nb.carryOn),
+        note: line || nb.note || null,
+        photo: saved.photo,
+        removed: false,
+        addedAt: takenAt,
+      },
+      { trip: this.tripId, snap: saved.snap },
+    );
+    this.newBags.push({
+      id: card.id,
+      type: nb.type,
+      litres: nb.litres,
+      colour: nb.colour,
+    });
+    this.bagTab = card.id;
+    this.say(
+      `${name}: ${bagWords(nb)}, about ${nb.litres} L${nb.carryOn ? ' (cabin size)' : ''}`,
+      'bag',
+    );
+  }
+
   // things made from photos a moment ago, not back from the index yet
   private justMade = new JustMade();
 
@@ -2713,6 +3012,15 @@ class TripView extends Component<typeof Trip> {
       eh: vf?.clientHeight || v.videoHeight,
     });
   };
+  // the shutter is a photo on purpose: a full-size frame, added as one thing of its own
+  takePhoto = async () => {
+    const v = this.video;
+    if (!v || !v.videoWidth) return;
+    const { blob } = await shrink(v, 1600, 0.85);
+    this.lastSent = this.sample();
+    this.lastShot = Date.now();
+    this.enqueue(blob, null, true);
+  };
   toggleAuto = () => {
     this.auto = !this.auto;
     if (this.auto) this.ticker = setInterval(this.tick, 500);
@@ -2749,7 +3057,8 @@ class TripView extends Component<typeof Trip> {
     const now = this.sample();
     const moving = this.diff(now, this.lastSample);
     this.lastSample = now;
-    if (this.pending || Date.now() - this.lastShot < 1200) return;
+    if (this.pending || this.asks.length || Date.now() - this.lastShot < 1200)
+      return;
     if (moving < 6 && this.diff(now, this.lastSent) > 12) this.shoot();
   };
 
@@ -2757,6 +3066,8 @@ class TripView extends Component<typeof Trip> {
     super.willDestroy();
     this.stopCam();
     this.timers.forEach((t) => clearTimeout(t));
+    if (this.armTimer) clearTimeout(this.armTimer);
+    this.asks.forEach((a) => URL.revokeObjectURL(a.preview));
   }
 
   // ─── the phone link ────────────────────────────────────────────────────
@@ -2990,6 +3301,7 @@ class TripView extends Component<typeof Trip> {
                     class='day {{if dy.cold "cold"}}'
                     title='{{dy.date}}: {{dy.sky}}, {{dy.hiR}}° / {{dy.loR}}°'
                   >
+                    <span class='dd'>{{dy.dow}} <b>{{dy.dm}}</b></span>
                     <span class='sk {{dy.sky}}'><dy.icon
                         width='18'
                         height='18'
@@ -3161,6 +3473,42 @@ class TripView extends Component<typeof Trip> {
           {{/if}}
         </section>
 
+        {{#if this.hasNotes}}
+          <details class='pnotes'>
+            <summary>Good to know{{#if this.notes.length}}
+                ·
+                {{this.notes.length}}{{/if}}</summary>
+            <ul>
+              {{#each this.notes as |nt|}}
+                <li><b>{{nt.topic}}</b>
+                  {{nt.text}}{{#if nt.source}}
+                    <a
+                      href={{nt.source}}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                    >source</a>{{/if}}</li>
+              {{/each}}
+            </ul>
+            {{#if this.notes.length}}<p class='muted small'>Found by web search{{#if
+                  @model.researchedAt
+                }}; checked {{this.researchedOn}}{{/if}}. Rules change, so check
+                the ones that matter.</p>{{/if}}
+            {{#if @model.dossier}}
+              <button
+                type='button'
+                class='link'
+                {{on 'click' this.toggleDossier}}
+              >{{if
+                  this.showDossier
+                  'Hide the trip notes'
+                  'Trip notes (the dossier)'
+                }}</button>
+              {{#if this.showDossier}}<div class='dz'><@fields.dossier
+                  /></div>{{/if}}
+            {{/if}}
+          </details>
+        {{/if}}
+
         {{#if this.zoom}}
           <dialog
             class='zoom'
@@ -3190,7 +3538,14 @@ class TripView extends Component<typeof Trip> {
             </div>
             <div class='ztxt'>
               <div class='zhead'>
-                <h2>{{this.zoomName}}</h2>
+                <input
+                  class='ztitle'
+                  type='text'
+                  value={{this.zoomName}}
+                  aria-label='Name (edit to rename)'
+                  title='Edit to rename'
+                  {{on 'change' this.rename}}
+                />
                 <button
                   type='button'
                   class='x'
@@ -3198,6 +3553,9 @@ class TripView extends Component<typeof Trip> {
                   {{on 'click' this.zoomOut}}
                 >✕</button>
               </div>
+              {{#if this.zoomNameShared}}<p class='muted small'>The name belongs
+                  to the thing itself, so renaming it here renames it on every
+                  trip it's on.</p>{{/if}}
               {{#if this.zoom.why}}<p
                   class='muted small'
                 >{{this.zoom.why}}</p>{{/if}}
@@ -3298,6 +3656,100 @@ class TripView extends Component<typeof Trip> {
             </div>
           </dialog>
         {{/if}}
+
+        {{#each this.askNow key='id' as |a|}}
+          <dialog
+            class='pick ask'
+            {{this.modal this.skipAsk}}
+            aria-label={{if a.bag 'Name this bag' 'Name and describe'}}
+          >
+            <form {{on 'submit' this.confirmAsk}}>
+              <div class='zhead'>
+                <h2>{{if a.bag 'Name this bag' 'Name and describe'}}</h2>
+                <button
+                  type='button'
+                  class='x'
+                  aria-label='Skip this photo'
+                  {{on 'click' this.skipAsk}}
+                >✕</button>
+              </div>
+              <div class='zscan askph'><img
+                  src={{a.preview}}
+                  alt={{a.one.name}}
+                />{{#if a.box}}<span
+                    class='zbox'
+                    style={{a.box}}
+                  ></span>{{/if}}</div>
+              <p class='muted small'>{{if
+                  a.bag
+                  'Added as a bag of its own, even if it looks like another one.'
+                  'Added as a thing of its own, even if it looks like something already on the list.'
+                }}</p>
+              <label class='af'>Name
+                <input
+                  class='zin'
+                  name='name'
+                  type='text'
+                  value={{a.one.name}}
+                  required
+                  autocomplete='off'
+                />
+              </label>
+              {{#if a.twin}}<p class='small warn'>“{{a.twin}}” is already on the
+                  list. Give this one a name that tells them apart.</p>{{/if}}
+              <label class='af'>How to tell it apart
+                <input
+                  class='zin'
+                  name='line'
+                  type='text'
+                  value={{a.one.line}}
+                  placeholder='brand, colour, marks'
+                  autocomplete='off'
+                />
+              </label>
+              {{#unless a.bag}}
+                <div class='arow'>
+                  <label class='af'>Kind
+                    <select class='zin' name='category'>{{#each
+                        a.cats
+                        as |c|
+                      }}<option
+                          value={{c.key}}
+                          selected={{c.on}}
+                        >{{c.name}}</option>{{/each}}</select>
+                  </label>
+                  {{#if a.lines.length}}
+                    <label class='af'>On the list as
+                      <select class='zin' name='fills'>
+                        <option value=''>A new line</option>
+                        {{#each a.lines as |ln|}}<option
+                            value={{ln.id}}
+                            selected={{ln.on}}
+                          >{{ln.name}} (needed)</option>{{/each}}
+                      </select>
+                    </label>
+                  {{/if}}
+                </div>
+              {{/unless}}
+              <div class='zacts'>
+                {{#if a.more}}<span class='muted small amore'>{{a.more}}
+                    more photo{{if (eq a.more 1) '' 's'}}
+                    after this</span>{{/if}}
+                <button
+                  type='button'
+                  class='quiet'
+                  disabled={{this.askBusy}}
+                  {{on 'click' this.skipAsk}}
+                >Skip</button>
+                <button
+                  type='submit'
+                  class='primary'
+                  disabled={{this.askBusy}}
+                >{{if this.askBusy 'Adding…' a.verb}}</button>
+              </div>
+            </form>
+          </dialog>
+        {{/each}}
 
         {{#if this.startOpen}}
           <dialog
@@ -3427,8 +3879,9 @@ class TripView extends Component<typeof Trip> {
                 <button
                   type='button'
                   class='shutter'
-                  aria-label='Read this now'
-                  {{on 'click' this.shoot}}
+                  aria-label='Take a photo: add exactly this one thing'
+                  title='Take a photo: add exactly this one thing'
+                  {{on 'click' this.takePhoto}}
                 ></button>
                 <button
                   type='button'
@@ -3437,7 +3890,9 @@ class TripView extends Component<typeof Trip> {
                 >Stop camera</button>
               </div>
               <p class='muted small'>Point at your things and hold still for a
-                moment; move on to the next part when the labels appear.</p>
+                moment; move on to the next part when the labels appear. To add
+                one thing exactly as it is (say, a second pair that looks like
+                the first), tap the round button and name it.</p>
             {{else}}
               <div class='vfph'>
                 <CameraIcon width='28' height='28' />
@@ -3513,17 +3968,27 @@ class TripView extends Component<typeof Trip> {
                     >{{bt.name}} <span class='bn'>{{bt.count}}</span></button>
                     <button
                       type='button'
-                      class='bx'
-                      title='Remove this bag'
-                      aria-label='Remove {{bt.name}}'
+                      class='bx {{if bt.armed "armed"}}'
+                      title={{if
+                        bt.armed
+                        'Tap again to remove'
+                        'Remove this bag'
+                      }}
+                      aria-label={{if
+                        bt.armed
+                        (concat 'Tap again to remove ' bt.name)
+                        (concat 'Remove ' bt.name)
+                      }}
                       {{on 'click' (fn this.removeBag bt.id)}}
-                    >✕</button>
+                    >{{if bt.armed 'Remove?' '✕'}}</button>
                   </span>
                 {{/each}}
               </div>
             {{/if}}
             {{#if this.gauge.bag}}
-              <p class='bagname'>{{this.gauge.bag.type}}
+              <p class='bagname'>{{#if
+                  this.gauge.bag.colour
+                }}{{this.gauge.bag.colour}} {{/if}}{{this.gauge.bag.type}}
                 · about
                 {{this.gauge.cap}}
                 L{{#if this.gauge.bag.carryOn}} · cabin size{{/if}}</p>
@@ -3987,9 +4452,13 @@ class TripView extends Component<typeof Trip> {
               kg</label>
             {{#if this.gauge.bag}}<button
                 type='button'
-                class='link'
+                class='link {{if this.armedActive "warn"}}'
                 {{on 'click' (fn this.removeBag '')}}
-              >Remove this bag</button>{{/if}}
+              >{{if
+                  this.armedActive
+                  'Tap again to remove it'
+                  'Remove this bag'
+                }}</button>{{/if}}
             <div class='phone'>
               {{#if this.showingQr}}
                 <div class='qr'>
@@ -5168,13 +5637,26 @@ class TripView extends Component<typeof Trip> {
         gap: 8px;
         align-content: start;
       }
-      .ztxt h2 {
+      .ztitle {
+        flex: 1;
+        min-width: 0;
+        box-sizing: border-box;
         margin: 0;
         font: 600 24px/1.1 var(--display);
         font-variation-settings: 'SOFT' 60;
-        text-transform: none;
         letter-spacing: -0.01em;
         color: inherit;
+        border: 0;
+        border-bottom: 1px dashed transparent;
+        background: none;
+        padding: 0 0 2px;
+      }
+      .ztitle:hover {
+        border-bottom-color: var(--line);
+      }
+      .ztitle:focus {
+        outline: none;
+        border-bottom-color: var(--ink);
       }
       .zscan {
         position: relative;
@@ -5924,6 +6406,42 @@ class TripView extends Component<typeof Trip> {
         padding: 7px 10px 7px 6px;
         border-radius: 0 999px 999px 0;
       }
+      .ask form {
+        display: grid;
+        gap: 10px;
+      }
+      .askph {
+        justify-self: center;
+        width: fit-content;
+        max-width: 100%;
+      }
+      .askph img {
+        width: auto;
+        max-width: 100%;
+        max-height: 34vh;
+      }
+      .af {
+        display: grid;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 650;
+        color: var(--muted);
+      }
+      .arow {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+      }
+      .amore {
+        margin-right: auto;
+        align-self: center;
+      }
+      .bx.armed {
+        opacity: 1;
+        font-weight: 700;
+        color: inherit;
+        padding-right: 12px;
+      }
       .bx:hover,
       .bx:focus-visible {
         opacity: 1;
@@ -6096,6 +6614,12 @@ class TripView extends Component<typeof Trip> {
       .notes a {
         color: var(--muted);
       }
+      .dd {
+        display: none;
+      }
+      .pnotes {
+        display: none;
+      }
       .dz {
         font-size: 13px;
         line-height: 1.5;
@@ -6118,11 +6642,10 @@ class TripView extends Component<typeof Trip> {
       @container (max-width: 680px) {
         .trip {
           grid-template-columns: minmax(0, 1fr);
-          grid-template-areas: 'head' 'msg' 'side' 'list';
+          grid-template-areas: 'head' 'weather' 'msg' 'side' 'list' 'pnotes';
           gap: 12px;
         }
         .acts,
-        .weather,
         .phone,
         .snaps,
         .notes,
@@ -6161,6 +6684,63 @@ class TripView extends Component<typeof Trip> {
         }
         .vf {
           aspect-ratio: 3 / 4;
+        }
+        /* out and about: the days in one swipeable row, then the notes after the list */
+        .weather {
+          gap: 6px;
+        }
+        .weather > p,
+        .wdates {
+          display: none;
+        }
+        .wrow {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 4px;
+        }
+        .wplace {
+          font-size: 12px;
+          color: var(--muted);
+        }
+        .wdays {
+          scroll-snap-type: x proximity;
+          scrollbar-width: none;
+        }
+        .day {
+          flex: 0 0 64px;
+          padding: 8px;
+          gap: 4px;
+          scroll-snap-align: start;
+        }
+        .dd {
+          display: block;
+          color: var(--muted);
+          font-size: 11px;
+        }
+        .dd b {
+          color: var(--ink);
+        }
+        .pnotes {
+          grid-area: pnotes;
+          display: block;
+          padding: 14px 16px;
+          border-radius: 16px;
+          background: var(--card);
+        }
+        .pnotes summary {
+          cursor: pointer;
+          font-weight: 650;
+          font-size: 14px;
+        }
+        .pnotes ul {
+          margin: 10px 0 8px;
+          padding-left: 16px;
+          display: grid;
+          gap: 6px;
+          font-size: 13px;
+          line-height: 1.45;
+        }
+        .pnotes a {
+          color: var(--muted);
         }
       }
     </style>

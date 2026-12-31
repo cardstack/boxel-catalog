@@ -4,6 +4,7 @@
     "attributes": {
       "name": "Bag 1",
       "type": "cabin roller",
+      "colour": "teal",
       "litres": 38,
       "kg": 2.4,
       "carryOn": true,

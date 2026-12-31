@@ -16,17 +16,21 @@ import {
   toDoc,
 } from './items';
 import {
+  armTap,
   asCategory,
   bagAllowance,
+  bagWords,
   CATEGORIES,
   dayDate,
   isoDay,
   JustMade,
   modelsFor,
+  parseOne,
   party,
   planAllowance,
   replanPatch,
   RESEARCHER,
+  sameBag,
   SCAN,
   tripLine,
   VISION,
@@ -322,6 +326,139 @@ export function runTests() {
         modelsFor(WRITER).some((m) => m.endsWith(':online')),
         'the writer does not search the web',
       );
+    });
+
+    test('removing a bag takes a second tap on the same bag', function (assert) {
+      const host = { armed: '', armTimer: null as any };
+      assert.false(armTap(host, 'Bag/a'), 'the first tap only arms it');
+      assert.strictEqual(host.armed, 'Bag/a');
+      assert.false(armTap(host, 'Bag/b'), 'a tap on another bag arms that one');
+      assert.strictEqual(host.armed, 'Bag/b');
+      assert.true(armTap(host, 'Bag/b'), 'the second tap removes it');
+      assert.strictEqual(host.armed, '');
+      assert.strictEqual(host.armTimer, null);
+    });
+
+    test('an armed removal lapses on its own', async function (assert) {
+      const host = { armed: '', armTimer: null as any };
+      armTap(host, 'Bag/a', 10);
+      await new Promise((r) => setTimeout(r, 30));
+      assert.strictEqual(host.armed, '', 'disarmed');
+      assert.false(armTap(host, 'Bag/a'), 'a late tap arms it again');
+      clearTimeout(host.armTimer);
+    });
+
+    test('renaming a Thing renames its line on every trip', function (assert) {
+      const thing = new Thing({ name: 'Black beanie', category: 'wardrobe' });
+      const here = new PackItem({ name: 'Warm hat', thing });
+      const otherTrip = new PackItem({ name: 'Hat', thing });
+      thing.name = 'Black ribbed beanie';
+      assert.strictEqual(here.itemName, 'Black ribbed beanie');
+      assert.strictEqual(otherTrip.itemName, 'Black ribbed beanie');
+      const loose = new PackItem({ name: 'Sunhat' });
+      loose.name = 'Straw sunhat';
+      assert.strictEqual(
+        loose.itemName,
+        'Straw sunhat',
+        'a line with no Thing',
+      );
+    });
+
+    test('two bags of one kind and size are two bags when their colours differ', function (assert) {
+      const black = {
+        id: 'Bag/1',
+        type: 'cabin roller',
+        litres: 38,
+        colour: 'black',
+      };
+      const seen = (colour: string, type = 'hard-shell cabin suitcase') => ({
+        type,
+        colour,
+        litres: 40,
+        kg: 2.5,
+        carryOn: true,
+        note: '',
+      });
+      assert.strictEqual(sameBag(seen('black'), [black]), black, 'same bag');
+      assert.strictEqual(
+        sameBag(seen('red'), [black]),
+        null,
+        'a red one is new',
+      );
+      assert.strictEqual(
+        sameBag(seen(''), [black]),
+        black,
+        'a photo where the colour could not be told',
+      );
+      const older = { id: 'Bag/0', type: 'cabin roller', litres: 38 };
+      assert.strictEqual(
+        sameBag(seen('red'), [older]),
+        older,
+        'a bag with no colour yet takes the new one',
+      );
+      assert.strictEqual(sameBag(seen('black', 'day backpack'), [black]), null);
+      assert.strictEqual(
+        bagWords(seen('dark blue', 'cabin roller')),
+        'dark blue cabin roller',
+      );
+      assert.strictEqual(bagWords({ type: 'duffel' }), 'duffel');
+      assert.strictEqual(new Bag({ colour: 'teal' }).colour, 'teal');
+    });
+
+    test('a photographed thing only fills a needed line the AI named by key', function (assert) {
+      const needed = [
+        {
+          id: 'PackItem/hat',
+          name: 'warm hat',
+          category: 'wardrobe',
+          status: 'needed',
+        },
+        {
+          id: 'PackItem/charger',
+          name: 'phone charger',
+          category: 'electronics',
+          status: 'needed',
+        },
+      ];
+      const one = parseOne(
+        {
+          name: ' Black ribbed beanie ',
+          line: 'small leather tag',
+          category: 'wardrobe',
+          box_2d: [100, 200, 600, 700],
+          litres: 0.4,
+          kg: '0.1',
+          fills: 'i1',
+        },
+        needed,
+      );
+      assert.strictEqual(one.name, 'Black ribbed beanie');
+      assert.strictEqual(one.fills, 'PackItem/hat');
+      assert.deepEqual(one.box, [100, 200, 600, 700]);
+      assert.strictEqual(one.kg, 0.1);
+      // a name that looks like a needed line is for them to pick, not assumed
+      assert.strictEqual(
+        parseOne({ name: 'warm hat', fills: 'warm hat' }, needed).fills,
+        null,
+      );
+      assert.strictEqual(parseOne({ fills: 'i9' }, needed).fills, null);
+      const odd = parseOne(
+        { category: 'snacks', box_2d: [1, 2], litres: -3 },
+        needed,
+      );
+      assert.strictEqual(odd.category, 'other');
+      assert.strictEqual(odd.box, null);
+      assert.strictEqual(odd.litres, 0);
+    });
+
+    test('a bag named from a photo keeps its name and colour', function (assert) {
+      const bag = new Bag({
+        name: 'Mum’s red roller',
+        type: 'cabin roller',
+        colour: 'red',
+      });
+      assert.strictEqual(bag.cardTitle, 'Mum’s red roller');
+      assert.strictEqual(new Bag({ type: 'duffel' }).cardTitle, 'duffel');
     });
 
     test('trip dates go in and out as calendar days', function (assert) {

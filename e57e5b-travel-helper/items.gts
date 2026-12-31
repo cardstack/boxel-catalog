@@ -767,6 +767,7 @@ export class Bag extends CardDef {
   @field trip = linksTo(() => TripBase);
   @field name = contains(StringField); // "Bag 1", or theirs
   @field type = contains(StringField); // what the camera called it: "cabin roller"
+  @field colour = contains(StringField); // its main colour, as the camera saw it: tells two bags of one kind apart
   @field litres = contains(NumberField); // capacity
   @field kg = contains(NumberField); // its own empty weight
   @field carryOn = contains(BooleanField);

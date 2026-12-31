@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "readMe": "## Bag\n\nOne bag for a trip, usually sized by the phone camera in **The bag** mode. The camera names its `type` (for example \"cabin roller\"), estimates its capacity in `litres` and its own empty weight in `kg`, and links the photo that sized it (`photo`, `snap`).\n\n- `limitKg` is the bag's own weight limit. The trip's weight gauge and the packing plan read it the same way: the trip's allowance stands in for the first bag only, and a later bag with no limit of its own has none.\n- Pack Items link to the bag they're packed in (`bag` on Pack Item), so each bag gets its own tab and weight.\n- `carryOn` marks a cabin bag. `removed` hides a bag that turned out not to be theirs, and `addedAt` keeps them numbered in order.\n\nLink it with `linksTo(() => Bag)` from `./items`.",
+      "readMe": "## Bag\n\nOne bag for a trip, usually sized by the phone camera in **The bag** mode. A bag photographed on purpose is always a new Bag, with the `name` the user gives it in **Name this bag** (the AI suggests its colour and kind); one found while scanning is named Bag 1, Bag 2 and so on. The camera names its `type` (for example \"cabin roller\") and its main `colour` (\"black\", \"dark blue\"), estimates its capacity in `litres` and its own empty weight in `kg`, and links the photo that sized it (`photo`, `snap`).\n\n- `limitKg` is the bag's own weight limit. The trip's weight gauge and the packing plan read it the same way: the trip's allowance stands in for the first bag only, and a later bag with no limit of its own has none.\n- Pack Items link to the bag they're packed in (`bag` on Pack Item), so each bag gets its own tab and weight.\n- A new photo of a bag of the same kind, about the same size and the same colour updates that bag instead of adding another, so two cabin rollers of one size in different colours stay two bags. A bag with no colour yet takes the colour from its next photo. Messages name a bag by colour and kind (\"black cabin roller\").\n- `carryOn` marks a cabin bag. `removed` hides a bag that turned out not to be theirs, and `addedAt` keeps them numbered in order.\n\nLink it with `linksTo(() => Bag)` from `./items`.",
       "ref": {
         "module": "../items",
         "name": "Bag"
@@ -10,7 +10,7 @@
       "specType": "card",
       "containedExamples": [],
       "cardTitle": "Bag",
-      "cardDescription": "One bag for a trip: its size and empty weight as the camera saw them, and its own weight limit, which the gauge and the packing plan read.",
+      "cardDescription": "One bag for a trip: its kind, colour, size and empty weight as the camera saw them, and its own weight limit, which the gauge and the packing plan read.",
       "cardInfo": {
         "name": null,
         "summary": null,
