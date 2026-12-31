@@ -55,12 +55,13 @@ function facts(m?: Deal) {
   ]
     .filter(Boolean)
     .join(' · ');
+  let lead = m?.stage ? [{ label: m.stage, tone: stageTone(m.stage) }] : [];
   let tags = [
-    ...(m?.stage ? [{ label: m.stage, tone: stageTone(m.stage) }] : []),
+    ...lead,
     ...(hasNumber(p) ? [{ label: `${p}%`, tone: 'neutral' as const }] : []),
   ];
   return {
-    lead: tags.slice(0, 1),
+    lead,
     amount,
     code,
     p,
@@ -71,7 +72,6 @@ function facts(m?: Deal) {
     weightedText: hasNumber(weighted) ? formatMoney(weighted, code) : '',
     closeText: fmtDate(m?.closeDate),
     competitors: (m?.competitors ?? []).join(', '),
-    pText: hasNumber(p) ? `${p}%` : '—',
     tags,
   };
 }
@@ -301,58 +301,41 @@ export class Deal extends Opportunity {
     get f() {
       return facts(this.args.model as Deal);
     }
-    get details(): KeyValueItem[] {
-      let m = this.args.model;
-      let rows: KeyValueItem[] = [];
-      if (this.f.money) rows.push({ key: 'Value', value: this.f.money });
-      if (hasNumber(this.f.p)) {
-        rows.push({
-          key: 'Probability',
-          value: `${this.f.p}% (${typeof m?.probability === 'number' ? 'override' : 'stage default'})`,
-        });
-      }
-      if (this.f.weightedText)
-        rows.push({ key: 'Weighted', value: this.f.weightedText });
-      if (this.f.closeText)
-        rows.push({ key: 'Close date', value: this.f.closeText });
-      if (m?.daysInStage)
-        rows.push({ key: 'Days in stage', value: `${m.daysInStage}` });
-      if (this.f.competitors)
-        rows.push({ key: 'Competitors', value: this.f.competitors });
-      if (m?.decisionMakers?.length) {
-        rows.push({
-          key: 'Decision makers',
-          value: `${m.decisionMakers.length}`,
-        });
-      }
-      return rows;
-    }
-    get linked(): KeyValueItem[] {
-      let m = this.args.model;
-      let rows: KeyValueItem[] = [];
-      if (m?.account) rows.push({ key: 'Account', value: '' });
-      if (m?.owner) rows.push({ key: 'Owner', value: '' });
-      return rows;
+    get weightedHint() {
+      let p = this.args.model?.effectiveProbability;
+      if (!hasNumber(p)) return undefined;
+      let source =
+        typeof this.args.model?.probability === 'number'
+          ? 'set by hand'
+          : 'stage default';
+      return `at ${p}%, ${source}`;
     }
     <template>
       <IsoFrame>
-        <article class='dp'>
-          <header class='dh'>
-            <Avatar @name='Deal' @shape='square' @size={{24}} />
-            <div class='id'>
+        <article class='deal'>
+          <header>
+            <div class='title' data-test-deal-title>
               <h1>{{@model.cardTitle}}</h1>
-              <p class='meta'>{{this.f.sub}}</p>
-            </div>
-            <span class='tags'>{{#each this.f.tags as |t|}}<Chip
+              {{#each this.f.lead as |t|}}<Chip
                   @label={{t.label}}
                   @tone={{t.tone}}
-                  @appearance='plain'
-                />{{/each}}</span>
+                />{{/each}}
+            </div>
+            <div class='parties'>
+              {{#if @model.account}}<@fields.account
+                  @format='atom'
+                  @displayContainer={{false}}
+                />{{/if}}
+              {{#if @model.owner}}<span class='owner'><small
+                  >Owner</small><@fields.owner
+                    @format='atom'
+                    @displayContainer={{false}}
+                  /></span>{{/if}}
+            </div>
           </header>
           <div class='stats'>
             <Stat
               @label='Value'
-              @tone='info'
               @value={{orEmpty this.f.amount}}
               @style='currency'
               @currency={{this.f.code}}
@@ -361,19 +344,18 @@ export class Deal extends Opportunity {
               @hint={{this.f.code}}
             />
             <Stat
-              @label='Probability'
-              @value={{this.f.pText}}
-              @roll={{false}}
-              @hint='stage default'
-            />
-            <Stat
               @label='Weighted'
               @value={{orEmpty this.f.weighted}}
               @style='currency'
               @currency={{this.f.code}}
               @maximumFractionDigits={{0}}
               @roll={{false}}
-              @hint='value × probability'
+              @hint={{this.weightedHint}}
+            />
+            <Stat
+              @label='Close date'
+              @value={{this.f.closeText}}
+              @roll={{false}}
             />
             <Stat
               @label='Days in stage'
@@ -382,20 +364,36 @@ export class Deal extends Opportunity {
             />
           </div>
           <div class='cols'>
-            <div>
+            <div class='col'>
               {{#if @model.terms}}
                 <section>
                   <h2>Terms</h2>
-                  <div class='pad'><@fields.terms /></div>
+                  <@fields.terms />
                 </section>
               {{/if}}
-              {{#if @model.competitors.length}}
-                <section>
-                  <h2>Competitors</h2>
-                  <ul class='rows'>{{#each @model.competitors as |c|}}<li
-                      >{{c}}</li>{{/each}}</ul>
-                </section>
-              {{/if}}
+              <section>
+                <h2>Activity</h2>
+                <div class='list'><RelatedList
+                    @cards={{this.activityCards}}
+                    @empty='No activity logged'
+                  /></div>
+              </section>
+              <section>
+                <h2>Proposals</h2>
+                <div class='list'><RelatedList
+                    @cards={{this.proposalCards}}
+                    @empty='No proposal yet'
+                  /></div>
+              </section>
+              <section>
+                <h2>Quotes</h2>
+                <div class='list'><RelatedList
+                    @cards={{this.quoteCards}}
+                    @empty='No quotes yet'
+                  /></div>
+              </section>
+            </div>
+            <div class='col'>
               {{#if @model.decisionMakers.length}}
                 <section>
                   <h2>Decision makers</h2>
@@ -405,156 +403,94 @@ export class Deal extends Opportunity {
                     /></div>
                 </section>
               {{/if}}
-              <RelatedList
-                @title='Activity'
-                @cards={{this.activityCards}}
-                @empty='No activity logged'
-              />
-            </div>
-            <div>
-              <section>
-                <h2>Linked</h2>
-                <KeyValue
-                  @items={{this.linked}}
-                  @divided={{true}}
-                  @labelStyle='eyebrow'
-                  class='kv'
-                >
-                  <:value as |row|>
-                    {{#if (eq row.key 'Account')}}<@fields.account
-                        @format='atom'
-                        @displayContainer={{false}}
-                      />
-                    {{else}}<@fields.owner
-                        @format='atom'
-                        @displayContainer={{false}}
-                      />{{/if}}
-                  </:value>
-                </KeyValue>
-              </section>
-              <RelatedList
-                @title='Proposals'
-                @cards={{this.proposalCards}}
-                @empty='No proposal yet'
-              />
-              <RelatedList
-                @title='Quotes'
-                @cards={{this.quoteCards}}
-                @empty='No quotes yet'
-              />
-              <section>
-                <h2>Details</h2>
-                <KeyValue
-                  @items={{this.details}}
-                  @divided={{true}}
-                  @labelStyle='eyebrow'
-                  class='kv'
-                />
-              </section>
+              {{#if @model.competitors.length}}
+                <section>
+                  <h2>Competitors</h2>
+                  <div class='chips'>{{#each @model.competitors as |c|}}<Chip
+                        @label={{c}}
+                        @dot={{false}}
+                      />{{/each}}</div>
+                </section>
+              {{/if}}
             </div>
           </div>
         </article>
       </IsoFrame>
       <style scoped>
-        .dp {
-          font-size: var(--boxel-font-size-xs);
-          line-height: 1.4;
-          --text-stat: 1.375rem;
-          --text-ui-xs: 0.6875rem;
-          --boxel-sp-xs: 0.35rem;
-          --boxel-sp-lg: 0.75rem;
-          --pretui-kv-label-font-size: 0.5625rem;
-          --pretui-kv-label-color: var(--muted-foreground);
-          border: 1px solid var(--border);
-          border-radius: var(--radius);
-          overflow: hidden;
-          font-size: var(--boxel-font-size-xs);
-          line-height: 1.25;
-          color: var(--card-foreground);
+        .deal {
+          display: grid;
+          gap: var(--boxel-sp-lg);
+          padding: var(--boxel-sp-sm);
         }
-        .dh {
-          display: flex;
-          align-items: center;
+        header {
+          display: grid;
           gap: var(--boxel-sp-xs);
-          padding: var(--boxel-sp-xs);
         }
-        .id {
-          flex: 1;
+        .title,
+        .parties,
+        .chips {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: var(--boxel-sp-xs) var(--boxel-sp-sm);
           min-inline-size: 0;
         }
         h1 {
-          font-family: var(--font-sans);
-          margin: 0;
-          font-size: var(--boxel-font-size-xs);
-          font-weight: 700;
+          min-inline-size: 0;
+          overflow-wrap: break-word;
         }
-        .meta {
-          margin: 0;
-          font-size: var(--boxel-font-size-2xs);
-          color: var(--muted-foreground);
-        }
-        .tags {
-          display: flex;
+        .owner {
+          display: inline-flex;
+          align-items: center;
           gap: var(--boxel-sp-xs);
+        }
+        small {
+          color: var(--muted-foreground);
         }
         .stats {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-          border-block-start: 1px solid var(--border);
-        }
-        .stats > :not(:first-child) {
-          border-inline-start: 1px solid var(--border);
+          grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+          gap: 1px;
+          background: var(--border);
+          border: 1px solid var(--border);
+          border-radius: var(--radius);
+          overflow: hidden;
         }
         .stats > * {
-          padding: var(--boxel-sp-xs) var(--boxel-sp-xs);
+          padding: var(--boxel-sp-sm);
+          background: var(--card);
+          color: var(--card-foreground);
         }
         .cols {
-          display: grid;
-          grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-          border-block-start: 1px solid var(--border);
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--boxel-sp-lg) var(--boxel-sp-xl);
         }
-        .cols > div {
+        .col {
+          flex: 1 1 12rem;
+          display: grid;
+          align-content: start;
+          gap: var(--boxel-sp-lg);
           min-inline-size: 0;
         }
-        .cols > div + div {
-          border-inline-start: 1px solid var(--border);
+        .col:first-child {
+          flex: 3 1 22rem;
         }
-        @container (width < 40rem) {
-          .cols {
-            grid-template-columns: minmax(0, 1fr);
-          }
-          .cols > div + div {
-            border-inline-start: 0;
-            border-block-start: 1px solid var(--border);
-          }
+        section {
+          display: grid;
+          gap: var(--boxel-sp-xs);
+          min-inline-size: 0;
         }
-        h2 {
-          margin: 0;
-          padding: var(--boxel-sp-xs) var(--boxel-sp-xs) var(--boxel-sp-4xs);
-          font-size: var(--boxel-font-size-xs);
-          font-weight: 700;
-        }
-        .pad {
-          padding: 0 var(--boxel-sp-xs) var(--boxel-sp-xs);
-        }
-        .rows {
-          margin: 0;
-          padding: 0;
-          list-style: none;
-        }
-        .rows > li {
-          padding: var(--boxel-sp-4xs) var(--boxel-sp-xs);
-          border-block-start: 1px solid var(--border);
+        .list {
+          background: var(--card);
+          color: var(--card-foreground);
+          border: 1px solid var(--border);
+          border-radius: var(--radius);
+          overflow: hidden;
         }
         .people {
-          display: flex;
-          flex-direction: column;
-          gap: var(--boxel-sp-4xs);
-          padding: 0 var(--boxel-sp-xs) var(--boxel-sp-xs);
-        }
-        .kv {
-          --pretui-kv-pad-inline: var(--boxel-sp-sm);
-          row-gap: 0;
+          display: grid;
+          gap: var(--boxel-sp-xs);
         }
       </style>
     </template>
