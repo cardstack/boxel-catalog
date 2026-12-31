@@ -1,11 +1,14 @@
-import { click, fillIn } from '@ember/test-helpers';
+import { click, fillIn, findAll, render } from '@ember/test-helpers';
 import { module, test } from 'qunit';
+
+import type { BoxComponent } from '@cardstack/base/card-api';
 
 import { setupBaseRealm } from '@cardstack/host/tests/helpers/base-realm';
 import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
 
 import ImageSourceField from '../image-source/image-source';
 import MultiImageSourceField from './multi-image-source';
+import MultiImageSourceEditor from './components/multi-image-source-editor';
 
 import {
   buildField,
@@ -15,6 +18,8 @@ import {
 function urlImage(url: string) {
   return new ImageSourceField({ url, sourceMode: 'url' });
 }
+
+const FileField = <template></template> as unknown as BoxComponent;
 
 export function runTests() {
   module('Rendering | multi-image-source fields', function (hooks) {
@@ -133,7 +138,7 @@ export function runTests() {
       );
 
       await fillIn(
-        '[data-test-multi-image-source-url-input] input',
+        '[data-test-multi-image-source-url-input]',
         'https://example.com/added.jpg',
       );
       await click('[data-test-multi-image-source-url-add]');
@@ -189,6 +194,25 @@ export function runTests() {
       assert
         .dom('[data-test-multi-image-source-link]')
         .exists('back to the empty state');
+    });
+
+    test('two multi-image-source editors each label their own url input', async function (assert) {
+      const first = { images: [], newImage: null };
+      const second = { images: [], newImage: null };
+      await render(
+        <template>
+          <MultiImageSourceEditor @model={{first}} @fileField={{FileField}} />
+          <MultiImageSourceEditor @model={{second}} @fileField={{FileField}} />
+        </template>,
+      );
+
+      let labels = findAll(
+        '[data-test-multi-image-source-edit] label',
+      ) as HTMLLabelElement[];
+      let inputs = findAll('[data-test-multi-image-source-url-input]');
+      assert.strictEqual(inputs.length, 2, 'both editors show a url input');
+      assert.true(labels[0].control === inputs[0], 'the first label');
+      assert.true(labels[1].control === inputs[1], 'the second label');
     });
   });
 }
