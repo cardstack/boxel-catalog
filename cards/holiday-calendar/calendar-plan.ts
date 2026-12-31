@@ -25,6 +25,7 @@ export interface HolidayLike {
 }
 
 export interface CalendarLike {
+  year?: number | null;
   restDay?: string | null;
   offDays?: (string | null)[] | null;
   chosen?: ({ id?: string } | undefined)[] | null;
@@ -61,7 +62,7 @@ export interface CalendarPlan {
   given: number;
   minimum: number;
   namedByLaw: number;
-  /** a compulsory holiday the gazette data lacks, or too few holidays given */
+  /** what stops the calendar being published, each with how to fix it */
   problems: string[];
 }
 
@@ -146,6 +147,15 @@ export function planCalendar(
     if (!dated.includes(h) && (h.standing !== 'choice' || chosen.has(h.id))) {
       problems.push(
         `${h.cardTitle || h.name || 'A holiday'} has no date. Open it and add one.`,
+      );
+    }
+  }
+  // The page shows one year, so staff would be told of a day nobody saw here.
+  // Its key could also match a day in the other year's calendar.
+  for (let { name, date } of ownDays) {
+    if (calendar.year && date && !date.startsWith(`${calendar.year}-`)) {
+      problems.push(
+        `${name} is on ${longDay(date)}, not in ${calendar.year}. Edit this calendar to change its date or remove it.`,
       );
     }
   }

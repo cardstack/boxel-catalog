@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 
 import { feedPathOf, hasEveryCard, planCalendar } from './calendar-plan';
+import { longDay } from './observed-days';
 
 export function runTests() {
   module('Unit | calendar plan', function () {
@@ -54,6 +55,24 @@ export function runTests() {
           ['own-2027-closed', 'own-2027-closed-2', 'own-2027-closed-2-2'],
         );
       }
+    });
+
+    test('a company day left over from another year stops publishing', function (assert) {
+      let plan = (year: number, date: string) =>
+        planCalendar({ year, ownDays: [{ name: 'Shutdown', date }] }, [
+          { id: 'a', name: 'Labour Day', date: `${year}-05-01` },
+        ]);
+      let ownKey = (p: ReturnType<typeof plan>) =>
+        p.days.find((d) => d.reason === 'own')?.key;
+      let first = plan(2027, '2027-12-24');
+      assert.deepEqual(first.problems, []);
+      assert.deepEqual(plan(2027, '2027-12-31').problems, []);
+      assert.deepEqual(plan(2028, '2027-12-31').problems, [
+        `Shutdown is on ${longDay('2027-12-31')}, not in 2028. Edit this calendar to change its date or remove it.`,
+      ]);
+      let second = plan(2028, '2028-12-29');
+      assert.deepEqual(second.problems, []);
+      assert.notStrictEqual(ownKey(second), ownKey(first));
     });
 
     test('a search that failed or was cut short is not every card', function (assert) {
