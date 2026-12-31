@@ -1,7 +1,8 @@
 // Ghostwriter: watch code being written by an unseen hand. Point it at a
 // card and it types out the code that card is made from; or give it any
 // code (and, if you like, the code it started from). It types it out at a human pace with colours, line
-// numbers and a caret, and can flip to the finished card at the end.
+// numbers and a caret, and can flip to the finished card at the end, or
+// uncover it beside the code as the code is typed.
 // Pause, scrub, replay or change the speed at any time: every moment is
 // worked out from the timeline, so a frame always looks the same.
 import {
@@ -20,6 +21,7 @@ import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
 import { on } from '@ember/modifier';
 import { isLiveRender } from '@cardstack/base/render-context';
+import { cssVar } from '@cardstack/boxel-ui/helpers';
 import { inView as motionInView } from 'glimmer-motion';
 import CodeIcon from '@cardstack/boxel-icons/code';
 import PlayIcon from '@cardstack/boxel-icons/play';
@@ -48,8 +50,10 @@ const inView = motionInView as (
 
 const SPEEDS = [0.5, 1, 2, 4];
 const SPEED_OPTIONS = SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }));
-const VIEW_OPTIONS = [
+type View = 'code' | 'both' | 'card';
+const VIEW_OPTIONS: { value: View; label: string }[] = [
   { value: 'code', label: 'Code' },
+  { value: 'both', label: 'Side by side' },
   { value: 'card', label: 'Card' },
 ];
 const STAGE: Record<string, string> = {
@@ -72,7 +76,7 @@ function reducedMotion() {
 
 // shared by every format: one clock per view, rebuilt if the code changes
 class Replay extends Component<typeof Ghostwriter> {
-  @tracked view: 'code' | 'card' = 'code';
+  @tracked view: View = 'code';
   // what the clock was built from, compared value by value (no big strings)
   private clockFrom: { before: string; after: string; secs: number } | null =
     null;
@@ -161,7 +165,13 @@ class Replay extends Component<typeof Ghostwriter> {
       loop: this.loops,
       loopPause: 3,
       onEnd: () => {
-        if (after && this.args.model?.showCardAtEnd && this.args.model?.preview)
+        // side by side, the card is already in view
+        if (
+          after &&
+          this.view === 'code' &&
+          this.args.model?.showCardAtEnd &&
+          this.args.model?.preview
+        )
           this.view = 'card';
       },
     });
@@ -186,7 +196,7 @@ class Replay extends Component<typeof Ghostwriter> {
       // looping views open on the finished code, sit on it, then type again
       if (this.loops) clock.seek(clock.timeline.duration * 0.999);
       // someone who already flipped to the card isn't made to watch the code
-      if (this.autoplay && this.view === 'code') clock.play();
+      if (this.autoplay && this.view !== 'card') clock.play();
       // hold still while scrolled out of sight (Motion's inView)
       clock.setVisible(false);
       stopWatching = inView(el, () => {
@@ -231,8 +241,28 @@ class Replay extends Component<typeof Ghostwriter> {
   get hasCard() {
     return !!this.args.model?.preview;
   }
-  get showingCard() {
-    return this.view === 'card' && this.hasCard;
+  // which sides are on screen: the code, the card, or both
+  get showsCard() {
+    return this.view !== 'code' && this.hasCard;
+  }
+  get showsCode() {
+    return this.view !== 'card' || !this.hasCard;
+  }
+  get showsBoth() {
+    return this.showsCode && this.showsCard;
+  }
+  // side by side, how much of the card is uncovered (0 to 1), in step with
+  // the typing. With no code to type (a failed read) the card just shows
+  get uncovered() {
+    if (!this.showsBoth) return 1;
+    if (this.noCode) return this.source?.status === 'loading' ? 0 : 1;
+    return this.clock.timeline.typed(this.clock.t);
+  }
+  get uncovering() {
+    return this.uncovered < 1;
+  }
+  get uncoveredPercent() {
+    return `${(this.uncovered * 100).toFixed(2)}%`;
   }
   get speedOptions() {
     return SPEED_OPTIONS;
@@ -244,7 +274,7 @@ class Replay extends Component<typeof Ghostwriter> {
     return String(this.clock.speed);
   }
   get viewValue() {
-    return this.showingCard ? 'card' : 'code';
+    return this.hasCard ? this.view : 'code';
   }
   get stageTone() {
     const c = this.clock;
@@ -259,16 +289,22 @@ class Replay extends Component<typeof Ghostwriter> {
     return Number(this.position);
   }
   pickSpeed = (v: string) => this.clock.setSpeed(Number(v));
-  pickView = (v: string) => (v === 'card' ? this.showCard() : this.showCode());
+  pickView = (v: string) =>
+    v === 'card' ? this.showCard() : (this.view = v as View);
+  // playing or scrubbing from the card alone goes back to the code
+  leaveCard() {
+    if (this.view === 'card') this.view = 'code';
+  }
   // nothing to play until there is code; showing the card still works
   get noCode() {
     return !this.code;
   }
   seekTo = (v: number) => {
     if (this.noCode) return;
-    this.view = 'code';
+    this.leaveCard();
     this.clock.pause();
-    this.clock.seek(v);
+    // the slider's end is rounded, so take it as the real end
+    this.clock.seek(v >= this.maxPosition ? this.clock.timeline.duration : v);
   };
   get lineCount() {
     const code = this.code;
@@ -276,15 +312,14 @@ class Replay extends Component<typeof Ghostwriter> {
   }
   toggle = () => {
     if (this.noCode) return;
-    this.view = 'code';
+    this.leaveCard();
     this.clock.toggle();
   };
   restart = () => {
     if (this.noCode) return;
-    this.view = 'code';
+    this.leaveCard();
     this.clock.restart();
   };
-  showCode = () => (this.view = 'code');
   showCard = () => {
     this.clock.finish();
     this.view = 'card';
@@ -393,31 +428,43 @@ class Isolated extends Replay {
         </header>
         {{#if @model.request}}<p class='asked'><span>Asked for</span>
             “{{@model.request}}”</p>{{/if}}
-        <div class='pane'>
-          {{#if this.showingCard}}
-            <div class='preview' data-ots-preview><@fields.preview
-                @format='isolated'
-              /></div>
-          {{else if this.waitingNote}}
-            <p class='waiting' data-ots-waiting>{{this.waitingNote}}</p>
-          {{else if this.showStill}}
-            <div class='still' data-ots-still>
-              <CodeBlock
-                @code={{this.code}}
-                @language={{this.lang}}
-                @label={{this.fileLabel}}
-                @lineNumbers={{true}}
-                @wrap={{true}}
-                @maxLines={{this.lineCount}}
-              />
+        <div class='panes {{if this.showsBoth "both"}}'>
+          {{#if this.showsCode}}
+            <div class='pane'>
+              {{#if this.waitingNote}}
+                <p class='waiting' data-ots-waiting>{{this.waitingNote}}</p>
+              {{else if this.showStill}}
+                <div class='still' data-ots-still>
+                  <CodeBlock
+                    @code={{this.code}}
+                    @language={{this.lang}}
+                    @label={{this.fileLabel}}
+                    @lineNumbers={{true}}
+                    @wrap={{true}}
+                    @maxLines={{this.lineCount}}
+                  />
+                </div>
+              {{else}}
+                <CodePane
+                  @text={{this.frame.text}}
+                  @cursor={{this.frame.cursor}}
+                  @language={{this.lang}}
+                  @follow={{true}}
+                />
+              {{/if}}
             </div>
-          {{else}}
-            <CodePane
-              @text={{this.frame.text}}
-              @cursor={{this.frame.cursor}}
-              @language={{this.lang}}
-              @follow={{true}}
-            />
+          {{/if}}
+          {{#if this.showsCard}}
+            {{! covered parts can't be clicked or tabbed to until the end }}
+            <div
+              class='pane card-pane {{if this.uncovering "uncovering"}}'
+              style={{cssVar ots-uncovered=this.uncoveredPercent}}
+              inert={{this.uncovering}}
+            >
+              <div class='preview' data-ots-preview><@fields.preview
+                  @format='isolated'
+                /></div>
+            </div>
           {{/if}}
         </div>
         <footer class='controls'>
@@ -477,6 +524,7 @@ class Isolated extends Replay {
     <style scoped>
       .ots {
         --ots-code-size: 13.5px;
+        container: ghostwriter / inline-size;
         height: 100%;
         min-height: 520px;
         display: grid;
@@ -533,6 +581,21 @@ class Isolated extends Replay {
         color: var(--ots-accent);
         margin-right: var(--ots-gap-xs);
       }
+      .panes {
+        min-height: 0;
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        gap: var(--ots-gap);
+      }
+      .both {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      /* too narrow for two columns: the code above, the card below */
+      @container ghostwriter (width < 720px) {
+        .both {
+          grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+        }
+      }
       .pane {
         min-height: 0;
         border-radius: var(--ots-radius);
@@ -557,6 +620,20 @@ class Isolated extends Replay {
         overflow: auto;
         background: var(--background);
         color: var(--foreground);
+      }
+      /* side by side: uncovered from the top as the code is typed, with a
+         line where the typing has got to */
+      .card-pane {
+        position: relative;
+      }
+      .uncovering .preview {
+        clip-path: inset(0 0 calc(100% - var(--ots-uncovered)) 0);
+      }
+      .uncovering::after {
+        content: '';
+        position: absolute;
+        inset: var(--ots-uncovered) 0 auto;
+        border-top: 2px solid var(--ots-accent);
       }
       .controls {
         display: flex;

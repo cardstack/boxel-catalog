@@ -3,7 +3,7 @@
     "type": "card",
     "attributes": {
       "name": "Ghostwriter",
-      "summary": "Watch code being written by an unseen hand. Point it at any card in your workspace and it types out the code that card is made from, at a human pace with syntax colours, line numbers and a caret, then flips to the finished card. Or paste in any code, and the code it started from to show a rewrite. Pause, scrub, replay or change the speed at any time. Great for showing how a card was built, teaching, and demos. Comes with three examples: a replay of a linked card, and two rewrites from a starter to a finished card.",
+      "summary": "Watch code being written by an unseen hand. Point it at any card in your workspace and it types out the code that card is made from, at a human pace with syntax colours, line numbers and a caret, then flips to the finished card. Or put the two side by side and watch the card appear as the code is typed. You can also paste in any code, and the code it started from to show a rewrite. Pause, scrub, replay or change the speed at any time. Great for showing how a card was built, teaching, and demos. Comes with three examples: a replay of a linked card, and two rewrites from a starter to a finished card.",
       "cardInfo": {
         "name": null,
         "notes": null,
@@ -65,6 +65,11 @@
       "images.4": {
         "links": {
           "self": "../Screenshots/tic-tac-toe-card.png"
+        }
+      },
+      "images.5": {
+        "links": {
+          "self": "../Screenshots/side-by-side.png"
         }
       },
       "categories.0": {

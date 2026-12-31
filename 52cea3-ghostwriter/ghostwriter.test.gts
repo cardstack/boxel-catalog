@@ -1,4 +1,4 @@
-import { waitUntil } from '@ember/test-helpers';
+import { click, fillIn, waitUntil } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 
 import { setupBaseRealm } from '@cardstack/host/tests/helpers/base-realm';
@@ -103,6 +103,60 @@ export function runTests() {
       } finally {
         realm.restore();
       }
+    });
+
+    test('side by side uncovers the card as the code is typed', async function (assert) {
+      const card = new Ghostwriter({
+        code: CODE,
+        typingSeconds: 2,
+        showCardAtEnd: true,
+        preview: new CardDef({ id: freshId() }),
+      });
+      await renderCard(getLoader(), card, 'isolated');
+      await click('[data-ots-show] input[value="both"]');
+      const cardPane = () =>
+        document.querySelector('[data-ots-preview]')!.parentElement!;
+
+      assert.dom('.ots-code').exists('the code is still being typed');
+      assert
+        .dom(cardPane())
+        .hasAttribute('inert', '', 'a part-covered card can’t be used yet');
+
+      await waitUntil(() => !cardPane().hasAttribute('inert'), {
+        timeout: 5000,
+      });
+      assert
+        .dom('[data-ots-still]')
+        .exists('the code stays beside the card at the end');
+
+      await click('[data-ots-replay]');
+      assert
+        .dom('[data-ots-preview]')
+        .exists('replaying keeps the two side by side');
+      assert.dom('[data-ots-play]').hasAttribute('aria-label', 'Pause');
+    });
+
+    test('scrubbing to the end finishes the replay', async function (assert) {
+      const card = new Ghostwriter({
+        code: CODE,
+        // the slider rounds this down to 7.77
+        typingSeconds: 7.7777,
+        preview: new CardDef({ id: freshId() }),
+      });
+      await renderCard(getLoader(), card, 'isolated');
+      await click('[data-ots-show] input[value="both"]');
+      const slider = document.querySelector(
+        '[data-ots-scrub] input',
+      ) as HTMLInputElement;
+      await fillIn(slider, slider.max);
+
+      assert.dom('[data-ots-still]').exists('the code is finished');
+      assert
+        .dom('[data-ots-preview]')
+        .exists('the card is still beside the code');
+      assert
+        .dom(document.querySelector('[data-ots-preview]')!.parentElement!)
+        .doesNotHaveAttribute('inert', 'the card can be used');
     });
 
     test('a failed read keeps its error in view', async function (assert) {

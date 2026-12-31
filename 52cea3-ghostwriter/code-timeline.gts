@@ -109,6 +109,12 @@ export class Timeline {
     return lo;
   }
 
+  // how far through the typing `t` is, 0 to 1 (0 while holding or deleting)
+  typed(t: number) {
+    const start = this.holdSeconds + this.deleteSeconds;
+    return clamp((t - start) / this.typeSeconds, 0, 1);
+  }
+
   frame(tIn: number): Frame {
     const t = clamp(Number(tIn) || 0, 0, this.duration);
     const p = this.prefix.length;
