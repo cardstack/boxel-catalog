@@ -167,15 +167,12 @@ export function runTests() {
     });
 
     /**
-     * Shows one kind of listing by its tabId: theme and skill are sections in
-     * the header nav, the rest (app, card, field, …) are type pills
+     * Chooses the type pill of a kind of listing (app, card, field, …)
      */
     async function selectTab(tabId: string) {
-      let control = ['theme', 'skill'].includes(tabId)
-        ? `[data-test-storefront-tab="${tabId}"]`
-        : `[data-test-type-pills] input[value="${tabId}"]`;
-      await waitFor(`[data-test-catalog-app] ${control}`);
-      await click(`[data-test-catalog-app] ${control}`);
+      let pill = `[data-test-catalog-app] [data-test-type-pills] input[value="${tabId}"]`;
+      await waitFor(pill);
+      await click(pill);
     }
 
     /**
@@ -669,8 +666,8 @@ export function runTests() {
           (scroller() as HTMLElement).offsetTop -
           scroller().scrollTop;
 
-        module('sections', function () {
-          test('the header has the catalog, themes and skills', async function (assert) {
+        module('header links', function () {
+          test('the header links to the catalog, themes and skills', async function (assert) {
             assert.deepEqual(
               [...document.querySelectorAll('[data-test-storefront-tab]')].map(
                 (tab) => tab.textContent?.trim(),
@@ -682,40 +679,37 @@ export function runTests() {
               .hasAria('current', 'true');
           });
 
-          test('a section shows its listings under its own name, with no hero and no type row', async function (assert) {
-            await selectTab('skill');
+          test('a header link chooses its pill, and the pill marks the link', async function (assert) {
+            await click('[data-test-storefront-tab="skill"]');
             await waitForTiles(2);
             assert
-              .dom(`[data-test-cards-grid-item="${pirateSkillListingId}"]`)
-              .exists();
-            assert
-              .dom(`[data-test-cards-grid-item="${incompleteSkillListingId}"]`)
-              .exists();
+              .dom('[data-test-type-pills] input[value="skill"]')
+              .isChecked();
             assert
               .dom('[data-test-storefront-tab="skill"]')
               .hasAria('current', 'true');
             assert
               .dom('[data-test-storefront-tab="showcase"]')
               .doesNotHaveAria('current');
-            assert.dom('[data-test-catalog-gallery] h2').hasText('Skills');
-            assert.dom('[data-test-storefront-hero]').doesNotExist();
-            assert.dom('[data-test-type-pills]').doesNotExist();
-            assert.dom('[data-test-catalog-sort]').exists('sorting stays');
+
+            await selectTab('theme');
+            await waitForTiles(1);
+            assert
+              .dom('[data-test-storefront-tab="theme"]')
+              .hasAria('current', 'true');
 
             await click('[data-test-storefront-tab="showcase"]');
             await waitForTiles(12);
-            assert.dom('[data-test-catalog-gallery] h2').hasText('The Catalog');
-            assert.dom('[data-test-storefront-hero]').exists();
-            assert.dom('[data-test-type-pills]').exists();
+            assert.dom('[data-test-type-pills] input[value="all"]').isChecked();
           });
 
-          test('a section opens at the top of its listings', async function (assert) {
+          test('a header link goes to the top of the listings', async function (assert) {
             await waitForTiles(12);
             scroller().scrollTop = scroller().scrollHeight;
             assert.true(galleryTop() < -1, 'the gallery starts out of view');
 
-            await selectTab('theme');
-            await waitForGrid();
+            await click('[data-test-storefront-tab="theme"]');
+            await waitForTiles(1);
             assert.true(
               Math.abs(galleryTop()) <= 1,
               `the gallery is at the top, ${galleryTop()}px off`,
@@ -762,7 +756,7 @@ export function runTests() {
             );
           });
 
-          test('the catalog leaves out themes and skills, in search too', async function (assert) {
+          test('All leaves out themes and skills, in search too', async function (assert) {
             await waitForTiles(12);
             assert
               .dom('[data-test-cards-grid-item*="ThemeListing/"]')
@@ -790,9 +784,25 @@ export function runTests() {
           });
 
           test('the type row is the same whichever type is chosen', async function (assert) {
-            let row = ['All12', 'Apps1', 'Cards10', 'Components0', 'Fields1'];
+            let row = [
+              'All12',
+              'Apps1',
+              'Cards10',
+              'Components0',
+              'Fields1',
+              'Themes1',
+              'Skills2',
+            ];
             await waitForTypeRow(row);
-            for (let type of ['app', 'card', 'component', 'field', 'all']) {
+            for (let type of [
+              'app',
+              'card',
+              'component',
+              'field',
+              'theme',
+              'skill',
+              'all',
+            ]) {
               await selectTab(type);
               await waitForTypeRow(row);
               assert.deepEqual(typeRow(), row, `with ${type} chosen`);
@@ -816,6 +826,8 @@ export function runTests() {
               ['app', 1],
               ['component', 0],
               ['field', 1],
+              ['theme', 1],
+              ['skill', 2],
               ['all', 12],
             ] as const) {
               await selectTab(type);
@@ -841,6 +853,8 @@ export function runTests() {
               'Cards10',
               'Components0',
               'Fields1',
+              'Themes1',
+              'Skills2',
             ]);
             await fillIn('[data-test-storefront-search]', 'Person');
             await waitForTypeRow([
@@ -849,6 +863,8 @@ export function runTests() {
               'Cards1',
               'Components0',
               'Fields0',
+              'Themes0',
+              'Skills0',
             ]);
             assert.strictEqual(tileCount(), 1, 'as many as the grid shows');
 
@@ -856,12 +872,20 @@ export function runTests() {
             await waitForTiles(1);
             assert.deepEqual(
               typeRow(),
-              ['All1', 'Apps0', 'Cards1', 'Components0', 'Fields0'],
+              [
+                'All1',
+                'Apps0',
+                'Cards1',
+                'Components0',
+                'Fields0',
+                'Themes0',
+                'Skills0',
+              ],
               'the same with a type chosen',
             );
           });
 
-          test('a section and a search combine', async function (assert) {
+          test('a type and a search combine', async function (assert) {
             await selectTab('skill');
             await fillIn('[data-test-storefront-search]', 'Pirate');
             await waitUntil(

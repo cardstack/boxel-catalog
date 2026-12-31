@@ -17,8 +17,6 @@ import type { Query, AnyFilter, Filter } from '@cardstack/runtime-common';
 import { isCardInstance } from '@cardstack/runtime-common';
 import StringField from '@cardstack/base/string';
 
-import { cn, not } from '@cardstack/pretui/helpers';
-
 import LayoutGridPlusIcon from '@cardstack/boxel-icons/layout-grid-plus';
 
 import CatalogLayout from './layouts/catalog-layout';
@@ -33,14 +31,14 @@ import { CardsGrid } from './components/grid';
 
 import { Listing } from './listing/listing';
 
-// The header's sections. The type pills filter the first one.
+// The header's links. Each one chooses the pill of the same type.
 const TAB_OPTIONS = [
   { tabId: 'showcase', displayName: 'Catalog' },
   { tabId: 'theme', displayName: 'Themes' },
   { tabId: 'skill', displayName: 'Skills' },
 ];
 
-// The first section leaves these types to their own sections.
+// 'All' leaves these types to their own pills.
 const SHOWCASE_EXCLUDED_TABS = ['theme', 'skill'];
 
 const capitalize = (str: string) => str[0].toUpperCase() + str.slice(1);
@@ -48,26 +46,27 @@ const capitalize = (str: string) => str[0].toUpperCase() + str.slice(1);
 class Isolated extends Component<typeof Catalog> {
   tabFilterOptions = TAB_OPTIONS;
 
-  // A section of the header, or a type the pills narrow the first section to.
+  // 'showcase' or a type key.
   @tracked activeTabId = 'showcase';
   @tracked searchValue: string | undefined = undefined;
   @tracked activeSort = GALLERY_SORT_OPTIONS[0];
 
-  @action setActiveTab(tabId: string) {
+  // The header is in reach from anywhere on the page, so its links also go to
+  // the listings. Choosing a pill doesn't move the page.
+  @action openTab(tabId: string) {
     this.activeTabId = tabId;
+    let gallery = document.querySelector<HTMLElement>('[data-catalog-gallery]');
+    if (gallery) {
+      this.startAt(gallery);
+    }
   }
 
-  get activeSectionId() {
+  get activeLinkId() {
     return SHOWCASE_EXCLUDED_TABS.includes(this.activeTabId)
       ? this.activeTabId
       : 'showcase';
   }
 
-  get isCatalogSection() {
-    return this.activeSectionId === 'showcase';
-  }
-
-  // Pill 'all' is the whole first section.
   get activePillKey() {
     return this.activeTabId === 'showcase' ? 'all' : this.activeTabId;
   }
@@ -139,27 +138,24 @@ class Isolated extends Component<typeof Catalog> {
   }
 
   get isShowcaseView() {
-    return this.isCatalogSection && !this.hasActiveFilters;
+    return !this.hasActiveFilters;
   }
 
-  get galleryTitle() {
-    let tab = this.tabFilterOptions.find((t) => t.tabId === this.activeTabId);
-    return tab && !this.isCatalogSection ? tab.displayName : 'The Catalog';
+  private startAt(gallery: HTMLElement) {
+    let scroller = gallery.closest<HTMLElement>('[data-catalog-scroller]');
+    if (scroller) {
+      scroller.scrollTop = gallery.offsetTop - scroller.offsetTop;
+    }
   }
 
-  // A new section or search can add or remove the hero and leave a much
-  // shorter page, so it starts from the top of the gallery. Choosing a type
-  // doesn't move the page.
-  private lastView: string | undefined;
+  // A new search can add or remove the hero and leave a much shorter page, so
+  // it starts from the top of the gallery.
+  private lastSearch: string | undefined;
   landOnGallery = modifier(
-    (gallery: HTMLElement, [section, search]: [string, string | undefined]) => {
-      // This also runs when a type is chosen, with the same section and search.
-      let view = `${section} ${search ?? ''}`;
-      let isNewView = this.lastView !== undefined && this.lastView !== view;
-      this.lastView = view;
-      let scroller = gallery.closest<HTMLElement>('[data-catalog-scroller]');
-      if (isNewView && scroller) {
-        scroller.scrollTop = gallery.offsetTop - scroller.offsetTop;
+    (gallery: HTMLElement, [search]: [string | undefined]) => {
+      if (this.lastSearch !== search) {
+        this.lastSearch = search;
+        this.startAt(gallery);
       }
     },
   );
@@ -198,8 +194,8 @@ class Isolated extends Component<typeof Catalog> {
       <:header>
         <StorefrontHeader
           @tabs={{this.tabFilterOptions}}
-          @activeTabId={{this.activeSectionId}}
-          @onSelectTab={{this.setActiveTab}}
+          @activeTabId={{this.activeLinkId}}
+          @onSelectTab={{this.openTab}}
           @searchValue={{this.searchValue}}
           @onSearchInput={{this.onSearchInput}}
         />
@@ -219,23 +215,19 @@ class Isolated extends Component<typeof Catalog> {
           <section
             class='gallery'
             data-catalog-gallery
-            {{this.landOnGallery this.activeSectionId this.searchValue}}
+            {{this.landOnGallery this.searchValue}}
             data-test-catalog-gallery
           >
             <div class='gallery-head'>
               <div>
-                <h2 class='gallery-title'>{{this.galleryTitle}}</h2>
+                <h2 class='gallery-title'>The Catalog</h2>
                 <p class='gallery-sub'>Hand-built, fork-ready. Hover any card to
                   preview it live — then remix.</p>
               </div>
               <GalleryToolbar
-                class={{cn
-                  'gallery-toolbar'
-                  sort-only=(not this.isCatalogSection)
-                }}
+                class='gallery-toolbar'
                 @listingModule={{this.listingModule}}
                 @showcaseExcludedTypes={{SHOWCASE_EXCLUDED_TABS}}
-                @showTypes={{this.isCatalogSection}}
                 @searchFilter={{this.searchFilter}}
                 @activeType={{this.activePillKey}}
                 @onSelectType={{this.selectPill}}
@@ -302,13 +294,8 @@ class Isolated extends Component<typeof Catalog> {
       /* Beside the title when there is room for the full toolbar, otherwise on
          a row of its own, where it fits its controls to the width. */
       .gallery-toolbar {
-        flex: 0 1 47.5rem;
+        flex: 0 1 62rem;
         min-width: 0;
-      }
-      .gallery-toolbar.sort-only {
-        flex-basis: 12rem;
-        justify-content: flex-end;
-        margin-left: auto;
       }
       .gallery-title {
         margin: 0;

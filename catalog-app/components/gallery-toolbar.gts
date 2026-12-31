@@ -61,7 +61,7 @@ const SORT_CHOICES = GALLERY_SORT_OPTIONS.map(({ id, displayName }) => ({
 
 // LayoutControl forms, richest first; minWidth in rem.
 const FILTER_FORMS = [
-  { name: 'chips', minWidth: 33.5 },
+  { name: 'chips', minWidth: 47.5 },
   { name: 'few', minWidth: 13 },
   { name: 'dropdown', minWidth: 6 },
 ];
@@ -164,7 +164,6 @@ interface GalleryToolbarSignature {
   Args: {
     listingModule: string;
     showcaseExcludedTypes: readonly string[]; // type keys the 'All' chip leaves out
-    showTypes: boolean; // whether the type can be chosen
     searchFilter?: AnyFilter; // narrows the counts to what a search matches
     activeType: string; // 'all' or a type key
     onSelectType: (key: string) => void;
@@ -208,50 +207,48 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
         ...attributes
         as |lc|
       >
-        {{#if @showTypes}}
-          <lc.Slot
-            @id='type'
-            @label='Type'
-            @priority={{1}}
-            @forms={{FILTER_FORMS}}
-            as |form|
-          >
-            {{#if (eq form 'dropdown')}}
-              <PickMenu
-                @label='Type'
-                @options={{types}}
-                @value={{@activeType}}
-                @onSelect={{@onSelectType}}
-                @icon={{FilterIcon}}
-                data-test-type-menu
-              />
-            {{else}}
-              <FilterChips
-                class='type-chips'
-                @label='Type'
-                @appearance='outlined'
-                @display={{if (eq form 'few') 'few' 'all'}}
-                @visibleCount={{2}}
-                @moreLabel='more types'
-                @options={{types}}
-                @reserveCounts={{true}}
-                @countDigits={{COUNT_SLOT}}
-                @value={{@activeType}}
-                @onValueChange={{@onSelectType}}
-                data-empty-types={{this.emptyTypes types}}
-                data-test-type-pills
-              />
-            {{/if}}
-            {{#if (eq form 'chips')}}
-              <Divider
-                @orientation='vertical'
-                class='toolbar-divider'
-                aria-hidden='true'
-                data-test-toolbar-divider
-              />
-            {{/if}}
-          </lc.Slot>
-        {{/if}}
+        <lc.Slot
+          @id='type'
+          @label='Type'
+          @priority={{1}}
+          @forms={{FILTER_FORMS}}
+          as |form|
+        >
+          {{#if (eq form 'dropdown')}}
+            <PickMenu
+              @label='Type'
+              @options={{types}}
+              @value={{@activeType}}
+              @onSelect={{@onSelectType}}
+              @icon={{FilterIcon}}
+              data-test-type-menu
+            />
+          {{else}}
+            <FilterChips
+              class='type-chips'
+              @label='Type'
+              @appearance='outlined'
+              @display={{if (eq form 'few') 'few' 'all'}}
+              @visibleCount={{2}}
+              @moreLabel='more types'
+              @options={{types}}
+              @reserveCounts={{true}}
+              @countDigits={{COUNT_SLOT}}
+              @value={{@activeType}}
+              @onValueChange={{@onSelectType}}
+              data-empty-types={{this.emptyTypes types}}
+              data-test-type-pills
+            />
+          {{/if}}
+          {{#if (eq form 'chips')}}
+            <Divider
+              @orientation='vertical'
+              class='toolbar-divider'
+              aria-hidden='true'
+              data-test-toolbar-divider
+            />
+          {{/if}}
+        </lc.Slot>
         <lc.Slot
           @id='sort'
           @label='Sort by'
@@ -300,7 +297,11 @@ export default class GalleryToolbar extends GlimmerComponent<GalleryToolbarSigna
       .type-chips[data-empty-types~='component']
         :deep(label:has(input[value='component']:not(:checked))),
       .type-chips[data-empty-types~='field']
-        :deep(label:has(input[value='field']:not(:checked))) {
+        :deep(label:has(input[value='field']:not(:checked))),
+      .type-chips[data-empty-types~='theme']
+        :deep(label:has(input[value='theme']:not(:checked))),
+      .type-chips[data-empty-types~='skill']
+        :deep(label:has(input[value='skill']:not(:checked))) {
         opacity: 0.8;
       }
       /* The row's own gap spaces the divider. */

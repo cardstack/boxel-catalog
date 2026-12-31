@@ -61,9 +61,15 @@ const FALLBACK: ListingTypeMeta = {
   colorVar: '--type-app',
 };
 
-// The pill row order on the storefront, after "All". Themes and skills have
-// their own sections in the header nav instead.
-export const PILL_TYPE_KEYS = ['app', 'card', 'component', 'field'] as const;
+// The pill row order on the storefront, after "All".
+export const PILL_TYPE_KEYS = [
+  'app',
+  'card',
+  'component',
+  'field',
+  'theme',
+  'skill',
+] as const;
 
 export function typeMetaForDisplayName(
   displayName: string | undefined,
