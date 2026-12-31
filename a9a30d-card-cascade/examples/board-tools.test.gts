@@ -1,10 +1,12 @@
 import { module, test } from 'qunit';
 
 import {
+  boardResults,
   dropRunHistory,
   followLinks,
   isCardDoc,
   relativeLink,
+  resultStripper,
   stripFields,
 } from '../copy-board';
 import { rankByTitle } from '../catalog-picker';
@@ -247,6 +249,136 @@ export function runTests() {
       assert.strictEqual(cleanCopy.decision, 'waiting', 'it asks again');
       assert.strictEqual(cleanCopy.comment, '');
       assert.strictEqual(cleanCopy.decidedBy, '');
+    });
+
+    test('Use this board leaves out a Checkpoint reply held in a group or linked deeper', async function (assert) {
+      const from = 'https://realm.test/me/w/';
+      const reply = {
+        person: '@ana:example.test',
+        notes: 'x',
+        decision: 'approved',
+        comment: 'private note',
+        decidedBy: '@ana:example.test',
+        decidedAt: '2026-12-30T10:00:00.000Z',
+        askedFor: 'abc',
+      };
+      const doc = (
+        module: string,
+        name: string,
+        attributes: any = {},
+        rels: Record<string, string> = {},
+      ) =>
+        JSON.stringify({
+          data: {
+            type: 'card',
+            attributes,
+            meta: { adoptsFrom: { module, name } },
+            relationships: Object.fromEntries(
+              Object.entries(rels).map(([k, v]) => [k, { links: { self: v } }]),
+            ),
+          },
+        });
+      const files: Record<string, string> = {
+        // a Checkpoint stacked in a group (no card of its own)
+        'Checkpoint/grouped.json': doc('../examples/editorial', 'Checkpoint', {
+          ...reply,
+        }),
+        // a note in the same group links to a second Checkpoint
+        'Note/n.json': doc(
+          '../text-card',
+          'Note',
+          { text: 'hi' },
+          {
+            gate: '../Checkpoint/linked',
+          },
+        ),
+        'Checkpoint/linked.json': doc('../examples/editorial', 'Checkpoint', {
+          ...reply,
+        }),
+        // a card whose type won't load
+        'Odd/x.json': doc('../odd', 'Odd', { secret: 'kept?' }),
+      };
+      const board = (rels: Record<string, string>) =>
+        JSON.parse(doc('../card-cascade', 'CardCascade', {}, rels));
+      const nodes = [
+        {
+          key: 'g',
+          cards: [
+            { id: `${from}Checkpoint/grouped`, constructor: Checkpoint },
+            { id: `${from}Note/n`, constructor: class {} },
+          ],
+        },
+      ];
+      const results = boardResults(nodes, [], from);
+      assert.deepEqual(
+        results.get('Checkpoint/grouped'),
+        (Checkpoint as any).cascadeResults,
+        'a group’s Checkpoint counts its results',
+      );
+      assert.deepEqual(results.get('Note/n'), [], 'a group’s note has none');
+
+      const copy = async (keepResults: boolean) => {
+        const asked: string[] = [];
+        const docs = new Map<string, any>([
+          [
+            'CardCascade/b',
+            board({
+              'nodes.0.cards.0': '../Checkpoint/grouped',
+              'nodes.0.cards.1': '../Note/n',
+              'nodes.1.card': '../Odd/x',
+            }),
+          ],
+        ]);
+        await followLinks(docs, {
+          from,
+          read: async (p) => {
+            if (!(p in files)) throw new Error('404');
+            return files[p];
+          },
+          strip: resultStripper({
+            results: new Map([...results, ['CardCascade/b', []]]),
+            keepResults,
+            typeResults: async (path, data) => {
+              asked.push(path);
+              if (data?.meta?.adoptsFrom?.name === 'Checkpoint')
+                return (Checkpoint as any).cascadeResults;
+              throw new Error('won’t load');
+            },
+          }),
+        });
+        return { docs, asked };
+      };
+
+      const clean = await copy(false);
+      for (const path of ['Checkpoint/grouped', 'Checkpoint/linked']) {
+        const attrs = clean.docs.get(path)?.data?.attributes ?? {};
+        for (const f of ['decision', 'comment', 'decidedBy', 'decidedAt'])
+          assert.false(f in attrs, `${path}: ${f} is left out`);
+        assert.strictEqual(
+          attrs.person,
+          reply.person,
+          `${path}: asks the same person`,
+        );
+        const fresh = new Checkpoint(attrs);
+        assert.strictEqual(fresh.comment, '', `${path}: no private note`);
+      }
+      assert.false(
+        clean.docs.has('Odd/x'),
+        'a card whose results can’t be told stays behind',
+      );
+      assert.false(
+        clean.asked.includes('Checkpoint/grouped'),
+        'a group’s card is known from the board, not asked again',
+      );
+
+      const kept = await copy(true);
+      for (const path of ['Checkpoint/grouped', 'Checkpoint/linked']) {
+        const attrs = kept.docs.get(path)?.data?.attributes ?? {};
+        assert.strictEqual(attrs.decision, 'approved', `${path}: kept`);
+        assert.strictEqual(attrs.comment, 'private note', `${path}: kept`);
+      }
+      assert.true(kept.docs.has('Odd/x'), 'with results, everything comes');
+      assert.deepEqual(kept.asked, [], 'with results, no type is asked');
     });
 
     test('a run waiting on a person keeps the board busy past 15 minutes', async function (assert) {

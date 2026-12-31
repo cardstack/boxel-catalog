@@ -139,6 +139,90 @@ export function stripFields(data: any, fields: string[]) {
   }
 }
 
+// the cards a node holds: its card, or each card of a group (a group has a
+// list of cards and no card of its own)
+export function nodeCards(n: any): any[] {
+  const out: any[] = [];
+  try {
+    if (n?.card) out.push(n.card);
+  } catch {
+    /* not loaded: Use this board asks its type later */
+  }
+  try {
+    for (const c of (n?.cards ?? []) as any[]) if (c) out.push(c);
+  } catch {
+    /* the same */
+  }
+  return out;
+}
+
+// the result fields of each card on the board, by its path in the workspace:
+// what its type lists in `static cascadeResults`, plus the inputs a wire
+// fills on a node's own card (the next Run fills them again). Every card on
+// the board gets an entry, an empty one when it has no results
+export function boardResults(
+  nodes: any[],
+  wires: any[],
+  from: string,
+): Map<string, string[]> {
+  const wired = new Map<string, string[]>(); // node key → input ports
+  for (const w of wires ?? []) {
+    if (!w?.to || !w?.toPort || w.mode === 'intent' || w.mode === 'part')
+      continue;
+    wired.set(w.to, [...(wired.get(w.to) ?? []), String(w.toPort)]);
+  }
+  const results = new Map<string, string[]>();
+  for (const n of nodes ?? []) {
+    const cards = nodeCards(n);
+    let own: any;
+    try {
+      own = n?.card;
+    } catch {
+      own = undefined;
+    }
+    for (const card of cards) {
+      const id = String(card?.id ?? '');
+      if (!id.startsWith(from)) continue;
+      const path = id.slice(from.length);
+      const list = (card.constructor as any)?.cascadeResults;
+      results.set(path, [
+        ...new Set([
+          ...(results.get(path) ?? []),
+          ...(Array.isArray(list) ? list : []),
+          ...(own && card === own ? (wired.get(n?.key) ?? []) : []),
+        ]),
+      ]);
+    }
+  }
+  return results;
+}
+
+// leaves results out of every card the copy takes, wherever it sits: on the
+// board, stacked in a group, or linked from another card. A card not on the
+// board has its type asked (typeResults) for what it lists as results; false
+// when that can't be told, and the card stays behind
+export function resultStripper(opts: {
+  results: Map<string, string[]>;
+  typeResults: (path: string, data: any) => Promise<string[]>;
+  keepResults?: boolean;
+}) {
+  return async (path: string, data: any): Promise<boolean> => {
+    if (opts.keepResults) return true;
+    let list: string[];
+    try {
+      list = opts.results.has(path)
+        ? opts.results.get(path)!
+        : await opts.typeResults(path, data);
+    } catch {
+      // its type won't load, so its results can't be told apart: it isn't
+      // copied, and links to it stay pointed at the original
+      return false;
+    }
+    stripFields(data, list);
+    return true;
+  };
+}
+
 // follows links from the docs to cards in the same workspace (`from`), adding
 // each card read to docs; returns the files to copy. A path is read once,
 // failed or not, and a .json file that isn't a card is a file, not a card
@@ -147,7 +231,12 @@ export async function followLinks(
   opts: {
     from: string;
     read: (path: string) => Promise<string>;
-    strip?: (path: string, data: any) => void;
+    // leaves results out; false: leave the card behind (not copied, links to
+    // it stay pointed at the original)
+    strip?: (
+      path: string,
+      data: any,
+    ) => void | boolean | Promise<void | boolean>;
     max?: number;
   },
 ): Promise<Set<string>> {
@@ -161,7 +250,10 @@ export async function followLinks(
   while (toFollow.length) {
     const path = toFollow.shift()!;
     const data = docs.get(path)?.data ?? {};
-    opts.strip?.(path, data);
+    if ((await opts.strip?.(path, data)) === false) {
+      docs.delete(path);
+      continue;
+    }
     for (const v of Object.values<any>(data.relationships ?? {})) {
       const self = v?.links?.self;
       if (typeof self !== 'string' || !self) continue;
@@ -251,39 +343,49 @@ export async function copyBoard(
   // 1. the instances: the board and the cards on it
   say('Reading the board…');
   const docs = new Map<string, any>(); // path (no .json) → JSON doc
-  const results = new Map<string, string[]>();
   const boardPath = rel(String(board.id));
   docs.set(boardPath, JSON.parse(await read(`${boardPath}.json`)));
   // the board's run history (lastRun → previous → each step's made cards and
   // files) is a result too: without results it isn't followed or copied
   if (!opts.keepResults) dropRunHistory(docs.get(boardPath));
   const nodes: any[] = (board as any).nodes ?? [];
-  // inputs a wire fills are results too: the next Run fills them again
-  const wired = new Map<string, string[]>(); // node key → input ports
-  for (const w of ((board as any).wires ?? []) as any[]) {
-    if (!w?.to || !w?.toPort || w.mode === 'intent' || w.mode === 'part')
-      continue;
-    wired.set(w.to, [...(wired.get(w.to) ?? []), String(w.toPort)]);
-  }
-  for (const n of nodes) {
-    const card: any = n?.card;
-    const id = String(card?.id ?? '');
-    if (!id || !inside(id)) continue;
-    const path = rel(id);
-    if (!docs.has(path)) docs.set(path, JSON.parse(await read(`${path}.json`)));
-    const list = (card.constructor as any)?.cascadeResults;
-    const all = new Set([
-      ...(results.get(path) ?? []),
-      ...(Array.isArray(list) ? list : []),
-      ...(wired.get(n.key) ?? []),
-    ]);
-    if (all.size) results.set(path, [...all]);
+  // what each card on the board (a group's cards too) holds as results
+  const results = boardResults(nodes, (board as any).wires ?? [], from);
+  const own = (board.constructor as any)?.cascadeResults;
+  results.set(boardPath, Array.isArray(own) ? own : []);
+  for (const path of results.keys()) {
+    if (docs.has(path)) continue;
+    try {
+      docs.set(path, JSON.parse(await read(`${path}.json`)));
+    } catch {
+      /* unreadable: links to it stay pointed at the original */
+    }
   }
 
-  // results go first, so the links they hold (cards a run made) aren't followed
-  const stripResults = (path: string, data: any) => {
-    if (!opts.keepResults) stripFields(data, results.get(path) ?? []);
+  // a card only linked (from a card on the board, or deeper) leaves its
+  // results out too: its type says which they are, asked once per type
+  const byType = new Map<string, string[]>();
+  const typeResults = async (path: string, data: any) => {
+    const a = data?.meta?.adoptsFrom;
+    const key =
+      typeof a?.module === 'string'
+        ? `${new URL(a.module, from + path).href}#${a.name ?? 'default'}`
+        : `=${path}`;
+    if (!byType.has(key)) {
+      const card: any = await new GetCardCommand(commandContext).execute({
+        cardId: from + path,
+      } as any);
+      const list = card?.constructor?.cascadeResults;
+      byType.set(key, Array.isArray(list) ? list : []);
+    }
+    return byType.get(key)!;
   };
+  // results go first, so the links they hold (cards a run made) aren't followed
+  const stripResults = resultStripper({
+    results,
+    typeResults,
+    keepResults: opts.keepResults,
+  });
 
   // 1b. the cards those cards link to in the same workspace (the board's saved
   // wire skin, a post's author, a theme), and what those link to. Their types
