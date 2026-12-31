@@ -464,6 +464,43 @@ function inFrameOf(
 ) {
   return !!key && frame.members.includes(key);
 }
+
+// where a run is: the loop round (1 in the first pass and at the end) and how
+// many rounds there are. quiet: a later thing in a "for each" frame, whose
+// cards have already said what they do
+export type RunAt = { round: number; rounds: number; quiet?: boolean };
+
+// the cards inside a "for each" frame run in the loop round the frame runs
+// in, so a loop's value comes back to them and a Forge refines what it made
+// instead of starting over. Which thing they're on is the frame's own
+// outputs (this one, which one), not the round
+export function frameAt(at: RunAt, n: number): RunAt {
+  return { round: at.round, rounds: at.rounds, quiet: !!at.quiet || n > 0 };
+}
+
+// whether a wire brings something into this card at this point in the run:
+// a loop wire only from round 2 on
+export function takesWire(
+  w: { to?: unknown; mode?: unknown },
+  key: string,
+  at: RunAt,
+) {
+  return (
+    w.to === key && w.mode !== 'intent' && (w.mode !== 'loop' || at.round > 1)
+  );
+}
+
+// the wire that brings a file node its file. A copy without results leaves
+// that node empty; the run fills it from this wire before it would pass it
+// over as an empty slot
+export function fileWireInto<
+  W extends { to?: unknown; toPort?: unknown; mode?: unknown },
+>(wires: W[], key: string, at: RunAt): W | undefined {
+  return wires.find(
+    (w) => takesWire(w, key, at) && w.toPort === 'file' && w.mode !== 'part',
+  );
+}
+
 function titleOfCard(c: CardDef) {
   return (
     (c as any)?.cardTitle ||
@@ -4613,10 +4650,11 @@ ${list}`);
     );
     const atEnd = new Set(endOnly.flatMap((k) => this.downstream(k, order)));
     // one step: a "for each" frame runs its cards once per thing in its list,
-    // in every pass (the first, a loop's rounds and the end)
-    const step = (key: string, at: { round: number; rounds: number }) => {
+    // in every pass (the first, a loop's rounds and the end), in that pass's
+    // round
+    const step = (key: string, at: RunAt) => {
       const frame = frames.find((f) => f.key === key);
-      return frame ? this.runEach(frame) : this.runStep(key, at);
+      return frame ? this.runEach(frame, at) : this.runStep(key, at);
     };
     for (const key of failed ? [] : order) {
       if (this.stopAsked) {
@@ -5047,12 +5085,13 @@ ${list}`);
   // A loop wire only carries from round 2 on.
   // a "for each" frame: its list (typed in it, or wired in), then the cards
   // inside it in their own order, once for each thing in the list
-  private async runEach(frame: { key: string; members: string[] }) {
+  private async runEach(frame: { key: string; members: string[] }, at: RunAt) {
     const fi = this.indexOf(frame.key);
     const title = this.titleFor(fi);
     const line = this.say('run', `↻ ${title}`);
     this.setNode(frame.key, 'running');
-    if (this.nodes[fi]?.explain) await this.narrate(this.nodes[fi]?.explain);
+    if (at.round === 1 && this.nodes[fi]?.explain)
+      await this.narrate(this.nodes[fi]?.explain);
     const items: { item: string; card?: CardDef }[] = [];
     const ins = this.portsFor(fi).ins;
     for (const [i, w] of this.wires.entries()) {
@@ -5138,10 +5177,7 @@ ${list}`);
         if (inner.has(v.to ?? '')) this.setWire(j, '');
       });
       for (const k of members)
-        if (
-          this.stopAsked ||
-          !(await this.runStep(k, { round: n + 1, rounds: items.length }))
-        )
+        if (this.stopAsked || !(await this.runStep(k, frameAt(at, n))))
           return false;
     }
     this.amend(
@@ -5161,7 +5197,7 @@ ${list}`);
     return true;
   }
 
-  private async runStep(key: string, at: { round: number; rounds: number }) {
+  private async runStep(key: string, at: RunAt) {
     // a long run marks the board busy again as it goes, not only while a
     // Checkpoint waits
     this.stillBusy();
@@ -5215,6 +5251,25 @@ ${list}`);
         return true;
       }
     }
+    // a file node a copy without results emptied: the wire that brought its
+    // file brings it again, so it isn't passed over as an empty slot
+    const fileWire = this.isEmpty(idx)
+      ? fileWireInto(this.wires, key, at)
+      : undefined;
+    if (fileWire) {
+      try {
+        const file = this.valueFor(fileWire, {
+          name: 'file',
+          kind: 'file',
+          computed: false,
+          self: true,
+        });
+        const n = this.nodes[idx];
+        if (n && file instanceof FileDef) n.file = file;
+      } catch {
+        // what the wire carries isn't a file: the slot stays empty
+      }
+    }
     // an empty slot (nothing dropped in yet) passes nothing on; the steps
     // after it decide whether they can do without it
     if (this.isEmpty(idx)) {
@@ -5224,7 +5279,8 @@ ${list}`);
     }
     this.setNode(key, 'running');
     const line = this.say('run', title);
-    if (at.round === 1) await this.narrate(this.nodes[idx]?.explain);
+    if (at.round === 1 && !at.quiet)
+      await this.narrate(this.nodes[idx]?.explain);
     if (!card && !this.isGroup(idx)) {
       this.amend(line, 'fail', `${title}: it isn’t loaded`);
       this.setNode(key, 'failed');
@@ -5233,13 +5289,7 @@ ${list}`);
     // goods only move when simulating
     const incoming = this.wires
       .map((w, i) => ({ w, i }))
-      .filter(
-        ({ w, i }) =>
-          w.to === key &&
-          w.mode !== 'intent' &&
-          !this.isGoods(i) &&
-          (w.mode !== 'loop' || at.round > 1),
-      );
+      .filter(({ w, i }) => takesWire(w, key, at) && !this.isGoods(i));
     let changed = false;
     const held: Record<string, unknown> = {};
     try {
@@ -5266,7 +5316,7 @@ ${list}`);
         const value = this.valueFor(w, port);
         if (port.virtual) {
           held[port.name] = value;
-          if (at.round === 1) await this.narrate(w.explain);
+          if (at.round === 1 && !at.quiet) await this.narrate(w.explain);
           this.setWire(i, 'done');
           continue;
         }
@@ -5285,7 +5335,7 @@ ${list}`);
             : value;
           changed = true;
         }
-        if (at.round === 1) await this.narrate(w.explain);
+        if (at.round === 1 && !at.quiet) await this.narrate(w.explain);
         this.setWire(i, 'done');
       }
       await wait(incoming.length ? 260 : 380);

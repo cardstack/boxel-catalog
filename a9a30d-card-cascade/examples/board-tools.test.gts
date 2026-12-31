@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 
-import { getFields } from '@cardstack/base/card-api';
+import { FileDef, getFields } from '@cardstack/base/card-api';
 import {
   boardRules,
   cleanCard,
@@ -19,6 +19,14 @@ import {
 } from '../copy-board';
 import type { CopyRule } from '../copy-board';
 import { rankByTitle } from '../catalog-picker';
+import {
+  coerce,
+  fileWireInto,
+  frameAt,
+  portsOf,
+  readPort,
+  takesWire,
+} from '../card-cascade';
 import {
   agentLog,
   agentRun,
@@ -763,6 +771,115 @@ export function runTests() {
       );
       const kept = await copy(true);
       assert.true(kept.binaries.has('out/hello.txt'), 'with results, it comes');
+    });
+
+    test('a copy without results fills a wired file node again on its first run', async function (assert) {
+      const from = 'https://realm.test/me/w/';
+      const board = cardDoc(
+        '../card-cascade',
+        'CardCascade',
+        {
+          nodes: [{ key: 'write' }, { key: 'shown' }, { key: 'show' }],
+          wires: [
+            { from: 'write', fromPort: 'file', to: 'shown', toPort: 'file' },
+            { from: 'shown', fromPort: 'file', to: 'show', toPort: 'file' },
+          ],
+        },
+        {
+          'nodes.0.card': '../Command/write',
+          'nodes.1.file': '../out/hello.txt',
+          'nodes.2.card': '../Command/show',
+        },
+      );
+      const b = structuredClone(board);
+      clearWiredFiles(b);
+      const clean = await copyDocs(
+        { 'CardCascade/b': b },
+        {
+          'Command/write.json': cardDoc('../command-node', 'Command', {
+            command: 'write-text',
+            text: 'hello',
+            path: 'out/hello.txt',
+          }),
+          'Command/show.json': cardDoc('../command-node', 'Command', {
+            command: 'show-file',
+          }),
+        },
+        {
+          keepResults: false,
+          load: async () => new Command({ command: 'write-text' }),
+          rules: new Map([['CardCascade/b', { keep: null, drop: [] }]]),
+          wired: wiredInputs(b, 'CardCascade/b', from),
+        },
+      );
+      const copied = clean.docs.get('CardCascade/b').data;
+      assert.false(
+        'nodes.1.file' in copied.relationships,
+        'the copy starts with the file node empty',
+      );
+      // the first run: the node's own wire is found before it would be
+      // passed over as an empty slot
+      const first = { round: 1, rounds: 1 };
+      const wire = fileWireInto(copied.attributes.wires, 'shown', first);
+      assert.strictEqual(wire?.from, 'write', 'the wire that brings its file');
+      // Write text file writes a new file; the wire puts it in the node
+      const writer = new Command({ command: 'write-text' });
+      const written = new FileDef({ name: 'hello-1.txt' });
+      (writer as any).file = written;
+      const node: { file?: FileDef } = {};
+      const brought = coerce(
+        readPort(
+          writer,
+          portsOf(writer).outs.find((p) => p.name === wire?.fromPort),
+        ),
+        'file',
+      );
+      if (brought instanceof FileDef) node.file = brought;
+      assert.strictEqual(node.file, written, 'the node holds the new file');
+      // and Show file after it receives that file from the node
+      const show = new Command({ command: 'show-file' });
+      const inPort = portsOf(show).ins.find((p) => p.name === 'file');
+      const outPort = portsOf(node.file).outs.find((p) => p.name === 'file');
+      assert.ok(inPort && outPort, 'the file ports are there');
+      assert.strictEqual(
+        coerce(readPort(node.file, outPort), inPort!.kind),
+        written,
+        'Show file receives the new file',
+      );
+    });
+
+    test('a card inside a for-each frame runs in the loop round, so the loop brings it the last result', function (assert) {
+      const loop = {
+        from: 'critic',
+        fromPort: 'feedback',
+        to: 'forge',
+        toPort: 'feedback',
+        mode: 'loop',
+      };
+      const round2 = { round: 2, rounds: 3 };
+      const firstThing = frameAt(round2, 0);
+      assert.deepEqual(
+        [firstThing.round, firstThing.rounds],
+        [2, 3],
+        'a frame with one thing in round 2 runs its Forge in round 2 of 3',
+      );
+      assert.true(
+        takesWire(loop, 'forge', firstThing),
+        'so the critique comes back to it and it refines the last model',
+      );
+      const secondThing = frameAt(round2, 1);
+      assert.strictEqual(
+        secondThing.round,
+        2,
+        'the second thing too: its place in the list is not the round',
+      );
+      assert.true(secondThing.quiet, 'and it doesn’t explain itself again');
+      const opening = frameAt({ round: 1, rounds: 3 }, 1);
+      assert.strictEqual(opening.round, 1);
+      assert.false(
+        takesWire(loop, 'forge', opening),
+        'in the first pass nothing comes back on the loop, even for the second thing',
+      );
     });
 
     test('Use this board without results leaves out the newsletter written and the review notes', async function (assert) {
