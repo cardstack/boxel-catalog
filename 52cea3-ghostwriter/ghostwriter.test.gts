@@ -8,6 +8,7 @@ import { CardDef } from '@cardstack/base/card-api';
 
 import { readSourceWith } from './card-source';
 import { Ghostwriter } from './ghostwriter';
+import { compileWith } from './live-card';
 
 import { getLoader } from '../tests/helpers/field-test-helpers';
 
@@ -105,35 +106,34 @@ export function runTests() {
       }
     });
 
-    test('side by side uncovers the card as the code is typed', async function (assert) {
-      const card = new Ghostwriter({
-        code: CODE,
-        typingSeconds: 2,
-        showCardAtEnd: true,
-        preview: new CardDef({ id: freshId() }),
-      });
-      await renderCard(getLoader(), card, 'isolated');
-      await click('[data-ots-show] input[value="both"]');
-      const cardPane = () =>
-        document.querySelector('[data-ots-preview]')!.parentElement!;
+    test('side by side runs the code, then lets it be edited', async function (assert) {
+      const restore = compileWith(() => '');
+      try {
+        const card = new Ghostwriter({
+          code: CODE,
+          typingSeconds: 2,
+          showCardAtEnd: true,
+          preview: new CardDef({ id: freshId() }),
+        });
+        await renderCard(getLoader(), card, 'isolated');
+        await click('[data-ots-show] input[value="both"]');
+        assert.dom('.ots-code').exists('the code is still being typed');
+        assert.dom('[data-ots-live]').exists('the live card is beside it');
+        assert.dom('[data-ots-editor]').doesNotExist('no editing mid-replay');
 
-      assert.dom('.ots-code').exists('the code is still being typed');
-      assert
-        .dom(cardPane())
-        .hasAttribute('inert', '', 'a part-covered card can’t be used yet');
+        await waitUntil(() => document.querySelector('[data-ots-editor]'), {
+          timeout: 5000,
+        });
+        assert
+          .dom('[data-ots-live]')
+          .exists('the end doesn’t flip away from side by side');
 
-      await waitUntil(() => !cardPane().hasAttribute('inert'), {
-        timeout: 5000,
-      });
-      assert
-        .dom('[data-ots-still]')
-        .exists('the code stays beside the card at the end');
-
-      await click('[data-ots-replay]');
-      assert
-        .dom('[data-ots-preview]')
-        .exists('replaying keeps the two side by side');
-      assert.dom('[data-ots-play]').hasAttribute('aria-label', 'Pause');
+        await click('[data-ots-replay]');
+        assert.dom('[data-ots-live]').exists('replaying stays side by side');
+        assert.dom('[data-ots-play]').hasAttribute('aria-label', 'Pause');
+      } finally {
+        restore();
+      }
     });
 
     test('scrubbing to the end finishes the replay', async function (assert) {
@@ -141,22 +141,14 @@ export function runTests() {
         code: CODE,
         // the slider rounds this down to 7.77
         typingSeconds: 7.7777,
-        preview: new CardDef({ id: freshId() }),
       });
       await renderCard(getLoader(), card, 'isolated');
-      await click('[data-ots-show] input[value="both"]');
       const slider = document.querySelector(
         '[data-ots-scrub] input',
       ) as HTMLInputElement;
       await fillIn(slider, slider.max);
 
       assert.dom('[data-ots-still]').exists('the code is finished');
-      assert
-        .dom('[data-ots-preview]')
-        .exists('the card is still beside the code');
-      assert
-        .dom(document.querySelector('[data-ots-preview]')!.parentElement!)
-        .doesNotHaveAttribute('inert', 'the card can be used');
     });
 
     test('a failed read keeps its error in view', async function (assert) {
