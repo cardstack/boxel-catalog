@@ -1606,4 +1606,120 @@ export function runTests() {
       });
     },
   );
+
+  module(
+    'Acceptance | Catalog | catalog app - remix into a new workspace',
+    function (hooks) {
+      setupApplicationTest(hooks);
+      setupLocalIndexing(hooks);
+      setupOnSave(hooks);
+      setupRealmCacheTeardown(hooks);
+
+      let mockMatrixUtils = setupMockMatrix(hooks, {
+        loggedInAs: '@testuser:localhost',
+        activeRealms: [catalogRealmMockURL, testDestinationRealmURL],
+      });
+
+      hooks.beforeEach(async function () {
+        mockMatrixUtils.createAndJoinRoom({
+          sender: '@testuser:localhost',
+          name: 'room-test',
+        });
+        setupUserSubscription();
+        setupAuthEndpoints();
+        await withCachedRealmSetup(async () => {
+          await setupAcceptanceTestRealm({
+            realmURL: catalogRealmMockURL,
+            mockMatrixUtils,
+            contents: {
+              ...SYSTEM_CARD_FIXTURE_CONTENTS,
+              ...makeMockCatalogContents(catalogRealmMockURL, catalogRealmURL),
+            },
+          });
+          await setupAcceptanceTestRealm({
+            realmURL: testDestinationRealmURL,
+            mockMatrixUtils,
+            contents: {
+              ...SYSTEM_CARD_FIXTURE_CONTENTS,
+              ...makeDestinationRealmContents(),
+            },
+          });
+          // The workspace the stubbed create returns. It is served from the
+          // start, but is not in the user's workspace list until then.
+          await setupAcceptanceTestRealm({
+            realmURL: newWorkspaceURL,
+            mockMatrixUtils,
+            contents: {
+              ...SYSTEM_CARD_FIXTURE_CONTENTS,
+              ...makeDestinationRealmContents(),
+            },
+          });
+        });
+      });
+
+      let newWorkspaceURL = 'http://test-realm/new-workspace/';
+      let menu = '[data-test-boxel-dropdown-content]';
+      let newWorkspaceItem = `${menu} [data-test-boxel-menu-item-text="New workspace"]`;
+
+      async function openRemixMenu(name: string) {
+        let button = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-action="${name}"]`;
+        await visitOperatorMode({
+          stacks: [[{ id: catalogRealmAuthorListingId, format: 'isolated' }]],
+        });
+        await waitFor(button);
+        await click(button);
+        await waitFor(newWorkspaceItem);
+      }
+
+      for (let name of ['Remix', 'Remix into my realm']) {
+        test(`the "${name}" menu ends with a new workspace option`, async function (assert) {
+          await openRemixMenu(name);
+          let labels = [
+            ...document.querySelectorAll(
+              `${menu} [data-test-boxel-menu-item-text]`,
+            ),
+          ].map((el) => el.getAttribute('data-test-boxel-menu-item-text'));
+          assert.true(
+            labels.length > 1,
+            `the workspaces are listed: ${labels.join(', ')}`,
+          );
+          assert.strictEqual(labels[labels.length - 1], 'New workspace');
+          assert.false(labels.includes('No workspace to remix into'));
+        });
+      }
+
+      test('choosing a new workspace creates it and remixes the listing into it', async function (assert) {
+        let createRealmCalls = 0;
+        getService('realm-server').createRealm = async () => {
+          createRealmCalls++;
+          return new URL(newWorkspaceURL);
+        };
+        await openRemixMenu('Remix into my realm');
+        await click(newWorkspaceItem);
+        let state = getService('operator-mode-state-service');
+        await waitUntil(() => state.state.submode === 'code', {
+          timeout: 30_000,
+          timeoutMessage: 'the remix did not open code mode',
+        });
+        await settled();
+        assert.strictEqual(createRealmCalls, 1, 'one workspace was created');
+        let codePath = String(state.state.codePath);
+        assert.true(
+          codePath.startsWith(newWorkspaceURL) && codePath.includes('author'),
+          `the remixed listing's code is open in the new workspace: ${codePath}`,
+        );
+      });
+
+      test('a failed create keeps the listing open and says so', async function (assert) {
+        getService('realm-server').createRealm = async () => {
+          throw new Error('realm creation refused');
+        };
+        let createError = `[data-test-card="${catalogRealmAuthorListingId}"] [data-test-catalog-listing-create-workspace-error="Remix into my realm"]`;
+        await openRemixMenu('Remix into my realm');
+        await click(newWorkspaceItem);
+        await waitFor(createError);
+        assert.dom(createError).containsText("Couldn't create a workspace");
+      });
+    },
+  );
 }

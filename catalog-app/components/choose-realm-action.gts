@@ -9,7 +9,9 @@ import {
   Menu as BoxelMenu,
 } from '@cardstack/boxel-ui/components';
 import { MenuItem } from '@cardstack/boxel-ui/helpers';
+import { IconPlus } from '@cardstack/boxel-ui/icons';
 import CreateWorkspaceCommand from '@cardstack/boxel-host/commands/create-workspace';
+import GetAvailableRealmIdentifiersCommand from '@cardstack/boxel-host/commands/get-available-realm-identifiers';
 import { CardContext } from '@cardstack/base/card-api';
 import { Alert } from '@cardstack/pretui/components/alert';
 import { task } from 'ember-concurrency';
@@ -45,7 +47,7 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     if (this.args.writableRealms.length === 0) {
       return this.noWorkspaceOptions;
     }
-    return this.args.writableRealms.map((realm) => {
+    let options = this.args.writableRealms.map((realm) => {
       return new MenuItem({
         label: realm.name,
         action: () => {
@@ -54,6 +56,18 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
         iconURL: realm.iconURL ?? '/default-realm-icon.png',
       });
     });
+    if (this.args.context?.commandContext) {
+      options.push(
+        new MenuItem({
+          label: 'New workspace',
+          action: () => {
+            this.createWorkspace.perform({ thenRunAction: true });
+          },
+          icon: IconPlus,
+        }),
+      );
+    }
+    return options;
   }
 
   // With no workspace to write to, the menu says so and offers to create one,
@@ -82,19 +96,49 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
   @tracked createWorkspaceFailed = false;
 
   // The host names the new workspace and opens it.
-  createWorkspace = task(async () => {
+  createWorkspace = task(async (opts?: { thenRunAction?: boolean }) => {
     let commandContext = this.args.context?.commandContext;
     if (!commandContext) {
       return;
     }
     this.createWorkspaceFailed = false;
     try {
-      await new CreateWorkspaceCommand(commandContext).execute({});
+      if (opts?.thenRunAction) {
+        await this.createWorkspaceAndRunAction(commandContext);
+      } else {
+        await new CreateWorkspaceCommand(commandContext).execute({});
+      }
     } catch (error) {
       console.error('Creating a workspace to remix into failed', error);
       this.createWorkspaceFailed = true;
     }
   });
+
+  // Opening the new workspace closes the listing, which destroys this
+  // component and cancels its tasks. So this is not a task, and it reads its
+  // args first. Throws only when the create fails: after that there is no
+  // button left to show an error under.
+  private async createWorkspaceAndRunAction(
+    commandContext: NonNullable<CardContext['commandContext']>,
+  ) {
+    let { name, onAction } = this.args;
+    let listRealms = async () =>
+      (await new GetAvailableRealmIdentifiersCommand(commandContext).execute())
+        .realmIdentifiers;
+    let before = await listRealms();
+    await new CreateWorkspaceCommand(commandContext).execute({});
+    try {
+      // The create returns no URL, so the new workspace is the one added to
+      // the user's list.
+      let added = (await listRealms()).filter((url) => !before.includes(url));
+      if (added.length !== 1) {
+        throw new Error(`expected one new workspace, found ${added.length}`);
+      }
+      await onAction(added[0]);
+    } catch (error) {
+      console.error(`"${name}" failed for the new workspace`, error);
+    }
+  }
 
   get isBusy() {
     return this.runAction.isRunning || this.createWorkspace.isRunning;
