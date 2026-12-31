@@ -701,7 +701,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         <aside class='right'>
           <div class='remix-panel' data-remix-panel {{this.focusRemix}}>
             <div class='remix-eyebrow'>Remix, don't rebuild</div>
-            <div class='remix-title'>Free to remix</div>
+            <div class='remix-title' data-test-remix-title>Free to remix</div>
             <p class='remix-sub'>Fork the full source into your realm in seconds
               — ready to run.</p>
             {{#if this.remix}}

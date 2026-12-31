@@ -428,27 +428,46 @@ export function runTests() {
         });
 
         // Opens the author listing through its tile's Remix, with the
-        // reduced-motion query answering `reduceMotion`, and returns the
-        // behavior of each scroll made on an element around the remix panel.
+        // reduced-motion query answering `reduceMotion`. Returns each scroll
+        // made on an element around the remix panel: its behavior, and whether
+        // the panel's title was in that element's view before and right after.
         async function remixPanelScrolls(reduceMotion: boolean) {
-          let behaviors: unknown[] = [];
+          let scrolls: {
+            behavior: unknown;
+            inViewBefore: boolean;
+            inViewAfter: boolean;
+          }[] = [];
           let restoreMotion = stubReducedMotion(reduceMotion);
           let originalScrollBy = Element.prototype.scrollBy;
           // The panel only scrolls in the one-column layout, which the
           // listing picks when its content is at most 56rem wide. Capping the
-          // listing's stack card keeps it under that at any window size.
-          let narrowStackCard = document.createElement('style');
-          narrowStackCard.textContent = `[data-test-stack-card="${authorListingId}"] { max-width: 40rem !important; }`;
-          document.head.append(narrowStackCard);
+          // listing's stack card keeps it under that at any window size, and
+          // short enough that the panel starts below the fold.
+          let smallStackCard = document.createElement('style');
+          smallStackCard.textContent = `[data-test-stack-card="${authorListingId}"] { max-width: 40rem !important; max-height: 25rem !important; }`;
+          document.head.append(smallStackCard);
           Element.prototype.scrollBy = function (
             this: Element,
             options?: ScrollToOptions | number,
           ) {
-            let scroll = options as ScrollToOptions;
-            if (this.querySelector('[data-remix-panel]')) {
-              behaviors.push(scroll.behavior);
+            let scroll = () => originalScrollBy.apply(this, [options] as any);
+            let title = this.querySelector('[data-test-remix-title]');
+            if (!title) {
+              scroll();
+              return;
             }
-            originalScrollBy.apply(this, [scroll] as any);
+            let inView = () => {
+              let view = this.getBoundingClientRect();
+              let { top, bottom } = title.getBoundingClientRect();
+              return top >= view.top && bottom <= view.bottom;
+            };
+            let inViewBefore = inView();
+            scroll();
+            scrolls.push({
+              behavior: (options as ScrollToOptions).behavior,
+              inViewBefore,
+              inViewAfter: inView(),
+            });
           };
           try {
             await selectTab('card');
@@ -470,17 +489,23 @@ export function runTests() {
           } finally {
             restoreMotion();
             Element.prototype.scrollBy = originalScrollBy;
-            narrowStackCard.remove();
+            smallStackCard.remove();
           }
-          return behaviors;
+          return scrolls;
         }
 
         test('the remix panel scrolls into view smoothly in the one-column layout', async function (assert) {
-          assert.deepEqual(await remixPanelScrolls(false), ['smooth']);
+          let scrolls = await remixPanelScrolls(false);
+          assert.deepEqual(
+            scrolls.map(({ behavior }) => behavior),
+            ['smooth'],
+          );
         });
 
         test('the remix panel scrolls into view instantly when reduced motion is preferred', async function (assert) {
-          assert.deepEqual(await remixPanelScrolls(true), ['instant']);
+          assert.deepEqual(await remixPanelScrolls(true), [
+            { behavior: 'instant', inViewBefore: false, inViewAfter: true },
+          ]);
           assert.deepEqual(
             scrolledAncestors(`[data-test-stack-card="${authorListingId}"]`),
             [],
