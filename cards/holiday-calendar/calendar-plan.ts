@@ -110,14 +110,17 @@ export function planCalendar(
   });
   // Known by year and name, so a day that moves stays the same event in a
   // subscriber's calendar. Days that share a name are numbered in order.
-  let used = new Map<string, number>();
+  let used = new Set<string>();
   let ownDays = (calendar.ownDays ?? []).map((d) => {
     let name = d.name?.trim() || 'Company holiday';
     let date = isoDayOf(d.date);
-    let key = `own-${date.slice(0, 4)}-${name.toLowerCase().replace(/\s+/g, '-')}`;
-    let count = (used.get(key) ?? 0) + 1;
-    used.set(key, count);
-    return { key: count > 1 ? `${key}-${count}` : key, name, date };
+    let base = `own-${date.slice(0, 4)}-${name.toLowerCase().replace(/\s+/g, '-')}`;
+    let key = base;
+    for (let n = 2; used.has(key); n++) {
+      key = `${base}-${n}`;
+    }
+    used.add(key);
+    return { key, name, date };
   });
   let week = workWeekOf(calendar);
   let minimum = law?.minimumDays ?? 0;

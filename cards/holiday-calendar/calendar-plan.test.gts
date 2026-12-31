@@ -43,6 +43,17 @@ export function runTests() {
         keys(['Closed', '2027-12-24'], ['Closed', '2027-12-27']),
         ['own-2027-closed', 'own-2027-closed-2'],
       );
+      // A name can already look like a numbered one.
+      for (let moved of ['2027-12-29', '2027-12-31']) {
+        assert.deepEqual(
+          keys(
+            ['Closed', '2027-12-27'],
+            ['Closed', '2027-12-28'],
+            ['Closed 2', moved],
+          ),
+          ['own-2027-closed', 'own-2027-closed-2', 'own-2027-closed-2-2'],
+        );
+      }
     });
 
     test('a search that failed or was cut short is not every card', function (assert) {
