@@ -52,3 +52,12 @@ Staging syncs `main` on every merge. Production gets the catalog only from the *
 ## UI changes
 
 A change to a card or field template, a component, or their scoped styles is reviewed with the UI lens of boxel's `pr-review` skill (`.claude/skills/pr-review/references/ui-lens.md` in cardstack/boxel). Run the review from the boxel monorepo, where this repo is checked out at `packages/catalog/contents`, so the skill and the token sources it reads are available. When writing a UI change, or reviewing one outside the monorepo, follow the `boxel-ui-guidelines` skill from the `boxel-skills` plugin.
+
+The lens uses two Claude Code plugins: `interfaces`, for `better-interface`, and `boxel-skills`, for `boxel-ui-guidelines`. `.claude/settings.json` turns both on but doesn't download them. Add the marketplaces once per machine. Install the plugins once in each clone you start Claude Code from, at its root, because `--scope local` covers only that clone and its git worktrees: the boxel monorepo for reviews, and this repo when you work in it directly. Then run `/reload-plugins` in Claude Code:
+
+```sh
+claude plugin marketplace add jakubkrehel/skills
+claude plugin marketplace add cardstack/boxel
+claude plugin install interfaces@interfaces --scope local
+claude plugin install boxel-skills@cardstack-boxel --scope local
+```
