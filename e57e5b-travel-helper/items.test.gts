@@ -86,12 +86,13 @@ export function runTests() {
         litres: bag.litres!,
         carryOn: true,
         limitKg: bag.limitKg,
+        first: true,
       };
       assert.strictEqual(planAllowance(trip, seen), 7);
       assert.strictEqual(
         planAllowance(trip, { ...seen, limitKg: null }),
         20,
-        'no limit on the bag: the trip’s allowance stands in',
+        'no limit on the first bag: the trip’s allowance stands in',
       );
       assert.strictEqual(planAllowance({}, null), 0);
     });
