@@ -1,0 +1,1480 @@
+import {
+  CardDef,
+  Component,
+  FieldDef,
+  contains,
+  containsMany,
+  field,
+  type CardContext,
+} from '@cardstack/base/card-api';
+import DatetimeField from '@cardstack/base/datetime';
+import { JsonField } from '@cardstack/base/json-field';
+import {
+  operation,
+  operations,
+  OperationsError,
+  params,
+  type OperationDeclaration,
+} from '@cardstack/base/operations';
+import StringField from '@cardstack/base/string';
+import TextAreaField from '@cardstack/base/text-area';
+import type { KeyReadiness } from '@cardstack/runtime-common';
+import { FittedCard } from '@cardstack/boxel-ui/components';
+import { Alert } from '@cardstack/pretui/components/alert';
+import { Button } from '@cardstack/pretui/components/button';
+import { CheckboxCard } from '@cardstack/pretui/components/checkbox-card';
+import { Chip } from '@cardstack/pretui/components/chip';
+import { DateTimePicker } from '@cardstack/pretui/components/date-time-picker';
+import { Field } from '@cardstack/pretui/components/field';
+import { Input } from '@cardstack/pretui/components/input';
+import { Textarea } from '@cardstack/pretui/components/textarea';
+import OpenSecureWindowTool from '@cardstack/boxel-host/tools/open-secure-window';
+import SendIcon from '@cardstack/boxel-icons/send';
+import { fn } from '@ember/helper';
+import { on } from '@ember/modifier';
+import GlimmerComponent from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { dropTask } from 'ember-concurrency';
+
+// One post, sent to the Buffer channels its author picks, as drafts or on
+// each channel's queue.
+//
+// Every request sends the caller's own key (`{{userKey}}`), never one shared
+// into the workspace: a Buffer key reaches every channel on its account, so a
+// shared one would let anyone who can edit the workspace post as its owner.
+//
+// Buffer has no way to recognise a repeated request, and a repeat here is a
+// second public post. So a channel is marked `unconfirmed` before its post is
+// asked for, and the mark comes off only when Buffer's answer, or a refusal
+// that is known to come before the post is made, says what happened.
+
+const API = 'https://api.buffer.com/';
+const AUTH = { authorization: 'Bearer {{userKey}}' };
+
+const ORGANIZATIONS = `query BoxelOrganizations {
+  account { organizations { id name } }
+}`;
+
+const CHANNELS = `query BoxelChannels($organizationId: OrganizationId!) {
+  channels(input: { organizationId: $organizationId, filter: { isLocked: false } }) {
+    id name displayName service type isDisconnected isQueuePaused
+  }
+}`;
+
+const ASSETS = `query BoxelAssets($organizationId: OrganizationId!, $ids: [AssetId!]!) {
+  assets(input: { organizationId: $organizationId, ids: $ids }) {
+    edges { node { id status type ... on VideoAsset { video { width height durationMs } } } }
+  }
+}`;
+
+const CREATE_POST = `mutation BoxelCreatePost($input: CreatePostInput!) {
+  createPost(input: $input) {
+    ... on PostActionSuccess { post { id status dueAt } }
+    ... on MutationError { message }
+  }
+}`;
+
+const POST = `query BoxelPost($id: PostId!) {
+  post(input: { id: $id }) { id status dueAt externalLink error { message } }
+}`;
+
+const UNCONFIRMED = 'unconfirmed';
+
+export class BufferChannel extends FieldDef {
+  static displayName = 'Buffer Channel';
+  @field channelId = contains(StringField);
+  @field organizationId = contains(StringField);
+  @field name = contains(StringField);
+  @field service = contains(StringField);
+  @field channelType = contains(StringField);
+  // What came of sending this post there: Buffer's own status for it, or
+  // `unconfirmed` while it isn't known whether Buffer made it.
+  @field postId = contains(StringField);
+  @field postStatus = contains(StringField);
+  @field postDueAt = contains(DatetimeField);
+  @field postLink = contains(StringField);
+  @field problem = contains(StringField);
+
+  static embedded = class Embedded extends Component<typeof this> {
+    <template>{{serviceName @model.service}} · {{@model.name}}</template>
+  };
+}
+
+export class BufferPost extends CardDef {
+  static displayName = 'Buffer Post';
+  static icon = SendIcon;
+
+  @field caption = contains(TextAreaField);
+  // Buffer downloads the file itself, so this is a link anyone can open.
+  @field mediaUrl = contains(StringField);
+  @field mediaAlt = contains(StringField);
+  // Empty: the next free slot on each channel's queue.
+  @field dueAt = contains(DatetimeField);
+  @field channels = containsMany(BufferChannel);
+
+  @field cardTitle = contains(StringField, {
+    computeVia: function (this: BufferPost) {
+      return (
+        this.cardInfo?.name?.trim() ||
+        firstLine(this.caption) ||
+        'Untitled Buffer post'
+      );
+    },
+  });
+
+  @operation static listOrganizations = {
+    base: 'callApi',
+    label: 'List your Buffer organizations',
+    url: API,
+    headers: AUTH,
+    graphql: { document: ORGANIZATIONS },
+  } satisfies OperationDeclaration;
+
+  @operation static listChannels = {
+    base: 'callApi',
+    label: 'List the channels connected to a Buffer organization',
+    params: { organizationId: StringField },
+    url: API,
+    headers: AUTH,
+    graphql: {
+      document: CHANNELS,
+      variables: { organizationId: params('organizationId') },
+    },
+  } satisfies OperationDeclaration;
+
+  @operation static uploadMedia = {
+    base: 'callApi',
+    label: 'Have Buffer download this post’s image or video from its link',
+    params: {
+      url: StringField,
+      filename: StringField,
+      organizationId: StringField,
+    },
+    url: 'https://uploads.buffer.com/uploads/url',
+    headers: { authorization: 'Bearer {{userKey}}', prefer: 'wait=30' },
+    json: {
+      url: params('url'),
+      metadata: {
+        filename: params('filename'),
+        organizationId: params('organizationId'),
+      },
+    },
+  } satisfies OperationDeclaration;
+
+  @operation static checkMedia = {
+    base: 'callApi',
+    label: 'Check whether Buffer has finished downloading the file',
+    params: { organizationId: StringField, assetId: StringField },
+    url: API,
+    headers: AUTH,
+    graphql: {
+      document: ASSETS,
+      variables: {
+        organizationId: params('organizationId'),
+        ids: [params('assetId')],
+      },
+    },
+  } satisfies OperationDeclaration;
+
+  // Two operations rather than one with a flag, so a person can approve their
+  // key for drafts alone, and a policy can grant drafts alone.
+  @operation static saveDraft = {
+    base: 'callApi',
+    label: 'Save this post in Buffer as a draft, which never publishes itself',
+    params: {
+      channelId: StringField,
+      text: StringField,
+      assets: JsonField,
+      metadata: JsonField,
+      schedulingType: StringField,
+      mode: StringField,
+      dueAt: StringField,
+    },
+    url: API,
+    headers: AUTH,
+    graphql: {
+      document: CREATE_POST,
+      variables: {
+        input: {
+          channelId: params('channelId'),
+          text: params('text'),
+          assets: params('assets'),
+          metadata: params('metadata'),
+          schedulingType: params('schedulingType'),
+          mode: params('mode'),
+          dueAt: params('dueAt'),
+          saveToDraft: true,
+        },
+      },
+    },
+  } satisfies OperationDeclaration;
+
+  @operation static queuePost = {
+    base: 'callApi',
+    label: 'Schedule this post in Buffer, which publishes it on your channel',
+    params: {
+      channelId: StringField,
+      text: StringField,
+      assets: JsonField,
+      metadata: JsonField,
+      schedulingType: StringField,
+      mode: StringField,
+      dueAt: StringField,
+    },
+    url: API,
+    headers: AUTH,
+    graphql: {
+      document: CREATE_POST,
+      variables: {
+        input: {
+          channelId: params('channelId'),
+          text: params('text'),
+          assets: params('assets'),
+          metadata: params('metadata'),
+          schedulingType: params('schedulingType'),
+          mode: params('mode'),
+          dueAt: params('dueAt'),
+          saveToDraft: false,
+        },
+      },
+    },
+  } satisfies OperationDeclaration;
+
+  @operation static checkPost = {
+    base: 'callApi',
+    label: 'Check where this post is in Buffer',
+    params: { id: StringField },
+    url: API,
+    headers: AUTH,
+    graphql: { document: POST, variables: { id: params('id') } },
+  } satisfies OperationDeclaration;
+
+  static isolated = class Isolated extends Component<typeof this> {
+    get post() {
+      return this.args.model as BufferPost;
+    }
+    <template>
+      <BufferPostView
+        @model={{this.post}}
+        @context={{@context}}
+        @canEdit={{@canEdit}}
+      />
+    </template>
+  };
+
+  static edit = class Edit extends Component<typeof this> {
+    get post() {
+      return this.args.model as BufferPost;
+    }
+    <template>
+      <BufferPostView
+        @model={{this.post}}
+        @context={{@context}}
+        @canEdit={{true}}
+      />
+    </template>
+  };
+
+  static embedded = class Embedded extends Component<typeof this> {
+    get state() {
+      return stateOf(this.args.model as BufferPost);
+    }
+    <template>
+      <article class='embedded'>
+        <header>
+          <h3><@fields.cardTitle /></h3>
+          <Chip @label={{this.state}} />
+        </header>
+        <p class='caption'>{{@model.caption}}</p>
+      </article>
+      <style scoped>
+        .embedded {
+          display: grid;
+          gap: var(--boxel-sp-xs);
+          padding: var(--boxel-sp);
+        }
+        header {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--boxel-sp-xs);
+        }
+        h3 {
+          min-width: 0;
+          overflow-wrap: break-word;
+        }
+        .caption {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 3;
+          overflow: hidden;
+          white-space: pre-line;
+        }
+      </style>
+    </template>
+  };
+
+  static fitted = class Fitted extends Component<typeof this> {
+    get post() {
+      return this.args.model as BufferPost;
+    }
+    get imageUrl() {
+      return mediaKind(this.post.mediaUrl) === 'image'
+        ? this.post.mediaUrl
+        : undefined;
+    }
+    get state() {
+      return stateOf(this.post);
+    }
+    <template>
+      <FittedCard
+        @imageUrl={{this.imageUrl}}
+        @imageAlt={{@model.mediaAlt}}
+        @titleTag='h3'
+      >
+        <:placeholder><SendIcon
+            width='24'
+            height='24'
+            aria-hidden='true'
+          /></:placeholder>
+        <:title><@fields.cardTitle /></:title>
+        <:subtitle>{{@model.caption}}</:subtitle>
+        <:footer>{{this.state}}</:footer>
+      </FittedCard>
+    </template>
+  };
+}
+
+// ---------------------------------------------------------------------------
+// What each network takes
+// ---------------------------------------------------------------------------
+
+type MediaKind = 'image' | 'video' | 'document';
+
+const SERVICES: Record<
+  string,
+  { name: string; needs?: 'media' | 'video'; noVideo?: true; missing?: string }
+> = {
+  bluesky: { name: 'Bluesky' },
+  facebook: { name: 'Facebook' },
+  googlebusiness: { name: 'Google Business', noVideo: true },
+  instagram: { name: 'Instagram', needs: 'media' },
+  linkedin: { name: 'LinkedIn' },
+  mastodon: { name: 'Mastodon' },
+  pinterest: { name: 'Pinterest', missing: 'Needs a board. Post it in Buffer' },
+  startPage: { name: 'Start Page', missing: 'Post it in Buffer' },
+  substack: { name: 'Substack' },
+  threads: { name: 'Threads' },
+  tiktok: { name: 'TikTok', needs: 'media' },
+  twitter: { name: 'X' },
+  youtube: { name: 'YouTube', needs: 'video' },
+};
+
+function serviceName(service: string | undefined): string {
+  return SERVICES[service ?? '']?.name ?? service ?? '';
+}
+
+// The formats Buffer's upload service takes, which it reads from the name.
+const FORMATS: Record<MediaKind, RegExp> = {
+  image: /\.(jpe?g|jfif|png|webp|hei[cf]|hif|avif|gif)$/i,
+  video: /\.(mp4|mov|m4v|avi|webm)$/i,
+  document: /\.pdf$/i,
+};
+
+function filenameOf(link: string | undefined): string | undefined {
+  try {
+    let url = new URL(link ?? '');
+    return url.protocol === 'https:'
+      ? decodeURIComponent(url.pathname.split('/').pop() ?? '')
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function mediaKind(link: string | undefined): MediaKind | undefined {
+  let filename = filenameOf(link);
+  return (Object.keys(FORMATS) as MediaKind[]).find(
+    (kind) => filename && FORMATS[kind].test(filename),
+  );
+}
+
+function firstLine(text: string | undefined): string | undefined {
+  // YouTube's limit for a title, the strictest use of this.
+  return text?.trim().split('\n')[0].slice(0, 100).trim() || undefined;
+}
+
+// Channels Buffer can only remind someone to post to by hand.
+function remindsOnly(channel: BufferChannel): boolean {
+  return (
+    (channel.service === 'instagram' && channel.channelType === 'profile') ||
+    (channel.service === 'facebook' && channel.channelType === 'group')
+  );
+}
+
+interface Asset {
+  id: string;
+  type: MediaKind;
+  status: 'ready' | 'processing' | 'failed';
+  video?: { width: number; height: number; durationMs: number };
+}
+
+// A vertical or square video of up to three minutes is a Short.
+function isShort({ video }: Asset): boolean {
+  return Boolean(
+    video && video.height >= video.width && video.durationMs <= 180_000,
+  );
+}
+
+// The settings a network won't take a post without.
+function metadataFor(post: BufferPost, channel: BufferChannel, asset?: Asset) {
+  switch (channel.service) {
+    case 'facebook':
+      return { facebook: { type: 'post' } };
+    case 'googlebusiness':
+      return { google: { type: 'whats_new' } };
+    case 'instagram':
+      return {
+        instagram: {
+          type: asset?.type === 'video' ? 'reel' : 'post',
+          shouldShareToFeed: true,
+        },
+      };
+    case 'youtube':
+      return {
+        youtube: {
+          title: post.cardTitle.slice(0, 100),
+          // People & Blogs, YouTube's own default.
+          categoryId: '22',
+          type: asset && isShort(asset) ? 'short' : 'regularVideo',
+        },
+      };
+    default:
+      return null;
+  }
+}
+
+function assetInput(post: BufferPost, { id, type }: Asset) {
+  switch (type) {
+    case 'video':
+      return { video: { id } };
+    case 'document':
+      return { document: { id, title: post.cardTitle } };
+    default:
+      return {
+        image: {
+          id,
+          ...(post.mediaAlt ? { metadata: { altText: post.mediaAlt } } : {}),
+        },
+      };
+  }
+}
+
+// What has to change before the post can be sent, one line each.
+export function blockers(post: BufferPost, now = new Date()): string[] {
+  let found: string[] = [];
+  let kind = mediaKind(post.mediaUrl);
+  if (!post.channels.length) {
+    found.push('Choose at least one channel.');
+  }
+  if (!post.caption?.trim() && !post.mediaUrl) {
+    found.push('Write a caption or add a link to an image or video.');
+  }
+  if (post.mediaUrl && !kind) {
+    found.push(
+      'The media link must start with https:// and end in a file name such as clip.mp4 or photo.jpg.',
+    );
+  }
+  if (post.dueAt && post.dueAt <= now) {
+    found.push('Pick a time that is still to come.');
+  }
+  for (let { service } of post.channels.filter((c) => !c.postStatus)) {
+    let { name, needs, noVideo } = SERVICES[service] ?? {};
+    if (needs === 'video' && kind !== 'video') {
+      found.push(`${name} needs a video.`);
+    } else if (needs === 'media' && !post.mediaUrl) {
+      found.push(`${name} needs an image or a video.`);
+    } else if (noVideo && kind === 'video') {
+      found.push(`${name} doesn’t take videos.`);
+    }
+  }
+  return [...new Set(found)];
+}
+
+// ---------------------------------------------------------------------------
+// Talking to Buffer
+// ---------------------------------------------------------------------------
+
+type OperationName =
+  | 'listOrganizations'
+  | 'listChannels'
+  | 'uploadMedia'
+  | 'checkMedia'
+  | 'saveDraft'
+  | 'queuePost'
+  | 'checkPost';
+
+export type Call = (
+  operation: OperationName,
+  payload?: Record<string, unknown>,
+) => Promise<any>;
+
+// An answer from Buffer that says no. `settled` when it also says that
+// nothing was made.
+export class BufferRefusal extends Error {
+  constructor(
+    message: string,
+    readonly settled: boolean,
+  ) {
+    super(message);
+  }
+}
+
+// GraphQL errors Buffer raises before it does anything.
+const SETTLED_ERRORS = new Set([
+  'UNAUTHENTICATED',
+  'UNAUTHORIZED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'RATE_LIMIT_EXCEEDED',
+  'BAD_USER_INPUT',
+  'GRAPHQL_VALIDATION_FAILED',
+]);
+
+// Refusals the realm makes without the request having reached Buffer, or that
+// say Buffer turned the key down. Any other, such as a timeout, leaves open
+// whether Buffer acted.
+const SETTLED_REFUSALS = new Set([
+  'actor-required',
+  'binding-not-approved',
+  'binding-needs-reapproval',
+  'interactive-use-not-approved',
+  'credential-rejected',
+  'rate-limited',
+  'over-budget',
+  'guard-refused',
+  'invalid-operation',
+  'invalid-params',
+  'not-during-render',
+  'operation-not-permitted',
+]);
+
+function isSettled(err: unknown): boolean {
+  return err instanceof BufferRefusal
+    ? err.settled
+    : err instanceof OperationsError && SETTLED_REFUSALS.has(err.code ?? '');
+}
+
+export function readAnswer({ status, body }: { status: number; body: any }) {
+  if (status === 429) {
+    throw new BufferRefusal(
+      'You’ve used up your Buffer plan’s requests for now. Try again later.',
+      true,
+    );
+  }
+  let error = body?.errors?.[0];
+  if (error) {
+    throw new BufferRefusal(
+      `Buffer: ${error.message}`,
+      SETTLED_ERRORS.has(error.extensions?.code),
+    );
+  }
+  if (status < 200 || status >= 300) {
+    throw new BufferRefusal(
+      typeof body?.error === 'string'
+        ? `Buffer: ${body.error}`
+        : `Buffer answered with an error (${status}).`,
+      status < 500,
+    );
+  }
+  return body?.data ?? body;
+}
+
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+// Has Buffer download the post's file, and waits until it has it.
+async function upload(
+  post: BufferPost,
+  organizationId: string,
+  call: Call,
+  wait: typeof pause,
+): Promise<Asset> {
+  let asset: Asset = await call('uploadMedia', {
+    url: post.mediaUrl,
+    filename: filenameOf(post.mediaUrl),
+    organizationId,
+  });
+  // Buffer asks for 5 seconds before the first look and double after each.
+  for (let ms = 5_000; asset.status === 'processing' && ms <= 40_000; ms *= 2) {
+    await wait(ms);
+    let { assets } = await call('checkMedia', {
+      organizationId,
+      assetId: asset.id,
+    });
+    asset = assets.edges[0]?.node ?? { ...asset, status: 'failed' };
+  }
+  if (asset.status !== 'ready') {
+    throw new BufferRefusal(
+      asset.status === 'processing'
+        ? 'Buffer is still downloading the file. Try again in a few minutes.'
+        : 'Buffer couldn’t read the file at the media link.',
+      true,
+    );
+  }
+  return asset;
+}
+
+// Sends the post to each of its channels that doesn't have it yet, one at a
+// time. What a channel's own answer says is kept on the channel; a problem
+// with the key, which would stop the rest too, is thrown.
+export async function deliver(
+  post: BufferPost,
+  operation: 'saveDraft' | 'queuePost',
+  call: Call,
+  wait = pause,
+): Promise<void> {
+  // An asset belongs to one organization.
+  let assets = new Map<string, Asset>();
+  for (let channel of post.channels) {
+    if (channel.postStatus) {
+      continue;
+    }
+    channel.problem = '';
+    try {
+      let asset = assets.get(channel.organizationId);
+      if (post.mediaUrl && !asset) {
+        asset = await upload(post, channel.organizationId, call, wait);
+        assets.set(channel.organizationId, asset);
+      }
+      // The same card open twice may have sent it during the upload.
+      if (channel.postStatus) {
+        continue;
+      }
+      let input = {
+        channelId: channel.channelId,
+        text: post.caption ?? '',
+        assets: asset ? [assetInput(post, asset)] : [],
+        metadata: metadataFor(post, channel, asset),
+        schedulingType: remindsOnly(channel) ? 'notification' : 'automatic',
+        mode: post.dueAt ? 'customScheduled' : 'addToQueue',
+        dueAt: post.dueAt?.toISOString() ?? null,
+      };
+      channel.postStatus = UNCONFIRMED;
+      let { createPost } = await call(operation, input);
+      if (createPost?.post) {
+        keep(channel, createPost.post);
+      } else if (createPost?.message) {
+        throw new BufferRefusal(createPost.message, true);
+      }
+    } catch (err) {
+      if (channel.postStatus === UNCONFIRMED && isSettled(err)) {
+        channel.postStatus = '';
+      }
+      if (!(err instanceof BufferRefusal)) {
+        throw err;
+      }
+      channel.problem = err.message;
+    }
+  }
+}
+
+interface PostAnswer {
+  id: string;
+  status: string;
+  dueAt?: string | null;
+  externalLink?: string | null;
+  error?: { message: string } | null;
+}
+
+function keep(channel: BufferChannel, post: PostAnswer) {
+  channel.postId = post.id;
+  channel.postStatus = post.status;
+  channel.postDueAt = (post.dueAt ? new Date(post.dueAt) : undefined) as Date;
+  channel.postLink = post.externalLink ?? '';
+  channel.problem = post.error?.message ?? '';
+}
+
+// ---------------------------------------------------------------------------
+// The view
+// ---------------------------------------------------------------------------
+
+const STATUS: Record<
+  string,
+  { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }
+> = {
+  draft: { label: 'Draft in Buffer', tone: 'neutral' },
+  needs_approval: { label: 'Waiting for approval', tone: 'warning' },
+  scheduled: { label: 'Scheduled', tone: 'info' },
+  sending: { label: 'Publishing', tone: 'info' },
+  sent: { label: 'Published', tone: 'success' },
+  error: { label: 'Couldn’t publish', tone: 'danger' },
+  [UNCONFIRMED]: { label: 'Not confirmed', tone: 'warning' },
+};
+
+function statusOf(channel: BufferChannel) {
+  return (
+    STATUS[channel.postStatus] ?? {
+      label: channel.postStatus,
+      tone: 'neutral' as const,
+    }
+  );
+}
+
+function stateOf(post: BufferPost): string {
+  let sent = (post.channels ?? []).filter((c) => c.postStatus);
+  if (!sent.length) {
+    return 'Not sent';
+  }
+  let labels = [...new Set(sent.map((c) => statusOf(c).label))];
+  return labels.length === 1
+    ? `${labels[0]} · ${sent.length} of ${post.channels.length}`
+    : `In Buffer · ${sent.length} of ${post.channels.length}`;
+}
+
+function when(date: Date | undefined): string | undefined {
+  return date?.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+// A date as the picker holds one: the reader's own clock, with no zone.
+function wallClock(date: Date | undefined): string | undefined {
+  return date
+    ? new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+        .toISOString()
+        .slice(0, 16)
+    : undefined;
+}
+
+// What the reader's key needs before an operation can be called, or
+// `not-allowed` where the workspace's policy doesn't let them call it.
+type Need = KeyReadiness | 'not-allowed';
+
+// Every operation but the one that publishes. A key approved for these alone
+// still saves drafts.
+const DRAFTING: OperationName[] = [
+  'listOrganizations',
+  'listChannels',
+  'uploadMedia',
+  'checkMedia',
+  'saveDraft',
+  'checkPost',
+];
+
+const KEY_USE =
+  'Buffer Post uses this key to list your channels, save your post as a draft or put it on your queue, and check whether it was published.';
+
+// Shown in place of the reader's own channels before a key is connected.
+const SAMPLE_CHANNELS = [
+  { value: 'x', title: '@yourshop', description: 'X' },
+  { value: 'instagram', title: 'yourshop', description: 'Instagram' },
+  { value: 'linkedin', title: 'Your Shop', description: 'LinkedIn' },
+];
+
+interface FoundChannel {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  name: string;
+  displayName?: string | null;
+  service: string;
+  type: string;
+  isDisconnected: boolean;
+  isQueuePaused: boolean;
+}
+
+interface ViewSignature {
+  Args: { model: BufferPost; context?: CardContext; canEdit?: boolean };
+}
+
+export class BufferPostView extends GlimmerComponent<ViewSignature> {
+  @tracked found: FoundChannel[] | undefined;
+  @tracked problem: string | undefined;
+  // The operation a refused key was sent by, for the window that replaces it.
+  #lastCalled: OperationName = 'listOrganizations';
+
+  get post() {
+    return this.args.model;
+  }
+
+  need(name: OperationName): Need | undefined {
+    let { context, model } = this.args;
+    return context?.canInvoke?.(name, model) === false
+      ? 'not-allowed'
+      : context?.keyReadiness?.(name, model);
+  }
+
+  // The first drafting operation that can't be called, and why. Undefined
+  // while that is still being asked, and outside a live app.
+  get drafting(): { need: Need; operation: OperationName } | undefined {
+    let answers = DRAFTING.map((operation) => ({
+      operation,
+      need: this.need(operation),
+    }));
+    if (answers.some((a) => !a.need)) {
+      return undefined;
+    }
+    return (answers.find((a) => a.need !== 'ready') ?? answers[0]) as {
+      need: Need;
+      operation: OperationName;
+    };
+  }
+
+  get isReady() {
+    return this.drafting?.need === 'ready';
+  }
+
+  // What stands between the reader and Buffer, and the window that fixes it
+  // where one does.
+  get keyPrompt():
+    | { title: string; text: string; action?: string }
+    | undefined {
+    switch (this.drafting?.need) {
+      case undefined:
+      case 'ready':
+        return undefined;
+      case 'needs-connect':
+      case 'needs-approval':
+        return {
+          title: 'Connect Buffer to send this',
+          text: 'Make a key in Buffer under Settings → API, with access to your account, posts and uploaded media. You enter it in the Boxel popup, and it is never saved in this card.',
+          action: 'Connect Buffer',
+        };
+      case 'needs-reapproval':
+        return {
+          title: 'This card’s calls to Buffer changed',
+          text: 'Review what it sends with your key.',
+          action: 'Review the changes',
+        };
+      case 'credential-rejected':
+        return {
+          title: 'Buffer turned your key down',
+          text: 'Replace it with a new one from Settings → API in Buffer.',
+          action: 'Replace the key',
+        };
+      case 'needs-sign-in':
+        return {
+          title: 'Sign in to send this',
+          text: 'Posts are sent with your own Buffer key.',
+        };
+      case 'rate-limited':
+      case 'over-budget':
+        return {
+          title: 'Your key has reached its limit',
+          text: 'Try again later, or raise the limit on the key’s page.',
+        };
+      default:
+        return {
+          title: 'You can’t send posts from this workspace',
+          text: 'Ask its owner to let you.',
+        };
+    }
+  }
+
+  get showsSample() {
+    return (
+      Boolean(this.drafting) && !this.isReady && !this.post.channels.length
+    );
+  }
+
+  // The channels Buffer listed, and any already chosen that it didn't.
+  get channelOptions() {
+    let listed = (this.found ?? []).map((c) => {
+      let notes = [serviceName(c.service), c.organizationName];
+      let { missing } = SERVICES[c.service] ?? { missing: 'Post it in Buffer' };
+      if (c.isDisconnected) {
+        notes.push('Disconnected. Reconnect it in Buffer');
+      } else if (missing) {
+        notes.push(missing);
+      } else if (remindsOnly(asField(c))) {
+        notes.push('Buffer reminds you to post it by hand');
+      } else if (c.isQueuePaused) {
+        notes.push('Queue paused');
+      }
+      return {
+        value: c.id,
+        title: c.displayName || c.name,
+        description: notes.join(' · '),
+        disabled:
+          c.isDisconnected || Boolean(missing) || this.sentIds.has(c.id),
+      };
+    });
+    let ids = new Set(listed.map((o) => o.value));
+    return [
+      ...this.post.channels
+        .filter((c) => !ids.has(c.channelId))
+        .map((c) => ({
+          value: c.channelId,
+          title: c.name,
+          description: serviceName(c.service),
+          disabled: Boolean(c.postStatus),
+        })),
+      ...listed,
+    ];
+  }
+
+  get sentIds() {
+    return new Set(this.sent.map((c) => c.channelId));
+  }
+
+  get chosenIds() {
+    return this.post.channels.map((c) => c.channelId);
+  }
+
+  get sent() {
+    return this.post.channels.filter((c) => c.postStatus);
+  }
+
+  get unsent() {
+    return this.post.channels.filter((c) => !c.postStatus);
+  }
+
+  get rows() {
+    return this.post.channels
+      .filter((c) => c.postStatus || c.problem)
+      .map((channel) => ({
+        channel,
+        service: serviceName(channel.service),
+        status: channel.postStatus ? statusOf(channel) : undefined,
+        when: when(channel.postDueAt),
+        unconfirmed: channel.postStatus === UNCONFIRMED && !this.send.isRunning,
+      }));
+  }
+
+  get allSent() {
+    return this.sent.length > 0 && !this.unsent.length;
+  }
+
+  get blockers() {
+    return blockers(this.post);
+  }
+
+  get cannotSend() {
+    return (
+      !this.args.canEdit ||
+      !this.isReady ||
+      this.blockers.length > 0 ||
+      this.send.isRunning
+    );
+  }
+
+  get isFixed() {
+    return !this.args.canEdit || this.allSent || this.send.isRunning;
+  }
+
+  // Whether this workspace's policy lets the reader publish at all.
+  get mayQueue() {
+    return this.need('queuePost') !== 'not-allowed';
+  }
+
+  get cannotLoad() {
+    return !this.isReady || this.loadChannels.isRunning;
+  }
+
+  get cannotRefresh() {
+    return !this.isReady || this.refresh.isRunning;
+  }
+
+  get channelsFixed() {
+    return !this.args.canEdit || this.send.isRunning;
+  }
+
+  get kind() {
+    return mediaKind(this.post.mediaUrl);
+  }
+
+  get dueAt() {
+    return wallClock(this.post.dueAt);
+  }
+
+  call: Call = async (name, payload = {}) => {
+    this.#lastCalled = name;
+    let bucket = operations(this.post) as unknown as Record<
+      string,
+      (payload: Record<string, unknown>) => Promise<any>
+    >;
+    let answer = await bucket[name](payload);
+    return readAnswer(answer.callApi ?? answer);
+  };
+
+  // Runs something that calls Buffer, and says what stopped it.
+  async attempt(run: () => Promise<void>) {
+    this.problem = undefined;
+    try {
+      await run();
+    } catch (err) {
+      this.problem =
+        err instanceof OperationsError
+          ? (err.detail ?? err.title ?? err.message)
+          : err instanceof Error
+            ? err.message
+            : String(err);
+    }
+  }
+
+  loadChannels = dropTask(async () => {
+    await this.attempt(async () => {
+      let { account } = await this.call('listOrganizations');
+      let lists = await Promise.all(
+        account.organizations.map(async (o: { id: string; name: string }) => {
+          let { channels } = await this.call('listChannels', {
+            organizationId: o.id,
+          });
+          return channels.map((c: FoundChannel) => ({
+            ...c,
+            organizationId: o.id,
+            organizationName: o.name,
+          }));
+        }),
+      );
+      this.found = lists.flat();
+    });
+  });
+
+  // `deliver` is one call awaited here, not steps of this task, so closing
+  // the card part way through still records every post Buffer made.
+  send = dropTask(async (operation: 'saveDraft' | 'queuePost') => {
+    await this.attempt(() => deliver(this.post, operation, this.call));
+  });
+
+  refresh = dropTask(async () => {
+    await this.attempt(async () => {
+      for (let channel of this.sent.filter((c) => c.postId)) {
+        try {
+          let { post } = await this.call('checkPost', { id: channel.postId });
+          keep(channel, post);
+        } catch (err) {
+          // One post deleted in Buffer shouldn't hide how the others are.
+          if (!(err instanceof BufferRefusal)) {
+            throw err;
+          }
+          channel.problem = err.message;
+        }
+      }
+    });
+  });
+
+  load = () => this.loadChannels.perform();
+
+  check = () => this.refresh.perform();
+
+  saveDraft = () => this.send.perform('saveDraft');
+
+  queue = () => {
+    // A key approved for drafts alone: ask for this one when it is wanted.
+    switch (this.need('queuePost')) {
+      case 'ready':
+        this.send.perform('queuePost');
+        break;
+      case 'needs-connect':
+      case 'needs-approval':
+        this.openWindow('approve', 'queuePost');
+        break;
+      case 'needs-reapproval':
+        this.openWindow('review-changes', 'queuePost');
+        break;
+    }
+  };
+
+  choose = (ids: string[]) => {
+    let kept = this.post.channels.filter(
+      (c) => c.postStatus || ids.includes(c.channelId),
+    );
+    let have = new Set(kept.map((c) => c.channelId));
+    let added = (this.found ?? [])
+      .filter((c) => ids.includes(c.id) && !have.has(c.id))
+      .map(asField);
+    this.post.channels = [...kept, ...added];
+  };
+
+  // The reader looked in Buffer, and the post isn't there.
+  clear = (channel: BufferChannel) => {
+    channel.postStatus = '';
+    channel.problem = '';
+  };
+
+  setCaption = (value: string) => {
+    this.post.caption = value;
+  };
+
+  setMediaUrl = (value: string) => {
+    this.post.mediaUrl = value.trim();
+  };
+
+  setMediaAlt = (value: string) => {
+    this.post.mediaAlt = value;
+  };
+
+  setDueAt = (value: string | undefined) => {
+    // No zone in the string, so it is read on the reader's own clock.
+    this.post.dueAt = (value ? new Date(value) : undefined) as Date;
+  };
+
+  clearDueAt = () => this.setDueAt(undefined);
+
+  fixKey = () => {
+    let { need, operation } = this.drafting!;
+    switch (need) {
+      case 'needs-reapproval':
+        return this.openWindow('review-changes', operation);
+      case 'credential-rejected':
+        return this.openWindow('replace-key', this.#lastCalled);
+      default:
+        return this.openWindow('approve', operation);
+    }
+  };
+
+  openWindow(
+    mode: 'approve' | 'review-changes' | 'replace-key',
+    name: OperationName,
+  ) {
+    let toolContext = this.args.context?.toolContext;
+    if (!toolContext) {
+      return;
+    }
+    return this.attempt(async () => {
+      await new OpenSecureWindowTool(toolContext).execute({
+        mode,
+        operation: name,
+        cardId: this.post.id,
+        reason: KEY_USE,
+      });
+    });
+  }
+
+  <template>
+    <div class='buffer-post'>
+      <header class='head'>
+        <h1>{{@model.cardTitle}}</h1>
+        {{#if @model.cardDescription}}<p
+            class='quiet'
+          >{{@model.cardDescription}}</p>{{/if}}
+      </header>
+
+      {{#if this.keyPrompt}}
+        <Alert
+          @tone='info'
+          @title={{this.keyPrompt.title}}
+          data-test-buffer-key-prompt
+        >
+          <:default>{{this.keyPrompt.text}}</:default>
+          <:action>
+            {{#if this.keyPrompt.action}}
+              <Button
+                @tone='primary'
+                @appearance='accent'
+                @size='s'
+                {{on 'click' this.fixKey}}
+                data-test-buffer-fix-key
+              >{{this.keyPrompt.action}}</Button>
+            {{/if}}
+          </:action>
+        </Alert>
+      {{/if}}
+
+      {{#if this.problem}}
+        <Alert
+          @tone='danger'
+          @title='That didn’t work'
+          role='alert'
+          data-test-buffer-problem
+        >{{this.problem}}</Alert>
+      {{/if}}
+
+      <section class='part' aria-label='The post'>
+        <Field @label='Caption' @reserveMessage={{false}} as |controlId|>
+          <Textarea
+            class='caption'
+            @controlId={{controlId}}
+            @value={{@model.caption}}
+            @placeholder='What do you want to say?'
+            @readonly={{this.isFixed}}
+            @onInput={{this.setCaption}}
+            data-test-buffer-caption
+          />
+        </Field>
+        <Field
+          @label='Link to an image or video'
+          @hint='Buffer downloads the file, so the link must open without signing in. Files in a Boxel workspace may be refused.'
+          as |controlId messageId|
+        >
+          <Input
+            @type='url'
+            @controlId={{controlId}}
+            @describedBy={{messageId}}
+            @value={{@model.mediaUrl}}
+            @placeholder='https://example.com/clip.mp4'
+            @readonly={{this.isFixed}}
+            @onInput={{this.setMediaUrl}}
+            data-test-buffer-media
+          />
+        </Field>
+        {{#if (isKind this.kind 'image')}}
+          <img
+            class='media'
+            src={{@model.mediaUrl}}
+            alt='{{@model.mediaAlt}}'
+          />
+          <Field
+            @label='Describe the image'
+            @hint='Read out to people who can’t see it.'
+            as |controlId messageId|
+          >
+            <Input
+              @controlId={{controlId}}
+              @describedBy={{messageId}}
+              @value={{@model.mediaAlt}}
+              @readonly={{this.isFixed}}
+              @onInput={{this.setMediaAlt}}
+            />
+          </Field>
+        {{else if (isKind this.kind 'video')}}
+          {{! template-lint-disable require-media-caption }}
+          <video
+            class='media'
+            src={{@model.mediaUrl}}
+            controls
+            preload='metadata'
+            aria-label='The video in this post'
+          ></video>
+        {{/if}}
+      </section>
+
+      <section class='part'>
+        <div class='part-head'>
+          <h2>Channels</h2>
+          {{#if this.showsSample}}
+            <Chip @label='Sample channels' data-test-buffer-sample />
+          {{else if @canEdit}}
+            <Button
+              @size='s'
+              @appearance='outlined'
+              @disabled={{this.cannotLoad}}
+              @busy={{this.loadChannels.isRunning}}
+              {{on 'click' this.load}}
+              data-test-buffer-load-channels
+            >{{if this.found 'Refresh' 'Show my channels'}}</Button>
+          {{/if}}
+        </div>
+        {{#if this.showsSample}}
+          <CheckboxCard
+            @label='Sample channels'
+            @orientation='horizontal'
+            @options={{SAMPLE_CHANNELS}}
+            @value={{NONE}}
+            @disabled={{true}}
+          />
+        {{else if this.channelOptions.length}}
+          <CheckboxCard
+            @label='Channels to post to'
+            @orientation='horizontal'
+            @options={{this.channelOptions}}
+            @value={{this.chosenIds}}
+            @disabled={{this.channelsFixed}}
+            @onValueChange={{this.choose}}
+            data-test-buffer-channels
+          />
+        {{else if this.found}}
+          <p class='quiet'>Buffer has no channels on this account yet. Connect
+            one in Buffer, then refresh.</p>
+        {{else}}
+          <p class='quiet'>No channels chosen yet.</p>
+        {{/if}}
+      </section>
+
+      <section class='part'>
+        <h2>When</h2>
+        <div class='row'>
+          <DateTimePicker
+            @label='Publish at'
+            @placeholder='Next free slot'
+            @value={{this.dueAt}}
+            @disabled={{this.isFixed}}
+            @onChange={{this.setDueAt}}
+          />
+          {{#if @model.dueAt}}
+            {{#unless this.isFixed}}
+              <Button
+                @size='s'
+                @appearance='plain'
+                {{on 'click' this.clearDueAt}}
+              >Use the next free slot</Button>
+            {{/unless}}
+          {{/if}}
+        </div>
+      </section>
+
+      {{#if this.rows.length}}
+        <section class='part'>
+          <div class='part-head'>
+            <h2>In Buffer</h2>
+            <Button
+              @size='s'
+              @appearance='outlined'
+              @disabled={{this.cannotRefresh}}
+              @busy={{this.refresh.isRunning}}
+              {{on 'click' this.check}}
+              data-test-buffer-refresh
+            >Check again</Button>
+          </div>
+          <ul class='results'>
+            {{#each this.rows key='channel.channelId' as |row|}}
+              <li data-test-buffer-result={{row.channel.channelId}}>
+                <div class='row'>
+                  <strong>{{row.channel.name}}</strong>
+                  <span class='quiet'>{{row.service}}</span>
+                  {{#if row.status}}
+                    <Chip
+                      @label={{row.status.label}}
+                      @tone={{row.status.tone}}
+                    />
+                  {{/if}}
+                  {{#if row.when}}<span class='quiet'>{{row.when}}</span>{{/if}}
+                  {{#if row.channel.postLink}}
+                    <Button
+                      @size='s'
+                      @appearance='link'
+                      @href={{row.channel.postLink}}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                    >See the post</Button>
+                  {{/if}}
+                </div>
+                {{#if row.channel.problem}}
+                  <p class='problem'>{{row.channel.problem}}</p>
+                {{/if}}
+                {{#if row.unconfirmed}}
+                  <p>Buffer may or may not have this post. Look there first:
+                    sending it again could publish it twice.</p>
+                  {{#if @canEdit}}
+                    <Button
+                      @size='s'
+                      @appearance='outlined'
+                      {{on 'click' (fn this.clear row.channel)}}
+                      data-test-buffer-clear
+                    >It isn’t in Buffer</Button>
+                  {{/if}}
+                {{/if}}
+              </li>
+            {{/each}}
+          </ul>
+        </section>
+      {{/if}}
+
+      {{#if @canEdit}}
+        {{#unless this.allSent}}
+          <footer class='part'>
+            {{#if this.blockers.length}}
+              <ul class='quiet' data-test-buffer-blockers>
+                {{#each this.blockers as |blocker|}}<li
+                  >{{blocker}}</li>{{/each}}
+              </ul>
+            {{/if}}
+            <div class='row'>
+              {{#if this.mayQueue}}
+                <Button
+                  @tone='primary'
+                  @appearance='accent'
+                  @disabled={{this.cannotSend}}
+                  @busy={{this.send.isRunning}}
+                  {{on 'click' this.queue}}
+                  data-test-buffer-queue
+                >Queue on Buffer</Button>
+              {{/if}}
+              <Button
+                @appearance='outlined'
+                @disabled={{this.cannotSend}}
+                {{on 'click' this.saveDraft}}
+                data-test-buffer-draft
+              >Save as draft</Button>
+            </div>
+            <p class='quiet'>Queued posts publish by themselves at their time.
+              Drafts wait in Buffer until you schedule them there.</p>
+          </footer>
+        {{/unless}}
+      {{/if}}
+    </div>
+    <style scoped>
+      .buffer-post {
+        --_bp-measure: 44rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--boxel-sp-xl);
+        height: 100%;
+        overflow-y: auto;
+        padding: var(--boxel-sp-xl) var(--boxel-sp-lg);
+      }
+      .buffer-post > * {
+        flex-shrink: 0;
+        width: 100%;
+        max-width: var(--_bp-measure);
+        margin-inline: auto;
+      }
+      .head,
+      .part {
+        display: grid;
+        gap: var(--boxel-sp-sm);
+      }
+      h1,
+      .results p {
+        overflow-wrap: break-word;
+      }
+      .part-head,
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--boxel-sp-xs);
+      }
+      .part-head {
+        justify-content: space-between;
+      }
+      .caption {
+        min-height: 8rem;
+      }
+      .media {
+        max-width: 100%;
+        max-height: 24rem;
+        border-radius: var(--boxel-border-radius);
+      }
+      .quiet {
+        color: var(--muted-foreground);
+        font-size: var(--boxel-font-size-sm);
+      }
+      .problem {
+        color: var(--destructive-ink);
+      }
+      .results {
+        display: grid;
+        gap: var(--boxel-sp);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .results li {
+        display: grid;
+        justify-items: start;
+        gap: var(--boxel-sp-2xs);
+      }
+      footer ul {
+        margin: 0;
+        padding-left: var(--boxel-sp);
+      }
+    </style>
+  </template>
+}
+
+const NONE: string[] = [];
+
+function isKind(kind: MediaKind | undefined, is: MediaKind): boolean {
+  return kind === is;
+}
+
+function asField(channel: FoundChannel): BufferChannel {
+  return new BufferChannel({
+    channelId: channel.id,
+    organizationId: channel.organizationId,
+    name: channel.displayName || channel.name,
+    service: channel.service,
+    channelType: channel.type,
+  });
+}

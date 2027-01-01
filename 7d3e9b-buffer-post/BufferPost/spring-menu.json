@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "caption": "The spring menu is here.\n\nAsparagus from the farm up the road, the first strawberries, and the lemon tart you’ve been asking about since October.\n\nOn the board from Thursday.",
+      "cardInfo": {
+        "name": "Spring menu"
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../buffer-post",
+        "name": "BufferPost"
+      }
+    }
+  }
+}
