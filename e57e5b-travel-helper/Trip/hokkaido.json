@@ -6,7 +6,7 @@
       "stops": "Sapporo\nOtaru",
       "startDate": "2027-11-20",
       "endDate": "2027-11-26",
-      "home": "Malaysia",
+      "home": "Australia",
       "travellers": 1,
       "plans": "City walks in Sapporo, a day in Otaru, an onsen, food markets.",
       "allowanceKg": 20,
@@ -155,8 +155,8 @@
       "notes": [
         {
           "topic": "Power Plugs & Voltage",
-          "text": "Japan uses Type A and B power plugs, which are different from Malaysia's Type G. The voltage in Japan is 100V, compared to Malaysia's 240V, so a voltage converter will be necessary for most Malaysian electronics, in addition to a plug adapter.",
-          "source": "https://gonihontrip.com/en/itinerary/sapporo-2n3d/",
+          "text": "Japan uses Type A and B plugs (two flat parallel pins), which don't fit Australia's Type I sockets, so bring a plug adapter. Japan runs at 100V, against Australia's 230V: most phone and laptop chargers are rated 100-240V and only need the adapter, but anything rated 230V only (hair dryers, some shavers) needs a voltage converter.",
+          "source": "https://www.japan-guide.com/e/e2226.html",
           "asOf": "2026-11-10"
         },
         {
@@ -167,8 +167,8 @@
         },
         {
           "topic": "Entry & Visa Basics",
-          "text": "Malaysian citizens can enter Japan for short-term stays (up to 90 days) without a visa.",
-          "source": "https://todolist-japan.com/en/sapporo-travel-guide/",
+          "text": "Australian passport holders can visit Japan as tourists for up to 90 days without a visa. The passport must stay valid for the whole stay.",
+          "source": "https://www.sydney.au.emb-japan.go.jp/itpr_en/visa_whoneedsavisa.html",
           "asOf": "2026-11-10"
         },
         {

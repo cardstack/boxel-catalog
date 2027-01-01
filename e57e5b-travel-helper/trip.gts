@@ -11,7 +11,7 @@ import { on } from '@ember/modifier';
 import { concat, fn } from '@ember/helper';
 import { htmlSafe } from '@ember/template';
 import { modifier } from 'ember-modifier';
-import { eq, or } from '@cardstack/boxel-ui/helpers';
+import { and, eq, not, or } from '@cardstack/boxel-ui/helpers';
 import LuggageIcon from '@cardstack/boxel-icons/luggage';
 import ShirtIcon from '@cardstack/boxel-icons/shirt';
 import PlugIcon from '@cardstack/boxel-icons/plug';
@@ -28,12 +28,7 @@ import CloudFogIcon from '@cardstack/boxel-icons/cloud-fog';
 import CloudLightningIcon from '@cardstack/boxel-icons/cloud-lightning';
 import SunIcon from '@cardstack/boxel-icons/sun';
 import WriteBinaryFileCommand from '@cardstack/boxel-host/tools/write-binary-file';
-import PatchCardInstanceCommand from '@cardstack/boxel-host/commands/patch-card-instance';
-import { SearchCardsByQueryCommand } from '@cardstack/boxel-host/commands/search-cards';
 import {
-  PackItem,
-  Thing,
-  Bag,
   STATUS_NAMES,
   boxStyle,
   photosOf,
@@ -67,7 +62,13 @@ import {
   replanPatch,
   bagAllowance,
   JustMade,
+  linesOnThing,
+  LOOKUP_PAGE,
   mergeLines,
+  photoChoices,
+  photoLocked,
+  savedPatch,
+  saveError,
   savePhotoLine,
   fillable,
   armTap,
@@ -319,7 +320,7 @@ const slug = (s: string) =>
     .replace(/^-|-$/g, '')
     .slice(0, 40) || 'item';
 // a scan's remark about the photo ("partially visible", "possibly a cloth") isn't
-// worth keeping on the thing; one about the thing ("Malaysia passport") is
+// worth keeping on the thing; one about the thing ("blue passport cover") is
 const keepNote = (n: string | null | undefined) =>
   n &&
   !/visible|unclear|possibly|guess|count|pile|hidden|not a |part of/i.test(n)
@@ -369,7 +370,12 @@ interface Ask {
   preview: string;
   bag: BagSeen | null;
   one: Omit<OneThing, 'category'> & { category: string };
-  saved: PhotoSaved & { photo?: string; look?: any; thing?: any };
+  saved: PhotoSaved & {
+    photo?: string;
+    look?: any;
+    thing?: any;
+    was?: string;
+  };
 }
 // the camera frame's size, and the viewfinder's, when a frame was read
 interface View {
@@ -1156,7 +1162,7 @@ class TripView extends Component<typeof Trip> {
     const kg = Number((e.target as HTMLInputElement).value);
     const val = Number.isFinite(kg) && kg > 0 ? kg : null;
     const b = this.activeBag;
-    if (b) this.patchItem(b.id, { limitKg: val }, Bag);
+    if (b) this.patchItem(b.id, { limitKg: val });
     else this.args.model.allowanceKg = val ?? undefined;
   };
   // not a bag of theirs after all: the tab goes, and what was in it is back to "Have it"
@@ -1174,7 +1180,7 @@ class TripView extends Component<typeof Trip> {
     if (!armTap(this, b.id)) return;
     const inIt = this.items.filter((x) => this.bagOf(x) === b.id);
     this.goneBags = [...this.goneBags, b.id];
-    await this.patchItem(b.id, { removed: true }, Bag);
+    await this.patchItem(b.id, { removed: true });
     for (const x of inIt)
       await this.patchItem(x.id, { status: 'have', bag: null });
     this.bagTab = '';
@@ -1641,7 +1647,8 @@ class TripView extends Component<typeof Trip> {
       },
       { realm: this.realm },
     );
-    if (!card?.id) throw new Error(card?.message ?? 'not saved');
+    const err = saveError(card);
+    if (err || !card?.id) throw new Error(err ?? card?.message ?? 'not saved');
     return card;
   }
   private addItem(
@@ -1659,27 +1666,27 @@ class TripView extends Component<typeof Trip> {
   // them so a bigger job (redoing the list) can report how many
   private failedWrites = 0;
   // one write that throws when it doesn't save, for jobs of several writes
-  // (see `CardWrites`): the job stops there instead of carrying on
+  // (see `CardWrites`): it answers once the realm has it, so the job stops
+  // there instead of carrying on past a save that fails late
   private async mustPatch(
     id: string,
     values: Record<string, any>,
-    cardType: any = PackItem,
     extra: Record<string, any> = {},
   ) {
     this.lastWrite = Date.now();
     const { attributes, relationships } = toDoc(values);
     Object.assign(relationships, extra);
-    await new PatchCardInstanceCommand(this.ctx, { cardType }).execute({
-      cardId: id,
-      patch: Object.keys(relationships).length
+    await savedPatch(
+      (this.args.context as any)?.store,
+      id,
+      Object.keys(relationships).length
         ? { attributes, relationships }
         : { attributes },
-    } as any);
+    );
   }
   private get writes(): CardWrites {
     return {
-      patch: (id, values, type) =>
-        this.mustPatch(id, values, type === 'Thing' ? Thing : PackItem),
+      patch: (id, values) => this.mustPatch(id, values),
       add: (type, values, links) =>
         this.addCard(type, values, links ?? { trip: this.tripId }),
       remove: (id) => this.remove(id),
@@ -1689,11 +1696,10 @@ class TripView extends Component<typeof Trip> {
   private async patchItem(
     id: string,
     values: Record<string, any>,
-    cardType: any = PackItem,
     extra: Record<string, any> = {},
   ): Promise<boolean> {
     try {
-      await this.mustPatch(id, values, cardType, extra);
+      await this.mustPatch(id, values, extra);
       return true;
     } catch (e: any) {
       // plain values can go on the live copy, which saves itself; links can't
@@ -1716,7 +1722,7 @@ class TripView extends Component<typeof Trip> {
     }
   }
   private patchThing(id: string, attributes: Record<string, any>) {
-    return this.patchItem(id, attributes, Thing);
+    return this.patchItem(id, attributes);
   }
 
   // ─── things they own ───────────────────────────────────────────────────
@@ -1788,12 +1794,9 @@ class TripView extends Component<typeof Trip> {
   }
   private async link(it: any, t: any) {
     try {
-      await new PatchCardInstanceCommand(this.ctx, {
-        cardType: PackItem,
-      }).execute({
-        cardId: it.id,
-        patch: { relationships: { thing: { links: { self: t.id } } } },
-      } as any);
+      await savedPatch((this.args.context as any)?.store, it.id, {
+        relationships: { thing: { links: { self: t.id } } },
+      });
     } catch {
       try {
         it.thing = t;
@@ -2030,9 +2033,13 @@ class TripView extends Component<typeof Trip> {
     const ns = aiNotesOf(t);
     ns.splice(i, 1);
     // (the entry that moved off the end loses its photo link too)
-    this.patchItem(t.id, { aiNotes: ns }, Thing, {
-      [`aiNotes.${ns.length}.photo`]: { links: { self: null } },
-    });
+    this.patchItem(
+      t.id,
+      { aiNotes: ns },
+      {
+        [`aiNotes.${ns.length}.photo`]: { links: { self: null } },
+      },
+    );
   };
   zoomCard = () => {
     const c = this.zoomThing ?? this.zoom;
@@ -2097,21 +2104,31 @@ class TripView extends Component<typeof Trip> {
       if (ta && !tb) lineB.thing = ta.id;
       let things: MergePlan['things'];
       if (ta && tb && ta.id !== tb.id) {
-        // read first: which lines, on any trip, point at a's Thing
-        const found = await new SearchCardsByQueryCommand(this.ctx).execute({
-          query: {
-            filter: {
-              on: { module: ITEMS, name: 'PackItem' },
-              eq: { 'thing.id': ta.id },
-            },
+        // read first: which lines, on any trip, point at a's Thing. The
+        // store's search throws when it fails (the search command answers
+        // "none" instead); a lookup that fails or is cut short keeps a's Thing
+        const store = (this.args.context as any)?.store;
+        const looked = await linesOnThing(
+          async (page) => {
+            if (!store?.search) throw new Error('no search');
+            const got = await store.search(
+              {
+                filter: {
+                  on: { module: ITEMS, name: 'PackItem' },
+                  eq: { 'thing.id': ta.id },
+                },
+                page: { number: page, size: LOOKUP_PAGE },
+              },
+              this.realms,
+            );
+            return (got ?? []).map((c: any) => c?.id).filter(Boolean);
           },
-        } as any);
-        const others = new Set<string>(
-          ((found as any)?.cardIds ?? []) as string[],
+          // this trip's lines too, in case the index hasn't caught up
+          this.items
+            .filter((x) => this.thingOf(x)?.id === ta.id)
+            .map((x) => x.id),
         );
-        // this trip's lines too, in case the index hasn't caught up
-        for (const x of this.items)
-          if (this.thingOf(x)?.id === ta.id) others.add(x.id);
+        const others = new Set(looked.ids);
         others.delete(a.id);
         others.delete(b.id);
         things = {
@@ -2119,9 +2136,10 @@ class TripView extends Component<typeof Trip> {
           gone: ta.id,
           keepValues: mergedThing(tb, ta),
           others: [...others],
+          othersUnknown: !looked.complete,
         };
       }
-      const { thingLeft } = await mergeLines(this.writes, {
+      const { thingLeft, thingKept } = await mergeLines(this.writes, {
         a: a.id,
         b: b.id,
         lineB,
@@ -2129,6 +2147,8 @@ class TripView extends Component<typeof Trip> {
       });
       if (thingLeft)
         this.error = `Merged, but the old “${cap(nameA)}” couldn't be deleted (${thingLeft}). Nothing points at it any more.`;
+      else if (thingKept)
+        this.error = `Merged. The old “${cap(nameA)}” was kept: it couldn't be checked whether another trip still uses it.`;
       this.say(
         `Merged: “${cap(nameA)}” is your ${this.view(b).name}`,
         'tick',
@@ -2470,7 +2490,7 @@ class TripView extends Component<typeof Trip> {
       if (same) {
         // a new photo of it: what the camera saw updates, its limit stays
         // (a bag seen before colours were noted takes this one's colour from now on)
-        await this.patchItem(same.id, { ...facts, snap: snap.id }, Bag);
+        await this.patchItem(same.id, { ...facts, snap: snap.id });
         this.bagTab = same.id;
         this.say(
           `Same bag again: ${same.name} (${bagWords(nb)}), about ${nb.litres} L. A different bag? Take a photo of it instead`,
@@ -2792,21 +2812,31 @@ class TripView extends Component<typeof Trip> {
           (x) =>
             x.status !== 'skip' && norm(this.view(x).name) === norm(one.name),
         );
+    // after a failed try, what already saved is shown and can't be changed
+    const c = a.bag ? undefined : a.saved.chose;
+    const lockThing = Boolean(c && a.saved.thing);
+    const lockLine = Boolean(c && a.saved.line);
+    const kept = lockThing ? c : undefined;
     return [
       {
         ...a,
         box: one.box ? boxStyle(JSON.stringify(one.box)) : null,
         more: this.asks.length - 1,
-        twin: twin ? cap(this.view(twin).name) : '',
+        twin: twin && !lockThing ? cap(this.view(twin).name) : '',
+        name: kept?.name ?? one.name,
+        desc: kept ? kept.line : one.line,
+        locked: !a.bag && photoLocked(a.saved),
+        lockThing,
+        lockLine,
         cats: CATEGORIES.map((key) => ({
           key,
           name: CATEGORY_NAMES[key],
-          on: key === one.category,
+          on: key === (kept?.category ?? one.category),
         })),
         lines: fillable(this.items).map((x) => ({
           id: x.id,
           name: cap(this.view(x).name),
-          on: x.id === one.fills,
+          on: x.id === (lockLine ? c?.fills : one.fills),
         })),
         verb: a.bag
           ? 'Add this bag'
@@ -2827,25 +2857,26 @@ class TripView extends Component<typeof Trip> {
     const a = this.asks[0];
     if (!a || this.askBusy) return;
     const f = new FormData(ev.target as HTMLFormElement);
-    const name =
-      String(f.get('name') ?? '').trim() || a.one.name || 'Something';
-    const line = String(f.get('line') ?? '').trim();
+    const typed = {
+      name: String(f.get('name') ?? '').trim() || a.one.name || 'Something',
+      line: String(f.get('line') ?? '').trim(),
+      category: asCategory(f.get('category')),
+      fills: String(f.get('fills') ?? ''),
+    };
+    // a retry keeps what already saved: its fields are locked in the form
+    const { name, line, category, fills } = a.bag
+      ? typed
+      : photoChoices(a.saved, typed);
     this.askBusy = true;
     let ok = false;
     try {
       if (a.bag) await this.addBagFrom(a, name, line);
-      else
-        await this.addOne(
-          a,
-          name,
-          line,
-          asCategory(f.get('category')),
-          String(f.get('fills') ?? ''),
-        );
+      else await this.addOne(a, name, line, category, fills);
       ok = true;
     } catch (e: any) {
       // the form stays open to try again; what saved is kept, not saved twice
       this.say(`Couldn't add ${name}: ${e?.message ?? e}`, 'err');
+      this.asks = [...this.asks]; // show what is now locked
     } finally {
       this.askBusy = false;
     }
@@ -2895,7 +2926,8 @@ class TripView extends Component<typeof Trip> {
       !saved.line && fills
         ? fillable(this.items).find((x) => x.id === fills)
         : null;
-    const was = it ? this.view(it).name : '';
+    if (!saved.line) saved.was = it ? this.view(it).name : '';
+    const was = saved.was ?? '';
     const { line: id, filled } = await savePhotoLine(this.writes, saved, {
       thing: thing.id,
       trip: this.tripId,
@@ -3847,12 +3879,16 @@ class TripView extends Component<typeof Trip> {
                   'Added as a bag of its own, even if it looks like another one.'
                   'Added as a thing of its own, even if it looks like something already on the list.'
                 }}</p>
+              {{#if a.locked}}<p class='small warn'>“{{a.name}}” is already
+                  saved. Trying again adds only what didn't save, so what saved
+                  can't change now.</p>{{/if}}
               <label class='af'>Name
                 <input
                   class='zin'
                   name='name'
                   type='text'
-                  value={{a.one.name}}
+                  value={{a.name}}
+                  readonly={{a.lockThing}}
                   required
                   autocomplete='off'
                 />
@@ -3864,7 +3900,8 @@ class TripView extends Component<typeof Trip> {
                   class='zin'
                   name='line'
                   type='text'
-                  value={{a.one.line}}
+                  value={{a.desc}}
+                  readonly={{a.lockThing}}
                   placeholder='brand, colour, marks'
                   autocomplete='off'
                 />
@@ -3872,15 +3909,16 @@ class TripView extends Component<typeof Trip> {
               {{#unless a.bag}}
                 <div class='arow'>
                   <label class='af'>Kind
-                    <select class='zin' name='category'>{{#each
-                        a.cats
-                        as |c|
-                      }}<option
+                    <select
+                      class='zin'
+                      name='category'
+                      disabled={{a.lockThing}}
+                    >{{#each a.cats as |c|}}<option
                           value={{c.key}}
                           selected={{c.on}}
                         >{{c.name}}</option>{{/each}}</select>
                   </label>
-                  {{#if a.lines.length}}
+                  {{#if (and a.lines.length (not a.lockLine))}}
                     <label class='af'>On the list as
                       <select class='zin' name='fills'>
                         <option value=''>A new line</option>

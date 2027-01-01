@@ -1121,11 +1121,65 @@ export interface CardWrites {
   remove(id: string): Promise<unknown>;
 }
 
+// the store's answer to a save that didn't land: an error, not a card (a
+// card's own `status`, on a Pack Item, is a word, never a number)
+export const saveError = (r: any): string | null =>
+  r && typeof r === 'object' && typeof r.status === 'number'
+    ? String(r.message || r.title || `not saved (${r.status})`)
+    : null;
+
+// a patch that answers only once the realm has the change, for `CardWrites`.
+// The store's own patch waits for the save and answers with the card or the
+// error (the Patch Card Instance command returns before the save lands, so a
+// late failure would come after the next step had run).
+export async function savedPatch(
+  store: any,
+  id: string,
+  data: {
+    attributes?: Record<string, any>;
+    relationships?: Record<string, any>;
+  },
+) {
+  if (!store?.patch)
+    throw new Error('open the trip from its workspace to save things');
+  const r = await store.patch(id, data);
+  if (!r) throw new Error('not saved');
+  const err = saveError(r);
+  if (err) throw new Error(err);
+  return r;
+}
+
+// every line, on any trip in this workspace, that points at a Thing. A search
+// that fails, or that fills every page it may read, doesn't say there are no
+// more: `complete` is false, and the caller keeps the Thing. `local` are the
+// lines on screen that point at it, in case the index hasn't caught up.
+export const LOOKUP_PAGE = 100; // a card's search may ask for no more
+export const LOOKUP_PAGES = 10;
+export async function linesOnThing(
+  find: (page: number) => Promise<string[]>,
+  local: string[] = [],
+) {
+  const ids = new Set(local);
+  try {
+    for (let page = 0; page < LOOKUP_PAGES; page++) {
+      const got = await find(page);
+      if (!Array.isArray(got)) throw new Error('no answer');
+      for (const id of got) ids.add(id);
+      if (got.length < LOOKUP_PAGE) return { ids: [...ids], complete: true };
+    }
+  } catch {
+    // unknown: the lines found so far are relinked, the Thing is kept
+  }
+  return { ids: [...ids], complete: false };
+}
+
 // line a is really line b. With two Things, b's Thing takes a's details and
 // every other line that points at a's Thing is pointed at b's first; then b
 // is brought as far along as either line; then a's line goes; and a's Thing
 // goes last, once nothing points at it. Says whether a's Thing was left
-// behind (its delete failed: nothing links to it, so nothing breaks).
+// behind (its delete failed: nothing links to it, so nothing breaks). When
+// the lookup for other lines couldn't be trusted, a's Thing is kept, not
+// deleted, as something else may still link to it (`thingKept`).
 export interface MergePlan {
   a: string;
   b: string;
@@ -1135,6 +1189,7 @@ export interface MergePlan {
     gone: string;
     keepValues: Record<string, any>;
     others: string[]; // other lines, on any trip, on the gone Thing
+    othersUnknown?: boolean; // the lookup failed or was cut short
   };
 }
 export async function mergeLines(w: CardWrites, p: MergePlan) {
@@ -1145,12 +1200,14 @@ export async function mergeLines(w: CardWrites, p: MergePlan) {
   }
   await w.patch(p.b, p.lineB, 'PackItem');
   await w.remove(p.a);
-  if (!p.things) return { thingLeft: null };
+  const done = { thingLeft: null as string | null, thingKept: false };
+  if (!p.things) return done;
+  if (p.things.othersUnknown) return { ...done, thingKept: true };
   try {
     await w.remove(p.things.gone);
-    return { thingLeft: null };
+    return done;
   } catch (e: any) {
-    return { thingLeft: String(e?.message ?? e) };
+    return { ...done, thingLeft: String(e?.message ?? e) };
   }
 }
 
@@ -1162,7 +1219,39 @@ export interface PhotoSaved {
   line?: string;
   filled?: boolean;
   snap?: string;
+  thing?: unknown;
+  chose?: PhotoChoices;
 }
+
+// what they chose in the photo's form. Once a step that used a choice has
+// saved, a retry keeps what was saved: the name, description and kind went
+// into the Thing, the needed line picked went into the line. Edits to those
+// after a failure would say one thing and leave the cards saying another, so
+// the form locks them (`photoLocked`) and the retry uses these.
+export interface PhotoChoices {
+  name: string;
+  line: string;
+  category: string;
+  fills: string;
+}
+export function photoChoices(
+  saved: PhotoSaved,
+  form: PhotoChoices,
+): PhotoChoices {
+  const c = saved.chose;
+  const out = !c
+    ? form
+    : {
+        name: saved.thing ? c.name : form.name,
+        line: saved.thing ? c.line : form.line,
+        category: saved.thing ? c.category : form.category,
+        fills: saved.line ? c.fills : form.fills,
+      };
+  saved.chose = out;
+  return out;
+}
+export const photoLocked = (saved: PhotoSaved) =>
+  Boolean(saved.chose && (saved.thing || saved.line));
 export async function savePhotoLine(
   w: CardWrites,
   saved: PhotoSaved,

@@ -27,14 +27,19 @@ import {
   fillable,
   isoDay,
   JustMade,
+  linesOnThing,
+  LOOKUP_PAGE,
   mergeLines,
   modelsFor,
   parseOne,
   party,
+  photoChoices,
+  photoLocked,
   planAllowance,
   replanPatch,
   RESEARCHER,
   sameBag,
+  savedPatch,
   savePhotoLine,
   SCAN,
   tripLine,
@@ -245,7 +250,8 @@ export function runTests() {
         endDate: dayDate('2027-11-26'),
       };
       const blank = tripLine(base);
-      assert.notOk(/Malaysia|solo/.test(blank), blank);
+      assert.ok(blank.includes('Home country: not given.'), blank);
+      assert.notOk(/Home: |solo/.test(blank), blank);
       assert.ok(blank.includes('2027-11-20 to 2027-11-26'), blank);
       assert.ok(
         tripLine({ ...base, home: 'Canada', travellers: 3 }).includes(
@@ -594,7 +600,10 @@ export function runTests() {
       assert.strictEqual(cards['PackItem/lisbon'].thing, 'Thing/b');
       assert.deepEqual(dangling(), [], 'every line resolves after a reload');
       // merging again finishes it
-      assert.deepEqual(await mergeLines(w, plan), { thingLeft: null });
+      assert.deepEqual(await mergeLines(w, plan), {
+        thingLeft: null,
+        thingKept: false,
+      });
       assert.notOk(cards['PackItem/a']);
       assert.notOk(cards['Thing/a']);
       assert.strictEqual(cards['PackItem/b'].status, 'packed');
@@ -645,6 +654,95 @@ export function runTests() {
       assert.strictEqual(two.cards['PackItem/b'].thing, 'Thing/a');
       assert.ok(two.cards['Thing/a']);
       assert.deepEqual(two.dangling(), []);
+    });
+
+    // the trip's real patch, on a store whose save answers late with an error
+    // (the store's patch waits for the save and answers with the error)
+    function lateStore(
+      cards: Record<string, Record<string, any>>,
+      failOn: string,
+      how: 'error' | 'reject' = 'error',
+    ) {
+      const removed: string[] = [];
+      const store = {
+        async patch(id: string, data: any) {
+          await new Promise((r) => setTimeout(r, 20));
+          if (id === failOn) {
+            if (how === 'reject') throw new Error(`${id} rejected late`);
+            return { id, status: 500, title: 'Save failed', message: 'late' };
+          }
+          const rel = data.relationships ?? {};
+          Object.assign(cards[id], data.attributes ?? {});
+          for (const [k, v] of Object.entries<any>(rel))
+            cards[id][k] = v?.links?.self ?? null;
+          return { id, status: cards[id].status };
+        },
+        async delete(id: string) {
+          removed.push(id);
+          delete cards[id];
+        },
+      };
+      const w: CardWrites = {
+        patch: (id, values) => {
+          const { attributes, relationships } = toDoc(values);
+          return savedPatch(store, id, { attributes, relationships });
+        },
+        add: async () => {
+          throw new Error('not used');
+        },
+        remove: (id) => store.delete(id),
+      };
+      return { w, removed };
+    }
+
+    test('a merge waits for each relink to save before any delete', async function (assert) {
+      for (const how of ['error', 'reject'] as const) {
+        const { cards, dangling, plan } = mergeCase();
+        const { w, removed } = lateStore(cards, 'PackItem/lisbon', how);
+        await assert.rejects(mergeLines(w, plan), /late/);
+        assert.deepEqual(removed, [], `${how}: neither delete ran`);
+        assert.ok(cards['Thing/a'], `${how}: a’s Thing is kept`);
+        assert.ok(cards['PackItem/a'], `${how}: a’s line is kept`);
+        assert.strictEqual(cards['PackItem/lisbon'].thing, 'Thing/a');
+        assert.deepEqual(dangling(), []);
+      }
+      // a patch the store can't make (no card, or no store) is a failure too
+      await assert.rejects(
+        savedPatch({ patch: async () => undefined }, 'x', {}),
+      );
+      await assert.rejects(savedPatch(undefined, 'x', {}));
+    });
+
+    test('a failed lookup for other trips’ lines keeps the old Thing', async function (assert) {
+      const { cards, w, dangling, plan } = mergeCase();
+      // Lisbon's line is on a's Thing, but the search for it fails
+      const looked = await linesOnThing(async () => {
+        throw new Error('search failed');
+      }, []);
+      assert.false(looked.complete, 'a failed search is not “none”');
+      const r = await mergeLines(w, {
+        ...plan,
+        things: {
+          ...plan.things,
+          others: looked.ids,
+          othersUnknown: !looked.complete,
+        },
+      });
+      assert.deepEqual(r, { thingLeft: null, thingKept: true });
+      assert.ok(cards['Thing/a'], 'a’s Thing is kept');
+      assert.strictEqual(cards['PackItem/lisbon'].thing, 'Thing/a');
+      assert.notOk(cards['PackItem/a'], 'the merge itself finished');
+      assert.deepEqual(dangling(), [], 'Lisbon’s line still resolves');
+      // a lookup that fills every page it may read is not complete either
+      const full = Array.from({ length: LOOKUP_PAGE }, (_, i) => `P/${i}`);
+      assert.false((await linesOnThing(async () => full)).complete);
+      // one that ends on a short page is, and keeps the lines on screen
+      const some = await linesOnThing(
+        async (page) => (page === 0 ? full : ['P/last']),
+        ['PackItem/here'],
+      );
+      assert.true(some.complete);
+      assert.strictEqual(some.ids.length, LOOKUP_PAGE + 2);
     });
 
     test('merging the same two Things again adds nothing twice', function (assert) {
@@ -698,6 +796,50 @@ export function runTests() {
       assert.strictEqual(of('PackItem').length, 1, 'still one line');
       assert.strictEqual(of('Snap').length, 1, 'one Snap');
       assert.strictEqual(cards[of('PackItem')[0]].thing, 'Thing/new');
+    });
+
+    test('a photo retried after a failure keeps the choices that saved', async function (assert) {
+      const { w, failOn, of, cards } = workspace({
+        'Thing/new': {},
+        'PackItem/hat': { status: 'needed' },
+        'PackItem/gloves': { status: 'needed' },
+      });
+      const saved: any = {};
+      const first = photoChoices(saved, {
+        name: 'Grey beanie',
+        line: 'ribbed',
+        category: 'wardrobe',
+        fills: 'PackItem/hat',
+      });
+      assert.false(photoLocked(saved), 'nothing saved: nothing locked');
+      saved.thing = { id: 'Thing/new' }; // the Thing saved
+      failOn.push((op, id) => op === 'add' && id.startsWith('Snap/'));
+      const run = (c: typeof first) =>
+        savePhotoLine(w, saved, {
+          ...photoCase(c.fills || null),
+          snap: () => ({ status: 'done', found: `✓ ${c.name} (photo)` }),
+        });
+      await assert.rejects(run(first));
+      assert.true(photoLocked(saved), 'the form locks what saved');
+      // they change the name and pick another needed line, then try again
+      const again = photoChoices(saved, {
+        name: 'Black beanie',
+        line: 'plain',
+        category: 'other',
+        fills: 'PackItem/gloves',
+      });
+      assert.deepEqual(again, first, 'the retry uses what saved');
+      await run(again);
+      assert.strictEqual(cards['PackItem/hat'].thing, 'Thing/new');
+      assert.strictEqual(cards['PackItem/gloves'].status, 'needed');
+      assert.strictEqual(cards[of('Snap')[0]].found, '✓ Grey beanie (photo)');
+      // before anything that used them saved, edits still count
+      const fresh: any = {};
+      photoChoices(fresh, first);
+      assert.strictEqual(
+        photoChoices(fresh, { ...first, name: 'Black beanie' }).name,
+        'Black beanie',
+      );
     });
 
     test('a needed line that won’t take the photo leaves no Snap behind', async function (assert) {
