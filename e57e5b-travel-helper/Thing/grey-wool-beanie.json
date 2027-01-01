@@ -4,12 +4,12 @@
     "attributes": {
       "name": "Grey wool beanie",
       "category": "wardrobe",
-      "box": "[130,90,380,370]",
+      "box": "[90,80,485,375]",
       "photos": [
         {
           "role": "look",
           "at": "2026-12-28T03:20:00.000Z",
-          "box": "[130,90,380,370]",
+          "box": "[90,80,485,375]",
           "note": null
         }
       ],
@@ -36,12 +36,12 @@
     "relationships": {
       "photo": {
         "links": {
-          "self": "../Items/grey-beanie.svg"
+          "self": "../Items/grey-beanie.jpg"
         }
       },
       "snapPhoto": {
         "links": {
-          "self": "../Snaps/laid-out.svg"
+          "self": "../Snaps/laid-out.jpg"
         }
       },
       "storedPhoto": {
@@ -51,12 +51,12 @@
       },
       "photos.0.photo": {
         "links": {
-          "self": "../Items/grey-beanie.svg"
+          "self": "../Items/grey-beanie.jpg"
         }
       },
       "photos.0.snap": {
         "links": {
-          "self": "../Snaps/laid-out.svg"
+          "self": "../Snaps/laid-out.jpg"
         }
       },
       "photos.0.trip": {
@@ -66,7 +66,7 @@
       },
       "aiNotes.0.photo": {
         "links": {
-          "self": "../Items/grey-beanie.svg"
+          "self": "../Items/grey-beanie.jpg"
         }
       },
       "cardInfo.theme": {
