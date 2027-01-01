@@ -224,6 +224,37 @@ export class DuelsPicks {
   retry = () => this.load(this.rounds, this.get);
 }
 
+// This or that rounds that finished, whether or not their picks were saved
+function duelsDone(rows: Row[]): number {
+  return rows.reduce(
+    (n, r) =>
+      n +
+      r.tools.filter((t) => t.kind === 'duels' && t.status === 'done').length,
+    0,
+  );
+}
+
+// Finished rounds the ranking leaves out: those whose picks couldn't be read
+// (`missing`, from DuelsPicks) and those that finished without saving them,
+// which have no response card to read
+export function duelsMissing(rows: Row[], missing: number): number {
+  return missing + duelsDone(rows) - duelsRounds(rows).length;
+}
+
+// The analyst's turns. Each question starts one and checks it is still
+// live after every wait; Start over ends the turn under way, so a reply that
+// comes after it is dropped instead of refilling the cleared chat and canvas.
+export class AnalystTurns {
+  private n = 0;
+  start(): () => boolean {
+    const mine = ++this.n;
+    return () => this.n === mine;
+  }
+  end() {
+    this.n++;
+  }
+}
+
 // What the ranking tile adds when some finished rounds are left out of it
 export function duelsPartialNote(missing: number): string {
   return missing
@@ -233,12 +264,7 @@ export function duelsPartialNote(missing: number): string {
 
 // What the ranking tile says when there is no pooled ranking to draw
 export function duelsEmptyNote(rows: Row[], loading: boolean): string {
-  const done = rows.reduce(
-    (n, r) =>
-      n +
-      r.tools.filter((t) => t.kind === 'duels' && t.status === 'done').length,
-    0,
-  );
+  const done = duelsDone(rows);
   if (!done) return 'No This-or-that rounds yet.';
   if (loading) return 'Loading the This-or-that picks…';
   return `${done} This-or-that round${done === 1 ? '' : 's'} finished, but the picks couldn’t be loaded.`;

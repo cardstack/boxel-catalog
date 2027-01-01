@@ -37,6 +37,8 @@ import {
   duelsCount,
   duelsPrompt,
   duelsPartialNote,
+  duelsMissing,
+  AnalystTurns,
   DuelsPicks,
   digest,
   FEATURES,
@@ -123,6 +125,10 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
   });
   get duelsRounds() {
     return duelsRounds(this.rows);
+  }
+  // finished rounds the ranking leaves out, saved or not
+  get duelsMissing() {
+    return duelsMissing(this.rows, this.picks.missing);
   }
   get pooled() {
     return poolDuels(this.picks.duels, this.stimuli);
@@ -350,7 +356,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
           style: htmlSafe(`width:${s.rate}%`),
         })),
         foot: `${duelsCount(d)} · ${d.picks} picks · score = chance of beating an average screen`,
-        partial: duelsPartialNote(this.picks.missing),
+        partial: duelsPartialNote(this.duelsMissing),
         retry: this.picks.failed,
       };
     }
@@ -455,7 +461,12 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
         size: SIZES[(SIZES.indexOf(t.size) + 1) % SIZES.length],
       },
     ]);
+  // Start over ends the analyst's turn still under way: its reply, when it
+  // comes, is dropped rather than put back on the cleared chat and canvas
+  private turns = new AnalystTurns();
   reset = () => {
+    this.turns.end();
+    this.busy = false;
     this.save([], '');
     this.args.model.chat = JSON.stringify([]);
   };
@@ -501,6 +512,8 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
     );
   async question(q: string) {
     if (!q || this.busy) return;
+    const current = this.turns.start();
+    const live = () => this.alive && current();
     this.draft = '';
     this.busy = true;
     this.error = '';
@@ -517,7 +530,7 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
           )
           .join('\n'),
         digest: digest(this.rows),
-        pooled: duelsPrompt(this.pooled, this.picks.missing),
+        pooled: duelsPrompt(this.pooled, this.duelsMissing),
         canvas: this.tiles.map((t) => ({
           ...t,
           title: `${t.title}${t.id === this.focusId ? ' *' : ''}`,
@@ -525,22 +538,23 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
         chat,
         question: q,
       });
-      await this.present(out, chat);
+      if (live()) await this.present(out, chat, live);
     } catch (e: any) {
-      this.error =
-        e?.message === SESSION_EXPIRED
-          ? SESSION_EXPIRED
-          : `The analyst got stuck (${e?.message ?? e}).`;
+      if (live())
+        this.error =
+          e?.message === SESSION_EXPIRED
+            ? SESSION_EXPIRED
+            : `The analyst got stuck (${e?.message ?? e}).`;
     }
-    this.busy = false;
+    if (current()) this.busy = false;
   }
   // one point at a time: say the line, put up its tile big, let it be read,
   // then settle it into its slot on the board
-  private async present(steps: Step[], chat: ChatLine[]) {
+  private async present(steps: Step[], chat: ChatLine[], live: () => boolean) {
     const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
     let lines = chat;
     for (const st of steps) {
-      if (!this.alive) return;
+      if (!live()) return;
       if (st.say) {
         lines = [
           ...lines,
@@ -555,13 +569,14 @@ class AnalysisView extends Component<typeof StudyAnalysis> {
       if (this.born) {
         const id = this.born;
         await wait(Math.min(5200, 1600 + st.say.length * 28)); // time to read it, centre stage
-        if (!this.alive) return;
+        if (!live()) return;
         if (this.focusId === id) this.apply([{ op: 'unfocus' }]); // …then it clicks into place
         await wait(800);
       } else {
         await wait(Math.min(3000, 800 + st.say.length * 18));
       }
     }
+    if (!live()) return;
     if (!steps.length)
       this.args.model.chat = JSON.stringify([
         ...lines,

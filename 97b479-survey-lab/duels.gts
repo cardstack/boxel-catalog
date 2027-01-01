@@ -276,13 +276,15 @@ class Isolated extends Component<typeof DuelsQuestion> {
     this.flash = won;
     setTimeout(() => {
       this.flash = null;
-      this.advance();
+      // "That's enough" during the flash already finished the round
+      if (this.step === 'duel') this.advance();
     }, 220);
   };
   chooseA = () => this.choose('a');
   chooseB = () => this.choose('b');
   chooseTie = () => this.choose('tie');
   finish = async () => {
+    if (this.step !== 'duel') return; // one round saves once
     this.step = 'saving';
     this.result = analyse(this.items, this.picks);
     try {

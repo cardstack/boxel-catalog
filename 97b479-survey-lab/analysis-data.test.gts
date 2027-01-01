@@ -9,6 +9,8 @@ import {
   poolDuels,
   duelsCount,
   DuelsPicks,
+  duelsMissing,
+  AnalystTurns,
 } from './analysis-data';
 import { resolveUrl } from './tool-kit';
 
@@ -77,8 +79,8 @@ function shown(rows: ReturnType<typeof rowsOf>, picks: DuelsPicks) {
   return {
     ranking: pooled?.ranking.map((x) => x.name) ?? [],
     note: pooled ? '' : duelsEmptyNote(rows, picks.loading),
-    prompt: duelsPrompt(pooled, picks.missing),
-    partial: duelsPartialNote(picks.missing),
+    prompt: duelsPrompt(pooled, duelsMissing(rows, picks.missing)),
+    partial: duelsPartialNote(duelsMissing(rows, picks.missing)),
   };
 }
 
@@ -327,6 +329,62 @@ export function runTests() {
       );
       assert.strictEqual(duelsCount(two!), '2 people');
     });
+    test('a finished round whose picks were never saved is left out, and said so', async function (assert) {
+      const iv = interview({ kind: 'duels', status: 'done' });
+      const saved = {
+        who: 'tool',
+        text: '',
+        at: '2026-11-10T05:01:00.000Z',
+        tool: { kind: 'duels', status: 'done', responseId: '../R/r1' },
+      };
+      iv.turns = JSON.stringify([saved]);
+      let rows = rowsOf([iv], protocol);
+      const store = deferredStore();
+      const picks = new DuelsPicks();
+      const done = picks.load(duelsRounds(rows), store.get);
+      store.resolveAll(PICKS);
+      await done;
+      assert.strictEqual(shown(rows, picks).partial, '', 'all rounds in');
+
+      // a second round finishes, but saving its picks failed: no response ID
+      iv.turns = JSON.stringify([
+        saved,
+        { ...saved, tool: { kind: 'duels', status: 'done' } },
+      ]);
+      rows = rowsOf([iv], protocol);
+      picks.load(duelsRounds(rows), store.get);
+      assert.strictEqual(store.calls.length, 1, 'nothing new to read');
+      assert.false(picks.failed, 'no read failed, so no retry');
+      assert.strictEqual(
+        shown(rows, picks).partial,
+        duelsPartialNote(1),
+        'the tile says one round is left out',
+      );
+      assert.ok(
+        shown(rows, picks).prompt.includes('1 finished round'),
+        'and so does the analyst’s prompt',
+      );
+    });
+
+    test('Start over drops the reply to a question asked before it', async function (assert) {
+      const turns = new AnalystTurns();
+      let reply!: (v: string) => void;
+      const chat: string[] = [];
+      // the analysis view: ask, wait for the reply, show it if still live
+      const asking = (async () => {
+        const current = turns.start();
+        const answer = await new Promise<string>((r) => (reply = r));
+        if (current()) chat.push(answer);
+      })();
+      turns.end(); // Start over, before the reply arrives
+      reply('Screen 2 wins');
+      await asking;
+      assert.deepEqual(chat, [], 'the cleared chat stays empty');
+
+      const current = turns.start();
+      assert.true(current(), 'a question asked after Start over is live');
+    });
+
     test('a round that fails to load is named, and loading the same rounds again reads it', async function (assert) {
       const iv = interview({ kind: 'duels', status: 'done' });
       iv.turns = JSON.stringify(
