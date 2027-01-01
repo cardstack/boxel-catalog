@@ -4,12 +4,12 @@
     "attributes": {
       "events": [
         {
-          "title": "Film spring teaser",
+          "title": "Film teaser",
           "date": "2027-02-02",
           "kind": "meeting"
         },
         {
-          "title": "Review teaser cut",
+          "title": "Review teaser",
           "date": "2027-02-04",
           "kind": "review"
         },
@@ -19,12 +19,12 @@
           "kind": "deadline"
         },
         {
-          "title": "Write Valentine’s post",
+          "title": "Write offer",
           "date": "2027-02-08",
           "kind": "meeting"
         },
         {
-          "title": "Review Valentine’s post",
+          "title": "Review offer",
           "date": "2027-02-10",
           "kind": "review"
         },
@@ -34,7 +34,7 @@
           "kind": "review"
         },
         {
-          "title": "Newsletter goes out",
+          "title": "Send newsletter",
           "date": "2027-02-10",
           "kind": "deadline"
         },
@@ -49,12 +49,12 @@
           "kind": "deadline"
         },
         {
-          "title": "Post Valentine’s offer",
+          "title": "Post offer",
           "date": "2027-02-12",
           "kind": "deadline"
         },
         {
-          "title": "Customer interview",
+          "title": "Film interview",
           "date": "2027-02-16",
           "kind": "meeting"
         },
@@ -64,17 +64,17 @@
           "kind": "review"
         },
         {
-          "title": "Publish interview",
+          "title": "Post interview",
           "date": "2027-02-19",
           "kind": "deadline"
         },
         {
-          "title": "Film how-to video",
+          "title": "Film how-to",
           "date": "2027-02-22",
           "kind": "meeting"
         },
         {
-          "title": "Post how-to video",
+          "title": "Post how-to",
           "date": "2027-02-25",
           "kind": "deadline"
         }
