@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Malaysia public holidays 2027",
+      "authority": "Prime Minister's Department",
+      "country": {
+        "name": "Malaysia",
+        "code": "MY"
+      },
+      "year": 2027,
+      "source": "https://www.kabinet.gov.my/",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../gazetted-holiday",
+        "name": "Gazette"
+      }
+    }
+  }
+}

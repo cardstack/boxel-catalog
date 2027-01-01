@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Singapore public holidays 2027",
+      "authority": "Government Gazette No. 3467",
+      "country": {
+        "name": "Singapore",
+        "code": "SG"
+      },
+      "year": 2027,
+      "source": "https://www.egazette.gov.sg/",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../gazetted-holiday",
+        "name": "Gazette"
+      }
+    }
+  }
+}

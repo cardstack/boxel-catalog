@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "legalName": "Northwind Malaysia",
+      "entityType": "ltd",
+      "jurisdiction": "Malaysia",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../legal/legal-entity",
+        "name": "LegalEntity"
+      }
+    }
+  }
+}

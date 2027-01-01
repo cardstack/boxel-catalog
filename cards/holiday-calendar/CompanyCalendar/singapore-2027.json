@@ -1,0 +1,150 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "year": 2027,
+      "status": "published",
+      "ownDays": [],
+      "offDays": [],
+      "publishedDays": [
+        {
+          "key": "sg-2027-new-years-day",
+          "name": "New Year's Day",
+          "gazettedOn": "2027-01-01",
+          "observedOn": "2027-01-01",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-chinese-new-year-second-day",
+          "name": "Chinese New Year (Second Day)",
+          "gazettedOn": "2027-02-07",
+          "observedOn": "2027-02-08",
+          "reason": "rest-day",
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-chinese-new-year",
+          "name": "Chinese New Year",
+          "gazettedOn": "2027-02-06",
+          "observedOn": "2027-02-09",
+          "reason": "replaced",
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-hari-raya-puasa",
+          "name": "Hari Raya Puasa",
+          "gazettedOn": "2027-03-10",
+          "observedOn": "2027-03-10",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-good-friday",
+          "name": "Good Friday",
+          "gazettedOn": "2027-03-26",
+          "observedOn": "2027-03-26",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-labour-day",
+          "name": "Labour Day",
+          "gazettedOn": "2027-05-01",
+          "observedOn": "2027-05-03",
+          "reason": "replaced",
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-hari-raya-haji",
+          "name": "Hari Raya Haji",
+          "gazettedOn": "2027-05-17",
+          "observedOn": "2027-05-17",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-vesak-day",
+          "name": "Vesak Day",
+          "gazettedOn": "2027-05-20",
+          "observedOn": "2027-05-20",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-national-day",
+          "name": "National Day",
+          "gazettedOn": "2027-08-09",
+          "observedOn": "2027-08-09",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-deepavali",
+          "name": "Deepavali",
+          "gazettedOn": "2027-10-28",
+          "observedOn": "2027-10-28",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "sg-2027-christmas-day",
+          "name": "Christmas Day",
+          "gazettedOn": "2027-12-25",
+          "observedOn": "2027-12-25",
+          "reason": "off-day",
+          "tentative": false
+        }
+      ],
+      "replacements": [
+        {
+          "date": "2027-02-09"
+        },
+        {
+          "date": "2027-05-03"
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "restDay": null,
+      "publishedAt": "2026-12-29T07:55:39.179Z"
+    },
+    "relationships": {
+      "company": {
+        "links": {
+          "self": "../LegalEntity/northwind-singapore"
+        }
+      },
+      "region": {
+        "links": {
+          "self": "../HolidayRegion/singapore"
+        }
+      },
+      "replacements.0.holiday": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-chinese-new-year"
+        }
+      },
+      "replacements.1.holiday": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-labour-day"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../company-calendar",
+        "name": "CompanyCalendar"
+      }
+    }
+  }
+}

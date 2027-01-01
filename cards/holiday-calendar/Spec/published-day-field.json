@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Published Day\n\n`observedOn` is the day off, `gazettedOn` the day it stands for, and `reason` says why they differ.\n\n```ts\nimport { PublishedDayField } from '@cardstack/catalog/cards/holiday-calendar/company-calendar';\n```",
+      "ref": {
+        "module": "../company-calendar",
+        "name": "PublishedDayField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Published Day",
+      "cardDescription": "One day off as staff were told it, kept unchanged until the next publish.",
+      "cardInfo": {
+        "name": "Published Day",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "New Year's Day",
+      "date": "2027-01-01",
+      "standing": "compulsory",
+      "tentative": false,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "gazette": {
+        "links": {
+          "self": "../Gazette/sg-2027"
+        }
+      },
+      "regions.0": {
+        "links": {
+          "self": "../HolidayRegion/singapore"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../gazetted-holiday",
+        "name": "GazettedHoliday"
+      }
+    }
+  }
+}

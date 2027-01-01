@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Holiday Standing\n\n`compulsory`, `choice` or `appointed`.\n\n```ts\nimport { HolidayStandingField } from '@cardstack/catalog/cards/holiday-calendar/gazetted-holiday';\n```",
+      "ref": {
+        "module": "../gazetted-holiday",
+        "name": "HolidayStandingField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Holiday Standing",
+      "cardDescription": "Whether a holiday is compulsory, the employer's choice, or specially appointed.",
+      "cardInfo": {
+        "name": "Holiday Standing",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
