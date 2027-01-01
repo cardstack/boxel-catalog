@@ -127,6 +127,11 @@
           "self": "../Screenshots/4-bags.png"
         }
       },
+      "images.4": {
+        "links": {
+          "self": "../Screenshots/5-snap.png"
+        }
+      },
       "categories.0": {
         "links": {
           "self": "@cardstack/catalog/Category/travel-lifestyle"
