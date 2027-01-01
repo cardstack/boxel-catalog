@@ -523,11 +523,11 @@ export type Call = (
 // An answer from Buffer that says no. `settled` when it also says that
 // nothing was made.
 export class BufferRefusal extends Error {
-  constructor(
-    message: string,
-    readonly settled: boolean,
-  ) {
+  readonly settled: boolean;
+
+  constructor(message: string, settled: boolean) {
     super(message);
+    this.settled = settled;
   }
 }
 
