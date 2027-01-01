@@ -456,6 +456,9 @@ export class NewCard extends CardDef {
   static displayName = 'New Card';
   static icon = FilePlusIcon;
   static cascadeKind = 'out';
+  // what round 2 on goes on from in code mode (in a "for each" frame, kept
+  // per thing)
+  static cascadeCarries = ['card', 'cards', 'code', 'version'];
   // what a copy without results keeps (its settings); the rest is what a run made
   static cascadeInputs = [
     'type',

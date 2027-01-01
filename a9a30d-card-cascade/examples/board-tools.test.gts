@@ -20,13 +20,22 @@ import {
 import type { CopyRule } from '../copy-board';
 import { rankByTitle } from '../catalog-picker';
 import {
+  bringCarried,
   coerce,
   fileWireInto,
   frameAt,
+  frameListWires,
+  keepCarried,
+  loopPlan,
+  pauseReport,
   portsOf,
   readPort,
+  saveEach,
   takesWire,
+  trucksAfter,
+  wiredFile,
 } from '../card-cascade';
+import { pointsAt, withCode } from '../card-rewrite';
 import {
   agentLog,
   agentRun,
@@ -41,7 +50,14 @@ import { AiAction } from './ai-action';
 import { CardAction } from './card-action';
 import { Search } from './search';
 import { WebRequest } from './web-request';
-import { Screenshot, screenshotFetch, screenshotOf } from './screenshot';
+import {
+  Screenshot,
+  clearShots,
+  screenshotEndpoint,
+  screenshotFetch,
+  screenshotOf,
+  takeAll,
+} from './screenshot';
 import { AiCardGenerator } from './ai-card-generator';
 import { CardType } from './card-type';
 import { NewCard } from './new-card';
@@ -49,7 +65,7 @@ import { ReadDocument } from './documents';
 import { SaveFile, folderOf } from './save-file';
 import { Critic } from './critic';
 import { Persona, Synthesizer } from './design-review';
-import { Command } from '../command-node';
+import { Command, switchCommand } from '../command-node';
 import { openBoards } from '../board-stage';
 
 export function runTests() {
@@ -894,6 +910,298 @@ export function runTests() {
       );
     });
 
+    test('a loop repeats only what it feeds, and a frame beside it runs once', function (assert) {
+      // a two-round loop (Critic back to Forge) and, beside it, a frame with
+      // a code-mode New Card that no loop repeats
+      const order = ['source', 'forge', 'render', 'critic', 'frame'];
+      const wires = [
+        { from: 'forge', to: 'render' },
+        { from: 'render', to: 'critic' },
+        { from: 'source', to: 'frame' },
+      ];
+      const plan = loopPlan(order, wires, [{ to: 'forge', rounds: 2 }]);
+      assert.deepEqual(plan.bodies[0], ['forge', 'render', 'critic']);
+      assert.deepEqual(
+        plan.first('frame'),
+        { round: 1, rounds: 1 },
+        'the frame runs once, so its New Card makes its one rewrite',
+      );
+      assert.deepEqual(plan.first('forge'), { round: 1, rounds: 2 });
+      // a loop aimed at a card inside a frame repeats the frame
+      const framed = loopPlan(
+        ['frame', 'critic'],
+        [{ from: 'frame', to: 'critic' }],
+        [{ to: 'forge', rounds: 3 }],
+        { frameOf: (k) => (k === 'forge' ? 'frame' : k) },
+      );
+      assert.deepEqual(
+        framed.bodies[0],
+        ['frame', 'critic'],
+        'the frame its Forge is in runs again, then Critic',
+      );
+      assert.strictEqual(framed.first('frame').rounds, 3);
+      // a card only at the end, and what it feeds, run once after the loop
+      const ending = loopPlan(
+        ['forge', 'critic', 'report', 'post'],
+        [
+          { from: 'forge', to: 'critic' },
+          { from: 'critic', to: 'report' },
+          { from: 'report', to: 'post' },
+        ],
+        [{ to: 'forge', rounds: 2 }],
+        { onlyAtEnd: (k) => k === 'report' },
+      );
+      assert.deepEqual(ending.bodies[0], ['forge', 'critic']);
+      assert.deepEqual([...ending.atEnd], ['report', 'post']);
+      assert.strictEqual(ending.first('post').rounds, 1);
+    });
+
+    test('a loop wire into a frame’s list brings the list from round 2 on', function (assert) {
+      const frame = { key: 'each', members: ['inner'] };
+      const wires = [
+        { from: 'typed', fromPort: 'text', to: 'each', toPort: 'list' },
+        {
+          from: 'review',
+          fromPort: 'redo',
+          to: 'each',
+          toPort: 'list',
+          mode: 'loop',
+        },
+        { from: 'inner', fromPort: 'out', to: 'each', toPort: 'list' },
+      ];
+      const first = frameListWires(wires, frame, { round: 1, rounds: 2 });
+      assert.deepEqual(
+        first.map(({ w }) => w.from),
+        ['typed'],
+        'round 1: the typed list only',
+      );
+      const second = frameListWires(wires, frame, { round: 2, rounds: 2 });
+      assert.deepEqual(
+        second.map(({ w }) => w.from),
+        ['review'],
+        'round 2: only the items that came back',
+      );
+    });
+
+    test('a card in a frame goes on from its own thing’s last round, never another’s', function (assert) {
+      class Shaper {
+        static cascadeCarries = ['shape'];
+        shape: string | null = null;
+      }
+      const forge = new Shaper();
+      const kept: Record<string, Record<string, unknown>> = {};
+      // round 1: A, then B
+      forge.shape = 'A1';
+      keepCarried(kept, 'forge|A', forge);
+      forge.shape = 'B1';
+      keepCarried(kept, 'forge|B', forge);
+      // round 2
+      bringCarried(kept, 'forge|A', forge);
+      assert.strictEqual(forge.shape, 'A1', 'A2 starts from A1');
+      forge.shape = 'A2';
+      keepCarried(kept, 'forge|A', forge);
+      bringCarried(kept, 'forge|B', forge);
+      assert.strictEqual(forge.shape, 'B1', 'B2 starts from B1');
+      bringCarried(kept, 'forge|C', forge);
+      assert.strictEqual(
+        forge.shape,
+        null,
+        'a thing new in round 2 starts over',
+      );
+    });
+
+    test('a file node never passes on the file from the run before', function (assert) {
+      const txt = new FileDef({
+        id: 'https://realm.test/me/w/out/a.txt',
+        url: 'https://realm.test/me/w/out/a.txt',
+        sourceUrl: 'https://realm.test/me/w/out/a.txt',
+        name: 'a.txt',
+      } as any);
+      const node: { file?: FileDef | null } = { file: wiredFile(txt) };
+      assert.strictEqual(node.file, txt, 'run one: the .txt');
+      // run two: the writer wrote a .json, which is a card, so no file
+      node.file = wiredFile(null);
+      assert.strictEqual(node.file, null, 'run two: not the .txt');
+    });
+
+    test('removing a card’s roads keeps every truck on its own road', function (assert) {
+      // roads: 0 Red Hill→hub, 1 Sunny Grove→hub, 2 hub→north
+      const trucks = [
+        { wire: 0, amount: 5 },
+        { wire: 1, amount: 7 },
+        { wire: 2, amount: 3 },
+      ];
+      const { kept, back } = trucksAfter(trucks, [0]);
+      assert.deepEqual(
+        back.map((t) => t.amount),
+        [5],
+        'Red Hill’s load goes back',
+      );
+      assert.deepEqual(
+        kept.map((t) => [t.amount, t.wire]),
+        [
+          [7, 0],
+          [3, 1],
+        ],
+        'Sunny Grove’s load is still on its road to the hub',
+      );
+      const two = trucksAfter(
+        [
+          { wire: 1, amount: 1 },
+          { wire: 3, amount: 2 },
+        ],
+        [0, 2],
+      );
+      assert.deepEqual(
+        two.kept.map((t) => t.wire),
+        [0, 1],
+      );
+    });
+
+    test('a pause names the cards it couldn’t save', async function (assert) {
+      const source = { cardTitle: 'Orchard' };
+      const hub = { cardTitle: 'Hub' };
+      const unsaved = await saveEach([source, hub], async (c) => {
+        if (c === hub) throw new Error('offline');
+      });
+      assert.deepEqual(
+        unsaved.map((u) => u.card),
+        [hub],
+      );
+      const said = pauseReport(1, unsaved);
+      assert.false(said.startsWith('Paused and saved'), said);
+      assert.true(said.includes('Hub'), 'it names the unsaved card');
+      assert.true(said.includes('Save again'), 'and offers to save again');
+      assert.true(
+        pauseReport(0, []).startsWith('Paused and saved'),
+        'all saved',
+      );
+    });
+
+    test('switching a step leaves behind what the old command made, not what is typed after', function (assert) {
+      const step: any = {
+        command: 'read-text',
+        path: 'private.txt',
+        text: 'secret',
+        status: 'Read 6 characters',
+      };
+      switchCommand(step, 'write-text');
+      assert.strictEqual(step.command, 'write-text');
+      assert.strictEqual(step.text, null, 'the text it read is gone');
+      assert.strictEqual(step.path, 'private.txt', 'its input stays');
+      assert.strictEqual(step.status, '');
+      step.text = 'hello';
+      switchCommand(step, 'write-text');
+      assert.strictEqual(
+        step.text,
+        'hello',
+        'text typed after the switch stays',
+      );
+      const show: any = { command: 'show-file', file: 'a file' };
+      switchCommand(show, 'copy-file');
+      assert.strictEqual(
+        show.file,
+        'a file',
+        'a file it took in and passed on stays',
+      );
+      const find: any = { command: 'find-cards', results: ['x'], count: '1' };
+      switchCommand(find, 'find-images');
+      assert.deepEqual(find.results, []);
+      assert.strictEqual(find.count, null);
+    });
+
+    test('a rewrite changes only which code a card uses, and rolls back only its own', function (assert) {
+      const oldRef = { module: './thing', name: 'Thing' };
+      const newRef = { module: './thing-r1-abcd', name: 'Thing' };
+      // saved by another tab while the model was writing
+      const latest = {
+        data: {
+          attributes: { title: 'edited meanwhile' },
+          meta: { adoptsFrom: oldRef },
+        },
+      };
+      const pointed = withCode(latest, newRef);
+      assert.strictEqual(
+        pointed.data.attributes.title,
+        'edited meanwhile',
+        'the edit stays',
+      );
+      assert.true(pointsAt(pointed, newRef));
+      assert.strictEqual(
+        latest.data.meta.adoptsFrom,
+        oldRef,
+        'the doc read is untouched',
+      );
+      const elsewhere = withCode(pointed, {
+        module: './thing-r2-wxyz',
+        name: 'Thing',
+      });
+      assert.false(
+        pointsAt(elsewhere, newRef),
+        'pointed at other code meanwhile: not rolled back',
+      );
+    });
+
+    test('a failed view leaves no views from before, and none of this run', async function (assert) {
+      const shot: any = {
+        image: 'A isolated',
+        isolated: 'A isolated',
+        embedded: 'A embedded',
+        fitted: 'A fitted',
+        shotWidth: 400,
+        shotHeight: 300,
+      };
+      clearShots(shot);
+      for (const f of ['image', 'isolated', 'embedded', 'fitted'])
+        assert.strictEqual(shot[f], null, `${f} of A is gone`);
+      let failed = false;
+      try {
+        const took = await takeAll(
+          [{ name: 'isolated' }, { name: 'embedded' }, { name: 'fitted' }],
+          async (s) => {
+            if (s.name === 'embedded') throw new Error('500');
+            return `B ${s.name}`;
+          },
+        );
+        Object.assign(shot, took);
+      } catch {
+        failed = true;
+      }
+      assert.true(failed);
+      assert.strictEqual(shot.isolated, null, 'B’s one good view isn’t kept');
+    });
+
+    test('a Screenshot step saved on another server never gets the session', async function (assert) {
+      const KEY = 'boxel-realm-server-session';
+      const had = localStorage.getItem(KEY);
+      const asked: string[] = [];
+      localStorage.setItem(KEY, 'test-session');
+      screenshotFetch.with = (async (url: any) => {
+        asked.push(String(url));
+        return new Response('{}', { status: 200 });
+      }) as typeof fetch;
+      try {
+        await assert.rejects(
+          screenshotOf(
+            `${location.origin}/me/w/Card/x`,
+            `${location.origin}/me/w/`,
+            'fitted',
+            {},
+            'https://elsewhere.test/them/w/',
+          ),
+        );
+      } finally {
+        screenshotFetch.with = undefined;
+        if (had === null) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, had);
+      }
+      assert.deepEqual(asked, [], 'no request, so no session, went out');
+      assert.strictEqual(
+        screenshotEndpoint('https://home.test/me/w/', 'https://home.test'),
+        'https://home.test/_screenshot-card',
+      );
+    });
+
     test('Use this board without results leaves out the newsletter written and the review notes', async function (assert) {
       const start = {
         'Newsletter/weekly': cardDoc('../examples/editorial', 'Newsletter', {
@@ -1123,14 +1431,14 @@ export function runTests() {
           'https://elsewhere.test/them/w/',
           'fitted',
           {},
-          'https://home.test/me/w/',
+          `${location.origin}/me/w/`,
         );
       } finally {
         screenshotFetch.with = undefined;
         if (had === null) localStorage.removeItem(KEY);
         else localStorage.setItem(KEY, had);
       }
-      assert.deepEqual(asked, ['https://home.test/_screenshot-card']);
+      assert.deepEqual(asked, [`${location.origin}/_screenshot-card`]);
     });
 
     test('a run waiting on a person keeps the board busy past 15 minutes', async function (assert) {

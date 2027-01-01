@@ -50,6 +50,38 @@ async function compiles(moduleUrl: string) {
   return 'the new file didn’t appear';
 }
 
+// the card's JSON as it is saved now (or `fallback` if it can't be read)
+async function latestDoc(card: CardDef, fallback: any) {
+  try {
+    const res = await fetch(`${card.id}.json`, {
+      headers: { Accept: 'application/vnd.card+source' },
+    });
+    if (res.ok) return JSON.parse(await res.text());
+    if (fallback) return fallback;
+    throw new Error(`couldn’t read the card (${res.status})`);
+  } catch (e) {
+    if (fallback) return fallback;
+    throw e;
+  }
+}
+
+// a card's JSON on other code: only which code changes, every value stays
+export function withCode(doc: any, ref: unknown) {
+  const out = JSON.parse(JSON.stringify(doc));
+  out.data = out.data ?? {};
+  out.data.meta = { ...(out.data.meta ?? {}), adoptsFrom: ref };
+  return out;
+}
+
+// whether a card's JSON still points at this code
+export function pointsAt(
+  doc: any,
+  ref: { module: string; name: string },
+): boolean {
+  const a = doc?.data?.meta?.adoptsFrom;
+  return a?.module === ref.module && a?.name === ref.name;
+}
+
 export async function rewriteInPlace(
   env: Env,
   card: CardDef,
@@ -131,16 +163,17 @@ export async function rewriteInPlace(
       by,
       notes: `The new code didn’t load after ${tries - 1} fixes, so the card kept its code. ${problem.slice(0, 200)}`,
     };
-  // point the card at its new code: same id, same values
-  const doc = JSON.parse(JSON.stringify(src.doc));
+  // point the card at its new code: same id, and the values it has now (read
+  // again just before, so an edit saved while the model was writing stays)
   const cardPath = String(card.id).slice(realm.length);
   const depth = cardPath.split('/').length - 1;
   const rel = `${'../'.repeat(depth) || './'}${newModule}`;
-  doc.data.meta = {
-    ...(doc.data.meta ?? {}),
-    adoptsFrom: { module: rel, name: src.className },
-  };
-  await write(`${cardPath}.json`, JSON.stringify(doc, null, 2));
+  const oldRef = src.doc?.data?.meta?.adoptsFrom;
+  const newRef = { module: rel, name: src.className };
+  await write(
+    `${cardPath}.json`,
+    JSON.stringify(withCode(await latestDoc(card, src.doc), newRef), null, 2),
+  );
   // wait until the card loads on its new code
   let reloaded = false;
   for (let i = 0; i < 20 && !reloaded; i++) {
@@ -149,15 +182,27 @@ export async function rewriteInPlace(
     if (!reloaded) await pause(800);
   }
   if (!reloaded) {
-    // it never came back on the new code: point it at its old code again
-    // and say so, rather than report a rewrite that didn't take
-    await write(`${cardPath}.json`, JSON.stringify(src.doc, null, 2)).catch(
-      () => undefined,
-    );
+    // it never came back on the new code: point it at its old code again,
+    // keeping the values it has now, and only if it still points at this
+    // attempt's code (someone may have pointed it elsewhere meanwhile)
+    let back = '';
+    try {
+      const now = await latestDoc(card, null);
+      if (pointsAt(now, newRef))
+        await write(
+          `${cardPath}.json`,
+          JSON.stringify(withCode(now, oldRef), null, 2),
+        );
+      else back = 'it was pointed at other code meanwhile, so that stays';
+    } catch (e: any) {
+      back = `pointing it back failed (${String(e?.message ?? e).slice(0, 120)}), so it may still point at the new code`;
+    }
     return {
       ok: false,
       by,
-      notes: `The card didn’t load on its new code (${newModule}.gts), so it kept its old code.`,
+      notes: back
+        ? `The card didn’t load on its new code (${newModule}.gts); ${back}.`
+        : `The card didn’t load on its new code (${newModule}.gts), so it kept its old code.`,
     };
   }
   return {

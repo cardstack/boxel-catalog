@@ -180,6 +180,28 @@ export const COMMANDS: Spec[] = [
 const specOf = (id: string | undefined) =>
   COMMANDS.find((c) => c.id === id) ?? COMMANDS[0];
 
+// switch a step to another command. What the old command made goes: a field
+// it gave out (and didn't take in) is its result, even when the new command
+// takes that field in (Read text file's text isn't Write text file's text to
+// write). What the person types in after the switch is theirs
+export function switchCommand(model: any, id: string) {
+  const was = specOf(model.command);
+  if (was.id !== id)
+    for (const f of was.outs)
+      if (!was.ins.includes(f)) {
+        let v: unknown;
+        try {
+          v = model[f];
+        } catch {
+          v = null;
+        }
+        model[f] = Array.isArray(v) ? [] : null;
+      }
+  model.command = id;
+  model.status = '';
+  model.failed = '';
+}
+
 const GROUPS = ['Cards', 'Files', 'Web'].map((g) => ({
   name: g,
   items: COMMANDS.filter((c) => c.group === g),
@@ -196,9 +218,7 @@ class PillView extends Component<typeof Command> {
     return specOf(this.args.model.command);
   }
   pick = (ev: Event) => {
-    const id = (ev.target as HTMLSelectElement).value;
-    this.args.model.command = id;
-    this.args.model.status = '';
+    switchCommand(this.args.model, (ev.target as HTMLSelectElement).value);
   };
   <template>
     <div class='pill' data-command-pill>

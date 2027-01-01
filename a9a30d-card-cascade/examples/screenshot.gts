@@ -63,9 +63,9 @@ export const SHOT_VIEWS = ['isolated', 'embedded', 'fitted', 'all'];
 // also does a tile (fitted) at a given size.
 //
 // The request carries the signed-in session, so it only ever goes to the
-// server of `home` (the workspace the Screenshot card is saved in, which
-// issued that session), never to the server of the card being captured: a
-// card in someone else's workspace would otherwise receive the session.
+// Boxel server that issued that session, and only when `home` (the workspace
+// the Screenshot card is saved in) is on it: never to the server of the card
+// being captured, nor to the server of a Screenshot step saved elsewhere.
 export async function screenshotOf(
   cardId: string,
   realm: string,
@@ -90,21 +90,17 @@ export async function screenshotOf(
       },
     },
   });
+  const endpoint = screenshotEndpoint(home);
   for (let attempt = 0; attempt < 6; attempt++) {
-    const res = await (screenshotFetch.with ?? fetch)(
-      screenshotEndpoint(home),
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/vnd.api+json',
-          Accept: 'application/vnd.api+json',
-          Authorization: token.startsWith('Bearer ')
-            ? token
-            : `Bearer ${token}`,
-        },
-        body,
+    const res = await (screenshotFetch.with ?? fetch)(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/vnd.api+json',
+        Accept: 'application/vnd.api+json',
+        Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
       },
-    );
+      body,
+    });
     if (res.status === 503) {
       await pause(4000);
       continue;
@@ -128,10 +124,21 @@ export async function screenshotOf(
 // host, so replacing the global doesn't reach this module)
 export const screenshotFetch: { with?: typeof fetch } = {};
 
-// where screenshot requests go: the server of the workspace a Screenshot card
-// is saved in, whichever card it captures
-export const screenshotEndpoint = (home: string) =>
-  new URL('/_screenshot-card', home).href;
+// where screenshot requests go: the Boxel server this page signed in to (the
+// one that issued the session the request carries), and only when the
+// Screenshot card is saved in a workspace on it. A Screenshot step saved on
+// another server (a shared or hosted board) gets no session: it fails instead
+export function screenshotEndpoint(
+  home: string,
+  signedInTo: string = globalThis.location?.origin ?? '',
+) {
+  const origin = new URL(home).origin;
+  if (!signedInTo || origin !== new URL(signedInTo).origin)
+    throw new Error(
+      'the tile and every view can only be taken by a Screenshot card saved in a workspace on this Boxel server (copy it into one of yours)',
+    );
+  return new URL('/_screenshot-card', origin).href;
+}
 
 // saves a PNG into the workspace and hands back the image, once it loads
 async function savePicture(
@@ -158,6 +165,25 @@ async function savePicture(
   if (!(img instanceof ImageDef))
     throw new Error('the picture was saved but wouldn’t load');
   return img as ImageDef;
+}
+
+// what a run took before goes before it takes anything, so a run that fails
+// partway never leaves views of two cards (or a view it didn't ask for)
+export function clearShots(shot: any) {
+  for (const f of ['image', 'isolated', 'embedded', 'fitted']) shot[f] = null;
+  shot.shotWidth = null;
+  shot.shotHeight = null;
+}
+
+// each view, taken one by one, handed back together only once every one
+// worked (one failing leaves none of them)
+export async function takeAll<S extends { name: string }, T>(
+  shots: readonly S[],
+  take: (shot: S) => Promise<T>,
+) {
+  const took: Record<string, T> = {};
+  for (const shot of shots) took[shot.name] = await take(shot);
+  return took;
 }
 
 // '' and anything unknown mean the whole card
@@ -580,11 +606,15 @@ export class Screenshot extends CardDef {
     const view = viewOf(this.view);
     const name = slug(titleOf(target));
     const targetRealm = target[realmURL]?.href ?? realm;
+    // what an earlier run took goes first, so a run that fails partway never
+    // leaves views of two cards (or a view this run didn't ask for) behind
+    clearShots(this);
     // the tile and "every view" come from the realm server's renderer
     if (view === 'all' || view === 'fitted') {
       const shots =
         view === 'all' ? SHOTS : SHOTS.filter((x) => x.name === 'fitted');
-      for (const shot of shots) {
+      // taken one by one, put on the card together once every one worked
+      const took = await takeAll(shots, async (shot) => {
         env.say?.(`${shot.label}…`);
         const spec: any =
           shot.name === 'fitted' && w > 0 && h > 0
@@ -597,16 +627,15 @@ export class Screenshot extends CardDef {
           spec,
           realm,
         );
-        (this as any)[shot.name] = await savePicture(
+        return savePicture(
           env,
           realm,
           `captures/${name}-${shot.name}${env.round && env.round > 1 ? `-r${env.round}` : ''}.png`,
           b64,
         );
-      }
+      });
+      for (const [k, img] of Object.entries(took)) (this as any)[k] = img;
       this.image = view === 'all' ? this.isolated : this.fitted;
-      this.shotWidth = null as unknown as number;
-      this.shotHeight = null as unknown as number;
       env.say?.(
         `Captured ${view === 'all' ? 'every view of ' : 'the tile of '}${titleOf(target)}`,
       );

@@ -456,15 +456,6 @@ export function coerce(value: unknown, kind: PortKind): unknown {
   }
 }
 
-// a wire from inside a frame back into the frame itself (it doesn't feed the list)
-function inFrameOf(
-  _board: unknown,
-  key: string | undefined,
-  frame: { members: string[] },
-) {
-  return !!key && frame.members.includes(key);
-}
-
 // where a run is: the loop round (1 in the first pass and at the end) and how
 // many rounds there are. quiet: a later thing in a "for each" frame, whose
 // cards have already said what they do
@@ -488,6 +479,174 @@ export function takesWire(
   return (
     w.to === key && w.mode !== 'intent' && (w.mode !== 'loop' || at.round > 1)
   );
+}
+
+// what each loop repeats, and how many rounds each step runs in. Worked out on
+// the board as it runs, where a card inside a "for each" frame counts as its
+// frame (the frame is what runs): a loop aimed at a card inside a frame
+// repeats the frame. A loop repeats its target and everything that target
+// feeds, except cards "only at the end" and what they feed (they run once,
+// after the loops). A step runs in as many rounds as the loops that repeat it
+// give it; a step no loop repeats runs in one round, whatever the loops
+// beside it do
+export function loopPlan(
+  order: string[],
+  wires: { from: string; to: string }[],
+  loops: { to: string; rounds: number }[],
+  how: {
+    frameOf?: (key: string) => string;
+    onlyAtEnd?: (key: string) => boolean;
+  } = {},
+) {
+  const frameOf = how.frameOf ?? ((k: string) => k);
+  const onlyAtEnd = how.onlyAtEnd ?? (() => false);
+  const reach = (start: string) => {
+    const seen = new Set([start]);
+    const todo = [start];
+    while (todo.length) {
+      const k = todo.pop()!;
+      for (const w of wires)
+        if (w.from === k && w.to && !seen.has(w.to)) {
+          seen.add(w.to);
+          todo.push(w.to);
+        }
+    }
+    return order.filter((k) => seen.has(k));
+  };
+  const reached = loops.map((l) => reach(frameOf(l.to)));
+  const endOnly = order.filter(
+    (k) => onlyAtEnd(k) && reached.some((r) => r.includes(k)),
+  );
+  const atEnd = new Set(endOnly.flatMap(reach));
+  const bodies = reached.map((r) => r.filter((k) => !atEnd.has(k)));
+  const rounds: Record<string, number> = {};
+  loops.forEach((l, i) => {
+    for (const k of bodies[i]) rounds[k] = Math.max(rounds[k] ?? 1, l.rounds);
+  });
+  return {
+    bodies,
+    atEnd,
+    // the first pass: round 1 of the rounds this step will run in
+    first: (key: string): RunAt => ({ round: 1, rounds: rounds[key] ?? 1 }),
+  };
+}
+
+// the wires that bring a "for each" frame its list at this point in the run.
+// A wire from a card inside the frame doesn't feed its list. A loop wire
+// counts from round 2 on, and then it brings the list: on a list input it
+// feeds, the wires it came back past don't add their first list again
+export function frameListWires<
+  W extends { from?: unknown; to?: unknown; toPort?: unknown; mode?: unknown },
+>(wires: W[], frame: { key: string; members: string[] }, at: RunAt) {
+  const into = wires
+    .map((w, i) => ({ w, i }))
+    .filter(
+      ({ w }) =>
+        takesWire(w, frame.key, at) &&
+        !frame.members.includes(String(w.from ?? '')),
+    );
+  const looped = new Set(
+    into.filter(({ w }) => w.mode === 'loop').map(({ w }) => w.toPort),
+  );
+  return into.filter(({ w }) => w.mode === 'loop' || !looped.has(w.toPort));
+}
+
+// what a card inside a "for each" frame carries from one loop round to the
+// next (a Forge's model, New Card's last version): static cascadeCarries.
+// The frame keeps it per card and per thing in its list, so round 2 of A goes
+// on from round 1 of A, never from B's
+export function carriesOf(card: unknown): string[] {
+  const list = (card as any)?.constructor?.cascadeCarries;
+  return Array.isArray(list) ? list : [];
+}
+export function keepCarried(
+  kept: Record<string, Record<string, unknown>>,
+  key: string,
+  card: unknown,
+) {
+  const fields = carriesOf(card);
+  if (!fields.length) return;
+  const held: Record<string, unknown> = {};
+  for (const f of fields) {
+    try {
+      const v = (card as any)[f];
+      held[f] = Array.isArray(v) ? [...v] : v;
+    } catch {
+      // not loaded: nothing to carry
+    }
+  }
+  kept[key] = held;
+}
+// before a card's round 2 on: what it carried for this thing, or nothing (it
+// starts over rather than go on from another thing's)
+export function bringCarried(
+  kept: Record<string, Record<string, unknown>>,
+  key: string,
+  card: unknown,
+) {
+  const held = kept[key];
+  for (const f of carriesOf(card)) {
+    let now: unknown;
+    try {
+      now = (card as any)[f];
+    } catch {
+      now = null;
+    }
+    const v = held && f in held ? held[f] : Array.isArray(now) ? [] : null;
+    (card as any)[f] = Array.isArray(v) ? [...v] : v;
+  }
+}
+
+// the file a file node holds after its wire brought what it brought: the new
+// file, or none. Never the one from before: the step before it made nothing
+// this time, so what it made last time isn't passed on
+export function wiredFile(brought: unknown): FileDef | null {
+  return brought instanceof FileDef ? brought : null;
+}
+
+// the trucks after some roads (wires, by their place in the list) are taken
+// away: those on a road that went go back, the rest keep their road, whose
+// place moves up past the ones that went
+export function trucksAfter<T extends { wire: number }>(
+  trucks: T[],
+  gone: number[],
+) {
+  const back = trucks.filter((t) => gone.includes(t.wire));
+  const kept = trucks.filter((t) => !gone.includes(t.wire));
+  for (const t of kept) t.wire -= gone.filter((g) => g < t.wire).length;
+  return { kept, back };
+}
+
+// save each card, and say which ones didn't save and why
+export async function saveEach<C>(
+  cards: C[],
+  save: (card: C) => Promise<unknown>,
+) {
+  const unsaved: { card: C; why: string }[] = [];
+  for (const card of cards) {
+    try {
+      await save(card);
+    } catch (e: any) {
+      unsaved.push({ card, why: String(e?.message ?? e).split('\n')[0] });
+    }
+  }
+  return unsaved;
+}
+
+// what a pause says: saved, or which cards weren't (their stock is only on
+// this screen until they are)
+export function pauseReport(
+  returned: number,
+  unsaved: { card: unknown; why: string }[],
+) {
+  const back = returned
+    ? ` ${returned} batch${returned === 1 ? '' : 'es'} on the way went back to where ${returned === 1 ? 'it' : 'they'} came from.`
+    : '';
+  if (!unsaved.length) return `Paused and saved.${back}`;
+  const names = unsaved
+    .map(({ card }) => String((card as any)?.cardTitle || 'a card'))
+    .join(', ');
+  return `Paused, but ${names} ${unsaved.length === 1 ? 'wasn’t' : 'weren’t'} saved (${unsaved[0].why}). Their stock is only on this screen: press ↻ Save again before closing the board.${back}`;
 }
 
 // the wire that brings a file node its file. A copy without results leaves
@@ -3538,18 +3697,22 @@ ${list}`);
 
   removeWire = (i: number) => {
     const gone = this.wires[i];
-    // trucks know their road by its place in the list: those on this road
-    // take their goods back, and those on later roads move up with it
-    for (const t of this.trucks.filter((t) => t.wire === i)) this.sendBack(t);
-    this.trucks = this.trucks.filter((t) => t.wire !== i);
-    for (const t of this.trucks) if (t.wire > i) t.wire--;
-    this.onRoad = this.trucks.length;
-    this.lastDispatch = {};
-    this.args.model.wires = this.wires.filter((_w, j) => j !== i);
-    this.wireState = {};
+    this.dropWires([i]);
     this.pickedWire = null;
     if (gone) this.clearDelivered([gone]);
   };
+  // take wires off the board (by their place in the list). Trucks know their
+  // road by its place too: those on a road that goes take their goods back,
+  // and the rest move up with their roads
+  private dropWires(gone: number[]) {
+    const { kept, back } = trucksAfter(this.trucks, gone);
+    for (const t of back) this.sendBack(t);
+    this.trucks = kept;
+    this.onRoad = this.trucks.length;
+    this.lastDispatch = {};
+    this.args.model.wires = this.wires.filter((_w, j) => !gone.includes(j));
+    this.wireState = {};
+  }
 
   // A removed wire takes its value with it, like an unlinked input in Comfy:
   // the input empties, but only if it still holds exactly what that wire
@@ -3688,6 +3851,9 @@ ${list}`);
   // this run: cards waiting for files, and what each waits for
   private runOrder: string[] = [];
   private heldFor: Record<string, string> = {};
+  // what cards inside a "for each" frame carry between loop rounds, per card
+  // and per thing in the list (see keepCarried)
+  private carried: Record<string, Record<string, unknown>> = {};
   setFormat = (idx: number, e: Event) => {
     const n = this.nodes[idx];
     if (n) n.format = (e.target as HTMLSelectElement).value;
@@ -3703,8 +3869,11 @@ ${list}`);
   removeNode = (idx: number) => {
     const key = this.nodes[idx]?.key;
     const gone = this.wires.filter((w) => w.from === key && w.to !== key);
-    this.args.model.wires = this.wires.filter(
-      (w) => w.from !== key && w.to !== key,
+    // its wires go the way a removed wire goes, trucks on them included
+    this.dropWires(
+      this.wires
+        .map((w, j) => (w.from === key || w.to === key ? j : -1))
+        .filter((j) => j >= 0),
     );
     this.clearDelivered(gone);
     this.args.model.nodes = this.nodes.filter((_n, i) => i !== idx);
@@ -4634,21 +4803,22 @@ ${list}`);
     const loops = this.wires
       .map((w, i) => ({ w, i }))
       .filter(({ w }) => w.mode === 'loop');
-    const first = loops.length
-      ? {
-          round: 1,
-          rounds: Math.max(...loops.map(({ w }) => this.roundsOf(w))),
-        }
-      : { round: 1, rounds: 1 };
+    // what each loop repeats, on the board as it runs (a loop aimed at a card
+    // inside a frame repeats the frame), and the rounds each step runs in.
     // "only at the end": a card after a loop's start that waits for the loop
     // to finish, then runs once. What it feeds waits with it, so nothing
     // reads its result before it's made
-    const endOnly = order.filter(
-      (k) =>
-        this.nodes[this.indexOf(k)]?.atEnd &&
-        loops.some(({ w }) => this.downstream(w.to ?? '', order).includes(k)),
+    const plan = loopPlan(
+      order,
+      wires,
+      loops.map(({ w }) => ({ to: w.to ?? '', rounds: this.roundsOf(w) })),
+      {
+        frameOf: (k) => inFrame.get(k) ?? k,
+        onlyAtEnd: (k) => !!this.nodes[this.indexOf(k)]?.atEnd,
+      },
     );
-    const atEnd = new Set(endOnly.flatMap((k) => this.downstream(k, order)));
+    const atEnd = plan.atEnd;
+    this.carried = {};
     // one step: a "for each" frame runs its cards once per thing in its list,
     // in every pass (the first, a loop's rounds and the end), in that pass's
     // round
@@ -4662,18 +4832,16 @@ ${list}`);
         break;
       }
       if (atEnd.has(key)) continue;
-      if (!(await step(key, first))) {
+      if (!(await step(key, plan.first(key)))) {
         failed = true;
         break;
       }
     }
     // each loop: carry its value back and repeat what follows, until its
     // from-card says stop or it runs out of rounds
-    for (const { w, i } of failed ? [] : loops) {
+    for (const [li, { w, i }] of (failed ? [] : loops).entries()) {
       const max = this.roundsOf(w);
-      const body = this.downstream(w.to ?? '', order).filter(
-        (k) => !atEnd.has(k),
-      );
+      const body = plan.bodies[li];
       const notes = [this.roundNote(w)].filter(Boolean);
       let round = 1;
       let why = '';
@@ -4725,7 +4893,7 @@ ${list}`);
       );
     }
     for (const key of failed ? [] : order.filter((k) => atEnd.has(k))) {
-      if (this.stopAsked || !(await step(key, first))) {
+      if (this.stopAsked || !(await step(key, { round: 1, rounds: 1 }))) {
         failed = true;
         break;
       }
@@ -5094,10 +5262,7 @@ ${list}`);
       await this.narrate(this.nodes[fi]?.explain);
     const items: { item: string; card?: CardDef }[] = [];
     const ins = this.portsFor(fi).ins;
-    for (const [i, w] of this.wires.entries()) {
-      if (w.to !== frame.key || w.mode === 'intent' || w.mode === 'loop')
-        continue;
-      if (inFrameOf(this, w.from, frame)) continue;
+    for (const { w, i } of frameListWires(this.wires, frame, at)) {
       const port = ins.find((p) => p.name === w.toPort);
       if (!port) continue;
       this.setWire(i, 'flow');
@@ -5176,9 +5341,15 @@ ${list}`);
       this.wires.forEach((v, j) => {
         if (inner.has(v.to ?? '')) this.setWire(j, '');
       });
-      for (const k of members)
+      // which thing this is, for what its cards carry between rounds
+      const thing = `${frame.key}|${it.card?.id ?? it.item}`;
+      for (const k of members) {
+        const card = this.subjectOf(this.indexOf(k));
+        if (at.round > 1) bringCarried(this.carried, `${k}|${thing}`, card);
         if (this.stopAsked || !(await this.runStep(k, frameAt(at, n))))
           return false;
+        keepCarried(this.carried, `${k}|${thing}`, card);
+      }
     }
     this.amend(
       line,
@@ -5251,27 +5422,41 @@ ${list}`);
         return true;
       }
     }
-    // a file node a copy without results emptied: the wire that brought its
-    // file brings it again, so it isn't passed over as an empty slot
-    const fileWire = this.isEmpty(idx)
-      ? fileWireInto(this.wires, key, at)
-      : undefined;
-    if (fileWire) {
+    // a file node with a wire into it holds what that wire brings this run,
+    // before it passes anything on (a copy without results left it empty; a
+    // run before left last time's file in it)
+    const fileNode = this.nodes[idx];
+    const fileWire =
+      fileNode && !fileNode.card && (fileNode.file || this.isEmpty(idx))
+        ? fileWireInto(this.wires, key, at)
+        : undefined;
+    if (fileNode && fileWire) {
+      let brought: unknown;
       try {
-        const file = this.valueFor(fileWire, {
+        brought = this.valueFor(fileWire, {
           name: 'file',
           kind: 'file',
           computed: false,
           self: true,
         });
-        const n = this.nodes[idx];
-        if (n && file instanceof FileDef) {
-          n.file = file;
-          // the step now runs on the file it was just given
-          card = this.subjectOf(idx);
-        }
       } catch {
-        // what the wire carries isn't a file: the slot stays empty
+        // what the wire carries isn't a file
+        brought = null;
+      }
+      const file = wiredFile(brought);
+      if (!file || !this.same(fileNode.file, file)) fileNode.file = file as any;
+      // the step now runs on the file it was just given
+      card = this.subjectOf(idx);
+      const fromIdx = this.indexOf(fileWire.from);
+      if (!file && !this.isEmpty(fromIdx)) {
+        // the step before made no file this time: the one it made last
+        // time isn't passed on in its place
+        this.say(
+          'fail',
+          `${title}: ${this.titleOfKey(fileWire.from)} gave no file this time, so nothing goes on from here`,
+        );
+        this.setNode(key, 'failed');
+        return false;
       }
     }
     // an empty slot (nothing dropped in yet) passes nothing on; the steps
@@ -5986,20 +6171,30 @@ ${list}`);
           (goodsOf(c).size > 0 || typeof (c as any).cascadeTick === 'function'),
       );
     this.status = `Paused. Saving ${cards.length} cards…`;
-    for (const card of cards) {
-      try {
-        await new SaveCardCommand(ctx).execute({
-          card,
-          realm: (card as any)[realmURL]?.href,
-        } as any);
-      } catch {
-        // the next pause tries again
-      }
-    }
-    this.status = returned
-      ? `Paused and saved. ${returned} batch${returned === 1 ? '' : 'es'} on the way went back to where ${returned === 1 ? 'it' : 'they'} came from.`
-      : 'Paused and saved.';
+    const unsaved = await saveEach(cards, (card) =>
+      new SaveCardCommand(ctx).execute({
+        card,
+        realm: (card as any)[realmURL]?.href,
+      } as any),
+    );
+    this.unsaved = unsaved.map((u) => u.card);
+    this.status = pauseReport(returned, unsaved);
   }
+  // cards a pause couldn't save: their stock is still here on screen, so
+  // saving them again keeps it
+  @tracked unsaved: CardDef[] = [];
+  saveAgain = async () => {
+    const ctx = (this.args.context as any)?.commandContext;
+    this.status = `Saving ${this.unsaved.length} cards again…`;
+    const unsaved = await saveEach(this.unsaved, (card) =>
+      new SaveCardCommand(ctx).execute({
+        card,
+        realm: (card as any)[realmURL]?.href,
+      } as any),
+    );
+    this.unsaved = unsaved.map((u) => u.card);
+    this.status = pauseReport(0, unsaved);
+  };
 
   private simStep = (now: number) => {
     if (!this.simulating) return;
@@ -6230,6 +6425,17 @@ ${list}`);
           >
             {{if this.simulating '⏸ Pause' '▶ Simulate'}}
           </button>
+          {{#if this.unsaved.length}}
+            {{#unless this.simulating}}
+              <button
+                type='button'
+                class='plain'
+                title='Save the cards the pause couldn’t save'
+                data-cascade-save-again
+                {{on 'click' this.saveAgain}}
+              >↻ Save again</button>
+            {{/unless}}
+          {{/if}}
           <button
             type='button'
             class='plain'

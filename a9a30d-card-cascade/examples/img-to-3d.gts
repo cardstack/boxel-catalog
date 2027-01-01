@@ -933,6 +933,8 @@ export class Sculptor extends CardDef {
   static cascadeHide = ['round', 'by', 'agentTurn'];
   // what a copy without results keeps (its settings); the rest is what a run made
   static cascadeInputs = ['subject', 'reference'];
+  // what round 2 on goes on from (in a "for each" frame, kept per thing)
+  static cascadeCarries = ['parts'];
 
   @field cardTitle = contains(StringField, {
     computeVia: function (this: Sculptor) {
@@ -1109,6 +1111,8 @@ export class CodeSculptor extends CardDef {
   static cascadeHide = ['round', 'error', 'repairs'];
   // what a copy without results keeps (its settings); the rest is what a run made
   static cascadeInputs = ['subject', 'reference'];
+  // what round 2 on goes on from (in a "for each" frame, kept per thing)
+  static cascadeCarries = ['code'];
 
   // the library this sculptor writes for; Babylon Sculptor swaps it
   static lib: SculptLib = {
@@ -1411,6 +1415,8 @@ export class Forge extends CardDef {
     'method',
     'aiModel',
   ];
+  // what round 2 on goes on from (in a "for each" frame, kept per thing)
+  static cascadeCarries = ['shape'];
   // what a copy without results keeps (its settings); the rest is what a run made
   static cascadeInputs = [
     'subject',
