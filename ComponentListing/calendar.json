@@ -9,7 +9,7 @@
     "type": "card",
     "attributes": {
       "name": "Calendar",
-      "summary": "Show a month of events in the view your app needs. The event view is for planning: drag an event to a new day, colour it by kind, and see busy days tinted and folded behind a “more” toggle. The booking view is for your visitors: each session shows how many places are left, when it is nearly full and when it is sold out. Your app supplies the events and counts the bookings. Shown here with a marketing campaign, a school musical, a pottery studio and a yoga studio.",
+      "summary": "Show a month of events in the view your app needs. The event view is for planning: drag an event to a new day, colour it by kind, and see busy days tinted and folded behind a “more” toggle. The booking view is for your visitors: each session shows how many places are left, when it is nearly full and when it is sold out. Your app supplies the events and counts the bookings. Shown here with a marketing campaign, a content calendar, a school musical, a pottery studio and a yoga studio.",
       "cardInfo": {
         "name": "Calendar",
         "notes": null,
@@ -71,6 +71,11 @@
       "examples.3": {
         "links": {
           "self": "../components/example/BookingCalendarExample/riverside-yoga-january"
+        }
+      },
+      "examples.4": {
+        "links": {
+          "self": "../components/example/CalendarExample/content-month"
         }
       },
       "specs.0": {
