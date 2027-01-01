@@ -33,7 +33,7 @@ import {
   hexToHsl,
   safeColour,
 } from './lib/reverie';
-import { moveImage, saveNotes, sortImage } from './lib/actions';
+import { draftAfterSave, moveImage, saveNotes, sortImage } from './lib/actions';
 import { modifier } from 'ember-modifier';
 import { MoodBoard } from './mood-board';
 
@@ -202,14 +202,11 @@ class ImageView extends Component<typeof BoardImage> {
     this.saving = true;
     this.error = undefined;
     this.message = undefined;
+    // what was typed after pressing save stays in the box, to save next
+    let submitted = this.notesValue;
     try {
-      let out = await saveNotes(
-        toolContext,
-        this.im,
-        this.im.board,
-        this.notesValue,
-      );
-      this.draft = undefined;
+      let out = await saveNotes(toolContext, this.im, this.im.board, submitted);
+      this.draft = draftAfterSave(this.draft, submitted);
       this.message = [
         out.moved
           ? `Reverie moved it to ${this.groupName}.`

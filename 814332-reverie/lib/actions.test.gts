@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 
-import { moveImage, saveNotes, sortImage } from './actions';
+import { draftAfterSave, moveImage, saveNotes, sortImage } from './actions';
 import { BOARD_IMAGE_PAGE, groupNameOf } from './reverie';
 import { STAGED_IMAGES, fitsTutorial } from './tutorial';
 
@@ -65,6 +65,20 @@ function holdingContext(held: object) {
     },
     waiting,
     release: () => release(),
+  };
+}
+
+// Like savingContext, but the first save of `failing` is refused.
+function failingContext(failing: object) {
+  let ctx = savingContext();
+  let failed = false;
+  return {
+    ...ctx,
+    saveCard: (card: object) => {
+      if (failed || card !== failing) return ctx.saveCard(card);
+      failed = true;
+      return Promise.reject(new Error('offline'));
+    },
   };
 }
 
@@ -385,6 +399,146 @@ export function runTests() {
       );
       assert.strictEqual(img2.placedBy, 'me', 'the move is recorded as mine');
       assert.strictEqual(img2.notes, 'by the sea', 'the note is kept');
+    });
+
+    for (let order of ['before', 'after'] as const) {
+      test(`notes suggesting a new group can't take over a move still saving (move saved ${order} the answer)`, async function (assert) {
+        let skill: any = { instructions: '' };
+        let board: any = {
+          groups: [
+            { name: 'A', key: 'gA', madeBy: 'ai' },
+            { name: 'B', madeBy: 'me' }, // made in the edit form: no key yet
+          ],
+          images: [] as any[],
+          preferencesSkill: skill,
+        };
+        let img: any = {
+          id: 'img/1',
+          title: 'One',
+          group: 'A',
+          groupKey: 'gA',
+          aiGroup: 'A',
+          placedBy: 'ai',
+          lessonFor: 'B', // already taught by an earlier move: nothing to ask
+        };
+        board.images.push(img, { id: 'img/2', title: 'Two', group: 'A' });
+        let ctx = holdingContext(board);
+        let moving = moveImage(ctx, img, board, 'B');
+        await ctx.waiting; // B is getting its first key; that save is held
+        let reading: { answer?: (v: any) => void } = {};
+        let learn = () => new Promise((r) => (reading.answer = r));
+        let saving = saveNotes(ctx, img, board, 'by the sea', learn as any);
+        while (!reading.answer) await Promise.resolve(); // Reverie is reading the note
+        let reply = {
+          group: 'C',
+          isNewGroup: true,
+          reason: 'sea',
+          rule: 'Sea pictures go together',
+        };
+        let out;
+        if (order === 'before') {
+          ctx.release();
+          await moving;
+          reading.answer!(reply);
+          out = await saving;
+        } else {
+          reading.answer!(reply);
+          out = await saving;
+          ctx.release();
+          await moving;
+        }
+        assert.false(out.moved, 'the notes move nothing');
+        assert.strictEqual(out.rule, reply.rule, 'the rule is still learned');
+        let img2 = ctx.reload(img);
+        let board2 = ctx.reload(board);
+        assert.strictEqual(
+          groupNameOf(img2, board2.groups),
+          'B',
+          'after a reload the image is in B',
+        );
+        assert.strictEqual(img2.placedBy, 'me', 'the move is recorded as mine');
+        assert.strictEqual(img2.notes, 'by the sea', 'the note is kept');
+        assert.notOk(
+          board2.groups.some((g: any) => g.name === 'C'),
+          'no C is made for the answer',
+        );
+        assert.ok(
+          ctx.reload(skill).instructions.includes(reply.rule),
+          'the learned rule is saved',
+        );
+      });
+    }
+
+    test('a move whose first-key save fails can be retried', async function (assert) {
+      let board: any = {
+        groups: [
+          { name: 'A', key: 'gA', madeBy: 'me' },
+          { name: 'B', madeBy: 'me' }, // made in the edit form: no key yet
+        ],
+        images: [] as any[],
+      };
+      let img: any = { id: 'img/1', title: 'One', group: 'A', groupKey: 'gA' };
+      board.images.push(img);
+      let ctx = failingContext(board);
+      try {
+        await moveImage(ctx, img, board, 'B');
+        assert.ok(false, 'the failed save is reported');
+      } catch (e: any) {
+        assert.strictEqual(e.message, 'offline', 'the failed save is reported');
+      }
+      assert.notOk(board.groups[1].key, 'B has no key again');
+      assert.strictEqual(img.groupKey, 'gA', 'the image is still in A');
+      await moveImage(ctx, img, board, 'B');
+      let board2 = ctx.reload(board);
+      let img2 = ctx.reload(img);
+      let b2 = board2.groups.find((g: any) => g.name === 'B');
+      assert.ok(b2.key, 'the retry saved B with a key');
+      assert.strictEqual(img2.groupKey, b2.key, 'the image names that key');
+      assert.strictEqual(
+        groupNameOf(img2, board2.groups),
+        'B',
+        'after a reload the image is in B',
+      );
+      assert.ok(
+        board2.groups.some((g: any) => g.name === 'A'),
+        'A, made by the user, stays',
+      );
+    });
+
+    test('two views sorting one new image ask the AI once', async function (assert) {
+      let board: any = {
+        groups: [{ name: 'Mine', key: 'gM', madeBy: 'me' }],
+        images: [] as any[],
+      };
+      let img: any = { id: 'img/1', title: 'One', mainColours: ['#336699'] };
+      board.images.push(img);
+      let calls = 0;
+      let answer!: (v: any) => void;
+      let place = () => {
+        calls++;
+        return new Promise((r) => (answer = r));
+      };
+      let fromBoard = sortImage(undefined, img, board, place as any);
+      let fromPage = sortImage(undefined, img, board, place as any);
+      await Promise.resolve();
+      answer({ group: 'Mine', reason: 'mine', title: 'One' });
+      assert.true(await fromBoard, 'the board’s sort is used');
+      assert.true(await fromPage, 'the page shares the same answer');
+      assert.strictEqual(calls, 1, 'the AI was asked once');
+      assert.strictEqual(img.group, 'Mine');
+    });
+
+    test('text typed while notes are saving stays to be saved', function (assert) {
+      assert.strictEqual(
+        draftAfterSave('by the sea', 'by the sea'),
+        undefined,
+        'a box still holding the saved note is cleared',
+      );
+      assert.strictEqual(
+        draftAfterSave('by the sea, 2019', 'by the sea'),
+        'by the sea, 2019',
+        'newer text is kept',
+      );
     });
 
     test('a sort that is used says so', async function (assert) {

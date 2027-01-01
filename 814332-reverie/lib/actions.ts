@@ -67,69 +67,81 @@ async function ensureGroup(
   return name;
 }
 
-// Three counts per image. Every placement bumps `placements`; new notes bump
-// `sorts`. An automatic answer (a sort, or a note's suggestion) checks both,
-// so it is dropped when the image was placed meanwhile or its notes were
-// rewritten. The user's own moves are counted apart in `moves` and only
-// yield to a later move: the AI never cancels a move. `moving` counts moves
-// still saving, and the AI places nothing while one is under way.
-const placements = new WeakMap<object, number>();
-const sorts = new WeakMap<object, number>();
-const moves = new WeakMap<object, number>();
-const moving = new WeakMap<object, number>();
-const countOf = (counts: WeakMap<object, number>, image: any) =>
-  counts.get(image) ?? 0;
-const bump = (counts: WeakMap<object, number>, image: any, by = 1) => {
-  let n = countOf(counts, image) + by;
-  counts.set(image, n);
-  return n;
-};
+// Who places each image. Every placement claims the image when it starts,
+// and only the claim it holds when its answer comes back may place it. The
+// user's own move outranks new notes, and notes outrank an automatic sort:
+// a newer claim takes over unless the one it would replace still holds a
+// higher rank and hasn't finished. So a move always stands (it gives way
+// only to a later move), notes saved while a move is saving suggest no
+// group, and a sort still asking about older notes stands down.
+type Owner = 'me' | 'note' | 'sort';
+const RANK: Record<Owner, number> = { sort: 1, note: 2, me: 3 };
+interface Claim {
+  by: Owner;
+  done: boolean;
+}
+const claims = new WeakMap<object, Claim>();
 
-/** True once an automatic answer started now is out of date. */
-function automaticAnswer(image: any): () => boolean {
-  let placed = countOf(placements, image);
-  let sorted = countOf(sorts, image);
-  return () =>
-    countOf(placements, image) !== placed || countOf(sorts, image) !== sorted;
+function claim(image: any, by: Owner): Claim {
+  let mine: Claim = { by, done: false };
+  let held = claims.get(image);
+  // a claim that never takes over: it holds nothing, so it places nothing
+  if (held && !held.done && RANK[held.by] > RANK[by]) return mine;
+  claims.set(image, mine);
+  return mine;
+}
+const holds = (image: any, mine: Claim) => claims.get(image) === mine;
+
+// A group made in the edit form has no key until something is placed in it.
+// One save gives it its key: placements into that group meanwhile wait for
+// the same save, and if it fails the group goes back to having no key, so a
+// retry saves it again instead of trusting a key the saved board lacks.
+const keySaves = new WeakMap<object, Promise<void>>();
+function keyFor(toolContext: unknown, board: any, group: any): Promise<void> {
+  let saving = keySaves.get(group);
+  if (saving) return saving;
+  if (group.key) return Promise.resolve();
+  let before = group.key;
+  group.key = newGroupKey();
+  saving = Promise.resolve(saveCard(toolContext, board)).then(
+    () => {
+      keySaves.delete(group);
+    },
+    (e) => {
+      keySaves.delete(group);
+      group.key = before;
+      throw e;
+    },
+  );
+  keySaves.set(group, saving);
+  return saving;
 }
 
 /**
  * Puts an image in the named group, recording the group's key as well as
- * its name so a later rename keeps the image there. A group made in the
- * edit form has no key yet: it gets one here, and then the board is saved
- * before the image, so the saved image never names a key the saved board
- * doesn't have. Returns false when the placement should stop: a user's move
- * gives way only to a later move, while the AI's gives way to any later
- * placement, newer notes, or a move still being saved.
+ * its name so a later rename keeps the image there. A group without a key
+ * gets one first, and the board is saved before the image, so the saved
+ * image never names a key the saved board doesn't have. Returns false when
+ * the placement no longer holds the image.
  */
 async function setGroup(
   toolContext: unknown,
   board: any,
   image: any,
   name: string,
-  by: 'ai' | 'me',
+  mine: Claim,
 ): Promise<boolean> {
-  if (by === 'ai' && countOf(moving, image)) return false;
-  bump(placements, image);
-  let move = by === 'me' ? bump(moves, image) : countOf(moves, image);
-  let stale = by === 'ai' ? automaticAnswer(image) : () => false;
-  if (by === 'me') bump(moving, image);
-  try {
-    let group = name
-      ? (board?.groups ?? []).find((g: any) => g?.name === name)
-      : undefined;
-    if (group && !group.key) {
-      group.key = newGroupKey();
-      await saveCard(toolContext, board);
-      if (countOf(moves, image) !== move || stale()) return false;
-      if (by === 'ai' && countOf(moving, image)) return false;
-    }
-    image.group = name || null;
-    image.groupKey = group?.key ?? null;
-    return true;
-  } finally {
-    if (by === 'me') bump(moving, image, -1);
+  if (!holds(image, mine)) return false;
+  let group = name
+    ? (board?.groups ?? []).find((g: any) => g?.name === name)
+    : undefined;
+  if (group && (!group.key || keySaves.has(group))) {
+    await keyFor(toolContext, board, group);
+    if (!holds(image, mine)) return false;
   }
+  image.group = name || null;
+  image.groupKey = group?.key ?? null;
+  return true;
 }
 
 /** A group the AI made that no image is in any more goes away. */
@@ -157,49 +169,74 @@ async function dropIfEmpty(
   await saveCard(toolContext, board);
 }
 
+// One sort per image at a time: the board and the image's own page can both
+// start one for a new image, and the second shares the first's answer.
+const sorting = new Map<unknown, Promise<boolean>>();
+
 /**
  * Reads an image's colours if needed, asks the AI where it goes, and places
- * it. If the image is moved while the AI is answering, the answer is
- * dropped: the user's choice stands. Returns whether the AI's answer was
- * used.
+ * it. If the image is moved or gets new notes while the AI is answering, the
+ * answer is dropped. Returns whether the AI's answer was used.
  */
-export async function sortImage(
+export function sortImage(
   toolContext: unknown,
   image: any,
   board: any,
   place: typeof placeImage = placeImage,
 ): Promise<boolean> {
-  let stale = automaticAnswer(image);
-  if (!(image.mainColours ?? []).length && image.imageUrl) {
-    let colours = await readMainColours(image.imageUrl);
-    if (stale()) return false;
-    if (colours.length) image.mainColours = colours;
+  let id = image?.id ?? image;
+  let under = sorting.get(id);
+  if (under) return under;
+  let run: Promise<boolean> = sortOnce(toolContext, image, board, place);
+  let shared = run.finally(() => {
+    if (sorting.get(id) === shared) sorting.delete(id);
+  });
+  sorting.set(id, shared);
+  return shared;
+}
+
+async function sortOnce(
+  toolContext: unknown,
+  image: any,
+  board: any,
+  place: typeof placeImage,
+): Promise<boolean> {
+  let mine = claim(image, 'sort');
+  try {
+    if (!holds(image, mine)) return false;
+    if (!(image.mainColours ?? []).length && image.imageUrl) {
+      let colours = await readMainColours(image.imageUrl);
+      if (!holds(image, mine)) return false;
+      if (colours.length) image.mainColours = colours;
+    }
+    let placed = await place(toolContext, placeInput(image, board));
+    if (!holds(image, mine)) return false;
+    let name = await ensureGroup(
+      toolContext,
+      board,
+      placed.group,
+      image.mainColours?.[0],
+      'ai',
+    );
+    if (!holds(image, mine)) {
+      // the group made for this answer may now hold nothing
+      await dropIfEmpty(toolContext, board, name, image);
+      return false;
+    }
+    if (!(await setGroup(toolContext, board, image, name, mine))) return false;
+    image.aiGroup = name;
+    image.placedBy = 'ai';
+    image.reason = placed.reason;
+    if (!image.title) image.title = placed.title || 'Untitled image';
+    image.position = (board.images ?? []).filter(
+      (i: any) => groupNameOf(i, board.groups) === name,
+    ).length;
+    image.lastMovedAt = new Date();
+    await saveCard(toolContext, image);
+    return true;
+  } finally {
+    mine.done = true;
   }
-  let placed = await place(toolContext, placeInput(image, board));
-  if (stale()) return false;
-  let name = await ensureGroup(
-    toolContext,
-    board,
-    placed.group,
-    image.mainColours?.[0],
-    'ai',
-  );
-  if (stale()) {
-    // the group made for this answer may now hold nothing
-    await dropIfEmpty(toolContext, board, name, image);
-    return false;
-  }
-  if (!(await setGroup(toolContext, board, image, name, 'ai'))) return false;
-  image.aiGroup = name;
-  image.placedBy = 'ai';
-  image.reason = placed.reason;
-  if (!image.title) image.title = placed.title || 'Untitled image';
-  image.position = (board.images ?? []).filter(
-    (i: any) => groupNameOf(i, board.groups) === name,
-  ).length;
-  image.lastMovedAt = new Date();
-  await saveCard(toolContext, image);
-  return true;
 }
 
 /**
@@ -216,8 +253,15 @@ export async function moveImage(
   // so moving into a new group with that same name still records its key
   let from = groupNameOf(image, board?.groups);
   if (!to || from === to) return undefined;
-  if (!(await setGroup(toolContext, board, image, to, 'me'))) return undefined;
-  image.placedBy = 'me';
+  let mine = claim(image, 'me');
+  try {
+    if (!(await setGroup(toolContext, board, image, to, mine)))
+      return undefined;
+    image.placedBy = 'me';
+  } finally {
+    // from here on the image is recorded as placed by the user
+    mine.done = true;
+  }
   image.lastMovedAt = new Date();
   await saveCard(toolContext, image);
   await dropIfEmpty(toolContext, board, from, image);
@@ -253,11 +297,11 @@ export async function moveImage(
 
 /**
  * New notes: Reverie re-reads the image, may move it, and may learn a rule.
- * The notes take over the image's automatic placement as soon as they are
- * accepted, so a sort still asking about the old notes is dropped and can't
- * make the newer answer look out of date. A move by the user always stands:
- * one made while the AI is answering or while a new group is being saved,
- * and one already saving its new group when the notes arrive.
+ * The notes claim the image's placement as soon as they are accepted, so a
+ * sort still asking about the old notes stands down. A move by the user
+ * always stands: notes saved while a move is still saving keep the note and
+ * any rule but suggest no group, and a move made while the AI is answering
+ * drops its suggestion.
  */
 export async function saveNotes(
   toolContext: unknown,
@@ -266,54 +310,67 @@ export async function saveNotes(
   notes: string,
   learn: typeof learnFromNote = learnFromNote,
 ): Promise<{ moved: boolean; rule: string }> {
-  // claim the automatic placement before the first await: an earlier sort
-  // sees it and stands down, and a later move still makes this answer
-  // stale. A move already under way is not affected: it always stands.
-  bump(sorts, image);
-  let stale = automaticAnswer(image);
-  image.notes = notes;
-  await saveCard(toolContext, image);
-  if (!board) return { moved: false, rule: '' };
-  let out = await learn(toolContext, placeInput(image, board));
-  let moved = false;
-  let current = groupNameOf(image, board.groups);
-  if (
-    out.group &&
-    out.group !== current &&
-    image.placedBy !== 'me' &&
-    !stale()
-  ) {
-    let existed = (board.groups ?? []).some(
-      (g: any) => (g?.name ?? '').toLowerCase() === out.group.toLowerCase(),
-    );
-    let name = await ensureGroup(
-      toolContext,
-      board,
-      out.group,
-      image.mainColours?.[0],
-      'ai',
-    );
-    if (stale()) {
-      // the image was moved meanwhile: a group made for this answer may
-      // now hold nothing
-      if (!existed) await dropIfEmpty(toolContext, board, name, image);
-    } else if (await setGroup(toolContext, board, image, name, 'ai')) {
-      image.aiGroup = name;
-      image.placedBy = 'ai';
-      image.reason = out.reason;
-      image.lastMovedAt = new Date();
-      moved = true;
+  // claim before the first await, so an earlier sort sees it at once
+  let mine = claim(image, 'note');
+  try {
+    image.notes = notes;
+    await saveCard(toolContext, image);
+    if (!board) return { moved: false, rule: '' };
+    let out = await learn(toolContext, placeInput(image, board));
+    let moved = false;
+    let current = groupNameOf(image, board.groups);
+    if (
+      out.group &&
+      out.group !== current &&
+      image.placedBy !== 'me' &&
+      holds(image, mine)
+    ) {
+      let existed = (board.groups ?? []).some(
+        (g: any) => (g?.name ?? '').toLowerCase() === out.group.toLowerCase(),
+      );
+      let name = await ensureGroup(
+        toolContext,
+        board,
+        out.group,
+        image.mainColours?.[0],
+        'ai',
+      );
+      if (!holds(image, mine)) {
+        // the image was moved meanwhile: a group made for this answer may
+        // now hold nothing
+        if (!existed) await dropIfEmpty(toolContext, board, name, image);
+      } else if (await setGroup(toolContext, board, image, name, mine)) {
+        image.aiGroup = name;
+        image.placedBy = 'ai';
+        image.reason = out.reason;
+        image.lastMovedAt = new Date();
+        moved = true;
+      }
     }
+    let skill = board.preferencesSkill;
+    if (out.rule && skill) {
+      skill.instructions = withRule(
+        skill.instructions ?? '',
+        out.rule,
+        `taught by the notes on “${image.title}”`,
+      );
+      await saveCard(toolContext, skill);
+    }
+    await saveCard(toolContext, image);
+    return { moved, rule: out.rule };
+  } finally {
+    mine.done = true;
   }
-  let skill = board.preferencesSkill;
-  if (out.rule && skill) {
-    skill.instructions = withRule(
-      skill.instructions ?? '',
-      out.rule,
-      `taught by the notes on “${image.title}”`,
-    );
-    await saveCard(toolContext, skill);
-  }
-  await saveCard(toolContext, image);
-  return { moved, rule: out.rule };
+}
+
+/**
+ * The notes box after a save: cleared if it still holds what was saved, and
+ * kept if the user typed more while Reverie was reading, so that can be
+ * saved next.
+ */
+export function draftAfterSave(
+  draft: string | undefined,
+  submitted: string,
+): string | undefined {
+  return draft === submitted ? undefined : draft;
 }
