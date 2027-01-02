@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Boxel roll-up: Become a Boxel builder.",
+        "summary": "Light roll-up: \"Become a Boxel builder.\" with a grid of app screenshots and QR codes to boxel.ai, X and Discord.",
+        "notes": "Print file is 619.6 × 1838.8 mm: 2 × 6 ft (609.6 × 1828.8 mm) plus 5 mm bleed on every edge. All text is outlined. The bottom 11 cm is kept clear for the stand."
+      },
+      "widthCm": 61,
+      "heightCm": 183,
+      "stand": "Roll-up stand, 2 × 6 ft (61 × 183 cm)",
+      "printWidth": {
+        "value": 80,
+        "unit": "cm"
+      },
+      "printHeight": {
+        "value": 200,
+        "unit": "cm"
+      },
+      "safeSide": {
+        "value": 1.5,
+        "unit": "in"
+      },
+      "safeBottom": {
+        "value": 1.5,
+        "unit": "in"
+      },
+      "bleed": {
+        "value": 0,
+        "unit": "mm"
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/boxel-brand-guide"
+        }
+      },
+      "artwork": {
+        "links": {
+          "self": "../graphics/bunting/boxel-rollup-cta.svg"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bunting",
+        "name": "Bunting"
+      }
+    }
+  }
+}

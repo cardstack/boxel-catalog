@@ -1,0 +1,26 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../length",
+        "name": "LengthField"
+      },
+      "specType": "field",
+      "readMe": "## Summary\n\nA number and its unit. Switching from cm to inches keeps the length and converts the number. `lengthMm()` reads any of them in millimetres.\n\n## Import\n\n```ts\nimport { LengthField, lengthMm } from './length';\n```\n\n## Usage\n\n```ts\n@field width = contains(LengthField);\n```\n\n```ts\nlengthMm(this.args.model.width); // 2 ft gives 609.6\n```\n",
+      "cardTitle": "Length",
+      "cardDescription": "A length with its own unit: mm, cm, in or ft. Changing the unit converts the number.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Length",
+        "summary": "A length with its own unit: mm, cm, in or ft. Changing the unit converts the number."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

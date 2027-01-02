@@ -1,0 +1,83 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Print-Ready Roll-Up Banner",
+      "summary": "See your roll-up banner at real size before you pay to print it. Add an SVG, pick a stand size such as 2 × 6 ft or 80 × 200 cm, and it stands between two people beside a ruler. Check your text stays inside the safe area, set the bleed your printer asks for, then download an SVG or PNG to send them.\n\n**What you need:** your artwork as an SVG with 5 mm of bleed on every edge, and the size it was drawn for.\n\nShown here with Boxel's own event banners. Bring your own artwork: the Boxel name and logo stay with Boxel.",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/bunting"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/length"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../Bunting/boxel-rollup-2x6ft"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../Bunting/boxel-rollup-cta"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/design-creative"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/marketing-growth"
+        }
+      },
+      "categories.2": {
+        "links": {
+          "self": "@cardstack/catalog/Category/events-celebrations"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/user-contributed"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/banner-real-size.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../ListingImages/banner-only.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/roll-up-banner.webp"
+        }
+      },
+      "license": {
+        "links": {
+          "self": "@cardstack/catalog/License/open-remix"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

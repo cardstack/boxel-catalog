@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../bunting",
+        "name": "Bunting"
+      },
+      "specType": "card",
+      "readMe": "## Summary\n\nOne roll-up banner and its print files. Shows it at real size between two people with a ruler, marks the safe area and the bleed, and exports an SVG or a PNG at the size you choose.\n\n## Start here\n\n1. Make a new Roll-Up Banner and link your SVG in **Artwork**. Draw it with 5 mm of bleed on every edge.\n2. Set **Width cm** and **Height cm** to the size it is drawn for, before the bleed.\n3. Pick a stand size, or drag the banner's top corner. A size with a different shape from the artwork leaves empty space, and the card says so.\n\n## Import\n\n```ts\nimport { Bunting } from './bunting';\n```\n\n## Usage\n\n```ts\n@field banner = linksTo(() => Bunting);\n```\n\n```hbs\n<@fields.banner @format='embedded' />\n```\n\n## Fields\n\n| Field | What it is |\n|---|---|\n| `artwork` | Link to the SVG file |\n| `widthCm`, `heightCm` | The size the artwork is drawn for, before bleed |\n| `stand` | The stand it goes on |\n| `printWidth`, `printHeight` | The size to show and export |\n| `safeSide`, `safeBottom` | How far text stays from the edges and from the stand |\n| `bleed` | Extra edge the printer trims off |\n",
+      "cardTitle": "Roll-Up Banner",
+      "cardDescription": "A standing roll-up banner at real size, with its safe area, bleed and print files.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Roll-Up Banner",
+        "summary": "A standing roll-up banner at real size, with its safe area, bleed and print files."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Bunting/boxel-rollup-2x6ft"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Bunting/boxel-rollup-cta"
+        }
+      }
+    }
+  }
+}
