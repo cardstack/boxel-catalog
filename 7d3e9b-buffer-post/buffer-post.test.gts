@@ -258,6 +258,46 @@ export function runTests() {
       }
     });
 
+    test('a send held up until its claim was cleared sends nothing', async function (assert) {
+      let post = new BufferPost({
+        caption: 'Hello',
+        channels: [channel('twitter')],
+      });
+      let { call, of } = buffer(post);
+      let acknowledge!: () => void;
+      let held: Call = async (operation, payload) => {
+        let answer = await call(operation, payload);
+        if (operation === 'claim') {
+          await new Promise<void>((resolve) => (acknowledge = resolve));
+        }
+        return answer;
+      };
+      let problems: string[] = [];
+      let clock = Date.now;
+      try {
+        let first = deliver(post, 'queuePost', held, {
+          report: (_, problem) => problems.push(problem),
+        });
+        while (!acknowledge) {
+          await Promise.resolve();
+        }
+        Date.now = () => clock() + 11 * 60_000;
+        await call('clear', {
+          token: post.deliveries[0].token,
+          abandonedBefore: new Date(Date.now() - 10 * 60_000).toISOString(),
+        });
+        await deliver(post, 'queuePost', call, noWait);
+        problems.length = 0;
+        acknowledge();
+        await first;
+      } finally {
+        Date.now = clock;
+      }
+      assert.strictEqual(of('queuePost').length, 1);
+      assert.deepEqual(statuses(post), [['twitter', 'scheduled']]);
+      assert.deepEqual(problems, [], 'it isn’t told to send again');
+    });
+
     test('a send whose upload fails leaves another send’s claim alone', async function (assert) {
       let post = new BufferPost({
         caption: 'Hello',
@@ -404,6 +444,17 @@ export function runTests() {
           'YouTube needs a video.',
         ],
       );
+      let pdf = (...services: string[]) =>
+        blockers(
+          new BufferPost({
+            mediaUrl: 'https://example.com/menu.pdf',
+            channels: services.map((service) => channel(service)),
+          }),
+        );
+      assert.deepEqual(pdf('linkedin'), []);
+      assert.deepEqual(pdf('linkedin', 'instagram'), [
+        'Instagram doesn’t take PDFs.',
+      ]);
       assert.strictEqual(mediaKind('http://example.com/a.png'), undefined);
       assert.strictEqual(mediaKind('https://example.com/share/a'), undefined);
       assert.strictEqual(mediaKind('https://example.com/a.PNG?x=1'), 'image');
@@ -441,8 +492,8 @@ export function runTests() {
       let asked: string[] = [];
       class HeldView extends BufferPostView {
         call = call;
-        async openWindow(_mode: string, operation: string) {
-          asked.push(operation);
+        async openWindow(mode: string, operation: string) {
+          asked.push(`${mode} ${operation}`);
         }
       }
       await renderComponent(
@@ -511,7 +562,7 @@ export function runTests() {
       let asked = await render(keys, post, call);
       await click('[data-test-buffer-queue]');
       assert.strictEqual(sent.length, 0);
-      assert.deepEqual(asked, ['queuePost']);
+      assert.deepEqual(asked, ['approve queuePost']);
     });
 
     test('checking on a post asks for its own approval', async function (assert) {
@@ -528,7 +579,10 @@ export function runTests() {
       let asked = await render(keys, post, call);
       await click('[data-test-buffer-draft]');
       await click('[data-test-buffer-refresh]');
-      assert.deepEqual(asked, ['checkPost']);
+      keys.needs = { checkPost: 'credential-rejected' };
+      await settled();
+      await click('[data-test-buffer-refresh]');
+      assert.deepEqual(asked, ['approve checkPost', 'replace-key checkPost']);
       assert.strictEqual(of('checkPost').length, 0);
 
       keys.needs = {};

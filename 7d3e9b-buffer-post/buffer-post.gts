@@ -598,6 +598,8 @@ export function blockers(post: BufferPost, now = new Date()): string[] {
       found.push(`${name} needs a video.`);
     } else if (needs === 'media' && !post.mediaUrl) {
       found.push(`${name} needs an image or a video.`);
+    } else if (name && kind === 'document' && service !== 'linkedin') {
+      found.push(`${name} doesn’t take PDFs.`);
     } else if (noVideo && kind === 'video') {
       found.push(`${name} doesn’t take videos.`);
     }
@@ -805,13 +807,14 @@ export async function deliver(
       dueAt: post.dueAt?.toISOString() ?? null,
     };
     let token = crypto.randomUUID();
+    let claimedAt = Date.now();
     try {
       await call('claim', {
         channelId,
         name,
         service,
         token,
-        claimedAt: new Date().toISOString(),
+        claimedAt: new Date(claimedAt).toISOString(),
       });
     } catch (err) {
       // Another send has this channel. Its own row says how that went.
@@ -819,6 +822,16 @@ export async function deliver(
         continue;
       }
       throw err;
+    }
+    // A tab can be suspended while it waits, long enough for someone else to
+    // clear the claim and send. Half the time leaves the rest for the request.
+    if (Date.now() - claimedAt > ABANDONED_AFTER / 2) {
+      await call('release', { token }).then(
+        () => report(channelId, 'This took too long to start. Send it again.'),
+        // The claim was cleared already, and the channel may have been sent to.
+        () => {},
+      );
+      continue;
     }
     let made: PostAnswer | undefined;
     try {
@@ -996,8 +1009,6 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
   // Why each channel the last send left out was left out.
   @tracked refusals: Record<string, string> = {};
   #uploads = new Map<string, Asset>();
-  // The operation a refused key was sent by, for the window that replaces it.
-  #lastCalled: OperationName = 'listOrganizations';
 
   get post() {
     return this.args.model;
@@ -1289,7 +1300,6 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
     if (KEYLESS.includes(name)) {
       return await bucket[name](payload);
     }
-    this.#lastCalled = name;
     let answer = await bucket[name](payload);
     return readAnswer(answer.callApi ?? answer);
   };
@@ -1429,7 +1439,7 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
       case 'needs-reapproval':
         return this.openWindow('review-changes', operation);
       case 'credential-rejected':
-        return this.openWindow('replace-key', this.#lastCalled);
+        return this.openWindow('replace-key', operation);
       default:
         return this.openWindow('approve', operation);
     }
