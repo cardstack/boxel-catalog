@@ -258,8 +258,11 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
       }
       /* Each slide holds the stage for 4s of a cycle of 4s per slide, and fades
          out over the 0.48s in which the next one fades in, so the stage is
-         never empty. A hidden slide is out of the tab order. A keyframe's
-         percentage can't be computed, so each slide count has its own. */
+         never empty. A hidden slide is out of the tab order. During a fade both
+         slides are visible, so only the clearer one's controls are: a custom
+         property can't fade, and switches as the two opacities cross. A
+         keyframe's percentage can't be computed, so each slide count has its
+         own. */
       @keyframes hslide-2 {
         0%,
         44% {
@@ -267,6 +270,7 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
           transform: scale(1);
           pointer-events: auto;
           visibility: visible;
+          --hover-controls-visibility: visible;
         }
         50%,
         94% {
@@ -274,12 +278,14 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
           transform: scale(1.04);
           pointer-events: none;
           visibility: hidden;
+          --hover-controls-visibility: hidden;
         }
         100% {
           opacity: 1;
           transform: scale(1);
           pointer-events: auto;
           visibility: visible;
+          --hover-controls-visibility: visible;
         }
       }
       @keyframes hslide-3 {
@@ -289,6 +295,7 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
           transform: scale(1);
           pointer-events: auto;
           visibility: visible;
+          --hover-controls-visibility: visible;
         }
         33.333%,
         96% {
@@ -296,12 +303,14 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
           transform: scale(1.04);
           pointer-events: none;
           visibility: hidden;
+          --hover-controls-visibility: hidden;
         }
         100% {
           opacity: 1;
           transform: scale(1);
           pointer-events: auto;
           visibility: visible;
+          --hover-controls-visibility: visible;
         }
       }
       .hero {

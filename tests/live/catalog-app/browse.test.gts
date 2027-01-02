@@ -926,6 +926,7 @@ export function runTests() {
           let faintest = 1;
           let shown = new Set<number>();
           let mismatched: string[] = [];
+          let wrongControls: string[] = [];
           for (let ms = 0; ms < count * 4000; ms += 100) {
             animations.forEach((animation) => (animation.currentTime = ms));
             let opacities = slides.map((slide) =>
@@ -939,11 +940,28 @@ export function runTests() {
                 mismatched.push(`slide ${i} at ${ms}ms`);
               }
             });
+            let reachable = slides.flatMap((slide, i) => {
+              let button = slide.querySelector(
+                '[data-test-listing-fitted-remix]',
+              )!;
+              return getComputedStyle(button).visibility === 'visible'
+                ? [i]
+                : [];
+            });
+            let clearest = opacities.indexOf(Math.max(...opacities));
+            if (reachable.length !== 1 || reachable[0] !== clearest) {
+              wrongControls.push(`slides ${reachable} at ${ms}ms`);
+            }
           }
           assert.deepEqual(
             mismatched,
             [],
             'a slide is out of the tab order exactly when it is not seen',
+          );
+          assert.deepEqual(
+            wrongControls,
+            [],
+            'only the slide that is seen best has buttons to focus',
           );
           assert.true(
             faintest >= 0.5,
