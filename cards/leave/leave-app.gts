@@ -6,9 +6,14 @@ import {
   StringField,
   contains,
   field,
+  linksToMany,
   realmURL,
   type CardContext,
 } from '@cardstack/base/card-api';
+import {
+  operation,
+  type OperationDeclaration,
+} from '@cardstack/base/operations';
 import { identifyCard, type Query } from '@cardstack/runtime-common';
 import PlaneIcon from '@cardstack/boxel-icons/plane';
 import { EmptyState } from '@cardstack/pretui/components/empty-state';
@@ -16,6 +21,7 @@ import { Table } from '@cardstack/pretui/components/table';
 
 import { dayKeyOf, leaveBalances, rangeLabel } from '../attendance/leave-days';
 import { LeaveRequest } from '../attendance/leave-request';
+import { CompanyCalendar } from '../holiday-calendar/company-calendar';
 import { RichFittedCard } from '../shared/rich-fitted-card';
 import { calendarsReady, daysOffIn, yearFor } from './days-off';
 import { LeaveApprovals, MyLeave } from './leave-sections';
@@ -178,9 +184,34 @@ class LeavePage extends Component<typeof LeaveApp> {
     return this.args.model[realmURL]?.href;
   }
 
+  get unpublished(): string {
+    return (this.args.model.calendars ?? [])
+      .filter((c) => c && c.status !== 'published')
+      .map((c) => c.cardTitle)
+      .join(', ');
+  }
+
   <template>
     <article class='page'>
       <h1><@fields.cardTitle /></h1>
+      <section class='holidays' aria-label='Holidays'>
+        <h2>Holidays from</h2>
+        {{#if @model.calendars.length}}
+          <ul>
+            {{#each @fields.calendars as |Calendar|}}
+              <li><Calendar @format='atom' /></li>
+            {{/each}}
+          </ul>
+        {{else}}
+          <p>No company calendar is linked yet, so weekends and holidays use up
+            leave. Edit this page to link one.</p>
+        {{/if}}
+        {{#if this.unpublished}}
+          <p data-test-unpublished>Not published yet, so its holidays still use
+            up leave:
+            {{this.unpublished}}</p>
+        {{/if}}
+      </section>
       <LeaveApprovals @context={{@context}} />
       <section aria-label='My leave'>
         <h2>My leave</h2>
@@ -208,14 +239,29 @@ class LeavePage extends Component<typeof LeaveApp> {
       h2 {
         margin-bottom: var(--boxel-sp-sm);
       }
+      .holidays ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--boxel-sp-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .holidays p {
+        color: var(--muted-foreground);
+      }
     </style>
   </template>
 }
 
 /**
- * Where staff ask for time off and managers decide. It holds no leave itself:
- * it asks the workspace for the cards of whoever is signed in, so two people
- * see different pages.
+ * Where staff ask for time off and managers decide, on top of the company's
+ * holiday calendar. The calendars are linked here once, and everyone whose
+ * Leave Year links to this app is counted by them. An office with other
+ * holidays has its own Leave app.
+ *
+ * It holds no leave itself: it asks the workspace for the cards of whoever is
+ * signed in, so two people see different pages.
  */
 export class LeaveApp extends CardDef {
   static displayName = 'Leave';
@@ -223,12 +269,23 @@ export class LeaveApp extends CardDef {
   static prefersWideFormat = true;
 
   @field name = contains(StringField);
+  @field calendars = linksToMany(() => CompanyCalendar, {
+    description:
+      'The company calendars whose holidays and days off use up no leave. Link next year too, for leave over New Year',
+  });
 
   @field cardTitle = contains(StringField, {
     computeVia: function (this: LeaveApp) {
       return this.cardInfo?.name?.trim() || this.name || 'Leave';
     },
   });
+
+  // A read names the calendars. Staff load each one by its own rule, which
+  // leaves the company's details out.
+  @operation static read = {
+    base: 'read',
+    links: 'ids',
+  } satisfies OperationDeclaration;
 
   static isolated = LeavePage;
 

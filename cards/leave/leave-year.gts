@@ -5,7 +5,6 @@ import {
   contains,
   field,
   linksTo,
-  linksToMany,
 } from '@cardstack/base/card-api';
 import BooleanField from '@cardstack/base/boolean';
 import DateField from '@cardstack/base/date';
@@ -24,10 +23,10 @@ import PalmtreeIcon from '@cardstack/boxel-icons/palmtree';
 
 import { LeaveRequest } from '../attendance/leave-request';
 import { rangeLabel } from '../attendance/leave-days';
-import { CompanyCalendar } from '../holiday-calendar/company-calendar';
 import { Employee } from '../hr/employee';
 import { PtoTypeField } from '../hr/pto-request';
 import { Detail, Metric, RichFittedCard } from '../shared/rich-fitted-card';
+import { LeaveApp } from './leave-app';
 
 // Rows come back as data only; the app loads each card live.
 const DATA_ONLY = {
@@ -84,15 +83,12 @@ class LeaveYearView extends Component<typeof LeaveYear> {
         <@fields.allowances />
       </section>
       <section>
-        <h3>Company calendars</h3>
-        {{#if @model.calendars.length}}
-          <ul>
-            {{#each @fields.calendars as |Calendar|}}
-              <li><Calendar @format='atom' /></li>
-            {{/each}}
-          </ul>
+        <h3>Holidays from</h3>
+        {{#if @model.leaveApp}}
+          <@fields.leaveApp @format='atom' />
         {{else}}
-          <p class='quiet'>None linked, so weekends and holidays count as leave.</p>
+          <p class='quiet'>Link the Leave app. Its company calendars say which
+            days use up no leave, and no days are counted without it.</p>
         {{/if}}
       </section>
     </article>
@@ -105,14 +101,6 @@ class LeaveYearView extends Component<typeof LeaveYear> {
       h3 {
         margin-bottom: var(--boxel-sp-xs);
         font-size: var(--boxel-font-size);
-      }
-      ul {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--boxel-sp-xs);
-        margin: 0;
-        padding: 0;
-        list-style: none;
       }
       .quiet {
         color: var(--muted-foreground);
@@ -153,10 +141,15 @@ export class LeaveYear extends CardDef {
     description: 'Last day of the leave year',
   });
   @field allowances = contains(LeaveAllowances);
-  @field calendars = linksToMany(() => CompanyCalendar, {
+  @field leaveApp = linksTo(() => LeaveApp, {
     description:
-      'The company calendars whose holidays and days off use up no leave. Link next year too, for leave over New Year',
+      "The Leave app for this person's office. Its company calendars say which days use up no leave",
   });
+
+  /** Undefined until the Leave app has loaded, or when none is linked. */
+  get calendars() {
+    return this.leaveApp?.calendars;
+  }
 
   @field employeeName = contains(StringField, {
     computeVia: function (this: LeaveYear) {

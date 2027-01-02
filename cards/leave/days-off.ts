@@ -1,4 +1,4 @@
-// Which days nobody works, read from the company calendars a leave year links
+// Which days nobody works, read from the company calendars the Leave app links
 // to. A holiday counts from the day the calendar is published, on the day staff
 // were told, so moving and publishing it again moves every balance with it.
 
@@ -28,11 +28,12 @@ export type LeaveCalendars =
   | undefined;
 
 /**
- * False while a linked calendar, or the region its work week comes from, is
- * loading or can't be read. A count made then would charge for weekends.
+ * False while the Leave app, a calendar it links to, or the region a work week
+ * comes from is loading, missing or can't be read. A count made then would
+ * charge for weekends.
  */
 export function calendarsReady(calendars: LeaveCalendars): boolean {
-  return (calendars ?? []).every((c) => Boolean(c && (c.restDay || c.region)));
+  return Boolean(calendars?.every((c) => c && (c.restDay || c.region)));
 }
 
 /** Undefined with no calendars linked: every day then counts as leave. */

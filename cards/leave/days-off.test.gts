@@ -114,6 +114,7 @@ export function runTests() {
 
     test('a calendar is not ready until its work week can be read', function (assert) {
       assert.true(calendarsReady([]));
+      assert.false(calendarsReady(undefined), 'no Leave app, or still loading');
       assert.true(calendarsReady([calendar()]));
       assert.true(calendarsReady([{ restDay: 'sunday' }]));
       assert.false(calendarsReady([calendar(), undefined]));
@@ -125,6 +126,7 @@ export function runTests() {
       assert.strictEqual(daysUsed(week, { calendars: [calendar()] }), 3);
       assert.strictEqual(daysUsed(week, { calendars: [] }), 7);
       assert.strictEqual(daysUsed(week, undefined), undefined);
+      assert.strictEqual(daysUsed(week, { calendars: undefined }), undefined);
       assert.strictEqual(daysUsed(week, { calendars: [undefined] }), undefined);
     });
 

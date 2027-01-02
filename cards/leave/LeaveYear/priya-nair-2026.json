@@ -20,6 +20,11 @@
       }
     },
     "relationships": {
+      "leaveApp": {
+        "links": {
+          "self": "../LeaveApp/leave"
+        }
+      },
       "employee": {
         "links": {
           "self": "../../hr/Employee/priya-nair"

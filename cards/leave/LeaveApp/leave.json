@@ -11,6 +11,11 @@
       }
     },
     "relationships": {
+      "calendars.0": {
+        "links": {
+          "self": "../../holiday-calendar/CompanyCalendar/kuala-lumpur-2027"
+        }
+      },
       "cardInfo.theme": {
         "links": {
           "self": "../../Theme/desk-people"

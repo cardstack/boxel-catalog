@@ -20,14 +20,14 @@
       }
     },
     "relationships": {
+      "leaveApp": {
+        "links": {
+          "self": "../LeaveApp/leave"
+        }
+      },
       "employee": {
         "links": {
           "self": null
-        }
-      },
-      "calendars.0": {
-        "links": {
-          "self": "../../holiday-calendar/CompanyCalendar/kuala-lumpur-2027"
         }
       },
       "cardInfo.theme": {
