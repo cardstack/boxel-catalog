@@ -32,7 +32,6 @@ import {
 } from '../attendance/leave-days';
 import { LeaveRequest } from '../attendance/leave-request';
 import { YearCalendar, type YearMark } from '../../components/year-calendar';
-import { workWeekOf } from '../holiday-calendar/calendar-plan';
 import { WEEKDAYS } from '../holiday-calendar/observed-days';
 import { firstDayIn } from '../holiday-calendar/world-holidays';
 import {
@@ -41,6 +40,8 @@ import {
   daysUsed,
   hasEveryCard,
   hasEveryResult,
+  isWithin,
+  workWeekIn,
   yearFor,
   type Results,
 } from './days-off';
@@ -136,8 +137,11 @@ export class MyLeave extends GlimmerComponent<MyLeaveSignature> {
           </@context.searchResultsComponent>
         {{else if years.isLoading}}
           <p class='quiet' role='status'>Looking up your leave…</p>
-        {{else}}
+        {{else if (hasEveryResult years)}}
           {{yield to='empty'}}
+        {{else}}
+          <p class='quiet' role='status' data-test-years-short>Your leave could
+            not be loaded. Reload the page to try again.</p>
         {{/if}}
       </@context.searchResultsComponent>
     {{/if}}
@@ -214,6 +218,17 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
 
   get hasYears(): boolean {
     return this.years.length > 1;
+  }
+
+  get isLoadingYears(): boolean {
+    return this.args.years.isLoading || this.yearCards?.isLoaded === false;
+  }
+
+  // The search failed or was cut short, or a leave year it found didn't load.
+  get isYearsShort(): boolean {
+    return (
+      !this.isLoadingYears && !hasEveryCard(this.args.years, this.yearCards)
+    );
   }
 
   get isLoadingRequests(): boolean {
@@ -462,14 +477,12 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
     return firstDayIn(this.calendar?.region?.country?.code);
   }
 
-  get offDays(): number[] {
-    let calendar = this.calendar;
-    if (!calendar) {
-      return [];
-    }
-    let week = workWeekOf(calendar);
-    return [week.restDay, ...week.offDays].map((d) => WEEKDAYS.indexOf(d));
-  }
+  offDaysIn = (year: number): number[] => {
+    let week = workWeekIn(this.year?.calendars, year);
+    return week
+      ? [week.restDay, ...week.offDays].map((d) => WEEKDAYS.indexOf(d))
+      : [];
+  };
 
   @cached
   get marks(): YearMark[] {
@@ -501,6 +514,10 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
   <template>
     {{#if this.year}}
       <div class='mine'>
+        {{#if this.isYearsShort}}
+          <p class='quiet' role='status' data-test-years-short>Not every leave
+            year could be loaded. Reload the page to try again.</p>
+        {{/if}}
         {{#if this.hasYears}}
           <SegmentedControl
             @label='Leave year'
@@ -643,7 +660,7 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
                 @year={{year}}
                 @marks={{this.marks}}
                 @weekStartsOn={{this.weekStartsOn}}
-                @offDays={{this.offDays}}
+                @offDays={{this.offDaysIn year}}
               >
                 <:day as |marks|>
                   <ul class='details'>
@@ -657,6 +674,9 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
           </section>
         {{/if}}
       </div>
+    {{else if this.isYearsShort}}
+      <p class='quiet' role='status' data-test-years-short>Your leave could not
+        be loaded. Reload the page to try again.</p>
     {{else}}
       <p class='quiet' role='status'>Looking up your leave…</p>
     {{/if}}
@@ -762,9 +782,11 @@ export class LeaveApprovals extends GlimmerComponent<LeaveApprovalsSignature> {
   queue = operations<typeof LeaveRequest>(LeaveRequest).leaveToApprove.query(
     {},
   );
-  // Reaches back past the start of any leave year a pending request can be in.
+  // Reaches back past the start of the leave year now running, and the one
+  // before when leave years start in January.
+  since = `${new Date().getFullYear() - 1}-01-01`;
   approved = operations<typeof LeaveRequest>(LeaveRequest).teamLeave.query({
-    since: `${new Date().getFullYear() - 1}-01-01`,
+    since: this.since,
   });
 
   shows = (team: Results, queue: Results): boolean =>
@@ -794,6 +816,7 @@ export class LeaveApprovals extends GlimmerComponent<LeaveApprovalsSignature> {
                 @team={{team}}
                 @queue={{queue}}
                 @approved={{approved}}
+                @since={{this.since}}
                 @context={{@context}}
               />
             </@context.searchResultsComponent>
@@ -809,6 +832,8 @@ interface ApprovalsBodySignature {
     team: Results;
     queue: Results;
     approved: Results;
+    /** the earliest day `approved` reaches back to */
+    since: string;
     context: CardContext | undefined;
   };
 }
@@ -892,7 +917,13 @@ class ApprovalsBody extends GlimmerComponent<ApprovalsBodySignature> {
       );
       let days = daysUsed(card, year);
       let left: number | undefined;
-      if (year && days !== undefined && this.isReady) {
+      // Leave taken before `since` isn't here, so an older year has no estimate.
+      if (
+        year &&
+        days !== undefined &&
+        this.isReady &&
+        isWithin(year, this.args.since)
+      ) {
         let theirs = this.approved.filter((r) => r.userId === card.userId);
         let balance = balancesOf(year, theirs).find(
           (b) => b.type === card.ptoType,

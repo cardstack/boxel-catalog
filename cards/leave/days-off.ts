@@ -12,7 +12,11 @@ import {
   workWeekOf,
   type CalendarLike,
 } from '../holiday-calendar/calendar-plan';
-import { isoDayOf, weekdayOf } from '../holiday-calendar/observed-days';
+import {
+  isoDayOf,
+  weekdayOf,
+  type WorkWeek,
+} from '../holiday-calendar/observed-days';
 
 export interface LeaveCalendarLike extends CalendarLike {
   year?: number | null;
@@ -36,6 +40,20 @@ export function calendarsReady(calendars: LeaveCalendars): boolean {
   return Boolean(calendars?.every((c) => c && (c.restDay || c.region)));
 }
 
+/**
+ * The work week of one calendar year. A year with no calendar yet keeps the week
+ * of the last one linked. Undefined with no calendars linked.
+ */
+export function workWeekIn(
+  calendars: LeaveCalendars,
+  year: number,
+): WorkWeek | undefined {
+  let list = (calendars ?? []).filter(Boolean) as LeaveCalendarLike[];
+  let calendar =
+    list.filter((c) => c.year === year).pop() ?? list[list.length - 1];
+  return calendar && workWeekOf(calendar);
+}
+
 /** Undefined with no calendars linked: every day then counts as leave. */
 export function daysOffIn(calendars: LeaveCalendars): DayOffLookup | undefined {
   let list = (calendars ?? []).filter(Boolean) as LeaveCalendarLike[];
@@ -54,15 +72,12 @@ export function daysOffIn(calendars: LeaveCalendars): DayOffLookup | undefined {
       }
     }
   }
-  let weeks = new Map(list.map((c) => [c.year, workWeekOf(c)]));
-  // A year with no calendar yet keeps the work week of the last one linked.
-  let usual = workWeekOf(list[list.length - 1]!);
   return (day) => {
     let holiday = holidays.get(day);
     if (holiday) {
       return holiday;
     }
-    let week = weeks.get(Number(day.slice(0, 4))) ?? usual;
+    let week = workWeekIn(list, Number(day.slice(0, 4)))!;
     let weekday = weekdayOf(day);
     return weekday === week.restDay || week.offDays.includes(weekday)
       ? { name: weekday, holiday: false }
@@ -123,6 +138,15 @@ export function hasEveryCard(
 interface YearLike {
   yearStart?: Date | string | null;
   yearEnd?: Date | string | null;
+}
+
+/**
+ * True when leave fetched from `since` on holds everything taken in this leave
+ * year. A year with no first day reaches back for ever.
+ */
+export function isWithin(year: YearLike, since: string): boolean {
+  let from = isoDayOf(year.yearStart);
+  return Boolean(from) && from >= since;
 }
 
 /** The leave year a day falls in. One with no first or last day is open-ended. */

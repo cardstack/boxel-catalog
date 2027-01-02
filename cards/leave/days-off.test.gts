@@ -14,6 +14,8 @@ import {
   daysUsed,
   hasEveryCard,
   hasEveryResult,
+  isWithin,
+  workWeekIn,
   yearFor,
   type LeaveCalendarLike,
 } from './days-off';
@@ -111,6 +113,36 @@ export function runTests() {
       let over = leave('2027-12-30', '2028-01-04');
       assert.strictEqual(leaveDays(over, daysOffIn([calendar(), next])), 3);
       assert.strictEqual(leaveDays(over, daysOffIn([calendar()])), 4);
+    });
+
+    test('each calendar year is shaded by the week it is counted by', function (assert) {
+      let list = [
+        calendar({ year: 2026, publishedDays: [] }),
+        calendar({
+          year: 2027,
+          restDay: 'friday',
+          offDays: ['saturday'],
+          publishedDays: [],
+        }),
+      ];
+      let off = daysOffIn(list);
+      assert.strictEqual(workWeekIn(list, 2026)?.restDay, 'sunday');
+      assert.strictEqual(off?.('2026-12-27')?.name, 'sunday');
+      assert.strictEqual(off?.('2026-12-25'), undefined, 'a Friday');
+      assert.strictEqual(workWeekIn(list, 2027)?.restDay, 'friday');
+      assert.strictEqual(off?.('2027-01-01')?.name, 'friday');
+      assert.strictEqual(off?.('2027-01-03'), undefined, 'a Sunday');
+      assert.strictEqual(workWeekIn(list, 2028)?.restDay, 'friday', 'the last');
+      assert.strictEqual(workWeekIn([], 2027), undefined);
+    });
+
+    test('a leave year that began before the fetched leave has no estimate', function (assert) {
+      // In January 2027 approved leave is fetched from 1 January 2026.
+      let since = '2026-01-01';
+      assert.false(isWithin({ yearStart: '2025-04-01' }, since));
+      assert.true(isWithin({ yearStart: '2026-01-01' }, since));
+      assert.true(isWithin({ yearStart: '2026-04-01' }, since));
+      assert.false(isWithin({}, since), 'no first day');
     });
 
     test('a calendar is not ready until its work week can be read', function (assert) {
