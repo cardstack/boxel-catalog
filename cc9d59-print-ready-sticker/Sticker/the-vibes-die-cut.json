@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "The Vibes (die-cut)",
+        "summary": "I rarely do assignments but when I do it will be vibes, cut out around the words."
+      },
+      "widthMm": 60.0,
+      "heightMm": 57.0,
+      "finish": "Die-cut matte vinyl, contour cut around the words"
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/boxel-brand-guide"
+        }
+      },
+      "artwork": {
+        "links": {
+          "self": "../graphics/stickers/the-vibes-die-cut.svg"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../sticker",
+        "name": "Sticker"
+      }
+    }
+  }
+}
