@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "The Vibes (notebook)",
+        "summary": "I rarely do assignments but when I do it will be the vibes, on a notebook page."
+      },
+      "widthMm": 60.0,
+      "heightMm": 71.1,
+      "finish": "Kiss-cut matte vinyl, rounded rectangle"
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/boxel-brand-guide"
+        }
+      },
+      "artwork": {
+        "links": {
+          "self": "../graphics/stickers/the-vibes.svg"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../sticker",
+        "name": "Sticker"
+      }
+    }
+  }
+}
