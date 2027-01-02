@@ -73,8 +73,11 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
   };
 
   // Loads the listing a click would open, so it opens at once. The tile itself
-  // doesn't change.
-  preloadListing = (cardId: string) => {
+  // doesn't change. A listing known to be broken isn't asked for again.
+  preloadListing = (cardId: string, isError: boolean) => {
+    if (isError) {
+      return;
+    }
     void this.args.context?.store.get(cardId);
   };
 
@@ -101,7 +104,10 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
               <li
                 class='{{@selectedView}}-view-container'
                 {{motion id=card.id role='tile'}}
-                {{on 'mouseenter' (fn this.preloadListing card.id)}}
+                {{on
+                  'mouseenter'
+                  (fn this.preloadListing card.id card.isError)
+                }}
                 {{on 'click' (fn this.openListing card.id)}}
                 data-test-card-url={{card.id}}
               >
