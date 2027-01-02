@@ -12,6 +12,7 @@ import {
   calendarsReady,
   daysOffIn,
   daysUsed,
+  hasEveryCard,
   hasEveryResult,
   yearFor,
   type LeaveCalendarLike,
@@ -147,6 +148,23 @@ export function runTests() {
           ...none,
           meta: { page: { total: 0 }, incomplete: true },
         }),
+      );
+    });
+
+    test('a card that failed to load is not everything', function (assert) {
+      let two = {
+        entries: [{ id: 'a' }, { id: 'b' }],
+        isLoading: false,
+        meta: { page: { total: 2 } },
+      };
+      let none = { entries: [], isLoading: false };
+      assert.true(hasEveryCard(two, { cards: [{}, {}] }));
+      assert.false(hasEveryCard(two, { cards: [{}] }), 'one failed');
+      assert.false(hasEveryCard(two, { cards: [] }), 'all failed');
+      assert.true(hasEveryCard(none, { cards: [] }), 'an empty answer');
+      assert.false(
+        hasEveryCard({ ...none, errors: [{}] }, { cards: [] }),
+        'a failed search',
       );
     });
 

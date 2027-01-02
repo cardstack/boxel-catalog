@@ -109,6 +109,17 @@ export function hasEveryResult({
   );
 }
 
+/** True once a complete search has every card it names loaded. */
+export function hasEveryCard(
+  results: Results,
+  collection: { cards: unknown[] } | undefined,
+): boolean {
+  return (
+    hasEveryResult(results) &&
+    (collection?.cards.length ?? 0) >= results.entries.length
+  );
+}
+
 interface YearLike {
   yearStart?: Date | string | null;
   yearEnd?: Date | string | null;

@@ -39,6 +39,7 @@ import {
   calendarsReady,
   daysOffIn,
   daysUsed,
+  hasEveryCard,
   hasEveryResult,
   yearFor,
   type Results,
@@ -216,8 +217,21 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
   }
 
   get isLoadingRequests(): boolean {
-    let { entries, isLoading } = this.args.requests;
-    return isLoading || this.requests.length < entries.length;
+    return (
+      this.args.requests.isLoading || this.requestCards?.isLoaded === false
+    );
+  }
+
+  // The search failed or was cut short, or a request it found didn't load.
+  get isRequestsShort(): boolean {
+    return (
+      !this.isLoadingRequests &&
+      !hasEveryCard(this.args.requests, this.requestCards)
+    );
+  }
+
+  get hasNoRequests(): boolean {
+    return !this.isRequestsShort;
   }
 
   // A count made before every request and calendar is here would be wrong, so
@@ -605,8 +619,12 @@ class MyLeaveBody extends GlimmerComponent<MyLeaveBodySignature> {
             </ul>
           {{else if this.isLoadingRequests}}
             <p class='quiet' role='status'>Looking up your requests…</p>
-          {{else}}
+          {{else if this.hasNoRequests}}
             <p class='quiet'>No leave asked for yet.</p>
+          {{/if}}
+          {{#if this.isRequestsShort}}
+            <p class='quiet' role='status' data-test-requests-short>Not every
+              request could be loaded. Reload the page to try again.</p>
           {{/if}}
         </section>
 
@@ -841,14 +859,15 @@ class ApprovalsBody extends GlimmerComponent<ApprovalsBodySignature> {
     );
   }
 
+  // The search failed or was cut short, or a request it found didn't load.
   get isQueueShort(): boolean {
-    let { queue } = this.args;
-    return !queue.isLoading && !hasEveryResult(queue);
+    return (
+      !this.isLoadingQueue && !hasEveryCard(this.args.queue, this.queueCards)
+    );
   }
 
   get isLoadingQueue(): boolean {
-    let { entries, isLoading } = this.args.queue;
-    return isLoading || (this.queueCards?.cards ?? []).length < entries.length;
+    return this.args.queue.isLoading || this.queueCards?.isLoaded === false;
   }
 
   get isQueueClear(): boolean {
