@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Weekly Orders\n\nA bar chart of orders by week, with the latest week in the theme's main colour.\n\n## Fields\n- `weeks`: a label and a number of orders for each week.\n",
+      "ref": {
+        "module": "../launch",
+        "name": "WeeklyOrders"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Weekly Orders",
+      "cardDescription": "A bar for each week of orders.",
+      "cardInfo": {
+        "name": "Weekly Orders",
+        "summary": "A bar for each week of orders."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../WeeklyOrders/pre-orders"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

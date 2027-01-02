@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Before launch day",
+      "body": "1. Approve the launch price.\n2. Choose the three stores.\n3. Pick the two new colours.",
+      "callout": "**Today:** the price. The other two can wait until next week.",
+      "notes": "Stop here until there is an answer on the price.",
+      "title": "What we need from you",
+      "cardInfo": {
+        "name": "What we need from you",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

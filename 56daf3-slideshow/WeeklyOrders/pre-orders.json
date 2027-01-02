@@ -1,0 +1,44 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "weeks": [
+        {
+          "week": "Week 1",
+          "orders": 120
+        },
+        {
+          "week": "Week 2",
+          "orders": 185
+        },
+        {
+          "week": "Week 3",
+          "orders": 260
+        },
+        {
+          "week": "Week 4",
+          "orders": 410
+        }
+      ],
+      "cardInfo": {
+        "name": "Pre-orders each week",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "WeeklyOrders"
+      }
+    }
+  }
+}

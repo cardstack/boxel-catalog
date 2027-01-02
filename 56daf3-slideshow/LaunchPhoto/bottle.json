@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "caption": null,
+      "cardInfo": {
+        "name": "The new bottle",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      },
+      "photo": {
+        "links": {
+          "self": "../media/bottle-hero.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "LaunchPhoto"
+      }
+    }
+  }
+}

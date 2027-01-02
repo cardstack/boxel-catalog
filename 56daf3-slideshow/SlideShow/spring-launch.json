@@ -1,0 +1,61 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Spring product launch",
+        "summary": "A launch pitch with product photos, a dated plan and a pre-order chart, each one a live card on the slide.",
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      },
+      "slides.0": {
+        "links": {
+          "self": "../Slide/launch-title"
+        }
+      },
+      "slides.1": {
+        "links": {
+          "self": "../Slide/launch-who"
+        }
+      },
+      "slides.2": {
+        "links": {
+          "self": "../Slide/launch-plan"
+        }
+      },
+      "slides.3": {
+        "links": {
+          "self": "../Slide/launch-results"
+        }
+      },
+      "slides.4": {
+        "links": {
+          "self": "../Slide/launch-learned"
+        }
+      },
+      "slides.5": {
+        "links": {
+          "self": "../Slide/launch-ask"
+        }
+      },
+      "slides.6": {
+        "links": {
+          "self": "../Slide/launch-close"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slideshow",
+        "name": "SlideShow"
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Pre-orders",
+      "tiles": [
+        {
+          "coordinate": {
+            "x": 60,
+            "y": 230
+          },
+          "width": 1160,
+          "height": 510
+        }
+      ],
+      "notes": "Example numbers, made up for this deck. Replace them on the Weekly Orders card.",
+      "title": "Early results",
+      "cardInfo": {
+        "name": "Early results",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      },
+      "tiles.0.card": {
+        "links": {
+          "self": "../WeeklyOrders/pre-orders"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}
