@@ -67,6 +67,7 @@ const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
 const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
+const brokenExampleListingId = `${testDestinationRealmURL}Listing/broken-example`;
 const heroCatalogId = `${testDestinationRealmURL}hero-catalog`;
 const heroListingIds = [authorListingId, personListingId, clipListingId];
 const threeExampleIds = [
@@ -129,6 +130,39 @@ export function runTests() {
                   adoptsFrom: {
                     module: `${catalogRealmURL}catalog-app/catalog`,
                     name: 'Catalog',
+                  },
+                },
+              },
+            },
+            // A catalog whose hero listing has a missing first example.
+            'hero-catalog-broken-example.json': {
+              data: {
+                type: 'card',
+                relationships: {
+                  'featured.0': { links: { self: brokenExampleListingId } },
+                },
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/catalog`,
+                    name: 'Catalog',
+                  },
+                },
+              },
+            },
+            'Listing/broken-example.json': {
+              data: {
+                type: 'card',
+                attributes: { name: 'Broken Example' },
+                relationships: {
+                  'examples.0': {
+                    links: { self: `${testDestinationRealmURL}no-such-card` },
+                  },
+                  'examples.1': { links: { self: threeExampleIds[0] } },
+                },
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/listing/listing`,
+                    name: 'CardListing',
                   },
                 },
               },
@@ -988,6 +1022,22 @@ export function runTests() {
         await click(`${slide} [data-test-listing-fitted-preview]`);
         await waitForCardOnStack(threeExampleIds[0]);
         assert.dom(`[data-test-stack-card="${threeExampleIds[0]}"]`).exists();
+      });
+
+      test('Preview links to the example its click opens when the first is missing', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [{ id: `${heroCatalogId}-broken-example`, format: 'isolated' }],
+          ],
+        });
+        let preview =
+          '[data-test-hero-slide="0"] [data-test-listing-fitted-preview]';
+        await waitFor(preview);
+        // The click loads the examples, and so finds the first one missing.
+        await click(preview);
+        await waitForCardOnStack(threeExampleIds[0]);
+        await waitFor(`${preview}[href="${threeExampleIds[0]}"]`);
+        assert.dom(preview).hasAttribute('href', threeExampleIds[0]);
       });
 
       test('clicking the slide opens the listing on the stack', async function (assert) {

@@ -42,10 +42,15 @@ export async function previewListing(
 }
 
 // The URL of the card a listing's Preview opens, or undefined when it has no
-// examples. Read from the link, so it doesn't load the example.
+// examples. Read from the link, so it doesn't load the example. Skips examples
+// already known to be broken, as Preview does.
 export function previewURLOf(listing: Listing): string | undefined {
-  let reference = getRelationshipMembershipState(listing, 'examples')
-    .membership?.[0]?.reference;
+  let reference = getRelationshipMembershipState(
+    listing,
+    'examples',
+  ).membership?.find(
+    ({ kind }) => kind === 'present' || kind === 'not-loaded',
+  )?.reference;
   return reference ? getStore(listing).openableURL(reference) : undefined;
 }
 
