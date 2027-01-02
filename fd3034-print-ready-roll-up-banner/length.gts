@@ -18,6 +18,8 @@ export function inUnit(mm: number, u: Unit) {
   let f = 10 ** DIGITS[u];
   return Math.round((mm / UNITS[u]) * f) / f;
 }
+// Unrounded, for the number that is stored; inUnit() is for showing it.
+export const exactInUnit = (mm: number, u: Unit) => mm / UNITS[u];
 export const showLength = (mm: number, u: Unit) => `${inUnit(mm, u)} ${u}`;
 // "61 × 183 cm", or "2 ft × 183 cm" when the two sides use different units
 export function showSize(w: number, uw: Unit, h: number, uh: Unit) {
@@ -55,18 +57,22 @@ class LengthEdit extends Component<typeof LengthField> {
   get step() {
     return STEP[this.unit];
   }
+  get shown() {
+    let mm = lengthMm(this.args.model);
+    return mm === null ? '' : inUnit(mm, this.unit);
+  }
   setValue = (e: Event) => {
     let v = parseFloat((e.target as HTMLInputElement).value);
     this.args.model.value = Number.isFinite(v) ? v : undefined;
     this.args.model.unit = this.unit;
   };
-  // switching unit keeps the length: 61 cm becomes 24.02 in, not 61 in
+  // switching unit keeps the exact length: 61 cm shows as 24.02 in, not 61 in
   setUnit = (e: Event) => {
     let u = (e.target as HTMLSelectElement).value;
     if (!isUnit(u)) return;
     let mm = lengthMm(this.args.model);
     this.args.model.unit = u;
-    if (mm !== null) this.args.model.value = inUnit(mm, u);
+    if (mm !== null) this.args.model.value = exactInUnit(mm, u);
   };
 
   <template>
@@ -75,7 +81,7 @@ class LengthEdit extends Component<typeof LengthField> {
         type='number'
         min='0'
         step={{this.step}}
-        value={{@model.value}}
+        value={{this.shown}}
         aria-label='Amount'
         {{on 'change' this.setValue}}
       />

@@ -13,7 +13,7 @@ import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import GlimmerComponent from '@glimmer/component';
 import { modifier } from 'ember-modifier';
-import { LengthField, inUnit, lengthMm, showSize, unitOf } from './length';
+import { LengthField, exactInUnit, lengthMm, showSize, unitOf } from './length';
 
 // Chrome's canvas limits: 32,767 px a side and about 268M px in all. The area
 // is kept a little under that, since the PNG encoder needs memory on top.
@@ -624,6 +624,89 @@ const onArtwork = modifier(
   },
 );
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// The artwork's own file fitted into the print, as the preview fits it: an SVG
+// of the real size, bleed included, filled with the background colour, holding
+// the artwork re-cut to the bleed asked for. All in mm.
+export function printSvg(
+  artwork: string,
+  print: {
+    outW: number;
+    outH: number;
+    artW: number;
+    artH: number;
+    bleed: number;
+    bg: string;
+  },
+): string {
+  let { outW, outH, artW, artH, bleed, bg } = print;
+  let doc = new DOMParser().parseFromString(artwork, 'image/svg+xml');
+  let art = doc.documentElement;
+  let [x, y, vw] = (art.getAttribute('viewBox') ?? '')
+    .split(/[\s,]+/)
+    .map(Number);
+  if (![x, y, vw].every(Number.isFinite))
+    throw new Error('The artwork has no viewBox to re-cut.');
+  let u = vw! / (artW + 2 * FILE_BLEED_MM); // file units per mm
+  let o = (FILE_BLEED_MM - bleed) * u;
+  let size = { width: round3(outW), height: round3(outH) };
+  setAttributes(art, {
+    ...size,
+    x: 0,
+    y: 0,
+    viewBox: `${x! + o} ${y! + o} ${(artW + 2 * bleed) * u} ${(artH + 2 * bleed) * u}`,
+    preserveAspectRatio: 'xMidYMid meet',
+  });
+  let page = doc.createElementNS(SVG_NS, 'svg');
+  setAttributes(page, {
+    width: `${size.width}mm`,
+    height: `${size.height}mm`,
+    viewBox: `0 0 ${size.width} ${size.height}`,
+  });
+  let paper = doc.createElementNS(SVG_NS, 'rect');
+  setAttributes(paper, { ...size, fill: bg });
+  doc.replaceChild(page, art);
+  page.append(paper, art);
+  return new XMLSerializer().serializeToString(doc);
+}
+
+function setAttributes(el: Element, attributes: Record<string, unknown>) {
+  for (let [name, value] of Object.entries(attributes)) {
+    el.setAttribute(name, String(value));
+  }
+}
+
+// A canvas PNG doesn't say how big it prints, so this adds the pHYs chunk that
+// does. It goes right after the header chunk, which always ends at byte 33.
+export function withPngDpi(png: Uint8Array, dpi: number) {
+  let chunk = new Uint8Array(21);
+  let view = new DataView(chunk.buffer);
+  let perMetre = Math.round(dpi / 0.0254);
+  view.setUint32(0, 9); // data length
+  chunk.set(new TextEncoder().encode('pHYs'), 4);
+  view.setUint32(8, perMetre);
+  view.setUint32(12, perMetre);
+  chunk[16] = 1; // the unit is the metre
+  view.setUint32(17, crc32(chunk.subarray(4, 17)));
+  let out = new Uint8Array(png.length + chunk.length);
+  out.set(png.subarray(0, 33));
+  out.set(chunk, 33);
+  out.set(png.subarray(33), 33 + chunk.length);
+  return out;
+}
+
+function crc32(bytes: Uint8Array) {
+  let crc = ~0;
+  for (let byte of bytes) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return ~crc >>> 0;
+}
+
 class Isolated extends Component<typeof Bunting> {
   @tracked artBg = '#ffffff';
   @tracked pngDpi = 50; // PNG pixels per real-life inch
@@ -677,8 +760,9 @@ class Isolated extends Component<typeof Bunting> {
   get safeSideMm() {
     return clamp(lengthMm(this.args.model.safeSide) ?? 40, 0, 500);
   }
+  // never less than the stand's cassette, which hides the bottom of the print
   get safeBottomMm() {
-    return clamp(lengthMm(this.args.model.safeBottom) ?? 110, 0, 1000);
+    return clamp(lengthMm(this.args.model.safeBottom) ?? 110, BASE_MM, 1000);
   }
   get uW() {
     return unitOf(this.args.model.printWidth);
@@ -755,11 +839,11 @@ class Isolated extends Component<typeof Bunting> {
   resizeTo = (wMm: number, hMm: number) => {
     let m = this.args.model;
     m.printWidth = new LengthField({
-      value: inUnit(clamp(wMm, 100, 5000), unitOf(m.printWidth)),
+      value: exactInUnit(clamp(wMm, 100, 5000), unitOf(m.printWidth)),
       unit: unitOf(m.printWidth),
     });
     m.printHeight = new LengthField({
-      value: inUnit(clamp(hMm, 100, 5000), unitOf(m.printHeight)),
+      value: exactInUnit(clamp(hMm, 100, 5000), unitOf(m.printHeight)),
       unit: unitOf(m.printHeight),
     });
   };
@@ -768,49 +852,25 @@ class Isolated extends Component<typeof Bunting> {
     if (Number.isFinite(v) && v > 0) this.pngDpi = clamp(v, 5, 1200);
   };
 
-  // The SVG is the artwork's own file, re-cut to the bleed asked for: every
-  // print file carries FILE_BLEED_MM, so a smaller bleed trims the viewBox and
-  // a larger one grows it over a rect of the artwork's background colour. Its
-  // size stays the artwork's (vector, so the printer scales it).
+  // The print as it is right now. A download reads this once, before it waits
+  // for the artwork, so an edit made meanwhile can't change half of it.
+  get print() {
+    return {
+      outW: this.outW,
+      outH: this.outH,
+      artW: this.artW,
+      artH: this.artH,
+      bleed: this.bleedMm,
+      bg: this.artBg,
+    };
+  }
+
   downloadSvg = async () => {
     this.error = '';
     try {
-      let doc = new DOMParser().parseFromString(
-        await this.readArtText(),
-        'image/svg+xml',
-      );
-      let root = doc.documentElement;
-      let [x, y, vw] = (root.getAttribute('viewBox') ?? '')
-        .split(/[\s,]+/)
-        .map(Number);
-      if (![x, y, vw].every(Number.isFinite))
-        throw new Error('The artwork has no viewBox to re-cut.');
-      let u = vw! / (this.artW + 2 * FILE_BLEED_MM); // file units per mm
-      let o = (FILE_BLEED_MM - this.bleedMm) * u;
-      let nw = (this.artW + 2 * this.bleedMm) * u;
-      let nh = (this.artH + 2 * this.bleedMm) * u;
-      root.setAttribute('viewBox', `${x! + o} ${y! + o} ${nw} ${nh}`);
-      root.setAttribute('width', `${round1(this.artW + 2 * this.bleedMm)}mm`);
-      root.setAttribute('height', `${round1(this.artH + 2 * this.bleedMm)}mm`);
-      if (this.bleedMm > FILE_BLEED_MM) {
-        let bg = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        for (let [k, v] of Object.entries({
-          x: x! + o,
-          y: y! + o,
-          width: nw,
-          height: nh,
-          fill: this.artBg,
-        })) {
-          bg.setAttribute(k, String(v));
-        }
-        root.insertBefore(bg, root.firstElementChild);
-      }
-      save(
-        new Blob([new XMLSerializer().serializeToString(doc)], {
-          type: 'image/svg+xml',
-        }),
-        `${this.fileName}.svg`,
-      );
+      let { print, fileName } = this;
+      let svg = printSvg(await this.readArtText(), print);
+      save(new Blob([svg], { type: 'image/svg+xml' }), `${fileName}.svg`);
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
     }
@@ -826,25 +886,28 @@ class Isolated extends Component<typeof Bunting> {
           `${this.pngWidth} × ${this.pngHeight} px is more than a browser can draw. Use ${this.maxDpi} dpi or less, or the SVG.`,
         );
       }
+      let { pngWidth: pw, pngHeight: ph, pngDpi, fileName } = this;
+      let { artW, artH, bleed: b, bg } = this.print;
       let img = await loadImage(artUrl(this.args.model));
-      let pw = this.pngWidth;
-      let ph = this.pngHeight;
       let { canvas, ctx } = makeCanvas(pw, ph);
-      ctx.fillStyle = this.artBg;
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, pw, ph);
-      let b = this.bleedMm;
       // the visible artwork (trim plus bleed) fitted into the print, px per artwork mm
-      let k = Math.min(pw / (this.artW + 2 * b), ph / (this.artH + 2 * b));
-      let x = (pw - (this.artW + 2 * b) * k) / 2 - (FILE_BLEED_MM - b) * k;
-      let y = (ph - (this.artH + 2 * b) * k) / 2 - (FILE_BLEED_MM - b) * k;
+      let k = Math.min(pw / (artW + 2 * b), ph / (artH + 2 * b));
+      let x = (pw - (artW + 2 * b) * k) / 2 - (FILE_BLEED_MM - b) * k;
+      let y = (ph - (artH + 2 * b) * k) / 2 - (FILE_BLEED_MM - b) * k;
       ctx.drawImage(
         img,
         x,
         y,
-        (this.artW + 2 * FILE_BLEED_MM) * k,
-        (this.artH + 2 * FILE_BLEED_MM) * k,
+        (artW + 2 * FILE_BLEED_MM) * k,
+        (artH + 2 * FILE_BLEED_MM) * k,
       );
-      save(await toBlob(canvas), `${this.fileName}.png`);
+      let png = new Uint8Array(await (await toBlob(canvas)).arrayBuffer());
+      save(
+        new Blob([withPngDpi(png, pngDpi)], { type: 'image/png' }),
+        `${fileName}.png`,
+      );
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -1253,6 +1316,7 @@ function artUrl(model: { artwork?: { url?: string | null } | null }) {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(Math.max(n, lo), hi);
 const slug = (s: string) =>
