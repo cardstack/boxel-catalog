@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "name": "RFQ to Payment",
+      "name": "Quotes & Purchasing",
       "summary": "Run purchasing from the first request to the approved vendor bill. Bring your vendors, what your team asks to buy and each vendor's quote, and every order moves through quote comparison, approval by amount, goods receipt and a three-way match of order, receipt and invoice. You get one dashboard that counts what is waiting at each stage, shows committed and actual spend against each budget, and opens exactly the records behind every number. An award is refused when the quote has expired or the vendor's insurance has lapsed. It stops at approved for payment; paying the bill happens outside this app.\n\nShown here with a sample laptop refresh, four purchase orders and three vendor invoices from made-up companies. Replace them with your own.",
       "cardInfo": {
         "name": null,
