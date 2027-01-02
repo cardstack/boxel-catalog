@@ -128,7 +128,7 @@ export class LaunchStep extends CardDef {
           font-size: var(--boxel-font-size-lg);
           line-height: 1.4;
         }
-        @container fitted-card (height < 150px) {
+        @container fitted-card (height < 150px) or (width < 240px) {
           .launch-step {
             gap: 0;
             padding: var(--boxel-sp-4xs) var(--boxel-sp-xs);
@@ -172,9 +172,15 @@ export class WeeklyOrders extends CardDef {
         style: htmlSafe(`--_share: ${(w.orders ?? 0) / best}`),
       }));
     }
+    get latest() {
+      return this.bars[this.bars.length - 1];
+    }
     <template>
       <div class='weekly-orders'>
         <h3 class='name'><@fields.cardTitle /></h3>
+        {{#if this.latest}}
+          <p class='latest'>{{this.latest.week}} · {{this.latest.orders}}</p>
+        {{/if}}
         <ol class='bars'>
           {{#each this.bars as |bar|}}
             <li style={{bar.style}}>
@@ -199,6 +205,11 @@ export class WeeklyOrders extends CardDef {
         .name {
           font-size: var(--boxel-font-size-lg);
           font-weight: 700;
+        }
+        .latest {
+          display: none;
+          font-size: var(--boxel-font-size);
+          font-variant-numeric: tabular-nums;
         }
         .bars {
           flex: 1;
@@ -241,12 +252,34 @@ export class WeeklyOrders extends CardDef {
         li:last-child .bar {
           background-color: var(--primary);
         }
-        @container fitted-card (height < 200px) {
+        /* too small for the bars: the latest week in words */
+        @container fitted-card (height < 200px) or (width < 360px) {
           .weekly-orders {
+            gap: var(--boxel-sp-4xs);
             padding: var(--boxel-sp-xs);
           }
           .bars {
             display: none;
+          }
+          .latest {
+            display: block;
+          }
+        }
+        /* more weeks need a wider tile: 5 to 8, then 9 to 12 */
+        @container fitted-card (width < 700px) {
+          .bars:has(li:nth-child(5)) {
+            display: none;
+          }
+          .latest:has(+ .bars li:nth-child(5)) {
+            display: block;
+          }
+        }
+        @container fitted-card (width < 1060px) {
+          .bars:has(li:nth-child(9)) {
+            display: none;
+          }
+          .latest:has(+ .bars li:nth-child(9)) {
+            display: block;
           }
         }
       </style>

@@ -84,12 +84,12 @@
       },
       "images.1": {
         "links": {
-          "self": "../thumbnails/photosynthesis-recipe.png"
+          "self": "../thumbnails/spring-launch-presenter.png"
         }
       },
       "images.2": {
         "links": {
-          "self": "../thumbnails/photosynthesis-lab.png"
+          "self": "../thumbnails/photosynthesis-recipe.png"
         }
       },
       "specs.8": {
@@ -123,6 +123,11 @@
         }
       },
       "images.3": {
+        "links": {
+          "self": "../thumbnails/photosynthesis-lab.png"
+        }
+      },
+      "images.4": {
         "links": {
           "self": "../thumbnails/photosynthesis-title.png"
         }
