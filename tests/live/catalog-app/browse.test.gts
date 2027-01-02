@@ -925,6 +925,7 @@ export function runTests() {
           animations.forEach((animation) => animation.pause());
           let faintest = 1;
           let shown = new Set<number>();
+          let mismatched: string[] = [];
           for (let ms = 0; ms < count * 4000; ms += 100) {
             animations.forEach((animation) => (animation.currentTime = ms));
             let opacities = slides.map((slide) =>
@@ -932,7 +933,18 @@ export function runTests() {
             );
             faintest = Math.min(faintest, Math.max(...opacities));
             opacities.forEach((opacity, i) => opacity === 1 && shown.add(i));
+            slides.forEach((slide, i) => {
+              let isVisible = getComputedStyle(slide).visibility === 'visible';
+              if (isVisible !== opacities[i]! > 0) {
+                mismatched.push(`slide ${i} at ${ms}ms`);
+              }
+            });
           }
+          assert.deepEqual(
+            mismatched,
+            [],
+            'a slide is out of the tab order exactly when it is not seen',
+          );
           assert.true(
             faintest >= 0.5,
             `the stage is never empty (its most visible slide is at least ${faintest} opaque)`,

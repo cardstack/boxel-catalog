@@ -258,25 +258,28 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
       }
       /* Each slide holds the stage for 4s of a cycle of 4s per slide, and fades
          out over the 0.48s in which the next one fades in, so the stage is
-         never empty. A keyframe's percentage can't be computed, so each slide
-         count has its own. */
+         never empty. A hidden slide is out of the tab order. A keyframe's
+         percentage can't be computed, so each slide count has its own. */
       @keyframes hslide-2 {
         0%,
         44% {
           opacity: 1;
           transform: scale(1);
           pointer-events: auto;
+          visibility: visible;
         }
         50%,
         94% {
           opacity: 0;
           transform: scale(1.04);
           pointer-events: none;
+          visibility: hidden;
         }
         100% {
           opacity: 1;
           transform: scale(1);
           pointer-events: auto;
+          visibility: visible;
         }
       }
       @keyframes hslide-3 {
@@ -285,17 +288,20 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
           opacity: 1;
           transform: scale(1);
           pointer-events: auto;
+          visibility: visible;
         }
         33.333%,
         96% {
           opacity: 0;
           transform: scale(1.04);
           pointer-events: none;
+          visibility: hidden;
         }
         100% {
           opacity: 1;
           transform: scale(1);
           pointer-events: auto;
+          visibility: visible;
         }
       }
       .hero {
@@ -455,7 +461,10 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
       .stage[data-slide-count='2'] .slide:nth-child(2) {
         animation-delay: -4s;
       }
-      .stage.rotating:has(.rotation-toggle input:checked) .slide {
+      /* Keyboard focus holds the rotation too, so the slide it is on can't be
+         hidden under it. */
+      .stage.rotating:has(.rotation-toggle input:checked) .slide,
+      .stage.rotating:has(.slide :focus-visible) .slide {
         animation-play-state: paused;
       }
       /* A touch screen keeps :hover on the last thing tapped, which would hold
