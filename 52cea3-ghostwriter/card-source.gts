@@ -7,7 +7,15 @@ import { tracked } from '@glimmer/tracking';
 export type CardSource =
   | { status: 'loading' }
   | { status: 'failed'; message: string }
-  | { status: 'ready'; code: string; fileName: string; language: string };
+  | {
+      status: 'ready';
+      code: string;
+      fileName: string;
+      language: string;
+      // where the code lives, and which card in it the linked card is
+      url: string;
+      cardName: string;
+    };
 
 const SOURCE = { headers: { Accept: 'application/vnd.card+source' } };
 
@@ -69,6 +77,8 @@ export async function sourceOfCard(cardId: string): Promise<CardSource> {
       code,
       fileName,
       language: fileName.split('.').pop() || 'gts',
+      url,
+      cardName: String(doc.data.meta.adoptsFrom.name ?? ''),
     };
   }
   return {

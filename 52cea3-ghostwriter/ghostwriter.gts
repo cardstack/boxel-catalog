@@ -1,7 +1,8 @@
 // Ghostwriter: watch code being written by an unseen hand. Point it at a
 // card and it types out the code that card is made from; or give it any
 // code (and, if you like, the code it started from). It types it out at a human pace with colours, line
-// numbers and a caret, and can flip to the finished card at the end.
+// numbers and a caret, and can flip to the finished card at the end. Side by
+// side, the code runs: the card re-renders as it is typed, and as you edit it.
 // Pause, scrub, replay or change the speed at any time: every moment is
 // worked out from the timeline, so a frame always looks the same.
 import {
@@ -29,9 +30,12 @@ import { IconButton } from '@cardstack/pretui/components/icon-button';
 import { SegmentedControl } from '@cardstack/pretui/components/segmented-control';
 import { Slider } from '@cardstack/pretui/components/slider';
 import { Chip } from '@cardstack/pretui/components/chip';
+import { Button } from '@cardstack/pretui/components/button';
 import { CodeBlock } from '@cardstack/pretui/components/code-block';
+import { CodeEditor } from '@cardstack/pretui/components/code-editor';
 import { Timeline } from './code-timeline';
 import { CodePane, ReplayClock } from './code-pane';
+import { LiveCard } from './live-card';
 import {
   lookupSource,
   releaseSource,
@@ -48,8 +52,10 @@ const inView = motionInView as (
 
 const SPEEDS = [0.5, 1, 2, 4];
 const SPEED_OPTIONS = SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }));
-const VIEW_OPTIONS = [
+type View = 'code' | 'both' | 'card';
+const VIEW_OPTIONS: { value: View; label: string }[] = [
   { value: 'code', label: 'Code' },
+  { value: 'both', label: 'Side by side' },
   { value: 'card', label: 'Card' },
 ];
 const STAGE: Record<string, string> = {
@@ -72,7 +78,10 @@ function reducedMotion() {
 
 // shared by every format: one clock per view, rebuilt if the code changes
 class Replay extends Component<typeof Ghostwriter> {
-  @tracked view: 'code' | 'card' = 'code';
+  @tracked view: View = 'code';
+  // side by side, the code as the reader has edited it; null until they do.
+  // It is a scratch copy: never saved to this card or the linked one's code
+  @tracked draft: string | null = null;
   // what the clock was built from, compared value by value (no big strings)
   private clockFrom: { before: string; after: string; secs: number } | null =
     null;
@@ -161,7 +170,13 @@ class Replay extends Component<typeof Ghostwriter> {
       loop: this.loops,
       loopPause: 3,
       onEnd: () => {
-        if (after && this.args.model?.showCardAtEnd && this.args.model?.preview)
+        // side by side, the card is already in view
+        if (
+          after &&
+          this.view === 'code' &&
+          this.args.model?.showCardAtEnd &&
+          this.args.model?.preview
+        )
           this.view = 'card';
       },
     });
@@ -186,7 +201,7 @@ class Replay extends Component<typeof Ghostwriter> {
       // looping views open on the finished code, sit on it, then type again
       if (this.loops) clock.seek(clock.timeline.duration * 0.999);
       // someone who already flipped to the card isn't made to watch the code
-      if (this.autoplay && this.view === 'code') clock.play();
+      if (this.autoplay && this.view !== 'card') clock.play();
       // hold still while scrolled out of sight (Motion's inView)
       clock.setVisible(false);
       stopWatching = inView(el, () => {
@@ -200,6 +215,7 @@ class Replay extends Component<typeof Ghostwriter> {
     return this.clock.frame;
   }
   get stageLabel() {
+    if (this.edited) return 'Edited · not saved';
     const c = this.clock;
     const label = STAGE[c.frame.phase] ?? '';
     return c.playing
@@ -231,22 +247,79 @@ class Replay extends Component<typeof Ghostwriter> {
   get hasCard() {
     return !!this.args.model?.preview;
   }
-  get showingCard() {
-    return this.view === 'card' && this.hasCard;
+  // which sides are on screen: the code, the card, or both
+  get showsCard() {
+    return this.view === 'card' ? this.hasCard : this.showsBoth;
+  }
+  get showsCode() {
+    return !this.showsCard || this.showsBoth;
+  }
+  get showsBoth() {
+    return this.view === 'both' && (this.runsCode || this.hasCard);
+  }
+  // side by side, card code runs as it stands on screen. Other languages, and
+  // a card whose code couldn't be read, show the linked card as it is
+  get runsCode() {
+    return (
+      ['gts', 'gjs', 'ts', 'js'].includes(this.lang) &&
+      (!!this.code || this.source?.status === 'loading')
+    );
+  }
+  get liveCode() {
+    if (this.noCode) return '';
+    return this.draft ?? this.frame.text;
+  }
+  get moduleURL() {
+    return this.source?.status === 'ready' ? this.source.url : undefined;
+  }
+  get cardName() {
+    return this.source?.status === 'ready' ? this.source.cardName : undefined;
+  }
+  get runsLive() {
+    return this.showsBoth && this.runsCode;
+  }
+  get hasViews() {
+    return this.viewOptions.length > 1;
+  }
+  // tall enough for the whole file, so only the pane around it scrolls
+  get editorLines() {
+    return this.liveCode.split('\n').length + 2;
+  }
+  // stopped, side by side: the code can be typed into
+  get editing() {
+    return this.runsLive && !this.clock.playing;
+  }
+  get edited() {
+    return this.showsBoth && this.draft !== null;
+  }
+  editCode = (code: string) => {
+    this.clock.pause();
+    this.draft = code;
+  };
+  discardEdits = () => (this.draft = null);
+  // no replaying over someone's edits; they discard them first
+  get locked() {
+    return this.noCode || this.edited;
   }
   get speedOptions() {
     return SPEED_OPTIONS;
   }
   get viewOptions() {
-    return VIEW_OPTIONS;
+    return VIEW_OPTIONS.filter(
+      (o) =>
+        o.value === 'code' ||
+        this.hasCard ||
+        (o.value === 'both' && this.runsCode),
+    );
   }
   get speedValue() {
     return String(this.clock.speed);
   }
   get viewValue() {
-    return this.showingCard ? 'card' : 'code';
+    return this.showsBoth ? 'both' : this.showsCard ? 'card' : 'code';
   }
   get stageTone() {
+    if (this.edited) return 'info';
     const c = this.clock;
     return c.done ? 'success' : c.playing ? 'info' : 'neutral';
   }
@@ -259,32 +332,42 @@ class Replay extends Component<typeof Ghostwriter> {
     return Number(this.position);
   }
   pickSpeed = (v: string) => this.clock.setSpeed(Number(v));
-  pickView = (v: string) => (v === 'card' ? this.showCard() : this.showCode());
+  pickView = (v: string) => {
+    if (v === 'card') return this.showCard();
+    // back to an edit: the clock may have been started from the code view, and
+    // would play the saved code beside a card that runs the edit
+    if (v === 'both' && this.draft !== null) this.clock.pause();
+    this.view = v as View;
+  };
+  // playing or scrubbing from the card alone goes back to the code
+  leaveCard() {
+    if (this.view === 'card') this.view = 'code';
+  }
   // nothing to play until there is code; showing the card still works
   get noCode() {
     return !this.code;
   }
   seekTo = (v: number) => {
-    if (this.noCode) return;
-    this.view = 'code';
+    if (this.locked) return;
+    this.leaveCard();
     this.clock.pause();
-    this.clock.seek(v);
+    // the slider's end is rounded, so take it as the real end
+    this.clock.seek(v >= this.maxPosition ? this.clock.timeline.duration : v);
   };
   get lineCount() {
     const code = this.code;
     return code ? code.split('\n').length : 0;
   }
   toggle = () => {
-    if (this.noCode) return;
-    this.view = 'code';
+    if (this.locked) return;
+    this.leaveCard();
     this.clock.toggle();
   };
   restart = () => {
-    if (this.noCode) return;
-    this.view = 'code';
+    if (this.locked) return;
+    this.leaveCard();
     this.clock.restart();
   };
-  showCode = () => (this.view = 'code');
   showCard = () => {
     this.clock.finish();
     this.view = 'card';
@@ -393,31 +476,59 @@ class Isolated extends Replay {
         </header>
         {{#if @model.request}}<p class='asked'><span>Asked for</span>
             “{{@model.request}}”</p>{{/if}}
-        <div class='pane'>
-          {{#if this.showingCard}}
-            <div class='preview' data-ots-preview><@fields.preview
-                @format='isolated'
-              /></div>
-          {{else if this.waitingNote}}
-            <p class='waiting' data-ots-waiting>{{this.waitingNote}}</p>
-          {{else if this.showStill}}
-            <div class='still' data-ots-still>
-              <CodeBlock
-                @code={{this.code}}
-                @language={{this.lang}}
-                @label={{this.fileLabel}}
-                @lineNumbers={{true}}
-                @wrap={{true}}
-                @maxLines={{this.lineCount}}
-              />
+        <div class='panes {{if this.showsBoth "both"}}'>
+          {{#if this.showsCode}}
+            <div class='pane'>
+              {{#if this.waitingNote}}
+                <p class='waiting' data-ots-waiting>{{this.waitingNote}}</p>
+              {{else if this.editing}}
+                <div class='still' data-ots-editor>
+                  <CodeEditor
+                    class='editor'
+                    @value={{this.liveCode}}
+                    @onInput={{this.editCode}}
+                    @language={{this.lang}}
+                    @label='Code: edit it to change the card'
+                    @maxLines={{this.editorLines}}
+                  />
+                </div>
+              {{else if this.showStill}}
+                <div class='still' data-ots-still>
+                  <CodeBlock
+                    @code={{this.code}}
+                    @language={{this.lang}}
+                    @label={{this.fileLabel}}
+                    @lineNumbers={{true}}
+                    @wrap={{true}}
+                    @maxLines={{this.lineCount}}
+                  />
+                </div>
+              {{else}}
+                <CodePane
+                  @text={{this.frame.text}}
+                  @cursor={{this.frame.cursor}}
+                  @language={{this.lang}}
+                  @follow={{true}}
+                />
+              {{/if}}
             </div>
-          {{else}}
-            <CodePane
-              @text={{this.frame.text}}
-              @cursor={{this.frame.cursor}}
-              @language={{this.lang}}
-              @follow={{true}}
-            />
+          {{/if}}
+          {{#if this.showsCard}}
+            <div class='pane card-pane'>
+              {{#if this.runsLive}}
+                <LiveCard
+                  @source={{this.liveCode}}
+                  @moduleURL={{this.moduleURL}}
+                  @cardName={{this.cardName}}
+                  @like={{@model.preview}}
+                  @quiet={{this.clock.playing}}
+                />
+              {{else}}
+                <div class='preview' data-ots-preview><@fields.preview
+                    @format='isolated'
+                  /></div>
+              {{/if}}
+            </div>
           {{/if}}
         </div>
         <footer class='controls'>
@@ -428,7 +539,7 @@ class Isolated extends Replay {
             @tone='primary'
             @appearance='accent'
             @shape='pill'
-            @disabled={{this.noCode}}
+            @disabled={{this.locked}}
             data-ots-play
             {{on 'click' this.toggle}}
           />
@@ -438,7 +549,7 @@ class Isolated extends Replay {
             @tone='neutral'
             @appearance='outlined'
             @shape='pill'
-            @disabled={{this.noCode}}
+            @disabled={{this.locked}}
             data-ots-replay
             {{on 'click' this.restart}}
           />
@@ -451,7 +562,7 @@ class Isolated extends Replay {
             @value={{this.positionValue}}
             @formatValue={{this.formatPosition}}
             @onValueChange={{this.seekTo}}
-            inert={{this.noCode}}
+            inert={{this.locked}}
             data-ots-scrub
           />
           <span class='time'>{{this.timeLabel}}</span>
@@ -460,9 +571,17 @@ class Isolated extends Replay {
             @options={{this.speedOptions}}
             @value={{this.speedValue}}
             @onValueChange={{this.pickSpeed}}
-            @disabled={{this.noCode}}
+            @disabled={{this.locked}}
           />
-          {{#if this.hasCard}}
+          {{#if this.edited}}
+            <Button
+              @tone='neutral'
+              @appearance='outlined'
+              data-ots-discard
+              {{on 'click' this.discardEdits}}
+            >Discard edits</Button>
+          {{/if}}
+          {{#if this.hasViews}}
             <SegmentedControl
               @label='Show'
               @options={{this.viewOptions}}
@@ -477,6 +596,7 @@ class Isolated extends Replay {
     <style scoped>
       .ots {
         --ots-code-size: 13.5px;
+        container: ghostwriter / inline-size;
         height: 100%;
         min-height: 520px;
         display: grid;
@@ -532,6 +652,21 @@ class Isolated extends Replay {
         text-transform: uppercase;
         color: var(--ots-accent);
         margin-right: var(--ots-gap-xs);
+      }
+      .panes {
+        min-height: 0;
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        gap: var(--ots-gap);
+      }
+      .both {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      /* too narrow for two columns: the code above, the card below */
+      @container ghostwriter (width < 720px) {
+        .both {
+          grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+        }
       }
       .pane {
         min-height: 0;
@@ -598,6 +733,7 @@ class Isolated extends Replay {
         height: 100%;
         overflow: auto;
         --card: var(--ots-well);
+        --muted: var(--ots-well);
         --foreground: var(--ots-ink-soft);
         --card-foreground: var(--ots-ink-soft);
         color: var(--ots-ink-soft);
@@ -613,6 +749,10 @@ class Isolated extends Replay {
         --pretui-code-number: var(--ots-code-number);
         --pretui-code-name: var(--ots-code-name);
         --pretui-code-digits: var(--ots-code-digits);
+      }
+      /* long lines scroll inside the editor, so its line numbers stay put */
+      .editor {
+        grid-template-columns: minmax(0, 1fr);
       }
       .time {
         font-family: var(--ots-font-mono);

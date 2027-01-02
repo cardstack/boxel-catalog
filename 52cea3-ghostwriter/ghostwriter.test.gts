@@ -1,4 +1,4 @@
-import { waitUntil } from '@ember/test-helpers';
+import { click, fillIn, waitUntil } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 
 import { setupBaseRealm } from '@cardstack/host/tests/helpers/base-realm';
@@ -8,6 +8,7 @@ import { CardDef } from '@cardstack/base/card-api';
 
 import { readSourceWith } from './card-source';
 import { Ghostwriter } from './ghostwriter';
+import { compileWith } from './live-card';
 
 import { getLoader } from '../tests/helpers/field-test-helpers';
 
@@ -155,6 +156,53 @@ export function runTests() {
         restoreMotion();
         realm.restore();
       }
+    });
+
+    test('side by side runs the code, then lets it be edited', async function (assert) {
+      const restore = compileWith(() => '');
+      const restoreMotion = motionPreference(false);
+      try {
+        const card = new Ghostwriter({
+          code: CODE,
+          typingSeconds: 2,
+          showCardAtEnd: true,
+          preview: new CardDef({ id: freshId() }),
+        });
+        await renderCard(getLoader(), card, 'isolated');
+        await click('[data-ots-show] input[value="both"]');
+        assert.dom('.ots-code').exists('the code is still being typed');
+        assert.dom('[data-ots-live]').exists('the live card is beside it');
+        assert.dom('[data-ots-editor]').doesNotExist('no editing mid-replay');
+
+        await waitUntil(() => document.querySelector('[data-ots-editor]'), {
+          timeout: 5000,
+        });
+        assert
+          .dom('[data-ots-live]')
+          .exists('the end doesn’t flip away from side by side');
+
+        await click('[data-ots-replay]');
+        assert.dom('[data-ots-live]').exists('replaying stays side by side');
+        assert.dom('[data-ots-play]').hasAttribute('aria-label', 'Pause');
+      } finally {
+        restoreMotion();
+        restore();
+      }
+    });
+
+    test('scrubbing to the end finishes the replay', async function (assert) {
+      const card = new Ghostwriter({
+        code: CODE,
+        // the slider rounds this down to 7.77
+        typingSeconds: 7.7777,
+      });
+      await renderCard(getLoader(), card, 'isolated');
+      const slider = document.querySelector(
+        '[data-ots-scrub] input',
+      ) as HTMLInputElement;
+      await fillIn(slider, slider.max);
+
+      assert.dom('[data-ots-still]').exists('the code is finished');
     });
 
     test('a failed read keeps its error in view', async function (assert) {
