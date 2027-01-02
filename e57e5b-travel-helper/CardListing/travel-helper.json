@@ -1,0 +1,183 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Travel Helper",
+      "summary": "A packing list that researches your trip and sees what you own. Say where and when, and it looks up the weather day by day, writes short sourced notes, colours the page after the destination and drafts a list sized to the trip and the number of people going. Then scan your things with your phone: the camera ticks off the list, adds what is new, and the computer view updates live. Or take a photo of one thing (or one bag) to name it and add it as its own, even when it looks like something you already have. Several bags, each drawn as a suitcase, backpack or duffel that fills as you pack, with a weight dial against that bag's own limit. Things you own carry over to the next trip, and **Put away** remembers where each one lives. **Privacy:** photos you take are saved in your workspace and sent to an outside AI provider (through OpenRouter) to be read, and the research step sends the trip's place, dates and plans to a web-search model. Keep passports and other private documents out of the shot. Comes with one sample trip, *Hokkaido in November 2027*: part-way packed, with a scanned thing, a photographed cabin bag with its own 7 kg limit, and the lines packed into it.",
+      "cardInfo": {
+        "name": null,
+        "notes": null,
+        "summary": null,
+        "cardThumbnailURL": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/trip"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/pack-item"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/thing"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/bag"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/snap"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../Trip/hokkaido"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../Thing/grey-wool-beanie"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../Bag/cabin-roller"
+        }
+      },
+      "examples.3": {
+        "links": {
+          "self": "../Snap/laid-out"
+        }
+      },
+      "examples.4": {
+        "links": {
+          "self": "../Snap/cabin-roller"
+        }
+      },
+      "examples.5": {
+        "links": {
+          "self": "../PackItem/hokkaido-01"
+        }
+      },
+      "examples.6": {
+        "links": {
+          "self": "../PackItem/hokkaido-02"
+        }
+      },
+      "examples.7": {
+        "links": {
+          "self": "../PackItem/hokkaido-03"
+        }
+      },
+      "examples.8": {
+        "links": {
+          "self": "../PackItem/hokkaido-04"
+        }
+      },
+      "examples.9": {
+        "links": {
+          "self": "../PackItem/hokkaido-05"
+        }
+      },
+      "examples.10": {
+        "links": {
+          "self": "../PackItem/hokkaido-06"
+        }
+      },
+      "examples.11": {
+        "links": {
+          "self": "../PackItem/hokkaido-07"
+        }
+      },
+      "examples.12": {
+        "links": {
+          "self": "../PackItem/hokkaido-08"
+        }
+      },
+      "examples.13": {
+        "links": {
+          "self": "../PackItem/hokkaido-09"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/1-research.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/2-list.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../Screenshots/3-setup.png"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../Screenshots/4-bags.png"
+        }
+      },
+      "images.4": {
+        "links": {
+          "self": "../Screenshots/5-snap.png"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/travel-lifestyle"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/home-living"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/ai"
+        }
+      },
+      "publisher": {
+        "links": {
+          "self": null
+        }
+      },
+      "license": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/travel-helper.png"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Grey wool beanie",
+      "category": "wardrobe",
+      "box": "[90,80,485,375]",
+      "photos": [
+        {
+          "role": "look",
+          "at": "2026-12-28T03:20:00.000Z",
+          "box": "[90,80,485,375]",
+          "note": null
+        }
+      ],
+      "litres": 0.3,
+      "kg": 0.08,
+      "seenAt": "2026-12-28T03:20:00.000Z",
+      "storedAt": "top drawer of the bedroom chest, with the winter things",
+      "storedBox": null,
+      "storedOn": null,
+      "myNotes": null,
+      "aiNotes": [
+        {
+          "text": "Ribbed knit with a turned-up cuff and a small pompom.",
+          "at": "2026-12-28T03:20:00.000Z"
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "photo": {
+        "links": {
+          "self": "../Items/grey-beanie.jpg"
+        }
+      },
+      "snapPhoto": {
+        "links": {
+          "self": "../Snaps/laid-out.jpg"
+        }
+      },
+      "storedPhoto": {
+        "links": {
+          "self": null
+        }
+      },
+      "photos.0.photo": {
+        "links": {
+          "self": "../Items/grey-beanie.jpg"
+        }
+      },
+      "photos.0.snap": {
+        "links": {
+          "self": "../Snaps/laid-out.jpg"
+        }
+      },
+      "photos.0.trip": {
+        "links": {
+          "self": "../Trip/hokkaido"
+        }
+      },
+      "aiNotes.0.photo": {
+        "links": {
+          "self": "../Items/grey-beanie.jpg"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../items",
+        "name": "Thing"
+      }
+    }
+  }
+}

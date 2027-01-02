@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Thing\n\nSomething you own, as the camera saw it. It carries over from trip to trip, so next time the list already knows what you have. The facts live here, and every Pack Item linked to it shows them:\n\n- `name`, `category`, `litres` (packed volume) and `kg`. Renaming a line in the trip's pop-up renames its Thing, so every trip's line shows the new name (a line from the user's own checklist keeps its wording).\n- `photo`, the cut-out \"what it looks like\" picture, with `snapPhoto` and `box` for the whole photo it was cut from. `photos` keeps every photo of it.\n- `storedAt` says where it lives at home in words (\"grey vacuum bag, top of the wardrobe\"), with `storedPhoto` from the **Put away** camera mode.\n- `myNotes` belong to the user only; the AI never writes there. When a thing is added from a photo (**Name and describe**), the \"how to tell it apart\" line the user keeps goes here, and the Thing is always new, never merged with a look-alike. `aiNotes` are what the camera noticed, one per photo.\n\nWhen two Things turn out to be one (**Same thing as another line?** on a trip), the kept Thing takes the other's photos, camera notes, the user's notes and any size, weight or home spot it lacked; every Pack Item on any trip is pointed at it, and only then is the other Thing deleted.\n\nLink it with `linksTo(() => Thing)` from `./items`.",
+      "ref": {
+        "module": "../items",
+        "name": "Thing"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Thing",
+      "cardDescription": "Something you own, seen by the camera: its photos, size and weight, where it lives at home, and your own notes. It carries over between trips.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

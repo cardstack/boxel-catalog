@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "mode": "bag",
+      "takenAt": "2026-12-28T03:18:00.000Z",
+      "status": "done",
+      "found": "teal cabin roller, about 38 L, cabin size, 2.4 kg empty",
+      "notes": null,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "trip": {
+        "links": {
+          "self": "../Trip/hokkaido"
+        }
+      },
+      "photo": {
+        "links": {
+          "self": "../Snaps/cabin-roller.jpg"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../items",
+        "name": "Snap"
+      }
+    }
+  }
+}

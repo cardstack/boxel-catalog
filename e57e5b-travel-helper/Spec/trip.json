@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Trip\n\nType where you are going, the dates and what you will do, right on the card, then press **Research the place**. It looks up the weather for each day and town, writes short sourced notes (plugs, money, local customs), picks colours for the page from the place in that month, and drafts a packing list sized to the trip.\n\nOpen the trip on your phone (the QR code on the card) and **scan your things**: the camera reads what is laid out, ticks off what is on the list, adds what is new, and the computer view updates live, glowing each row that arrives. To add one thing exactly as it is (say a second pair that looks like the first), tap the round shutter or **Take photos**: each photo opens **Name and describe**, where the AI suggests a name, a line on how to tell it apart (kept in your own notes on the Thing), its kind, and which needed line it fills, if any (a task from your checklist is never one). If a save fails, the form stays open and trying again adds nothing twice; what already saved (the name, description and kind once the Thing is saved, the needed line once it is filled) is locked in the form, so the retry can't say one thing while the saved cards say another. It is always added as a thing of its own, never merged with a look-alike, and scanning pauses while the form is open. Tap ✕ on anything you are not bringing, or tap a row’s picture to see it big and rename it there (a thing’s name is the thing’s own, so the new name shows on every trip it’s on). If the camera made the same thing twice, pick **Same thing as another line?** in the pop-up: the line goes, its photos and notes join the other line’s Thing, the kept line ends up as far along as either was, and lines on other trips that pointed at the duplicate point at the kept Thing before the duplicate is deleted. Each change is confirmed saved before the next one starts. If a change doesn’t save, the merge stops without deleting anything still linked, and merging again finishes it. If the search for other trips’ lines fails or can’t be read to the end, the duplicate Thing is kept rather than deleted, and the pop-up says so. On a phone the card puts the camera first: the weather is one row of days you can swipe, each marked with its date, and **Good to know** with the trip notes folds up after the list.\n\n**Bags:** take a photo of each bag in \"The bag\" mode and name it (**Name this bag**); it becomes a tab of its own, even if it looks like another bag. A bag found while scanning gets a tab named Bag 1, Bag 2 and so on, unless it is the same kind, size and colour as one already there. Each bag is drawn as a suitcase, backpack or duffel that fills as you pack, with a weight dial against that bag’s limit. Pack by scanning in Packing mode, by dragging rows onto a bag, or from each row’s dropdown. Removing a bag takes two taps: its ✕ (or **Remove this bag**) asks “Remove?” for four seconds first, so a mis-tap on a phone does nothing.\n\nThings you own carry over to the next trip (**Start from…**), and **Put away** mode remembers where each thing lives at home. The sample is a winter trip to Hokkaido, part-way through packing.",
+      "ref": {
+        "module": "../trip",
+        "name": "Trip"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Trip",
+      "cardDescription": "A trip and its packing: where and when, researched weather and notes, the list by category, the bags, and the phone camera that fills it in.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

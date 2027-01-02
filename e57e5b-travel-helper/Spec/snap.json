@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Snap\n\nOne photo from the trip's phone camera, kept as a record of the scan. `mode` says what the photo was for:\n\n- `items`, **Laying out**: things you might bring, spread out.\n- `packing`, **Packing**: things going into a bag.\n- `bag`, **The bag**: the empty bag, to size it.\n- `away`, **Put away**: home again, each thing going back where it lives.\n\n`found` lists what the camera saw, one line per thing, and `status` is `done` or `failed`. The photo itself is a linked image (`photo`), saved in the workspace and sent to an outside AI service to be read.",
+      "ref": {
+        "module": "../items",
+        "name": "Snap"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Snap",
+      "cardDescription": "One photo from the camera and what it found, kept as a record of the scan.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
