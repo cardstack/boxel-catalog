@@ -47,6 +47,28 @@ function heldRealm(cardId: string) {
   }) as typeof fetch);
   return { settle, restore };
 }
+// the replay plays only for people who haven't asked for less motion, so
+// each test says which it is rather than taking the machine's setting
+const noop = () => undefined;
+function motionPreference(reduce: boolean) {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) =>
+    query.includes('prefers-reduced-motion')
+      ? ({
+          matches: reduce,
+          media: query,
+          onchange: null,
+          addListener: noop,
+          removeListener: noop,
+          addEventListener: noop,
+          removeEventListener: noop,
+          dispatchEvent: () => false,
+        } as MediaQueryList)
+      : original.call(window, query)) as typeof window.matchMedia;
+  return () => {
+    window.matchMedia = original;
+  };
+}
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let n = 0;
 const freshId = () => `https://example.test/realm/Thing/held-${++n}`;
@@ -69,6 +91,7 @@ export function runTests() {
     test('a slow read plays the code from the start once it arrives', async function (assert) {
       const id = freshId();
       const realm = heldRealm(id);
+      const restoreMotion = motionPreference(false);
       try {
         await renderCard(getLoader(), linkedReplay(id), 'isolated');
         await wait(1500);
@@ -102,6 +125,35 @@ export function runTests() {
           .dom('[data-ots-preview]')
           .exists('the card follows once the code is written');
       } finally {
+        restoreMotion();
+        realm.restore();
+      }
+    });
+
+    test('with reduced motion a slow read shows the finished code once it arrives', async function (assert) {
+      const id = freshId();
+      const realm = heldRealm(id);
+      const restoreMotion = motionPreference(true);
+      try {
+        await renderCard(getLoader(), linkedReplay(id), 'isolated');
+        await wait(300);
+        assert
+          .dom('[data-ots-waiting]')
+          .exists('waiting for the code, with nothing played');
+
+        realm.settle.resolve();
+        await waitUntil(() => document.querySelector('[data-ots-still]'), {
+          timeout: 2000,
+        });
+        assert
+          .dom('[data-ots-still]')
+          .containsText('line11 = 11', 'the whole code, still');
+        assert.dom('.ots-code').doesNotExist('nothing is typed out');
+        assert
+          .dom('[data-ots-preview]')
+          .doesNotExist('the finished code stays in view');
+      } finally {
+        restoreMotion();
         realm.restore();
       }
     });
