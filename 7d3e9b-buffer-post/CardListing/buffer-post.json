@@ -1,0 +1,68 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Buffer Post",
+      "summary": "Write a post once and send it to the social channels you run from Buffer. Bring a caption, a link to your image or video, and your own Buffer key. It goes onto each channel's queue, out at a time you pick, or into Buffer as a draft, and you can see here which ones are published. You enter your key in the Boxel popup, and it is never saved with the post. Pinterest isn't supported.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/buffer-post"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../BufferPost/spring-menu"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../BufferPost/hiring-a-baker"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/api-integration"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/marketing-growth"
+        }
+      },
+      "license": {
+        "links": {
+          "self": "@cardstack/catalog/License/open-remix"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/buffer-post.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/buffer-post.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

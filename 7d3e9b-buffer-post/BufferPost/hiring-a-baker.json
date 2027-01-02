@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "caption": "We’re looking for an early riser.\n\nPart-time baker, Tuesday to Saturday, in by 5 and home by lunch. You’ll learn our sourdough from the person who started it.\n\nKnow someone? Send them our way.",
+      "cardInfo": {
+        "name": "Hiring a baker"
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../buffer-post",
+        "name": "BufferPost"
+      }
+    }
+  }
+}
