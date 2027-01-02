@@ -1,0 +1,28 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "date": "2027-03-22",
+      "detail": "Shop page, email and three stores",
+      "cardInfo": {
+        "name": "Launch day",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "LaunchStep"
+      }
+    }
+  }
+}

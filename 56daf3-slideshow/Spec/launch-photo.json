@@ -1,0 +1,48 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Launch Photo\n\nA linked image, shown edge to edge on a slide.\n\n## Fields\n- `photo`: the image file.\n- `caption`: shown under it; leave it empty to let the photo fill the tile.\n",
+      "ref": {
+        "module": "../launch",
+        "name": "LaunchPhoto"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Launch Photo",
+      "cardDescription": "A photo to place on a slide.",
+      "cardInfo": {
+        "name": "Launch Photo",
+        "summary": "A photo to place on a slide."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../LaunchPhoto/bottle"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../LaunchPhoto/desk"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../LaunchPhoto/gym"
+        }
+      },
+      "linkedExamples.3": {
+        "links": {
+          "self": "../LaunchPhoto/trail"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

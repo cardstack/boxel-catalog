@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "caption": "At the desk",
+      "cardInfo": {
+        "name": "On the desk",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      },
+      "photo": {
+        "links": {
+          "self": "../media/bottle-desk.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "LaunchPhoto"
+      }
+    }
+  }
+}

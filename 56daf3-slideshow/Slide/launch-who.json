@@ -1,0 +1,70 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "One bottle, three places",
+      "tiles": [
+        {
+          "coordinate": {
+            "x": 60,
+            "y": 230
+          },
+          "width": 370,
+          "height": 500
+        },
+        {
+          "coordinate": {
+            "x": 455,
+            "y": 230
+          },
+          "width": 370,
+          "height": 500
+        },
+        {
+          "coordinate": {
+            "x": 850,
+            "y": 230
+          },
+          "width": 370,
+          "height": 500
+        }
+      ],
+      "notes": "Ask who in the room carries a bottle today, and where they leave it.",
+      "title": "Who it is for",
+      "cardInfo": {
+        "name": "Who it is for",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      },
+      "tiles.0.card": {
+        "links": {
+          "self": "../LaunchPhoto/desk"
+        }
+      },
+      "tiles.1.card": {
+        "links": {
+          "self": "../LaunchPhoto/gym"
+        }
+      },
+      "tiles.2.card": {
+        "links": {
+          "self": "../LaunchPhoto/trail"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

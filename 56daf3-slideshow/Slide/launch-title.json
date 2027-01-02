@@ -1,0 +1,44 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "body": "## Spring product launch\n\nOne new bottle, on sale from 22 March.",
+      "tiles": [
+        {
+          "coordinate": {
+            "x": 770,
+            "y": 100
+          },
+          "width": 450,
+          "height": 600
+        }
+      ],
+      "notes": "Put the real bottle on the table before you start.",
+      "title": "Slideshow",
+      "cardInfo": {
+        "name": "Slideshow",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      },
+      "tiles.0.card": {
+        "links": {
+          "self": "../LaunchPhoto/bottle"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

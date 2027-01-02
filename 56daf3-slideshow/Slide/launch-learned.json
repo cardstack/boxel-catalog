@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "From the samples",
+      "highlight": "People buy it for the lid, not the colour.",
+      "body": "- **The lid sells it.** It opens with one hand, so show that first.\n- **Size matters next.** It has to fit a car cup holder.",
+      "notes": "Example findings, made up for this deck.",
+      "title": "What we learned",
+      "cardInfo": {
+        "name": "What we learned",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Launch Step\n\nOne dated step of a plan. The example deck puts four side by side.\n\n## Fields\n- `date`: when it happens.\n- `detail`: one line under the name.\n",
+      "ref": {
+        "module": "../launch",
+        "name": "LaunchStep"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Launch Step",
+      "cardDescription": "One dated step of a launch plan.",
+      "cardInfo": {
+        "name": "Launch Step",
+        "summary": "One dated step of a launch plan."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../LaunchStep/samples"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../LaunchStep/pre-orders"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../LaunchStep/launch-day"
+        }
+      },
+      "linkedExamples.3": {
+        "links": {
+          "self": "../LaunchStep/new-colours"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

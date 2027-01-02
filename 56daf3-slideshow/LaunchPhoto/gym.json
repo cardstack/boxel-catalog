@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "caption": "At the gym",
+      "cardInfo": {
+        "name": "At the gym",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      },
+      "photo": {
+        "links": {
+          "self": "../media/bottle-gym.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "LaunchPhoto"
+      }
+    }
+  }
+}

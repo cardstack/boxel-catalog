@@ -1,0 +1,102 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "rootVariables": {
+        "background": "#ffffff",
+        "foreground": "#14121f",
+        "card": "#ffffff",
+        "cardForeground": "#14121f",
+        "popover": "#ffffff",
+        "popoverForeground": "#14121f",
+        "primary": "#4a22e0",
+        "primaryForeground": "#ffffff",
+        "secondary": "#efecfb",
+        "secondaryForeground": "#14121f",
+        "muted": "#f4f2fc",
+        "mutedForeground": "#5b5670",
+        "accent": "#ece7ff",
+        "accentForeground": "#1d1147",
+        "destructive": "#c22f2f",
+        "destructiveForeground": "#ffffff",
+        "border": "#d9d4ee",
+        "input": "#d9d4ee",
+        "ring": "#4a22e0",
+        "chart1": "#4a22e0",
+        "chart2": "#2f6fe0",
+        "chart3": "#0f9d8a",
+        "chart4": "#e08a1e",
+        "chart5": "#d6478f",
+        "radius": "1rem",
+        "spacing": "0.25rem",
+        "fontSans": "Bricolage Grotesque, ui-rounded, system-ui, sans-serif",
+        "field": "#ffffff",
+        "canvas": "#f7f5fe",
+        "inset": "#f4f2fc",
+        "stripe": "#f7f5fe",
+        "hover": "#14121f0d",
+        "selected": "#4a22e01f",
+        "subtleForeground": "#6b6680",
+        "borderStrong": "#a79fcb",
+        "shadowXl": "0 24px 60px 0px rgb(40 20 110 / 0.16)",
+        "shadowSm": "0 4px 12px 0px rgb(40 20 110 / 0.1)"
+      },
+      "typography": {
+        "heading": {
+          "fontFamily": "Bricolage Grotesque, ui-rounded, system-ui, sans-serif",
+          "fontSize": "3.5rem",
+          "fontWeight": "700",
+          "lineHeight": "1.1",
+          "sampleText": "Spring product launch"
+        }
+      },
+      "customCssImports": [
+        "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap"
+      ],
+      "brandColorPalette": [
+        {
+          "name": "Violet",
+          "value": "#4a22e0"
+        },
+        {
+          "name": "Lilac",
+          "value": "#efecfb"
+        },
+        {
+          "name": "Ink",
+          "value": "#14121f"
+        }
+      ],
+      "functionalPalette": {
+        "primary": "#4a22e0",
+        "secondary": "#efecfb",
+        "accent": "#ece7ff",
+        "light": "#ffffff",
+        "dark": "#14121f"
+      },
+      "customCssVariables": [
+        {
+          "name": "slideshow-background",
+          "value": "radial-gradient(60% 60% at 90% 0%, #4a22e01f 0%, transparent 70%), #f1eefb"
+        },
+        {
+          "name": "slide-kicker-color",
+          "value": "#4a22e0"
+        }
+      ],
+      "cardInfo": {
+        "name": "Launch Violet",
+        "summary": "White and pale lilac with one strong violet, for a product launch.",
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {},
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/brand-guide",
+        "name": "default"
+      }
+    }
+  }
+}

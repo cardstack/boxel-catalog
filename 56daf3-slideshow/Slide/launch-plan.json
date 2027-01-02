@@ -1,0 +1,83 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "kicker": "Nine weeks",
+      "tiles": [
+        {
+          "coordinate": {
+            "x": 60,
+            "y": 270
+          },
+          "width": 275,
+          "height": 330
+        },
+        {
+          "coordinate": {
+            "x": 355,
+            "y": 270
+          },
+          "width": 275,
+          "height": 330
+        },
+        {
+          "coordinate": {
+            "x": 650,
+            "y": 270
+          },
+          "width": 275,
+          "height": 330
+        },
+        {
+          "coordinate": {
+            "x": 945,
+            "y": 270
+          },
+          "width": 275,
+          "height": 330
+        }
+      ],
+      "notes": "Each step is its own card. Change a date there and this slide follows.",
+      "title": "Launch plan",
+      "cardInfo": {
+        "name": "Launch plan",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/launch-violet"
+        }
+      },
+      "tiles.0.card": {
+        "links": {
+          "self": "../LaunchStep/samples"
+        }
+      },
+      "tiles.1.card": {
+        "links": {
+          "self": "../LaunchStep/pre-orders"
+        }
+      },
+      "tiles.2.card": {
+        "links": {
+          "self": "../LaunchStep/launch-day"
+        }
+      },
+      "tiles.3.card": {
+        "links": {
+          "self": "../LaunchStep/new-colours"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../slide",
+        "name": "Slide"
+      }
+    }
+  }
+}
