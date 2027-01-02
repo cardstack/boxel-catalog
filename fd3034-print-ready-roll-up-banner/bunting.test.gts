@@ -6,7 +6,7 @@ import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
 
 import { renderField } from '../tests/helpers/field-test-helpers';
 
-import { printSvg, withPngDpi } from './bunting';
+import { paperColour, printSvg, withPngDpi } from './bunting';
 import { LengthField } from './length';
 
 // A 610 × 1830 mm layout in a file with 5 mm of bleed, one unit per mm.
@@ -49,6 +49,55 @@ export function runTests() {
         withBleed.lastElementChild!.getAttribute('viewBox'),
         '-5 -5 620 1840',
       );
+    });
+
+    test('a mark placed by percentage stays where the artwork has it', function (assert) {
+      let marked =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 1840"><rect width="620" height="1840" fill="#fff"/><circle cx="50%" cy="50%" r="10"/></svg>';
+      let page = parse(
+        printSvg(marked, { ...ART, outW: 610, outH: 1830, bleed: 0 }),
+      );
+      document.body.append(page);
+      try {
+        let centre = (el: Element) => {
+          let box = el.getBoundingClientRect();
+          return [box.x + box.width / 2, box.y + box.height / 2];
+        };
+        let [pageX, pageY] = centre(page);
+        let [markX, markY] = centre(page.querySelector('circle')!);
+        assert.true(Math.abs(markX! - pageX!) < 1, `${markX} is ${pageX}`);
+        assert.true(Math.abs(markY! - pageY!) < 1, `${markY} is ${pageY}`);
+      } finally {
+        page.remove();
+      }
+    });
+
+    test('spaces around the viewBox change nothing, and a bad one is refused', function (assert) {
+      let print = { ...ART, outW: 610, outH: 1830, bleed: 0 };
+      let cutOf = (svg: string) =>
+        parse(printSvg(svg, print)).lastElementChild!.getAttribute('viewBox');
+      let spaced = ARTWORK.replace('"-5 -5 620 1840"', '" -5 -5 620 1840 "');
+      assert.strictEqual(cutOf(spaced), cutOf(ARTWORK));
+      for (let bad of ['', '0 0 620', '0 0 0 1840']) {
+        assert.throws(
+          () => cutOf(ARTWORK.replace('-5 -5 620 1840', bad)),
+          /no viewBox/,
+          `"${bad}"`,
+        );
+      }
+    });
+
+    test('artwork with no background leaves the PNG clear around it', function (assert) {
+      let corner = (fill: string | null) => {
+        let ctx = document.createElement('canvas').getContext('2d')!;
+        ctx.fillStyle = paperColour(fill);
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      };
+      assert.strictEqual(corner('none')[3], 0, 'clear, not black');
+      assert.deepEqual(corner('#abcdef'), [171, 205, 239, 255]);
+      assert.deepEqual(corner('url(#fade)'), [255, 255, 255, 255]);
+      assert.deepEqual(corner(null), [255, 255, 255, 255]);
     });
 
     test('the PNG says its dpi and still decodes', async function (assert) {

@@ -643,19 +643,23 @@ export function printSvg(
   let { outW, outH, artW, artH, bleed, bg } = print;
   let doc = new DOMParser().parseFromString(artwork, 'image/svg+xml');
   let art = doc.documentElement;
-  let [x, y, vw] = (art.getAttribute('viewBox') ?? '')
+  let box = (art.getAttribute('viewBox') ?? '')
+    .trim()
     .split(/[\s,]+/)
     .map(Number);
-  if (![x, y, vw].every(Number.isFinite))
+  let [x, y, vw, vh] = box as [number, number, number, number];
+  if (box.length !== 4 || !box.every(Number.isFinite) || vw <= 0 || vh <= 0)
     throw new Error('The artwork has no viewBox to re-cut.');
-  let u = vw! / (artW + 2 * FILE_BLEED_MM); // file units per mm
+  let u = vw / (artW + 2 * FILE_BLEED_MM); // file units per mm
   let o = (FILE_BLEED_MM - bleed) * u;
   let size = { width: round3(outW), height: round3(outH) };
-  setAttributes(art, {
+  // The cut is made around the artwork, whose own viewBox stays as it was:
+  // lengths in it given as percentages are measured against that.
+  setAttributes(art, { x, y, width: vw, height: vh });
+  let cut = doc.createElementNS(SVG_NS, 'svg');
+  setAttributes(cut, {
     ...size,
-    x: 0,
-    y: 0,
-    viewBox: `${x! + o} ${y! + o} ${(artW + 2 * bleed) * u} ${(artH + 2 * bleed) * u}`,
+    viewBox: `${x + o} ${y + o} ${(artW + 2 * bleed) * u} ${(artH + 2 * bleed) * u}`,
     preserveAspectRatio: 'xMidYMid meet',
   });
   let page = doc.createElementNS(SVG_NS, 'svg');
@@ -667,8 +671,16 @@ export function printSvg(
   let paper = doc.createElementNS(SVG_NS, 'rect');
   setAttributes(paper, { ...size, fill: bg });
   doc.replaceChild(page, art);
-  page.append(paper, art);
+  cut.append(art);
+  page.append(paper, cut);
   return new XMLSerializer().serializeToString(doc);
+}
+
+// The artwork's background as a colour both an SVG and a canvas can fill with:
+// a canvas ignores `none`, or a gradient, and fills with black instead.
+export function paperColour(fill: string | null | undefined): string {
+  if (fill === 'none') return 'transparent';
+  return fill && CSS.supports('color', fill) ? fill : '#ffffff';
 }
 
 function setAttributes(el: Element, attributes: Record<string, unknown>) {
@@ -730,12 +742,11 @@ class Isolated extends Component<typeof Bunting> {
         await this.readArtText(),
         'image/svg+xml',
       );
-      let fill = doc.documentElement
-        .querySelector('rect')
-        ?.getAttribute('fill');
-      if (fill) this.artBg = fill;
+      this.artBg = paperColour(
+        doc.documentElement.querySelector('rect')?.getAttribute('fill'),
+      );
     } catch {
-      // keep white
+      this.artBg = paperColour(null);
     }
   };
 
