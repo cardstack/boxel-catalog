@@ -78,7 +78,12 @@ function loadCompiler(): Promise<Compile> {
           new contentTag.Preprocessor().process(source, {
             filename: 'card.gts',
           }).code,
-          { filename: 'card.gts', highlightCode: false, plugins },
+          {
+            filename: 'card.gts',
+            highlightCode: false,
+            comments: false,
+            plugins,
+          },
         ).code as string;
     },
   );
@@ -129,14 +134,22 @@ export async function runCardCode(
   // scoped styles are imports too; the loader puts them on the page, as it
   // does for every card
   const specs = [...code.matchAll(/\brequire\("([^"]+)"\)/g)].map((m) => m[1]);
+  // the text can name a module the code never asks for, as in a string, so one
+  // that won't load only matters once it's required
+  const failed = new Map<string, unknown>();
   await Promise.all(
     [...new Set(specs)].map(async (spec) => {
-      modules.set(spec, await load(spec));
+      try {
+        modules.set(spec, await load(spec));
+      } catch (e) {
+        failed.set(spec, e);
+      }
     }),
   );
   const exports: Record<string, any> = {};
   // interop: a default import reads `.default` only from a marked module
   const require = (spec: string) => {
+    if (failed.has(spec)) throw failed.get(spec);
     const m = modules.get(spec);
     return m && 'default' in m && !m.__esModule
       ? new Proxy(m, {
@@ -153,6 +166,13 @@ export async function runCardCode(
   const [name, Card] = cards.find(([k]) => k === cardName) ??
     cards.at(-1) ?? ['', undefined];
   return { Card, name, exports };
+}
+
+interface Wanted {
+  source: string;
+  moduleURL?: string;
+  cardName?: string;
+  like?: CardDef | null;
 }
 
 type Drawable = ComponentLike<{ Args: { format: string } }>;
@@ -181,12 +201,14 @@ export class LiveCard extends GlimmerComponent<Signature> {
   @tracked private busy = true;
   // the live module's address, so the card's values can be read back into it
   private address = `https://ghostwriter.invalid/live-${++nextId}`;
-  private wanted: string | null = null;
+  private wanted: Wanted | null = null;
   private running = false;
 
   // one compile at a time; anything typed meanwhile is picked up after it
-  watch = modifier((_el: HTMLElement, [source]: [string]) => {
-    this.wanted = source;
+  watch = modifier((_el: HTMLElement) => {
+    // read here, so a change to any of them draws the card again
+    const { source, moduleURL, cardName, like } = this.args;
+    this.wanted = { source, moduleURL, cardName, like };
     if (!this.running) void this.run();
   });
 
@@ -194,10 +216,10 @@ export class LiveCard extends GlimmerComponent<Signature> {
     this.running = true;
     await Promise.resolve();
     while (this.wanted !== null && !this.isDestroying) {
-      const source = this.wanted;
+      const wanted = this.wanted;
       this.wanted = null;
       try {
-        await this.update(source);
+        await this.update(wanted);
       } catch (e: any) {
         if (!this.isDestroying) this.problem = explain(e);
       }
@@ -209,7 +231,7 @@ export class LiveCard extends GlimmerComponent<Signature> {
     this.running = false;
   }
 
-  private async update(source: string) {
+  private async update({ source, moduleURL, cardName, like }: Wanted) {
     if (!source.trim()) {
       this.card = this.good = null;
       this.problem = '';
@@ -217,11 +239,11 @@ export class LiveCard extends GlimmerComponent<Signature> {
     }
     const made = await runCardCode(
       source,
-      this.args.moduleURL ?? this.address,
-      this.args.cardName ?? '',
+      moduleURL ?? this.address,
+      cardName ?? '',
     );
     if (!made.Card) throw new Error('This code doesn’t export a card yet.');
-    const instance = await this.instantiate(made);
+    const instance = await this.instantiate(made, like);
     if (this.isDestroying) return;
     const api = await loader().import<any>('@cardstack/base/card-api');
     await this.draw(api.getComponent(instance));
@@ -265,8 +287,10 @@ export class LiveCard extends GlimmerComponent<Signature> {
   }
 
   // the edited type, holding the values the linked card has
-  private async instantiate({ Card, name, exports }: LiveModule) {
-    const like = this.args.like;
+  private async instantiate(
+    { Card, name, exports }: LiveModule,
+    like: CardDef | null | undefined,
+  ) {
     if (!like) return new (Card as any)();
     const api = await loader().import<any>('@cardstack/base/card-api');
     loader().shimModule(this.address, exports);
@@ -281,7 +305,7 @@ export class LiveCard extends GlimmerComponent<Signature> {
   }
 
   <template>
-    <div class='live' {{this.watch @source}} ...attributes>
+    <div class='live' {{this.watch}} ...attributes>
       <div class='stage' data-ots-live>
         {{#if this.card}}
           <this.card @format='isolated' />

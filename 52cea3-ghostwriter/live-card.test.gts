@@ -4,7 +4,13 @@ import { module, test } from 'qunit';
 
 import { setupBaseRealm } from '@cardstack/host/tests/helpers/base-realm';
 import { setupRenderingTest } from '@cardstack/host/tests/helpers/setup';
-import { CardDef, Component } from '@cardstack/base/card-api';
+import {
+  CardDef,
+  Component,
+  contains,
+  field,
+  StringField,
+} from '@cardstack/base/card-api';
 
 import { compileWith, LiveCard } from './live-card';
 
@@ -22,8 +28,17 @@ function compile(source: string) {
   return `exports.Shown = globalThis.__cardShowing(${JSON.stringify(source)});`;
 }
 
+// A card with a value of its own, as the linked Preview card has.
+class Named extends CardDef {
+  @field name = contains(StringField);
+  static isolated = class extends Component<typeof this> {
+    <template>{{@model.name}}</template>
+  };
+}
+
 class Editor {
   @tracked source = '';
+  @tracked like: CardDef | undefined;
 }
 const shown = () =>
   document.querySelector('[data-ots-live]')?.textContent?.trim() ?? '';
@@ -70,6 +85,36 @@ export function runTests() {
       editor.source = 'fixed';
       await waitUntil(() => shown() === 'fixed', { timeout: 4000 });
       assert.strictEqual(problem(), '', 'the message goes once it compiles');
+    });
+
+    test('linking another card shows its values', async function (assert) {
+      restore();
+      restore = compileWith(() => 'exports.Named = globalThis.__Named;');
+      (globalThis as any).__Named = Named;
+      const editor = new Editor();
+      editor.source = 'same code';
+      editor.like = new Named({ name: 'card A' });
+      await render(
+        <template>
+          <LiveCard @source={{editor.source}} @like={{editor.like}} />
+        </template>,
+      );
+      await waitUntil(() => shown() === 'card A', { timeout: 4000 });
+
+      editor.like = new Named({ name: 'card B' });
+      await waitUntil(() => shown() === 'card B', { timeout: 4000 });
+      assert.strictEqual(problem(), '', 'nothing is wrong');
+      delete (globalThis as any).__Named;
+    });
+
+    test('a module the code only mentions doesn’t stop the card', async function (assert) {
+      restore();
+      restore = compileWith(
+        (source) => `// require("./removed-helper")\n${compile(source)}`,
+      );
+      await render(<template><LiveCard @source='draws' /></template>);
+      await waitUntil(() => shown() === 'draws', { timeout: 4000 });
+      assert.strictEqual(problem(), '', 'nothing is wrong');
     });
   });
 }
