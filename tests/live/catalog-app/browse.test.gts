@@ -68,6 +68,7 @@ const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
 const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
 const heroCatalogId = `${testDestinationRealmURL}hero-catalog`;
+const heroListingIds = [authorListingId, personListingId, clipListingId];
 const threeExampleIds = [
   `${nonCatalogRealmURL}author/Author/example`,
   `${nonCatalogRealmURL}blog-post/BlogPost/example`,
@@ -167,6 +168,31 @@ export function runTests() {
                 },
               },
             },
+            // Catalogs with 1, 2 and 3 listings in their hero.
+            ...Object.fromEntries(
+              heroListingIds.map((_, i) => [
+                `hero-catalog-${i + 1}.json`,
+                {
+                  data: {
+                    type: 'card',
+                    relationships: Object.fromEntries(
+                      heroListingIds
+                        .slice(0, i + 1)
+                        .map((id, j) => [
+                          `featured.${j}`,
+                          { links: { self: id } },
+                        ]),
+                    ),
+                    meta: {
+                      adoptsFrom: {
+                        module: `${catalogRealmURL}catalog-app/catalog`,
+                        name: 'Catalog',
+                      },
+                    },
+                  },
+                },
+              ]),
+            ),
             // Lives outside the mock catalog realm so the gallery counts there
             // stay as they are.
             'Listing/three-examples.json': {
@@ -927,6 +953,98 @@ export function runTests() {
     });
 
     module('catalog hero', function () {
+      for (let count of [1, 2, 3]) {
+        test(`a slide shows at every moment with ${count} in the hero`, async function (assert) {
+          await visitOperatorMode({
+            stacks: [[{ id: `${heroCatalogId}-${count}`, format: 'isolated' }]],
+          });
+          await waitFor(`[data-test-hero-slide="${count - 1}"]`);
+          let slides = [
+            ...document.querySelectorAll('[data-test-hero-slide]'),
+          ] as HTMLElement[];
+          assert.strictEqual(slides.length, count);
+
+          let animations = slides.flatMap((slide) => slide.getAnimations());
+          assert.strictEqual(
+            animations.length,
+            count === 1 ? 0 : count,
+            'the slides rotate only when there are several',
+          );
+          animations.forEach((animation) => animation.pause());
+          let faintest = 1;
+          let shown = new Set<number>();
+          let mismatched: string[] = [];
+          let wrongControls: string[] = [];
+          for (let ms = 0; ms < count * 4000; ms += 100) {
+            animations.forEach((animation) => (animation.currentTime = ms));
+            let opacities = slides.map((slide) =>
+              Number(getComputedStyle(slide).opacity),
+            );
+            faintest = Math.min(faintest, Math.max(...opacities));
+            opacities.forEach((opacity, i) => opacity === 1 && shown.add(i));
+            slides.forEach((slide, i) => {
+              let isVisible = getComputedStyle(slide).visibility === 'visible';
+              if (isVisible !== opacities[i]! > 0) {
+                mismatched.push(`slide ${i} at ${ms}ms`);
+              }
+            });
+            let reachable = slides.flatMap((slide, i) => {
+              let button = slide.querySelector(
+                '[data-test-listing-fitted-remix]',
+              )!;
+              return getComputedStyle(button).visibility === 'visible'
+                ? [i]
+                : [];
+            });
+            let clearest = opacities.indexOf(Math.max(...opacities));
+            if (reachable.length !== 1 || reachable[0] !== clearest) {
+              wrongControls.push(`slides ${reachable} at ${ms}ms`);
+            }
+          }
+          assert.deepEqual(
+            mismatched,
+            [],
+            'a slide is out of the tab order exactly when it is not seen',
+          );
+          assert.deepEqual(
+            wrongControls,
+            [],
+            'only the slide that is seen best has buttons to focus',
+          );
+          assert.true(
+            faintest >= 0.5,
+            `the stage is never empty (its most visible slide is at least ${faintest} opaque)`,
+          );
+          assert.strictEqual(shown.size, count, 'every slide gets a turn');
+        });
+      }
+
+      test('the rotation can be paused and resumed', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: `${heroCatalogId}-2`, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-hero-pause]');
+        let slide = '[data-test-hero-slide="0"]';
+        assert
+          .dom('[data-test-hero-pause]')
+          .hasAria('label', 'Pause slideshow');
+        assert.dom(slide).hasStyle({ animationPlayState: 'running' });
+
+        await click('[data-test-hero-pause]');
+        assert.dom(slide).hasStyle({ animationPlayState: 'paused' });
+
+        await click('[data-test-hero-pause]');
+        assert.dom(slide).hasStyle({ animationPlayState: 'running' });
+      });
+
+      test('a hero with one listing has no pause control', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: `${heroCatalogId}-1`, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-hero-slide="0"]');
+        assert.dom('[data-test-hero-pause]').doesNotExist();
+      });
+
       // The page shows stored HTML until the app has started, and a click on a
       // button there does nothing. A link works in both.
       test('"View details" is a link to the listing, and a click opens it on the stack', async function (assert) {

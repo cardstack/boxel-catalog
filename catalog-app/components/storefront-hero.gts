@@ -2,6 +2,8 @@ import GlimmerComponent from '@glimmer/component';
 import { on } from '@ember/modifier';
 import { BoxelButton } from '@cardstack/boxel-ui/components';
 import { Image } from '@cardstack/pretui/components/image';
+import PauseIcon from '@cardstack/boxel-icons/pause';
+import PlayIcon from '@cardstack/boxel-icons/play';
 import { htmlSafe } from '@ember/template';
 import { CardDef, CardContext, openableURLOf } from '@cardstack/base/card-api';
 
@@ -199,7 +201,10 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
         </div>
 
         {{#if this.hasSpotlights}}
-          <div class='stage {{if this.isRotating "rotating"}}'>
+          <div
+            class='stage {{if this.isRotating "rotating"}}'
+            data-slide-count={{this.spotlights.length}}
+          >
             {{#each this.spotlights as |listing index|}}
               <HeroSpotlightSlide
                 @listing={{listing}}
@@ -207,6 +212,30 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
                 @context={{@context}}
               />
             {{/each}}
+            {{#if this.isRotating}}
+              {{! A checkbox, not a button: CSS alone reads it, so it also works
+                  in the stored HTML a page shows until the app has started,
+                  which has no handlers. }}
+              <div class='rotation-toggle'>
+                <input
+                  type='checkbox'
+                  aria-label='Pause slideshow'
+                  data-test-hero-pause
+                />
+                <PauseIcon
+                  class='pause-icon'
+                  width='16'
+                  height='16'
+                  aria-hidden='true'
+                />
+                <PlayIcon
+                  class='play-icon'
+                  width='16'
+                  height='16'
+                  aria-hidden='true'
+                />
+              </div>
+            {{/if}}
           </div>
         {{/if}}
       </div>
@@ -227,31 +256,61 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
           opacity: 0.85;
         }
       }
-      @keyframes hslide {
-        0% {
-          opacity: 0;
-          transform: scale(1.04);
-          pointer-events: none;
-        }
-        4% {
+      /* Each slide holds the stage for 4s of a cycle of 4s per slide, and fades
+         out over the 0.48s in which the next one fades in, so the stage is
+         never empty. A hidden slide is out of the tab order. During a fade both
+         slides are visible, so only the clearer one's controls are: a custom
+         property can't fade, and switches as the two opacities cross. A
+         keyframe's percentage can't be computed, so each slide count has its
+         own. */
+      @keyframes hslide-2 {
+        0%,
+        44% {
           opacity: 1;
           transform: scale(1);
           pointer-events: auto;
+          visibility: visible;
+          --hover-controls-visibility: visible;
         }
-        29% {
-          opacity: 1;
-          transform: scale(1);
-          pointer-events: auto;
-        }
-        33% {
+        50%,
+        94% {
           opacity: 0;
           transform: scale(1.04);
           pointer-events: none;
+          visibility: hidden;
+          --hover-controls-visibility: hidden;
         }
         100% {
+          opacity: 1;
+          transform: scale(1);
+          pointer-events: auto;
+          visibility: visible;
+          --hover-controls-visibility: visible;
+        }
+      }
+      @keyframes hslide-3 {
+        0%,
+        29.333% {
+          opacity: 1;
+          transform: scale(1);
+          pointer-events: auto;
+          visibility: visible;
+          --hover-controls-visibility: visible;
+        }
+        33.333%,
+        96% {
           opacity: 0;
           transform: scale(1.04);
           pointer-events: none;
+          visibility: hidden;
+          --hover-controls-visibility: hidden;
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+          pointer-events: auto;
+          visibility: visible;
+          --hover-controls-visibility: visible;
         }
       }
       .hero {
@@ -396,20 +455,63 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
         inset: 0;
       }
       .stage.rotating .slide {
-        opacity: 0;
-        animation: hslide 12s infinite;
-      }
-      .stage.rotating .slide:nth-child(1) {
-        animation-delay: 0s;
+        animation: hslide-3 12s infinite;
       }
       .stage.rotating .slide:nth-child(2) {
-        animation-delay: -4s;
-      }
-      .stage.rotating .slide:nth-child(3) {
         animation-delay: -8s;
       }
-      .stage.rotating:hover .slide {
+      .stage.rotating .slide:nth-child(3) {
+        animation-delay: -4s;
+      }
+      .stage[data-slide-count='2'] .slide {
+        animation-name: hslide-2;
+        animation-duration: 8s;
+      }
+      .stage[data-slide-count='2'] .slide:nth-child(2) {
+        animation-delay: -4s;
+      }
+      /* Keyboard focus holds the rotation too, so the slide it is on can't be
+         hidden under it. */
+      .stage.rotating:has(.rotation-toggle input:checked) .slide,
+      .stage.rotating:has(.slide :focus-visible) .slide {
         animation-play-state: paused;
+      }
+      /* A touch screen keeps :hover on the last thing tapped, which would hold
+         the rotation after it is resumed. */
+      @media (hover: hover) {
+        .stage.rotating:hover .slide {
+          animation-play-state: paused;
+        }
+      }
+      .rotation-toggle {
+        position: absolute;
+        right: var(--boxel-sp-xs);
+        bottom: var(--boxel-sp-xs);
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background: var(--card);
+        color: var(--card-foreground);
+        box-shadow: var(--shadow-sm);
+      }
+      .rotation-toggle:focus-within {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .rotation-toggle input {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .rotation-toggle input:checked ~ .pause-icon,
+      .rotation-toggle input:not(:checked) ~ .play-icon {
+        display: none;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -417,10 +519,8 @@ export default class StorefrontHero extends GlimmerComponent<HeroSignature> {
         .stage.rotating .slide {
           animation: none;
         }
-        .stage.rotating .slide {
-          opacity: 1;
-        }
-        .stage.rotating .slide:not(:first-child) {
+        .stage.rotating .slide:not(:first-child),
+        .rotation-toggle {
           display: none;
         }
       }

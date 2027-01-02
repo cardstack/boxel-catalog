@@ -130,6 +130,8 @@ export default class ListingHoverCard extends GlimmerComponent<Signature> {
         gap: var(--boxel-sp-xs);
         padding: var(--boxel-sp-xs);
         opacity: 0;
+        /* The hero sets this to keep a fading slide's buttons out of reach. */
+        visibility: var(--hover-controls-visibility, inherit);
         transition: opacity 160ms ease;
         pointer-events: none;
       }
