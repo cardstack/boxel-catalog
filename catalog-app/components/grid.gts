@@ -19,7 +19,6 @@ import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
 import { motion } from 'glimmer-motion';
 import { GridMotion } from './grid-motion';
 import ListingFittedSkeleton from './listing-fitted-skeleton';
-import { CardWithHydration } from './card-with-hydration';
 
 interface CardsGridSignature {
   Args: {
@@ -49,10 +48,8 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
     };
   }
 
-  // Tiles start as prerendered HTML with no handlers and turn live on
-  // mouseenter. A click, a tap or Enter can arrive before that, so a tile that
-  // isn't live yet has its buttons run here, and a click anywhere else on it
-  // opens its listing. A live tile's buttons handle their own clicks.
+  // Tiles are prerendered HTML with no handlers, so their buttons run here, and
+  // a click anywhere else on a tile opens its listing.
   openListing = async (cardId: string, event: Event) => {
     let target = event.target as Element;
     let listingAction = target
@@ -75,9 +72,19 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
     await viewListing(this.args.context, cardId);
   };
 
+  // Loads the listing a click would open, so it opens at once. The tile itself
+  // doesn't change. A listing known to be broken isn't asked for again.
+  preloadListing = (cardId: string, isError: boolean) => {
+    if (isError) {
+      return;
+    }
+    void this.args.context?.store.get(cardId);
+  };
+
   <template>
-    {{! @mode is none because CardWithHydration makes a tile live. The default
-        would also swap a tile on focus, which drops the focus. }}
+    {{! @mode is none because a live tile looks the same and does no more. Going
+        live replaces the tile's elements, which restarts its hover styles and
+        drops the focus, and can draw the listing before its name has loaded. }}
     <@context.searchResultsComponent
       @query={{this.searchResultsQuery}}
       @mode='none'
@@ -97,10 +104,19 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
               <li
                 class='{{@selectedView}}-view-container'
                 {{motion id=card.id role='tile'}}
+                {{on
+                  'mouseenter'
+                  (fn this.preloadListing card.id card.isError)
+                }}
                 {{on 'click' (fn this.openListing card.id)}}
                 data-test-card-url={{card.id}}
               >
-                <CardWithHydration @card={{card}} @context={{@context}} />
+                <card.component
+                  class='tile {{if card.isError "instance-error"}}'
+                  data-test-instance-error={{card.isError}}
+                  data-test-cards-grid-item={{card.id}}
+                  data-cards-grid-item={{card.id}}
+                />
               </li>
             {{/each}}
           </ul>
@@ -207,6 +223,28 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
 
       .cards :deep(.field-component-card.fitted-format) {
         height: 100%;
+      }
+
+      .tile {
+        container-name: fitted-card;
+        container-type: size;
+      }
+      .tile:hover {
+        outline: 1px solid var(--primary);
+      }
+      .instance-error {
+        position: relative;
+      }
+      .instance-error::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background-color: color-mix(
+          in srgb,
+          var(--destructive) 10%,
+          transparent
+        );
       }
 
       .no-results {
