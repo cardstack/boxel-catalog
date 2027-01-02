@@ -7,7 +7,7 @@
       "cardInfo": {
         "name": null,
         "summary": null,
-        "cardThumbnailURL": "../outputs/little-voices.png",
+        "cardThumbnailURL": "../ListingThumbnails/little-voices.webp",
         "notes": null
       }
     },
@@ -79,7 +79,7 @@
       },
       "cardInfo.cardThumbnail": {
         "links": {
-          "self": "../outputs/little-voices.png"
+          "self": "../ListingThumbnails/little-voices.webp"
         }
       },
       "specs.4": {
