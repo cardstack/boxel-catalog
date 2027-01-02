@@ -332,8 +332,13 @@ class Replay extends Component<typeof Ghostwriter> {
     return Number(this.position);
   }
   pickSpeed = (v: string) => this.clock.setSpeed(Number(v));
-  pickView = (v: string) =>
-    v === 'card' ? this.showCard() : (this.view = v as View);
+  pickView = (v: string) => {
+    if (v === 'card') return this.showCard();
+    // back to an edit: the clock may have been started from the code view, and
+    // would play the saved code beside a card that runs the edit
+    if (v === 'both' && this.draft !== null) this.clock.pause();
+    this.view = v as View;
+  };
   // playing or scrubbing from the card alone goes back to the code
   leaveCard() {
     if (this.view === 'card') this.view = 'code';

@@ -160,6 +160,7 @@ export function runTests() {
 
     test('side by side runs the code, then lets it be edited', async function (assert) {
       const restore = compileWith(() => '');
+      const restoreMotion = motionPreference(false);
       try {
         const card = new Ghostwriter({
           code: CODE,
@@ -184,6 +185,7 @@ export function runTests() {
         assert.dom('[data-ots-live]').exists('replaying stays side by side');
         assert.dom('[data-ots-play]').hasAttribute('aria-label', 'Pause');
       } finally {
+        restoreMotion();
         restore();
       }
     });
