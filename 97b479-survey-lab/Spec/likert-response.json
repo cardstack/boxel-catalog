@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Summary\n\nOne person's answers to a Likert Question: for each statement, where the AI placed their words, where they moved the marker, and where they ended up, with a readout across all statements.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `question` | link to the Likert Question |\n| `respondent` | who answered |\n| `takenAt` | when |\n| `items` | JSON: each statement with the answer text and the AI, self and final positions |\n| `readout` | JSON: the overall readout |\n| `summary` | a short summary the interviewer reads |\n\n## Import\n\n```ts\nimport { LikertResponse } from './likert-response';\n```\n\n## Linking to it from another card\n\n```ts\n@field response = linksTo(() => LikertResponse);\n```\n\n```hbs\n<@fields.response @format='fitted' />\n```\n\n## Using it\n\nCreated by a Likert Question when someone saves their answers. Open it to see each statement on its strip. Study Analysis reads these to compare people.",
+      "ref": {
+        "module": "../likert-response",
+        "name": "LikertResponse"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Scale response",
+      "cardDescription": "One person's answers to a Scale question.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Summary\n\nAn interviewer participants can pick: a name, a manner, four style dials and a portrait. The AI interviewer in an Interview uses these to set its voice. With a Living Portrait linked, it talks beside the chat.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `name` | the name they introduce themselves by |\n| `persona` | their manner, in a few sentences |\n| `portrait` | a picture of them (a path relative to this card, or an image URL) |\n| `livingPortrait` | the address of a Living Portrait card that talks beside the chat |\n| `warmth` | style dial, 1 to 5 |\n| `humour` | style dial, 1 to 5 |\n| `length` | 1 = a few words … 5 = chatty |\n| `formality` | style dial, 1 to 5 |\n\n## Import\n\n```ts\nimport { Interviewer, Avatar } from './interviewer';\n```\n\n## Linking to it from another card\n\n```ts\n@field interviewer = linksTo(() => Interviewer);\n```\n\n```hbs\n<@fields.interviewer @format='fitted' />\n```\n\n## Using it\n\n1. Give them a name and a persona, then set the four dials.\n2. Add a portrait, or link a Living Portrait for a talking face.\n3. List them on an Interview Brief so participants can choose who interviews them.",
+      "ref": {
+        "module": "../interviewer",
+        "name": "Interviewer"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Interviewer",
+      "cardDescription": "An interviewer people can pick: a name, a manner, style dials (warmth, humour, length, formality) and a talking portrait.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Summary\n\nA scale question people answer in their own words. The AI places each answer on an agree/disagree scale, or on a ladder of concrete examples, and the person drags the marker to fine-tune it. Saving creates a Likert Response.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `title` | the question's name in the study |\n| `brief` | what whoever asks wants to learn; the interviewer reads it |\n| `questions` | the statements to answer, each a `ScaleItem` with `text`, `scale` (`agree`, the default, or `ladder`) and, for a ladder, `rungs` (one per line, lowest first) |\n\n## Import\n\n```ts\nimport { LikertQuestion, ScaleItem } from './likert-question';\n```\n\n## Linking to it from another card\n\n```ts\n@field question = linksTo(() => LikertQuestion);\n```\n\n```hbs\n<@fields.question @format='fitted' />\n```\n\n## Using it\n\n1. Add one `ScaleItem` per statement.\n2. Use `ladder` with concrete rungs when \"agree\" is too vague (e.g. how often, how much).\n3. Add it to an Interview Brief's tools, or open it directly. Placing answers uses AI credits.",
+      "ref": {
+        "module": "../likert-question",
+        "name": "LikertQuestion"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Scale",
+      "cardDescription": "Answer in your own words; the AI places you on the scale, or on a ladder of concrete examples, and you fine-tune it.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

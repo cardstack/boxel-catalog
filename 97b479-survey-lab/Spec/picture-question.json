@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Summary\n\nA projective picture task, in two modes. In **describe**, people describe something (\"a place that feels like you\"), the AI draws it, and they change the drawing until it feels right. In **react**, they're shown an open scene and say what is going on.\n\nEach answer is saved as a **Picture It Response** with the final image and a summary.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `title` | the question's name in the study |\n| `brief` | what whoever asks wants to learn; the interviewer reads it |\n| `mode` | `describe` or `react` |\n| `prompt` | describe: what to describe |\n| `subject` | describe: what the picture is of, for the drawing |\n| `look` | `photo`, `illustration`, `ui` or `abstract` |\n| `edits` | describe: how many changes they may make (0 to 4, default 2) |\n| `editPrompt` | describe: the nudge to change it |\n| `seed` | react: the open scene to draw |\n| `seedImage` | react: a picture to show instead |\n| `questions` | react: one to three questions, one per line |\n\n## Import\n\n```ts\nimport { PictureQuestion, PictureResponse } from './picture';\n```\n\n## Linking to it from another card\n\n```ts\n@field question = linksTo(() => PictureQuestion);\n```\n\n```hbs\n<@fields.question @format='fitted' />\n```\n\n## Using it\n\n1. Pick a mode and fill in its fields.\n2. Add it to an Interview Brief's tools, or open it to try it. Each drawing uses AI credits.",
+      "ref": {
+        "module": "../picture",
+        "name": "PictureQuestion"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Picture it",
+      "cardDescription": "A projective picture task: describe something and change the AI's drawing until it feels right, or say what is going on in an open picture.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

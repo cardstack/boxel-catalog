@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Summary\n\nPeople watch a video. With the camera on, gaze and expression are read on the device (no face picture is kept or sent), measured against their own resting face. Afterwards the AI asks a few questions about the moments that stood out. Each viewing is saved as a Video Response.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `title` | the question's name in the study |\n| `brief` | what whoever asks wants to learn; the interviewer reads it |\n| `videoFile` | the video, as a path relative to this card, e.g. `../Videos/clip.mp4` |\n\n## Import\n\n```ts\nimport { VideoQuestion } from './video-question';\n```\n\n## Linking to it from another card\n\n```ts\n@field question = linksTo(() => VideoQuestion);\n```\n\n```hbs\n<@fields.question @format='fitted' />\n```\n\n## Using it\n\n1. Put the video in the workspace and set `videoFile` to its relative path.\n2. Add it to an Interview Brief's tools, or open it to watch. The camera is optional and asks first. The follow-up questions use AI credits.",
+      "ref": {
+        "module": "../video-question",
+        "name": "VideoQuestion"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Watch it",
+      "cardDescription": "Watch a video; with the camera on, gaze and expression are read on the device. Then a few questions about the moments that stood out.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

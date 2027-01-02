@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Summary\n\nA ranking built from quick this-or-that picks. People choose between two items at a time, and the card fits a ranking from the picks and notes which pairs were hard to call. Items can be text or pictures.\n\nEach person's answer is saved as a **Duels Response** card that links back to the question (`question`) and holds `respondent`, `takenAt`, the raw `data` as JSON and a one-line `summary` the interviewer reads. The study's analysis reads those responses. Study Analysis pools picks across people into one ranking.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `title` | the question's name in the study |\n| `brief` | what whoever asks wants to learn; the interviewer reads it |\n| `prompt` | the this-or-that question, e.g. \"Which matters more to you?\" |\n| `items` | the items to rank, one per line |\n| `media` | JSON mapping an item to `{ image, video }` for picture items |\n\n## Import\n\n```ts\nimport { DuelsQuestion, DuelsResponse } from './duels';\n```\n\n## Linking to it from another card\n\n```ts\n@field question = linksTo(() => DuelsQuestion);\n```\n\n```hbs\n<@fields.question @format='fitted' />\n```\n\n## Using it\n\n1. Write the prompt and one item per line (5 to 8 works well).\n2. Add pictures in `media` if the items are visual.\n3. Add it to an Interview Brief's tools, or open it to try a round.",
+      "ref": {
+        "module": "../duels",
+        "name": "DuelsQuestion"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "This or that",
+      "cardDescription": "A ranking made of quick this-or-that picks, with the pairs that were hard to call. Items can be pictures.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

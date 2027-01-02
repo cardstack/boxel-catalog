@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Summary\n\nUnprompted recall first, then prompted: people say what they remember before seeing a list, then see only the options they didn't name. That separates what stuck from what's merely recognised.\n\nEach person's answer is saved as a **Recall Response** card that links back to the question (`question`) and holds `respondent`, `takenAt`, the raw `data` as JSON and a one-line `summary` the interviewer reads. The study's analysis reads those responses.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `title` | the question's name in the study |\n| `brief` | what whoever asks wants to learn; the interviewer reads it |\n| `prompt` | the from-memory question |\n| `options` | the full list, one per line |\n\n## Import\n\n```ts\nimport { RecallQuestion, RecallResponse } from './recall';\n```\n\n## Linking to it from another card\n\n```ts\n@field question = linksTo(() => RecallQuestion);\n```\n\n```hbs\n<@fields.question @format='fitted' />\n```\n\n## Using it\n\n1. Write the from-memory question and the full list.\n2. Add it to an Interview Brief's tools, or open it directly.",
+      "ref": {
+        "module": "../recall",
+        "name": "RecallQuestion"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Off the top of your head",
+      "cardDescription": "Unprompted recall first, then only the options they didn't name.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

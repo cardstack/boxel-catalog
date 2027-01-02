@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Summary\n\nOne person's viewing of a Video Question: attention and expression per quarter second (when the camera was on), the follow-up questions and answers, and a readout.\n\n## Fields\n\n| Field | What it holds |\n| -- | -- |\n| `question` | link to the Video Question |\n| `respondent` | who watched |\n| `takenAt` | when |\n| `camera` | whether the camera was on |\n| `calibrated` | whether gaze calibration was done |\n| `duration` | video length in seconds |\n| `bins` | JSON: readings per quarter second |\n| `followUps` | JSON: the questions and answers |\n| `readout` | JSON: the readout |\n| `summary` | a short summary the interviewer reads |\n\n## Import\n\n```ts\nimport { VideoResponse } from './video-response';\n```\n\n## Linking to it from another card\n\n```ts\n@field response = linksTo(() => VideoResponse);\n```\n\n```hbs\n<@fields.response @format='fitted' />\n```\n\n## Using it\n\nCreated by a Video Question after someone watches. Open it to see the reaction timeline against the video. Study Analysis compares viewings.",
+      "ref": {
+        "module": "../video-response",
+        "name": "VideoResponse"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Watch it response",
+      "cardDescription": "One person's reactions and answers to a video, with a readout.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
