@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "prompt": "a friendly wooden toy robot standing upright: boxy body, square head with two round eyes, a red antenna ball on top, cylinder arms and legs. One object, centred, three-quarter view from the front left, on a plain light grey studio background, soft even light, product photo",
+      "avoid": "text, people, other objects, busy background",
+      "model": "google/gemini-2.5-flash-image",
+      "style": "none",
+      "aspectRatio": "1:1",
+      "referenceUse": "style",
+      "size": null,
+      "creativity": null,
+      "seed": null,
+      "lastRun": "Nano Banana · 1:1 · 10s",
+      "newEachRun": false,
+      "madeFrom": "[\"a friendly wooden toy robot standing upright: boxy body, square head with two round eyes, a red antenna ball on top, cylinder arms and legs. One object, centred, three-quarter view from the front left, on a plain light grey studio background, soft even light, product photo\",\"text, people, other objects, busy background\",\"google/gemini-2.5-flash-image\",\"none\",\"1:1\",null,null,null,\"\",\"style\"]",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/image-generator",
+        "name": "ImageGenerator"
+      }
+    },
+    "relationships": {
+      "image": {
+        "links": {
+          "self": "../../../generated/a-friendly-wooden-toy-robot-standing-upr.png"
+        }
+      },
+      "gallery.0": {
+        "links": {
+          "self": "../../../generated/a-friendly-wooden-toy-robot-standing-upr.png"
+        }
+      }
+    }
+  }
+}

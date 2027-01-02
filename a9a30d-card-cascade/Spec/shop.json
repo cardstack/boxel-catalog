@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Shop\n\nA shop front with an awning. Crates arrive on its shelf and sell over time for coins.\n\n- Hover it to set its **price**: dearer sells slower but earns more.\n- The **Ledger** adds up what every shop on the page has earned.",
+      "ref": {
+        "module": "../examples/supply-chain",
+        "name": "Shop"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Shop",
+      "cardDescription": "A shop front that sells crates for coins at the price you set."
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../samples/fruit-run/Shop/harbour-market"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

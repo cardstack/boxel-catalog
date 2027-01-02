@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Command\n\nA pill-shaped step that runs one Boxel host command. Pick the command from the dropdown; its inputs and outputs become ports.",
+      "ref": {
+        "module": "../command-node",
+        "name": "Command"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Command",
+      "cardDescription": "A small step that runs a Boxel command: get, find, copy or save cards; read, write or download files."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

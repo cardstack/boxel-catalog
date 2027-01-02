@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Card Type\n\nPick a type; its fields come out as a JSON schema, for an AI Action in fields mode or for New Card.",
+      "ref": {
+        "module": "../examples/card-type",
+        "name": "CardType"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Card Type",
+      "cardDescription": "A card type and its fields, as a schema the next step can fill."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

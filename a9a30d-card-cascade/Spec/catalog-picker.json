@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Catalog Picker\n\nThe board's add-card panel, opened by double-clicking the board or pressing **+ Catalog**. It searches the Boxel catalog's Specs like a node library: type a few words and matching card types come first by title (exact, then starts with, then contains).\n\nCatalog cards can't be written to, so picking one makes a **new card of that type in this workspace**, filled in from the catalog's own example, in the board's folder. It then goes on the board, where its fields become ports.\n\nIt also has a quick tab for the board's own steps and commands (`quick`, `onQuick`). The module exports `CatalogPicker`, plus `cardFromCatalog`, `entryOf` and `rankByTitle` for code that wants the same search or the same \"make one here\" step.",
+      "ref": {
+        "module": "../catalog-picker",
+        "name": "CatalogPicker"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Catalog Picker",
+      "cardDescription": "The board's add-card panel: quick steps, commands and catalog card types."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

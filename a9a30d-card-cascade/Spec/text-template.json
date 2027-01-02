@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Text Template\n\nFills words into a sentence. Write a `template` with `{a}`, `{b}`, `{c}` and `{d}` in it, wire words into `a` to `d`, and `text` is the sentence with them filled in. It updates as soon as an input changes, with no run needed.\n\nIt's useful for building a prompt for an AI step from several upstream answers, such as \"Write a {a} poem about {b} for {c}\".",
+      "ref": {
+        "module": "../examples/text-template",
+        "name": "TextTemplate"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Text Template",
+      "cardDescription": "Fills words into a sentence: {a}, {b}, {c}, {d}."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

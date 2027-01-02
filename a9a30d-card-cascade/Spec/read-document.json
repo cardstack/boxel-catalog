@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Read Document\n\nTurns a file into text for the next step to read. Wire in `file` (a Word `.docx`, an Excel `.xlsx`, or plain `.md`, `.txt`, `.csv`, `.tsv` or `.json`) and it fills `text`.\n\nEverything is read in the browser. A `.docx` or `.xlsx` is unpacked from its zip with the browser's own inflater, so nothing is sent anywhere to be read. A spreadsheet comes out with a heading per sheet and one line per row, with cells separated by tabs.",
+      "ref": {
+        "module": "../examples/documents",
+        "name": "ReadDocument"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Read Document",
+      "cardDescription": "Reads a file (Word, Excel, Markdown, text, CSV) into text."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

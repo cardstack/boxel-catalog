@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Break Down (command)\n\nGiven a card, builds a board of the cards it is made of, wired the way they fit together. Used by the board's Break down button and the Card Cascade skill.",
+      "ref": {
+        "module": "../commands/break-down",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "Break Down",
+      "cardDescription": "Lays out the cards a card is made of, as a board."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

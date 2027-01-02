@@ -1,0 +1,134 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Poster for a bakery",
+      "view": "advanced",
+      "nodes": [
+        {
+          "key": "notes",
+          "label": "Bakery notes",
+          "x": 0,
+          "y": 120,
+          "w": 360,
+          "h": 300,
+          "format": null,
+          "scale": null,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "ask",
+          "label": "Write a poster prompt",
+          "x": 560,
+          "y": 60,
+          "w": 400,
+          "h": 460,
+          "format": null,
+          "scale": null,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "poster",
+          "label": "Poster",
+          "x": 1160,
+          "y": 0,
+          "w": 420,
+          "h": 600,
+          "format": null,
+          "scale": null,
+          "stage": false,
+          "ports": null,
+          "note": null,
+          "explain": null,
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        }
+      ],
+      "wires": [
+        {
+          "from": "notes",
+          "fromPort": "text",
+          "to": "ask",
+          "toPort": "input",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "ask",
+          "fromPort": "answer",
+          "to": "poster",
+          "toPort": "prompt",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        }
+      ],
+      "liveWires": false,
+      "wireStyle": null,
+      "sketch": false,
+      "fresh": false,
+      "runningAt": null,
+      "about": null,
+      "activity": [],
+      "truckSize": null,
+      "truckSpeed": null,
+      "background": null,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../card-cascade",
+        "name": "CardCascade"
+      }
+    },
+    "relationships": {
+      "nodes.0.card": {
+        "links": {
+          "self": "../TextCard/notes"
+        }
+      },
+      "nodes.1.card": {
+        "links": {
+          "self": "../AiAction/poster-prompt"
+        }
+      },
+      "nodes.2.card": {
+        "links": {
+          "self": "../ImageGenerator/poster"
+        }
+      }
+    }
+  }
+}

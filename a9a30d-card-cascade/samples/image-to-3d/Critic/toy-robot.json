@@ -1,0 +1,48 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "passMark": 0.8,
+      "subject": "a friendly wooden toy robot standing upright: boxy body, square head with two round eyes, a red antenna ball on top, cylinder arms and legs. One object, centred, three-quarter view from the front left, on a plain light grey studio background, soft even light, product photo",
+      "score": 0.62,
+      "focus": "camera",
+      "feedback": "Focus: camera\n- Lower camera elevation angle by roughly 20 degrees toward eye level.\n- Adjust camera framing closer to match the reference view.\nKeep: Basic assembly of head, torso, limbs, and antenna is clearly recognisable.",
+      "scores": {
+        "silhouette": 0.6,
+        "proportions": 0.58,
+        "placement": 0.62,
+        "colour": 0.65,
+        "detail": 0.55
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "criteria": "You review a 3D reconstruction against the photo it was built from (img2threejs-style review).\nThe work is a picture of a simple model made of primitive shapes on a plain floor: ignore the background, lighting, and fine texture. Judge shape and colour.\nScore each of: silhouette, proportions, placement (are the parts where they should be), colour, detail.\n0.9 = clearly the same object at a glance; 0.7 = recognisable with visible mistakes; 0.4 = rough; 0.1 = unrelated.\nFor the focus, choose the first of these that is clearly wrong: camera, silhouette, proportions, placement, colour, detail.\nEach fix names the part(s) and the change, with numbers where you can (\"make 'body' about 30% taller\").",
+      "work": null,
+      "against": null,
+      "aiModel": null,
+      "by": "Gemini 3.8 Flash"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/critic",
+        "name": "Critic"
+      }
+    },
+    "relationships": {
+      "reference": {
+        "links": {
+          "self": "../../../generated/a-friendly-wooden-toy-robot-standing-upr.png"
+        }
+      },
+      "picture": {
+        "links": {
+          "self": "../../../renders/wooden-toy-robot-round-4-1.png"
+        }
+      }
+    }
+  }
+}

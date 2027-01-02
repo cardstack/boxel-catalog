@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Station Kiosk",
+      "awning": "#c2412d",
+      "shelfSize": 25,
+      "demand": 0.7,
+      "shelf": 10,
+      "sold": 0,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "price": null,
+      "earned": 0
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/supply-chain",
+        "name": "Shop"
+      }
+    }
+  }
+}

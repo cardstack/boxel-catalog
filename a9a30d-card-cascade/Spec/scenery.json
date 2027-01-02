@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Scenery\n\nLandscape for a board, drawn from above to match the game pieces: a stand of trees, a pond, crop rows, a barn, a windmill, a fence, hay bales, flowers, rocks, grazing sheep or cows, or cloud shadows drifting over everything. It has no ports and changes nothing; it's only there to make a board look like a place.",
+      "ref": {
+        "module": "../examples/scenery",
+        "name": "Scenery"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Scenery",
+      "cardDescription": "Set dressing for a board: trees, ponds, fields, barns, animals, clouds."
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../samples/fruit-run/Scenery/farm-barn"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

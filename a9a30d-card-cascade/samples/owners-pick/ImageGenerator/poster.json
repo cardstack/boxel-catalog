@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "model": "google/gemini-3.1-flash-image",
+      "style": "illustration",
+      "aspectRatio": "3:4",
+      "size": "1K",
+      "creativity": 0.7,
+      "seed": 11,
+      "referenceUse": "asis",
+      "prompt": "A warm, hand-illustrated gouache poster for Dawn & Crumb, a tiny corner bakery at sunrise, with the words \"Warm loaves, local coffee\" printed large across the top.",
+      "avoid": null,
+      "lastRun": "Nano Banana 2 · 3:4 · seed 11 · 12s",
+      "newEachRun": false,
+      "madeFrom": "[\"A warm, hand-illustrated gouache poster for Dawn & Crumb, a tiny corner bakery at sunrise, with the words \\\"Warm loaves, local coffee\\\" printed large across the top.\",null,\"google/gemini-3.1-flash-image\",\"illustration\",\"3:4\",\"1K\",0.7,11,\"\",\"asis\"]",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/image-generator",
+        "name": "ImageGenerator"
+      }
+    },
+    "relationships": {
+      "image": {
+        "links": {
+          "self": "../../../generated/a-warm-hand-illustrated-gouache-poster-f.png"
+        }
+      },
+      "gallery.0": {
+        "links": {
+          "self": "../../../generated/a-warm-hand-illustrated-gouache-poster-f.png"
+        }
+      }
+    }
+  }
+}

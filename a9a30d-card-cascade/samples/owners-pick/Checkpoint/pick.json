@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "role": "Owner",
+      "person": null,
+      "question": "picks the tagline for the poster.",
+      "mode": "choose",
+      "approves": false,
+      "notes": null,
+      "options": "Fresh bread at dawn\nWarm loaves, local coffee\nSourdough, spice, morning light",
+      "choice": "Warm loaves, local coffee",
+      "yesLabel": null,
+      "noLabel": null,
+      "decision": "chose",
+      "comment": "",
+      "decidedBy": null,
+      "decidedAt": "2026-12-27T12:25:00.000Z",
+      "askedFor": "mp08pc",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/editorial",
+        "name": "Checkpoint"
+      }
+    }
+  }
+}

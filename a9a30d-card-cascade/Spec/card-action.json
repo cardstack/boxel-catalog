@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Card Action\n\nChanges other cards as a step on the board. Wire in one card (`card`) or several (`cards`) and pick what to do in `mode`:\n\n- **set**: write `changes` onto each card, as `field: value` lines or JSON.\n- **action**: run one of the cards' own actions (`action`), passing `payload` as JSON.\n\nIt reports `changed` (for example \"ran archive on 3 of 3\") and the details in `result`. If an action calls an outside service with the person's own key, the run stops and asks them to press the 🔑 button on the card first.",
+      "ref": {
+        "module": "../examples/card-action",
+        "name": "CardAction"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Card Action",
+      "cardDescription": "Changes cards: sets fields on them, or runs their actions."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

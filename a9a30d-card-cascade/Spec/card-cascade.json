@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Card Cascade\n\nA board of cards joined by wires, like a node editor for Boxel cards.\n\n- **Ports:** every field of a card is a port, outputs on the right and inputs on the left. A wire means \"this field's value goes into that field\".\n- **Run:** ▶ Run sends values down the wires in order and lights each step up. Cards that do work (an AI step, a screenshot, a new card) do it when the run reaches them. Each step shows its time and cost, and each run is saved as a Cascade Run card.\n- **Loops:** a wire drawn back up the board repeats everything after it, for up to N rounds or until a card says it passed.\n- **People:** a Checkpoint holds the run until a person approves, answers yes/no, picks one option or types an answer.\n- **Simple and Advanced views:** Simple shows one arrow per pair of cards; Advanced shows every port.\n- **Add cards:** double-click the board for the built-in steps and Boxel commands, or + Catalog for any card type in the catalog.\n- **Break down:** paste a card's link and press Break down to lay out the cards it is made of.\n- **Use this board:** copies a board and its cards into a folder of your own.\n- **The agent:** the Card Cascade skill lets the AI assistant build, wire and explain boards.",
+      "ref": {
+        "module": "../card-cascade",
+        "name": "CardCascade"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Card Cascade",
+      "cardDescription": "The board. Put cards on it, wire one card's field into another's, press Run, and each card does its part in order."
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../samples/bakery-poster/CardCascade/bakery-poster"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../samples/owners-pick/CardCascade/owners-pick"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../samples/image-to-3d/CardCascade/image-to-3d"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

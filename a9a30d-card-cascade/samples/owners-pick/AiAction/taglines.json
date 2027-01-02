@@ -1,0 +1,28 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "mode": "list",
+      "instructions": "Write three different four-word taglines for this bakery's poster. One per line, no numbers or quotes.",
+      "input": "Dawn & Crumb: a tiny corner bakery that opens at 6am. Sourdough, cardamom buns, and coffee from the roaster down the street.",
+      "shape": null,
+      "howMany": null,
+      "webSearch": false,
+      "model": null,
+      "answer": "Fresh bread at dawn\nWarm loaves, local coffee\nSourdough, spice, morning light",
+      "by": "Gemini 4 Hydrogen",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/ai-action",
+        "name": "AiAction"
+      }
+    }
+  }
+}

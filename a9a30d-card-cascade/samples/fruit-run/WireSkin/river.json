@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "River",
+      "shape": "road",
+      "baseColor": "#2f7fc1",
+      "baseWidth": 26,
+      "lineColor": "#bfe6ff",
+      "lineWidth": 2,
+      "dash": "3 14",
+      "background": "#5d8f4e",
+      "vehicle": "\ud83d\udef6",
+      "flipVehicle": true
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../wire-skin",
+        "name": "WireSkin"
+      }
+    }
+  }
+}

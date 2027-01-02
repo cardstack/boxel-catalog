@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Game Master\n\nRuns the world of a game played on a board, the way an AI host runs a show. Every so often it calls an event (a storm slows the orchards, a market day brings crowds to one shop, road works shut a road) and announces it over the board.\n\n- **deck**: a built-in set of events, kinder when you're behind and harder when you're ahead.\n- **ai**: a language model reads the pieces and the score and picks the event; if it can't be reached, it falls back to the deck.\n\nIt never plays for you: it only uses the world's actions, never a player's.",
+      "ref": {
+        "module": "../examples/game-master",
+        "name": "GameMaster"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Game Master",
+      "cardDescription": "Runs the world: calls storms, market days and road works while you play."
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../samples/fruit-run/GameMaster/fruit-run"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

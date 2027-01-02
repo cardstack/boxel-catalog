@@ -1,0 +1,24 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "template": "A warm, hand-illustrated gouache poster for Dawn & Crumb, a tiny corner bakery at sunrise, with the words \"{a}\" printed large across the top.",
+      "a": "Warm loaves, local coffee",
+      "b": null,
+      "c": null,
+      "d": null,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/text-template",
+        "name": "TextTemplate"
+      }
+    }
+  }
+}

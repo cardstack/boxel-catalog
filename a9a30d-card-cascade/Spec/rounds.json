@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Rounds\n\nOne frame per round of a loop (score, feedback, pictures, the version). The best round is shown large: a turning 3D model when the version is a 3D shape, else its picture, else the card.",
+      "ref": {
+        "module": "../examples/rounds",
+        "name": "Rounds"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Rounds",
+      "cardDescription": "Keeps each round of a loop: score, picture, version; shows the best."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

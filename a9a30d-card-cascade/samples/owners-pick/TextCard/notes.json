@@ -1,0 +1,14 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "text": "Dawn & Crumb: a tiny corner bakery that opens at 6am. Sourdough, cardamom buns, and coffee from the roaster down the street."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../text-card",
+        "name": "TextCard"
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Checkpoint\n\nThe run waits here for a person.\n\n- **Approve** (default): asking for changes stops the run.\n- **Yes / No:** the answer goes down the line.\n- **Choose one:** a button per option (the options can come from an earlier step, such as an AI Action's list).\n- **Type an answer:** their words go down the line.\n\nA decision stands until what is asked about changes. The same module holds the AI Review, Email, Approved Posts and Newsletter cards of the editorial example.",
+      "ref": {
+        "module": "../examples/editorial",
+        "name": "Checkpoint"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Checkpoint",
+      "cardDescription": "Holds the run for a person: approve, yes or no, choose one, or type an answer."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Wire Skin\n\nA look for a board's wires, picked from the board's **Cables** menu: cables, roads, rails, rivers or your own. Fields:\n\n- `shape`: `road` or `cable` curves.\n- `baseColor` / `baseWidth`: the wide stroke underneath (asphalt, water, a rail bed). A width of 0 means no base.\n- `lineColor` / `lineWidth` / `dash`: the line on top (`\"12 10\"` for dashes, blank for solid).\n- `background`: the board's background with this skin. Blank keeps the board's own.\n- `vehicle` (an emoji that drives along goods wires instead of the truck) and `flipVehicle` (most emoji face left).\n\nMake a new Wire Skin card in the workspace and it appears in the menu.",
+      "ref": {
+        "module": "../wire-skin",
+        "name": "WireSkin"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Wire Skin",
+      "cardDescription": "How a board's wires look: cables, roads, rails, rivers."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

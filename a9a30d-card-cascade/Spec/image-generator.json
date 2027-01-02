@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Image Generator\n\nPrompt in, picture out. Choose the model, style, aspect ratio, size and seed on the card; a reference picture can be edited, copied for style, or used as the subject. It keeps its picture until the recipe changes.",
+      "ref": {
+        "module": "../examples/image-generator",
+        "name": "ImageGenerator"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Image Generator",
+      "cardDescription": "An AI makes a picture from a prompt, optionally from a reference picture."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

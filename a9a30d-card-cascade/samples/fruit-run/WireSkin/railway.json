@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Railway",
+      "shape": "road",
+      "baseColor": "#6b5a4a",
+      "baseWidth": 16,
+      "lineColor": "#2b2b2b",
+      "lineWidth": 10,
+      "dash": "3 7",
+      "background": "#7a9a5e",
+      "vehicle": "\ud83d\ude82",
+      "flipVehicle": true
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../wire-skin",
+        "name": "WireSkin"
+      }
+    }
+  }
+}

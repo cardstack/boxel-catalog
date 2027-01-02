@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Web Request\n\nAddress in, response out. Keys are kept in a service card, never on the board.",
+      "ref": {
+        "module": "../examples/web-request",
+        "name": "WebRequest"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Web Request",
+      "cardDescription": "Calls a web address (an open API) and gives back what came back."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

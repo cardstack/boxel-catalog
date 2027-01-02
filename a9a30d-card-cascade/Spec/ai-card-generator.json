@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## AI Card Generator\n\nInstructions in, filled-in cards out. It fills field values only; it never writes code.",
+      "ref": {
+        "module": "../examples/ai-card-generator",
+        "name": "AiCardGenerator"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "AI Card Generator",
+      "cardDescription": "An AI fills in new cards of a type from instructions."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

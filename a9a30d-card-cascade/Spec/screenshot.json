@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Screenshot\n\nCard in, picture out. `view` picks the whole card (isolated), the small view (embedded), the tile (fitted) or every view. Each setting is also an input, so an earlier step can decide it.",
+      "ref": {
+        "module": "../examples/screenshot",
+        "name": "Screenshot"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Screenshot",
+      "cardDescription": "Takes a picture of a card: the whole card, its small view, its tile, or every view."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

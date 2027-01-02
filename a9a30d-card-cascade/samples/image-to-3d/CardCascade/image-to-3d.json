@@ -1,0 +1,333 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Image to 3D",
+      "view": "simple",
+      "liveWires": false,
+      "nodes": [
+        {
+          "key": "maker",
+          "label": null,
+          "x": 0,
+          "y": 0,
+          "w": 380,
+          "h": 520,
+          "format": "embedded",
+          "scale": 0.8,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": "Prompt → picture. Later runs keep the picture unless the prompt changes, so the loop always compares against the same photo.",
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "sculptor",
+          "label": null,
+          "x": 480,
+          "y": 0,
+          "w": 360,
+          "h": 470,
+          "format": "embedded",
+          "scale": 0.9,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": "Forge, set to Parts list: the AI rebuilds the picture as simple shapes. Change its Method to Three.js or Babylon.js code, or its AI, right on the card.",
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "render",
+          "label": null,
+          "x": 940,
+          "y": 0,
+          "w": 440,
+          "h": 300,
+          "format": "embedded",
+          "scale": 0.9,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": "Photograph the model from the angle the photo was taken from.",
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "critic",
+          "label": null,
+          "x": 1480,
+          "y": 0,
+          "w": 360,
+          "h": 470,
+          "format": "embedded",
+          "scale": 0.9,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": "Review: score the render against the photo, then pick ONE thing to fix next: camera, silhouette, proportions, placement, colour or detail.",
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "rounds",
+          "label": null,
+          "x": 1940,
+          "y": 0,
+          "w": 560,
+          "h": 400,
+          "format": "embedded",
+          "scale": 0.9,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": "Every round’s picture and score. The best model spins here.",
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "source",
+          "label": null,
+          "x": 0,
+          "y": 640,
+          "w": 400,
+          "h": 440,
+          "format": "embedded",
+          "scale": 0.85,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": "",
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        },
+        {
+          "key": "kept",
+          "label": null,
+          "x": 2600,
+          "y": 0,
+          "w": 420,
+          "h": 440,
+          "format": "embedded",
+          "scale": 0.9,
+          "stage": false,
+          "ports": "wired",
+          "note": null,
+          "explain": "The board's result: “Keep the best as a model” on Rounds saves the best round here. Download it as .glb, or wire its shape into the Forge’s “start from” to carry on from it.",
+          "skip": false,
+          "atEnd": false,
+          "waitsForFiles": false,
+          "once": false,
+          "onClick": null,
+          "frame": null
+        }
+      ],
+      "wires": [
+        {
+          "from": "maker",
+          "fromPort": "image",
+          "to": "sculptor",
+          "toPort": "reference",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "maker",
+          "fromPort": "prompt",
+          "to": "sculptor",
+          "toPort": "subject",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "sculptor",
+          "fromPort": "shape",
+          "to": "render",
+          "toPort": "parts",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "maker",
+          "fromPort": "image",
+          "to": "critic",
+          "toPort": "reference",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "maker",
+          "fromPort": "prompt",
+          "to": "critic",
+          "toPort": "subject",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "render",
+          "fromPort": "render",
+          "to": "critic",
+          "toPort": "picture",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "render",
+          "fromPort": "render",
+          "to": "rounds",
+          "toPort": "picture",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "critic",
+          "fromPort": "score",
+          "to": "rounds",
+          "toPort": "score",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "critic",
+          "fromPort": "feedback",
+          "to": "rounds",
+          "toPort": "feedback",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "sculptor",
+          "fromPort": "shape",
+          "to": "rounds",
+          "toPort": "text",
+          "mode": null,
+          "explain": null,
+          "rounds": null,
+          "until": null,
+          "then": false
+        },
+        {
+          "from": "critic",
+          "fromPort": "feedback",
+          "to": "sculptor",
+          "toPort": "feedback",
+          "mode": "loop",
+          "explain": "The critique goes back to the Forge for another round.",
+          "rounds": 4,
+          "until": "passed",
+          "then": false
+        }
+      ],
+      "activity": [],
+      "wireStyle": null,
+      "truckSize": null,
+      "truckSpeed": null,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "fresh": false,
+      "about": "Adapted from img2threejs’s loop: prompt → picture → parts → render → critique, then back to the Forge until the Critic passes it (80) or 4 rounds are up. Each round costs two AI calls. The agent can take a round: write the parts into the Forge and tick “agent’s turn”.",
+      "runningAt": null,
+      "background": null,
+      "sketch": false
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../card-cascade",
+        "name": "CardCascade"
+      }
+    },
+    "relationships": {
+      "nodes.0.card": {
+        "links": {
+          "self": "../ImageGenerator/toy-robot"
+        }
+      },
+      "nodes.1.card": {
+        "links": {
+          "self": "../Forge/toy-robot-parts"
+        }
+      },
+      "nodes.2.card": {
+        "links": {
+          "self": "../ModelRender/toy-robot"
+        }
+      },
+      "nodes.3.card": {
+        "links": {
+          "self": "../Critic/toy-robot"
+        }
+      },
+      "nodes.4.card": {
+        "links": {
+          "self": "../Rounds/toy-robot"
+        }
+      },
+      "nodes.5.card": {
+        "links": {
+          "self": "../AdaptedFrom/img2threejs"
+        }
+      },
+      "nodes.6.card": {
+        "links": {
+          "self": "../ForgedModel/toy-robot"
+        }
+      }
+    }
+  }
+}

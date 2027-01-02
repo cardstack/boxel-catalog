@@ -1,0 +1,27 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Harbour Market",
+      "awning": "#2f7fc1",
+      "shelfSize": 25,
+      "demand": 0.8,
+      "shelf": 10,
+      "sold": 0,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "price": 3,
+      "earned": 0
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../../examples/supply-chain",
+        "name": "Shop"
+      }
+    }
+  }
+}

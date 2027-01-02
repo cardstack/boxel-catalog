@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Critic\n\nWire in the work (words and/or a picture) and what it should match (words and/or a reference picture), and write the rules in *judge it on*. It gives a score from 0 to 1, one thing to fix next, and `passed` when the score reaches the pass mark. Loop its feedback back to the step that made the work.",
+      "ref": {
+        "module": "../examples/critic",
+        "name": "Critic"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Critic",
+      "cardDescription": "An AI scores work against what it should be and says what to fix; ends a loop when it passes."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Use This Board (command)\n\nCopies a board, its cards and their code into one folder, so it can be changed without touching the original.",
+      "ref": {
+        "module": "../commands/use-board",
+        "name": "default"
+      },
+      "specType": "command",
+      "containedExamples": [],
+      "cardTitle": "Use This Board",
+      "cardDescription": "Copies a board and its cards into a folder of your own."
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
