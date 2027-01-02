@@ -1,0 +1,110 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "events": [
+        {
+          "title": "Film teaser",
+          "date": "2027-02-02",
+          "kind": "meeting"
+        },
+        {
+          "title": "Review teaser",
+          "date": "2027-02-04",
+          "kind": "review"
+        },
+        {
+          "title": "Post teaser",
+          "date": "2027-02-05",
+          "kind": "deadline"
+        },
+        {
+          "title": "Write offer",
+          "date": "2027-02-08",
+          "kind": "meeting"
+        },
+        {
+          "title": "Review offer",
+          "date": "2027-02-10",
+          "kind": "review"
+        },
+        {
+          "title": "Review gift guide",
+          "date": "2027-02-10",
+          "kind": "review"
+        },
+        {
+          "title": "Send newsletter",
+          "date": "2027-02-10",
+          "kind": "deadline"
+        },
+        {
+          "title": "Plan March",
+          "date": "2027-02-10",
+          "kind": "meeting"
+        },
+        {
+          "title": "Post gift guide",
+          "date": "2027-02-11",
+          "kind": "deadline"
+        },
+        {
+          "title": "Post offer",
+          "date": "2027-02-12",
+          "kind": "deadline"
+        },
+        {
+          "title": "Film interview",
+          "date": "2027-02-16",
+          "kind": "meeting"
+        },
+        {
+          "title": "Review interview",
+          "date": "2027-02-18",
+          "kind": "review"
+        },
+        {
+          "title": "Post interview",
+          "date": "2027-02-19",
+          "kind": "deadline"
+        },
+        {
+          "title": "Film how-to",
+          "date": "2027-02-22",
+          "kind": "meeting"
+        },
+        {
+          "title": "Post how-to",
+          "date": "2027-02-25",
+          "kind": "deadline"
+        }
+      ],
+      "cardInfo": {
+        "name": "February content calendar",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "projected": [
+        {
+          "title": "Newsletter",
+          "date": "2027-02-24",
+          "kind": "deadline"
+        }
+      ]
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../calendar-example",
+        "name": "CalendarExample"
+      }
+    }
+  }
+}
