@@ -1,0 +1,31 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "owner": {
+        "links": {
+          "self": "../ReferralPartner/hana-sato"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../funnel-board",
+        "name": "FunnelBoard"
+      }
+    }
+  }
+}

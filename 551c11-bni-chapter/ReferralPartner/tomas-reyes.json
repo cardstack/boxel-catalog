@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Tomás Reyes",
+      "contactSphere": "Construction",
+      "classification": "Kitchen Fitter",
+      "company": "Reyes Joinery",
+      "offers": [
+        "Fitted kitchens",
+        "Bathroom refits"
+      ],
+      "lookingFor": [
+        "Homeowners mid-renovation",
+        "Interior designers"
+      ],
+      "galleryLayout": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      }
+    }
+  }
+}

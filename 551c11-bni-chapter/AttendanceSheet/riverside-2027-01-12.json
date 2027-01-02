@@ -1,0 +1,63 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "meetingDate": "2027-01-12",
+      "takerUserName": null,
+      "marks": [
+        {
+          "status": "Present",
+          "substitute": ""
+        },
+        {
+          "status": "Present",
+          "substitute": ""
+        },
+        {
+          "status": "Present",
+          "substitute": ""
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "chapter": {
+        "links": {
+          "self": "../Chapter/riverside"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      },
+      "marks.0.member": {
+        "links": {
+          "self": "../ReferralPartner/amara-osei"
+        }
+      },
+      "marks.1.member": {
+        "links": {
+          "self": "../ReferralPartner/tomas-reyes"
+        }
+      },
+      "marks.2.member": {
+        "links": {
+          "self": "../ReferralPartner/hana-sato"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../attendance",
+        "name": "AttendanceSheet"
+      }
+    }
+  }
+}
+

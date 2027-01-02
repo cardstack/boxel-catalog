@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Hana Sato",
+      "contactSphere": "Advertising & Marketing",
+      "classification": "Photographer",
+      "company": "Sato Studio",
+      "offers": [
+        "Product photography",
+        "Team portraits"
+      ],
+      "lookingFor": [
+        "Shops launching online",
+        "Restaurants with a new menu"
+      ],
+      "galleryLayout": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      }
+    }
+  }
+}

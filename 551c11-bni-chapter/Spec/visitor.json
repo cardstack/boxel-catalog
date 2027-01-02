@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Visitor\n\nMake one for each person visiting, then link them on the run sheet under `visitors`. The run sheet calls them up by name.\n\n- `profession` and `company`: their business.\n- `invitedBy`: the members who invited them.\n- `visitDate`: the meeting they came to.\n",
+      "ref": {
+        "module": "../visitor",
+        "name": "Visitor"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Visitor",
+      "cardDescription": "A visitor to one meeting: name, business, who invited them and when they came.",
+      "cardInfo": {
+        "name": "Visitor",
+        "summary": "A visitor to one meeting: name, business, who invited them and when they came."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Visitor/priya-nair"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

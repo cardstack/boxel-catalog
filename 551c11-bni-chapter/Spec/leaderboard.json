@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# VCP Leaderboard\n\nCreate one and link it from the chapter. It has nothing to fill in: it reads every funnel board in its workspace, and a name in a deeper stage earns more points.\n",
+      "ref": {
+        "module": "../leaderboard",
+        "name": "Leaderboard"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "VCP Leaderboard",
+      "cardDescription": "Ranks the chapter's members by how far they have moved names down their VCP boards.",
+      "cardInfo": {
+        "name": "VCP Leaderboard",
+        "summary": "Ranks the chapter's members by how far they have moved names down their VCP boards."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Leaderboard/riverside"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

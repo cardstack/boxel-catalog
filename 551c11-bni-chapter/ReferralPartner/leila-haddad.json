@@ -1,0 +1,39 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Leila Haddad",
+      "contactSphere": "Health & Wellness",
+      "classification": "Physiotherapist",
+      "company": "Haddad Physio",
+      "offers": [
+        "Back and neck treatment",
+        "Desk assessments"
+      ],
+      "lookingFor": [
+        "Offices with 20 or more staff",
+        "Amateur runners"
+      ],
+      "galleryLayout": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../referral-partner",
+        "name": "ReferralPartner"
+      }
+    }
+  }
+}

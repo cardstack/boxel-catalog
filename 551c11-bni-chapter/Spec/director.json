@@ -1,0 +1,33 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Director\n\nFill in `name`, `position` and `organisation`, then pick them for a director role on the chapter.\n",
+      "ref": {
+        "module": "../director",
+        "name": "Director"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Director",
+      "cardDescription": "A director from outside the chapter who holds a launch, growth or executive role.",
+      "cardInfo": {
+        "name": "Director",
+        "summary": "A director from outside the chapter who holds a launch, growth or executive role."
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Director/ingrid-holm"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Sofie Lund",
+      "profession": "Interior Designer",
+      "company": "Lund Interiors",
+      "visitDate": "2027-01-05"
+    },
+    "relationships": {
+      "invitedBy.0": {
+        "links": {
+          "self": "../ReferralPartner/tomas-reyes"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/chapter"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../visitor",
+        "name": "Visitor"
+      }
+    }
+  }
+}
