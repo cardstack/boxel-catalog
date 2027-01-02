@@ -1,7 +1,6 @@
 import GlimmerComponent from '@glimmer/component';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
-import { tracked } from '@glimmer/tracking';
 
 import {
   BoxelDropdown,
@@ -9,16 +8,18 @@ import {
   Menu as BoxelMenu,
 } from '@cardstack/boxel-ui/components';
 import { MenuItem } from '@cardstack/boxel-ui/helpers';
+import { IconPlus } from '@cardstack/boxel-ui/icons';
 import CreateWorkspaceCommand from '@cardstack/boxel-host/commands/create-workspace';
+import GetAvailableRealmIdentifiersCommand from '@cardstack/boxel-host/commands/get-available-realm-identifiers';
 import { CardContext } from '@cardstack/base/card-api';
 import { Alert } from '@cardstack/pretui/components/alert';
 import { task } from 'ember-concurrency';
 
 // A failed attempt: the `@name` of the button it ran through, and the
-// workspace it failed for.
+// workspace it failed for. No workspace means that creating one failed.
 export interface ChooseRealmActionFailure {
   action: string;
-  realmName: string;
+  realmName?: string;
 }
 
 interface ChooseRealmActionSignature {
@@ -34,6 +35,10 @@ interface ChooseRealmActionSignature {
     // share it: an attempt through any of them clears the alert on all.
     failure?: ChooseRealmActionFailure;
     onFailureChange?: (failure: ChooseRealmActionFailure | undefined) => void;
+    // The owner holds this too, so that of the buttons sharing it only one runs
+    // the action or creates a workspace at a time.
+    isBusy: boolean;
+    onBusyChange: (isBusy: boolean) => void;
     context?: CardContext;
     size?: 'extra-small';
     hide?: boolean;
@@ -45,7 +50,7 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     if (this.args.writableRealms.length === 0) {
       return this.noWorkspaceOptions;
     }
-    return this.args.writableRealms.map((realm) => {
+    let options = this.args.writableRealms.map((realm) => {
       return new MenuItem({
         label: realm.name,
         action: () => {
@@ -54,6 +59,18 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
         iconURL: realm.iconURL ?? '/default-realm-icon.png',
       });
     });
+    if (this.args.context?.commandContext) {
+      options.push(
+        new MenuItem({
+          label: 'New workspace',
+          action: () => {
+            this.createWorkspace.perform({ thenRunAction: true });
+          },
+          icon: IconPlus,
+        }),
+      );
+    }
+    return options;
   }
 
   // With no workspace to write to, the menu says so and offers to create one,
@@ -79,25 +96,53 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     return options;
   }
 
-  @tracked createWorkspaceFailed = false;
-
   // The host names the new workspace and opens it.
-  createWorkspace = task(async () => {
-    let commandContext = this.args.context?.commandContext;
-    if (!commandContext) {
+  createWorkspace = task(async (opts?: { thenRunAction?: boolean }) => {
+    let { name, context, onFailureChange, onBusyChange } = this.args;
+    let commandContext = context?.commandContext;
+    if (!commandContext || this.args.isBusy) {
       return;
     }
-    this.createWorkspaceFailed = false;
+    onBusyChange(true);
+    onFailureChange?.(undefined);
     try {
-      await new CreateWorkspaceCommand(commandContext).execute({});
+      if (opts?.thenRunAction) {
+        await this.createWorkspaceAndRunAction(commandContext);
+      } else {
+        await new CreateWorkspaceCommand(commandContext).execute({});
+      }
     } catch (error) {
       console.error('Creating a workspace to remix into failed', error);
-      this.createWorkspaceFailed = true;
+      onFailureChange?.({ action: name });
+    } finally {
+      onBusyChange(false);
     }
   });
 
-  get isBusy() {
-    return this.runAction.isRunning || this.createWorkspace.isRunning;
+  // Opening the new workspace closes the listing, which destroys this
+  // component and cancels its tasks. So this is not a task, and it reads its
+  // args first. Throws only when the create fails: after that there is no
+  // button left to show an error under.
+  private async createWorkspaceAndRunAction(
+    commandContext: NonNullable<CardContext['commandContext']>,
+  ) {
+    let { name, onAction } = this.args;
+    let listRealms = async () =>
+      (await new GetAvailableRealmIdentifiersCommand(commandContext).execute())
+        .realmIdentifiers;
+    let before = await listRealms();
+    await new CreateWorkspaceCommand(commandContext).execute({});
+    try {
+      // The create returns no URL, so the new workspace is the one added to
+      // the user's list.
+      let added = (await listRealms()).filter((url) => !before.includes(url));
+      if (added.length !== 1) {
+        throw new Error(`expected one new workspace, found ${added.length}`);
+      }
+      await onAction(added[0]);
+    } catch (error) {
+      console.error(`"${name}" failed for the new workspace`, error);
+    }
   }
 
   // this is neeeded to prevent click on the remix/build button
@@ -109,13 +154,18 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     e.stopPropagation();
   }
 
-  // Name of the workspace the last attempt through this button failed for.
-  get failedRealmName() {
+  // The last attempt, if it failed and was made through this button.
+  get failure() {
     let failure = this.args.failure;
-    return failure?.action === this.args.name ? failure.realmName : undefined;
+    return failure?.action === this.args.name ? failure : undefined;
   }
 
   runAction = task(async (realm: string) => {
+    let { onBusyChange } = this.args;
+    if (this.args.isBusy) {
+      return;
+    }
+    onBusyChange(true);
     this.args.onFailureChange?.(undefined);
     try {
       await this.args.onAction(realm);
@@ -124,9 +174,11 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
       this.args.onFailureChange?.({
         action: this.args.name,
         realmName:
-          this.args.writableRealms.find((r) => r.url === realm)?.name ??
+          this.args.writableRealms.find((r) => r.url === realm)?.name ||
           'that workspace',
       });
+    } finally {
+      onBusyChange(false);
     }
   });
 
@@ -139,7 +191,7 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
             class='card-action-button'
             @kind='primary'
             @size={{@size}}
-            @loading={{this.isBusy}}
+            @loading={{@isBusy}}
             {{on 'click' this.handleStopPropagation}}
             {{bindings}}
           >
@@ -155,24 +207,23 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
           />
         </:content>
       </BoxelDropdown>
-      {{#if this.createWorkspaceFailed}}
-        <Alert
-          class='action-error'
-          @tone='danger'
-          data-test-catalog-listing-create-workspace-error={{@name}}
-        >
-          Couldn't create a workspace. Try again.
-        </Alert>
-      {{/if}}
-      {{#if this.failedRealmName}}
+      {{#if this.failure.realmName}}
         <Alert
           class='action-error'
           @tone='danger'
           data-test-catalog-listing-action-error={{@name}}
         >
           Couldn't remix into
-          {{this.failedRealmName}}. Check you can write to that workspace and
+          {{this.failure.realmName}}. Check you can write to that workspace and
           try again.
+        </Alert>
+      {{else if this.failure}}
+        <Alert
+          class='action-error'
+          @tone='danger'
+          data-test-catalog-listing-create-workspace-error={{@name}}
+        >
+          Couldn't create a workspace. Try again.
         </Alert>
       {{/if}}
     {{/unless}}
