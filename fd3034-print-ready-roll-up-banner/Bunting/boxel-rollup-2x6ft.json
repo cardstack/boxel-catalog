@@ -1,0 +1,54 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Boxel roll-up, 2 × 6 ft",
+        "summary": "Dark roll-up: \"Everything is a card.\" with the same order on a laptop and a phone, and a report made by AI.",
+        "notes": "Print file is 619.6 × 1838.8 mm: 2 × 6 ft (609.6 × 1828.8 mm) plus 5 mm bleed on every edge. All text is outlined. The bottom 11 cm is kept clear for the stand.",
+        "cardThumbnailURL": null
+      },
+      "widthCm": 61,
+      "heightCm": 183,
+      "stand": "Roll-up stand, 2 × 6 ft (61 × 183 cm)",
+      "printWidth": {
+        "value": 2,
+        "unit": "ft"
+      },
+      "printHeight": {
+        "value": 6,
+        "unit": "ft"
+      },
+      "safeSide": {
+        "value": 4,
+        "unit": "cm"
+      },
+      "safeBottom": {
+        "value": 11,
+        "unit": "cm"
+      },
+      "bleed": {
+        "value": 5,
+        "unit": "mm"
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/boxel-brand-guide"
+        }
+      },
+      "artwork": {
+        "links": {
+          "self": "../graphics/bunting/boxel-rollup-about.svg"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../bunting",
+        "name": "Bunting"
+      }
+    }
+  }
+}
