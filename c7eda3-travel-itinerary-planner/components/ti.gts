@@ -357,7 +357,6 @@ export class TravelItineraryIsolated extends Component<typeof TravelItinerary> {
       await new UseAiAssistantCommand(commandContext).execute({
         roomName: model.tripTitle || model.title || 'Plan this trip',
         openRoom: true,
-        llmModel: 'anthropic/claude-sonnet-4.6',
         // 'ask' so the assistant proposes the Apply Itinerary command and the
         // traveller approves it before the card changes (paired with the
         // command's requiresApproval: true in the skill).
