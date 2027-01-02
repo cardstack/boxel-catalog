@@ -35,10 +35,10 @@ interface ChooseRealmActionSignature {
     // share it: an attempt through any of them clears the alert on all.
     failure?: ChooseRealmActionFailure;
     onFailureChange?: (failure: ChooseRealmActionFailure | undefined) => void;
-    // The owner holds this too, so that only one of the buttons sharing it
-    // creates a workspace at a time.
-    isCreatingWorkspace: boolean;
-    onCreatingWorkspaceChange: (isCreating: boolean) => void;
+    // The owner holds this too, so that of the buttons sharing it only one runs
+    // the action or creates a workspace at a time.
+    isBusy: boolean;
+    onBusyChange: (isBusy: boolean) => void;
     context?: CardContext;
     size?: 'extra-small';
     hide?: boolean;
@@ -98,13 +98,12 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
 
   // The host names the new workspace and opens it.
   createWorkspace = task(async (opts?: { thenRunAction?: boolean }) => {
-    let { name, context, onFailureChange, onCreatingWorkspaceChange } =
-      this.args;
+    let { name, context, onFailureChange, onBusyChange } = this.args;
     let commandContext = context?.commandContext;
-    if (!commandContext || this.args.isCreatingWorkspace) {
+    if (!commandContext || this.args.isBusy) {
       return;
     }
-    onCreatingWorkspaceChange(true);
+    onBusyChange(true);
     onFailureChange?.(undefined);
     try {
       if (opts?.thenRunAction) {
@@ -116,7 +115,7 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
       console.error('Creating a workspace to remix into failed', error);
       onFailureChange?.({ action: name });
     } finally {
-      onCreatingWorkspaceChange(false);
+      onBusyChange(false);
     }
   });
 
@@ -146,10 +145,6 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
     }
   }
 
-  get isBusy() {
-    return this.runAction.isRunning || this.args.isCreatingWorkspace;
-  }
-
   // this is neeeded to prevent click on the remix/build button
   // to affect the catalog image overlay that has a behaviour whereby
   // if you click on the info-section surrounding the remix
@@ -166,6 +161,11 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
   }
 
   runAction = task(async (realm: string) => {
+    let { onBusyChange } = this.args;
+    if (this.args.isBusy) {
+      return;
+    }
+    onBusyChange(true);
     this.args.onFailureChange?.(undefined);
     try {
       await this.args.onAction(realm);
@@ -177,6 +177,8 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
           this.args.writableRealms.find((r) => r.url === realm)?.name ||
           'that workspace',
       });
+    } finally {
+      onBusyChange(false);
     }
   });
 
@@ -189,7 +191,7 @@ export default class ChooseRealmAction extends GlimmerComponent<ChooseRealmActio
             class='card-action-button'
             @kind='primary'
             @size={{@size}}
-            @loading={{this.isBusy}}
+            @loading={{@isBusy}}
             {{on 'click' this.handleStopPropagation}}
             {{bindings}}
           >

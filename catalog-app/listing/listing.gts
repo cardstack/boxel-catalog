@@ -94,10 +94,11 @@ class EmbeddedTemplate extends Component<typeof Listing> {
   setRemixFailure = (failure: ChooseRealmActionFailure | undefined) => {
     this.remixFailure = failure;
   };
-  // Shared too, so the two buttons can't each create a workspace at once.
-  @tracked isCreatingWorkspace = false;
-  setIsCreatingWorkspace = (isCreating: boolean) => {
-    this.isCreatingWorkspace = isCreating;
+  // Shared too, so only one remix or new workspace is under way at a time,
+  // whichever button it started from.
+  @tracked isRemixing = false;
+  setIsRemixing = (isRemixing: boolean) => {
+    this.isRemixing = isRemixing;
   };
 
   actionsResource = listingActions(this, () => ({
@@ -468,8 +469,8 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @onAction={{this.remix}}
                 @failure={{this.remixFailure}}
                 @onFailureChange={{this.setRemixFailure}}
-                @isCreatingWorkspace={{this.isCreatingWorkspace}}
-                @onCreatingWorkspaceChange={{this.setIsCreatingWorkspace}}
+                @isBusy={{this.isRemixing}}
+                @onBusyChange={{this.setIsRemixing}}
                 @hide={{not this.isRemixableRealm}}
                 @context={{@context}}
               />
@@ -724,8 +725,8 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @onAction={{this.remix}}
                 @failure={{this.remixFailure}}
                 @onFailureChange={{this.setRemixFailure}}
-                @isCreatingWorkspace={{this.isCreatingWorkspace}}
-                @onCreatingWorkspaceChange={{this.setIsCreatingWorkspace}}
+                @isBusy={{this.isRemixing}}
+                @onBusyChange={{this.setIsRemixing}}
                 @hide={{not this.isRemixableRealm}}
                 @context={{@context}}
               />
