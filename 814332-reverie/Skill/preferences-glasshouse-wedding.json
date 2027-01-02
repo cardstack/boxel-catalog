@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardTitle": "My preferences · Glasshouse Wedding",
+      "cardDescription": "Rules Reverie learned from how you arrange this board. They win over the sorting skill.",
+      "instructions": "# My preferences · Glasshouse Wedding\n\nRules Reverie learned from how you arrange this board. They win over the sorting skill when the two disagree. Edit or delete any line; Reverie reads this card every time it places an image.\n\n## Learned rules\n- 2026-10-16 · Images with olive brown or earth tones go in Greens. _(taught by moving “Ivory silk dress detail” from Whites to Greens)_\n- 2026-03-09 · Photos of the venue go in Venue, whatever their colour. _(taught by moving “Glasshouse at dusk” from Golds to Venue)_\n- 2026-03-09 · Pictures of the reception tables go in Venue. _(taught by moving “Long tables by candlelight” from Golds to Venue)_\n",
+      "commands": [],
+      "cardInfo": {
+        "name": "My preferences · Glasshouse Wedding",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/skill",
+        "name": "Skill"
+      }
+    }
+  }
+}

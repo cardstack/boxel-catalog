@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Move\n\nOne reusable way for images to enter a scene: fade, fly in, zoom, scatter, bloom. Each move is settings plus a looping preview. Stories pick moves by name, and the agent adds new ones when a story asks for something the library doesn't have yet.",
+      "ref": {
+        "module": "../move",
+        "name": "Move"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Move",
+      "cardDescription": "A reusable film move (fade, fly in, zoom, scatter, bloom) with a looping preview.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

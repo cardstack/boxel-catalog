@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Fade",
+      "description": "Images appear and disappear softly, without moving.",
+      "kind": "settings",
+      "madeBy": "built-in",
+      "requestedAs": null,
+      "tested": true,
+      "createdAt": "2026-10-16T09:01:00.000Z",
+      "settings": {
+        "origin": "centre",
+        "travel": 0,
+        "startScale": 1,
+        "endScale": 1,
+        "spin": 0,
+        "stagger": 0.25,
+        "enter": 1,
+        "ease": "slow",
+        "drift": 1.02,
+        "leave": "fade"
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../move",
+        "name": "Move"
+      }
+    }
+  }
+}

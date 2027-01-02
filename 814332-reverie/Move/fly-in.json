@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Fly in",
+      "description": "Images arrive from all around and settle into place, turning a little as they land.",
+      "kind": "settings",
+      "madeBy": "built-in",
+      "requestedAs": null,
+      "tested": true,
+      "createdAt": "2026-10-16T09:00:00.000Z",
+      "settings": {
+        "origin": "around",
+        "travel": 1.1,
+        "startScale": 0.9,
+        "endScale": 1,
+        "spin": 6,
+        "stagger": 0.18,
+        "enter": 1.1,
+        "ease": "gentle",
+        "drift": 1.03,
+        "leave": "fade"
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../move",
+        "name": "Move"
+      }
+    }
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "The night of 2 March",
+      "instruction": "Tell the story of the theft in the order it happened, slow and tense.",
+      "status": "ready",
+      "summary": "Six scenes in the order of the notes, from closing time to the morning; the evidence scatters together at the end.",
+      "createdAt": "2026-03-04T12:00:00.000Z",
+      "scenes": [
+        {
+          "order": 1,
+          "caption": "18:00. The study is still on the wall.",
+          "duration": 4.5,
+          "note": null
+        },
+        {
+          "order": 2,
+          "caption": "02:05. A blue van on Arden Lane, no plate.",
+          "duration": 4.5,
+          "note": null
+        },
+        {
+          "order": 3,
+          "caption": "02:14. The side door opens for forty seconds.",
+          "duration": 5,
+          "note": null
+        },
+        {
+          "order": 4,
+          "caption": "The 02:00 round is signed. Not by the guard.",
+          "duration": 4.5,
+          "note": null
+        },
+        {
+          "order": 5,
+          "caption": "07:30. A dust outline, 24 by 30 centimetres.",
+          "duration": 4.5,
+          "note": null
+        },
+        {
+          "order": 6,
+          "caption": "Size 43. It matches nobody on staff.",
+          "duration": 6,
+          "note": null
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/reverie"
+        }
+      },
+      "board": {
+        "links": {
+          "self": "../MoodBoard/harcourt-gallery-theft"
+        }
+      },
+      "scenes.0.move": {
+        "links": {
+          "self": "../Move/fade"
+        }
+      },
+      "scenes.0.images.0": {
+        "links": {
+          "self": "../BoardImage/gallery-closing"
+        }
+      },
+      "scenes.1.move": {
+        "links": {
+          "self": "../Move/fly-in"
+        }
+      },
+      "scenes.1.images.0": {
+        "links": {
+          "self": "../BoardImage/blue-van"
+        }
+      },
+      "scenes.2.move": {
+        "links": {
+          "self": "../Move/zoom"
+        }
+      },
+      "scenes.2.images.0": {
+        "links": {
+          "self": "../BoardImage/side-door-cctv"
+        }
+      },
+      "scenes.3.move": {
+        "links": {
+          "self": "../Move/zoom"
+        }
+      },
+      "scenes.3.images.0": {
+        "links": {
+          "self": "../BoardImage/guard-log"
+        }
+      },
+      "scenes.4.move": {
+        "links": {
+          "self": "../Move/fade"
+        }
+      },
+      "scenes.4.images.0": {
+        "links": {
+          "self": "../BoardImage/empty-plinth"
+        }
+      },
+      "scenes.5.move": {
+        "links": {
+          "self": "../Move/scatter"
+        }
+      },
+      "scenes.5.images.0": {
+        "links": {
+          "self": "../BoardImage/boot-print"
+        }
+      },
+      "scenes.5.images.1": {
+        "links": {
+          "self": "../BoardImage/side-door-cctv"
+        }
+      },
+      "scenes.5.images.2": {
+        "links": {
+          "self": "../BoardImage/guard-log"
+        }
+      },
+      "scenes.5.images.3": {
+        "links": {
+          "self": "../BoardImage/empty-plinth"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../story",
+        "name": "Story"
+      }
+    }
+  }
+}

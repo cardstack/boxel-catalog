@@ -1,0 +1,53 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Board Group\n\nOne group on a mood board: its name, a one-line description, a colour, who made it (`ai` when Reverie sorted images into it, `me` when you did) and its order. A Mood Board holds its groups; each image names the group it sits in. An AI-made group goes away by itself once its last image is moved out.\n\nFields: name, description, colour, madeBy, order.",
+      "ref": {
+        "module": "../fields/board-group",
+        "name": "BoardGroup"
+      },
+      "specType": "field",
+      "containedExamples": [
+        {
+          "name": "Greens",
+          "description": "Leaves, ferns, garden greens",
+          "colour": "#6E8B5E",
+          "madeBy": "ai",
+          "order": 0
+        }
+      ],
+      "cardTitle": "Board Group",
+      "cardDescription": "One group on a mood board: name, colour, who made it and its order.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

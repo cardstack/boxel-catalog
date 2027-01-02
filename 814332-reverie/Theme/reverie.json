@@ -1,0 +1,128 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Reverie — Darkroom",
+        "summary": "A darkroom wall: warm near-black so photos carry the colour, projector amber for the one action and the playhead, Instrument Serif title cards, Geist and Geist Mono for working type and timecode.",
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "rootVariables": {
+        "background": "#0F0E0D",
+        "foreground": "#EDE8E0",
+        "card": "#171513",
+        "cardForeground": "#EDE8E0",
+        "popover": "#1D1A17",
+        "popoverForeground": "#EDE8E0",
+        "primary": "#F2B544",
+        "primaryForeground": "#17110A",
+        "secondary": "#26221E",
+        "secondaryForeground": "#EDE8E0",
+        "muted": "#221F1B",
+        "mutedForeground": "#A39B90",
+        "accent": "#F2B544",
+        "accentForeground": "#17110A",
+        "destructive": "#E5664F",
+        "destructiveForeground": "#140C0A",
+        "border": "#2E2A25",
+        "input": "#3A352F",
+        "ring": "#F2B544",
+        "fontSans": "'Geist', sans-serif",
+        "fontSerif": "'Instrument Serif', serif",
+        "fontMono": "'Geist Mono', monospace",
+        "radius": "2px",
+        "spacing": "0.25rem",
+        "inset": "#141210",
+        "field": "#1A1714",
+        "hover": "#25211D",
+        "selected": "#3A2E1C",
+        "canvas": "#0B0A09",
+        "chart1": "#F2B544",
+        "chart2": "#8FB8A8",
+        "chart3": "#C9A0DC",
+        "chart4": "#E5664F",
+        "chart5": "#7BA7D9"
+      },
+      "darkModeVariables": {
+        "background": "#0F0E0D",
+        "foreground": "#EDE8E0",
+        "card": "#171513",
+        "cardForeground": "#EDE8E0",
+        "popover": "#1D1A17",
+        "popoverForeground": "#EDE8E0",
+        "primary": "#F2B544",
+        "primaryForeground": "#17110A",
+        "secondary": "#26221E",
+        "secondaryForeground": "#EDE8E0",
+        "muted": "#221F1B",
+        "mutedForeground": "#A39B90",
+        "accent": "#F2B544",
+        "accentForeground": "#17110A",
+        "destructive": "#E5664F",
+        "destructiveForeground": "#140C0A",
+        "border": "#2E2A25",
+        "input": "#3A352F",
+        "ring": "#F2B544",
+        "fontSans": "'Geist', sans-serif",
+        "fontSerif": "'Instrument Serif', serif",
+        "fontMono": "'Geist Mono', monospace",
+        "radius": "2px",
+        "spacing": "0.25rem",
+        "inset": "#141210",
+        "field": "#1A1714",
+        "hover": "#25211D",
+        "selected": "#3A2E1C",
+        "canvas": "#0B0A09",
+        "chart1": "#F2B544",
+        "chart2": "#8FB8A8",
+        "chart3": "#C9A0DC",
+        "chart4": "#E5664F",
+        "chart5": "#7BA7D9"
+      },
+      "typography": {
+        "heading": {
+          "fontFamily": "'Instrument Serif', serif",
+          "fontWeight": "400",
+          "lineHeight": "0.95",
+          "letterSpacing": "-0.01em"
+        },
+        "sectionHeading": {
+          "fontFamily": "'Instrument Serif', serif",
+          "fontWeight": "400",
+          "lineHeight": "1.05",
+          "letterSpacing": "-0.005em"
+        },
+        "subheading": {
+          "fontFamily": "'Geist', sans-serif",
+          "fontWeight": "600",
+          "lineHeight": "1.25"
+        },
+        "body": {
+          "fontFamily": "'Geist', sans-serif",
+          "fontWeight": "400",
+          "lineHeight": "1.5"
+        },
+        "eyebrow": {
+          "fontFamily": "'Geist Mono', monospace",
+          "fontWeight": "500",
+          "letterSpacing": "0.16em"
+        },
+        "caption": {
+          "fontFamily": "'Geist Mono', monospace",
+          "fontWeight": "400",
+          "letterSpacing": "0.04em"
+        }
+      },
+      "customCssImports": [
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap"
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/structured-theme",
+        "name": "default"
+      }
+    }
+  }
+}
