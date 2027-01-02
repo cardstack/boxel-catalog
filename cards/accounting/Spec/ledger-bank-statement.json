@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ledger Bank Statement\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: COLUMN_FIELDS, guessColumns, toMinor, toDay, readCsvHeader, parseCsvStatement, parseOfxStatement, planImport, ruleApplies, ruleFor, matchCandidates, bankPostingKey.",
+      "ref": {
+        "module": "../ledger-bank-statement",
+        "name": "COLUMN_FIELDS"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Ledger Bank Statement",
+      "cardDescription": "Ledger Bank Statement: a shared module in cards/accounting that exports COLUMN_FIELDS, guessColumns, toMinor, toDay, readCsvHeader, parseCsvStatement and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

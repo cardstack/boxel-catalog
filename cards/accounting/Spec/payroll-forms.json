@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Payroll Forms\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: FORMS, PAYROLL_TAX_KIND, form941, nys45, form940, dblPfl, w2s, formFigures, agencyOwed, liabilityBalance.",
+      "ref": {
+        "module": "../payroll-forms",
+        "name": "FORMS"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Payroll Forms",
+      "cardDescription": "Payroll Forms: a shared module in cards/accounting that exports FORMS, PAYROLL_TAX_KIND, form941, nys45, form940, dblPfl and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

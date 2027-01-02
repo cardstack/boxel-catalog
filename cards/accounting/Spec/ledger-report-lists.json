@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Ledger Report Lists\n\nA shared module of the catalog's `cards/accounting` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: openDocOf, invoiceKey, billKey, settledAfter, openDocAsOf, openDocumentsTable, lotsTable, timeTable, projectTable, LIST_REPORTS, ListReport.",
+      "ref": {
+        "module": "../ledger-report-lists",
+        "name": "ListReport"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Ledger Report Lists",
+      "cardDescription": "Ledger Report Lists: a shared module in cards/accounting that exports openDocOf, invoiceKey, billKey, settledAfter, openDocAsOf, openDocumentsTable and more.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

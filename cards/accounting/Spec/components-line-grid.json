@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Line Grid\n\nA shared module of the catalog's `cards/accounting/components` folder. App listings link this Spec so that install copies the module along with the apps that import it.\n\nExports: LineGrid.",
+      "ref": {
+        "module": "../components/line-grid",
+        "name": "LineGrid"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Line Grid",
+      "cardDescription": "Line Grid: a shared module in cards/accounting/components that exports LineGrid.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": "generated:module-spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
