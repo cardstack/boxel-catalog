@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Code Pane and ReplayClock\n\n```gts\nimport { CodePane, ReplayClock } from './code-pane';\nimport { Timeline } from './code-timeline';\n\nclock = new ReplayClock(new Timeline(before, after, 8), { loop: true });\n\n<CodePane @text={{this.clock.frame.text}} @cursor={{this.clock.frame.cursor}} @language='gts' @follow={{true}} />\n```\n\nCall `clock.play()` once the view is on screen and `clock.destroy()` when it goes.",
+      "ref": {
+        "module": "../code-pane",
+        "name": "CodePane"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "Code Pane",
+      "cardDescription": "The code view (colours, line numbers, a caret that stays in view) and ReplayClock, which plays a Timeline with play, pause, seek, speed and loop. Use them together to show any card typing code.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

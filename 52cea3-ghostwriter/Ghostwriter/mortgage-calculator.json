@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "request": "A mortgage calculator card: home price, down payment, loan term and interest rate in, monthly payment and lifetime cost out.",
+      "fileName": "mortgage-calculator.gts",
+      "language": "gts",
+      "startingCode": "import NumberField from '@cardstack/base/number';\nimport CurrencyField from '@cardstack/base/currency';\nimport { CardDef, field, contains } from '@cardstack/base/card-api';\nimport CalculatorIcon from '@cardstack/boxel-icons/calculator';\nimport { MortgageCalculatorIsolated } from './components/isolated-template';\nimport { MortgageCalculatorFitted } from './components/fitted-template';\n\n/* ---------- Card definition ---------- */\n\nexport class MortgageCalculator extends CardDef {\n  @field currency = contains(CurrencyField);\n  @field homePrice = contains(NumberField);\n\n  static displayName = 'Mortgage Calculator';\n  static icon = CalculatorIcon;\n  static prefersWideFormat = true;\n}\n\nMortgageCalculator.fitted = MortgageCalculatorFitted;\nMortgageCalculator.isolated = MortgageCalculatorIsolated;\n",
+      "typingSeconds": 24,
+      "showCardAtEnd": true,
+      "cardInfo": {
+        "name": "Mortgage Calculator",
+        "summary": "Watch the Mortgage Calculator card being written, from the starter to the finished code, then flip to the card itself."
+      }
+    },
+    "relationships": {
+      "preview": {
+        "links": {
+          "self": "@cardstack/catalog/04868f-mortgage-calculator/MortgageCalculator/f3245c7a-1275-4c95-97eb-b9b7e9205658"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../ghostwriter",
+        "name": "Ghostwriter"
+      }
+    }
+  }
+}

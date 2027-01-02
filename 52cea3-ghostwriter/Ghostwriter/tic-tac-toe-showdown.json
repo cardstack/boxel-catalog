@@ -1,0 +1,30 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "request": "An interactive two-player tic-tac-toe game with turn indicator, score counter, and reset button.",
+      "fileName": "tic-tac-toe-showdown.gts",
+      "language": "gts",
+      "startingCode": "import { CardDef, Component, field, contains } from '@cardstack/base/card-api';\nimport StringField from '@cardstack/base/string';\n\nexport class TicTacToeShowdown extends CardDef {\n  static displayName = 'TicTacToeShowdown';\n  @field headline = contains(StringField);\n\n  static isolated = class extends Component<typeof this> {\n    <template>\n      <article class='card'><h1><@fields.headline /></h1></article>\n      <style scoped>.card { padding: 2rem; }</style>\n    </template>\n  };\n  static embedded = this.isolated;\n  static fitted = this.isolated;\n}\n",
+      "typingSeconds": 18,
+      "showCardAtEnd": true,
+      "cardInfo": {
+        "name": "Tic-Tac-Toe Showdown",
+        "summary": "Watch the Tic-Tac-Toe Showdown card being written, from the starter to the finished code, then flip to the card itself."
+      }
+    },
+    "relationships": {
+      "preview": {
+        "links": {
+          "self": "../TicTacToeShowdown/example"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../ghostwriter",
+        "name": "Ghostwriter"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "headline": "Tic-Tac-Toe Showdown",
+      "playerXLabel": "Red Rocket",
+      "playerOLabel": "Blue Lightning",
+      "cardInfo": {
+        "name": "Tic-Tac-Toe Showdown"
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../examples/tic-tac-toe-showdown",
+        "name": "TicTacToeShowdown"
+      }
+    }
+  }
+}
