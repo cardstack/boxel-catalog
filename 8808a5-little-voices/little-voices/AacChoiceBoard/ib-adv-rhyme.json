@@ -1,0 +1,38 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Which word rhymes with spout?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "openEnded": false,
+      "choices": [
+        {
+          "label": "out",
+          "isCorrect": true
+        },
+        {
+          "label": "rain",
+          "isCorrect": false
+        },
+        {
+          "label": "sun",
+          "isCorrect": false
+        },
+        {
+          "label": "up",
+          "isCorrect": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

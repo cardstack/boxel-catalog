@@ -80,7 +80,7 @@ const STATUS_TONES: Record<string, Tone> = {
   cancelled: 'danger',
 };
 
-// DateField holds local midnight; compact-parts' fmtDate reads UTC and shows the day before.
+// DateField holds local midnight, so format in local time.
 function fmtDate(d?: Date | string | null, year = true): string {
   if (!d) return '';
   let date = d instanceof Date ? d : new Date(d);

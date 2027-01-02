@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What do we touch first in the song?",
+      "level": "regular",
+      "sentenceFrame": "",
+      "openEnded": false,
+      "choices": [
+        {
+          "label": "head",
+          "isCorrect": true
+        },
+        {
+          "label": "toes",
+          "isCorrect": false
+        },
+        {
+          "label": "nose",
+          "isCorrect": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

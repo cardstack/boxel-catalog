@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Everything is a card.",
+        "summary": "Card-shaped Boxel sticker: Slate card with the Boxel mark, IBM Plex Sans Bold."
+      },
+      "widthMm": 60.0,
+      "heightMm": 43.3,
+      "finish": "Kiss-cut matte vinyl, rounded rectangle"
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/boxel-brand-guide"
+        }
+      },
+      "artwork": {
+        "links": {
+          "self": "../graphics/stickers/everything-is-a-card.svg"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../sticker",
+        "name": "Sticker"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What did the spider do at the end?",
+      "level": "regular",
+      "sentenceFrame": "",
+      "openEnded": false,
+      "choices": [
+        {
+          "label": "climbed up again",
+          "isCorrect": true
+        },
+        {
+          "label": "went to sleep",
+          "isCorrect": false
+        },
+        {
+          "label": "ran away",
+          "isCorrect": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

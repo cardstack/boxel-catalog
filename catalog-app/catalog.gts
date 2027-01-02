@@ -27,6 +27,7 @@ import GalleryToolbar, {
   GALLERY_SORT_OPTIONS,
 } from './components/gallery-toolbar';
 import { CardsGrid } from './components/grid';
+import { scrollToStart } from './resources/scroll-to-start';
 
 import { Listing } from './listing/listing';
 
@@ -50,9 +51,13 @@ class Isolated extends Component<typeof Catalog> {
   @tracked activeTabId = 'showcase';
   @tracked searchValue: string | undefined = undefined;
   @tracked activeSort = GALLERY_SORT_OPTIONS[0];
+  // The results of a search change with every few letters, so the grid lands
+  // them at once. It animates a change of type or sort, during a search too.
+  @tracked lastChangeWasSearch = false;
 
   @action setActiveTab(tabId: string) {
     this.activeTabId = tabId;
+    this.lastChangeWasSearch = false;
   }
 
   // Pill 'all' is the Showcase tab; the type pills mirror the nav tabs.
@@ -61,11 +66,12 @@ class Isolated extends Component<typeof Catalog> {
   }
 
   @action selectPill(key: string) {
-    this.activeTabId = key === 'all' ? 'showcase' : key;
+    this.setActiveTab(key === 'all' ? 'showcase' : key);
   }
 
   @action setSort(option: (typeof GALLERY_SORT_OPTIONS)[number]) {
     this.activeSort = option;
+    this.lastChangeWasSearch = false;
   }
 
   // Showcase shows no pill for a type its grid leaves out.
@@ -75,6 +81,7 @@ class Isolated extends Component<typeof Catalog> {
 
   private debouncedSetSearchKey = debounce((value: string) => {
     this.searchValue = value || undefined;
+    this.lastChangeWasSearch = true;
   }, 300);
 
   @action onSearchInput(value: string) {
@@ -82,7 +89,7 @@ class Isolated extends Component<typeof Catalog> {
   }
 
   @action resetFilters() {
-    this.activeTabId = 'showcase';
+    this.setActiveTab('showcase');
     this.searchValue = undefined;
   }
 
@@ -155,9 +162,10 @@ class Isolated extends Component<typeof Catalog> {
     if (typeof document === 'undefined') {
       return;
     }
-    document
-      .querySelector(selector)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    let el = document.querySelector(selector);
+    if (el) {
+      scrollToStart(el);
+    }
   }
 
   @action scrollToGallery() {
@@ -225,6 +233,7 @@ class Isolated extends Component<typeof Catalog> {
               @realms={{this.realmHrefs}}
               @selectedView='grid'
               @onClear={{this.resetFilters}}
+              @still={{this.lastChangeWasSearch}}
               @context={{@context}}
               data-test-catalog-grid
             />

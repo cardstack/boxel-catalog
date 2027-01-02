@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What is at the top?",
+      "level": "aac",
+      "sentenceFrame": "At the top is my ___.",
+      "openEnded": false,
+      "choices": [
+        {
+          "isCorrect": true
+        },
+        {
+          "isCorrect": false
+        }
+      ]
+    },
+    "relationships": {
+      "choices.0.symbol": {
+        "links": {
+          "self": "../AacSymbol/head"
+        }
+      },
+      "choices.1.symbol": {
+        "links": {
+          "self": "../AacSymbol/toes"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

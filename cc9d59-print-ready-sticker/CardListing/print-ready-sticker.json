@@ -1,0 +1,78 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Print-Ready Sticker",
+      "summary": "Turn your sticker artwork into files a print shop can cut. Add an SVG, set the width, and see it at real size on a phone, a bottle and a laptop. You get a cut PDF for the sticker printer, and a full A5, A4, A3 or Letter sheet to print yourself. Drag and rotate stickers on the sheet, or let it fit as many as it can.\n\n**What you need:** your artwork as an SVG and its size in mm. For the cut files, the shape around the edge needs the id `cut`. Making the cut PDF needs an internet connection.\n\nShown here with Boxel's own stickers. Bring your own artwork: the Boxel name and logo stay with Boxel.",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/sticker"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../Sticker/the-vibes-die-cut"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../Sticker/everything-is-a-card"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../Sticker/the-vibes"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/design-creative"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/marketing-growth"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/card"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/user-contributed"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../ListingImages/sticker-real-size.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../ListingImages/sticker-sheet.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/print-ready-sticker.webp"
+        }
+      },
+      "license": {
+        "links": {
+          "self": "@cardstack/catalog/License/open-remix"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "CardListing"
+      }
+    }
+  }
+}

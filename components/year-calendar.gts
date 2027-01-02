@@ -4,6 +4,7 @@ import { on } from '@ember/modifier';
 import { cached } from '@glimmer/tracking';
 import { Choreo } from '@cardstack/choreo';
 import { Popover } from '@cardstack/pretui/components/popover';
+import { VisuallyHidden } from '@cardstack/pretui/components/visually-hidden';
 import { motion, spring } from 'glimmer-motion';
 
 /** One marked day. Keep `id` the same when its date changes and it travels. */
@@ -134,6 +135,8 @@ export class YearCalendar extends GlimmerComponent<YearCalendarSignature> {
   private format(options: Intl.DateTimeFormatOptions) {
     return new Intl.DateTimeFormat(this.locale, {
       ...options,
+      // The grid is Gregorian, whatever calendar the locale would pick.
+      calendar: 'gregory',
       timeZone: 'UTC',
     });
   }
@@ -216,10 +219,14 @@ export class YearCalendar extends GlimmerComponent<YearCalendarSignature> {
                                       }}</:default>
                                   </Popover>
                                 {{else}}
-                                  <span
-                                    class='day'
-                                    title={{this.describe day}}
-                                  >{{day.number}}</span>
+                                  <span class='day' title={{this.describe day}}>
+                                    <span
+                                      aria-hidden='true'
+                                    >{{day.number}}</span>
+                                    <VisuallyHidden>{{this.describe
+                                        day
+                                      }}</VisuallyHidden>
+                                  </span>
                                 {{/if}}
                               {{else}}
                                 <span class='day'>{{day.number}}</span>
@@ -348,12 +355,12 @@ export class YearCalendar extends GlimmerComponent<YearCalendarSignature> {
       }
       .mark[data-tone='accent'] {
         background-color: var(--accent);
-        box-shadow: inset 0 0 0 1px var(--primary);
+        box-shadow: inset 0 0 0 1px var(--muted-foreground);
       }
       .mark[data-tone='secondary'] {
         border-radius: 0;
         background-color: var(--secondary);
-        box-shadow: inset 0 0 0 1px var(--primary);
+        box-shadow: inset 0 0 0 1px var(--muted-foreground);
       }
       .mark[data-ghost] {
         background-color: transparent;

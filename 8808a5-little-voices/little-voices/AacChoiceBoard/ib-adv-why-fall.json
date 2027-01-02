@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "Why did the spider come down?",
+      "level": "advanced",
+      "sentenceFrame": "",
+      "openEnded": false,
+      "choices": [
+        {
+          "label": "The rain washed it out of the spout",
+          "isCorrect": true
+        },
+        {
+          "label": "It was tired",
+          "isCorrect": false
+        },
+        {
+          "label": "It wanted to play",
+          "isCorrect": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

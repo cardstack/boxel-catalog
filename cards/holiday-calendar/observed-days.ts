@@ -144,7 +144,15 @@ export function observedDays(
   let movedFor = (h: HolidayInput) =>
     pickedFor(h) ?? (isIsoDay(h.movedTo) ? h.movedTo : undefined);
   let taken = new Set([...valid, ...own].map((h) => movedFor(h) ?? h.date));
-  let seen = new Set<string>();
+  // A day the gazette gives in one holiday's place is taken before any other
+  // holiday on it is looked at.
+  let seen = new Set(
+    valid
+      .filter(
+        (h) => !pickedFor(h) && isIsoDay(h.movedTo) && h.movedTo !== h.date,
+      )
+      .map((h) => h.movedTo!),
+  );
   let days: ObservedDay[] = [...valid]
     .sort(
       (a, b) =>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9FDCFF"/>
+      <stop offset="1" stop-color="#EAF8FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <!-- sun peeking -->
+  <g transform="translate(690 100)">
+    <g stroke="#FFC93C" stroke-width="10" stroke-linecap="round">
+      <line x1="0" y1="-85" x2="0" y2="-66"/><line x1="-85" y1="0" x2="-66" y2="0"/><line x1="-60" y1="-60" x2="-47" y2="-47"/>
+      <line x1="-60" y1="60" x2="-47" y2="47"/><line x1="0" y1="85" x2="0" y2="66"/><line x1="60" y1="-60" x2="47" y2="-47"/>
+    </g>
+    <circle r="52" fill="#FFD94F"/>
+    <circle cx="-16" cy="-6" r="5" fill="#7A4A1E"/><circle cx="16" cy="-6" r="5" fill="#7A4A1E"/>
+    <path d="M-16 12 Q0 26 16 12" fill="none" stroke="#7A4A1E" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- rain cloud -->
+  <g fill="#FFFFFF" stroke="#C9D8E6" stroke-width="3">
+    <ellipse cx="200" cy="110" rx="90" ry="40"/><ellipse cx="250" cy="85" rx="60" ry="45"/><ellipse cx="150" cy="95" rx="50" ry="36"/>
+  </g>
+  <g fill="#5BB8F0">
+    <path d="M140 170 q8 14 0 22 q-8 -8 0 -22z"/><path d="M190 190 q8 14 0 22 q-8 -8 0 -22z"/>
+    <path d="M240 168 q8 14 0 22 q-8 -8 0 -22z"/><path d="M285 196 q8 14 0 22 q-8 -8 0 -22z"/>
+    <path d="M165 240 q8 14 0 22 q-8 -8 0 -22z"/><path d="M265 250 q8 14 0 22 q-8 -8 0 -22z"/>
+  </g>
+  <!-- house wall + water spout -->
+  <rect x="440" y="120" width="360" height="480" fill="#F7C9A0"/>
+  <path d="M420 120 H800 V150 H420Z" fill="#C9472E"/>
+  <rect x="610" y="250" width="110" height="110" rx="10" fill="#BFE6FF" stroke="#FFFFFF" stroke-width="10"/>
+  <g fill="#9AA6B4" stroke="#7C8896" stroke-width="3">
+    <rect x="456" y="140" width="44" height="30" rx="6"/>
+    <rect x="462" y="160" width="32" height="400" rx="10"/>
+    <path d="M462 540 q0 30 -40 30 h-20 v-30 h20 q8 0 8 -10z"/>
+  </g>
+  <!-- grass + puddle -->
+  <path d="M0 520 Q200 495 440 515 V600 H0Z" fill="#7CC45F"/>
+  <ellipse cx="330" cy="560" rx="80" ry="16" fill="#8FD3FF"/>
+  <!-- web -->
+  <g stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.9">
+    <path d="M800 160 L700 160 M800 160 L720 220 M800 160 L780 250"/>
+    <path d="M740 160 q20 20 4 40 q22 4 36 22"/><path d="M770 160 q10 10 2 22 q12 2 18 12"/>
+  </g>
+  <!-- spider climbing the spout -->
+  <g transform="translate(478 330)">
+    <line x1="0" y1="-110" x2="0" y2="-40" stroke="#FFFFFF" stroke-width="3"/>
+    <g stroke="#2A2A2A" stroke-width="7" stroke-linecap="round" fill="none">
+      <path d="M-18 -10 q-30 -20 -40 -50"/><path d="M-20 4 q-36 -6 -52 -26"/><path d="M-20 16 q-36 10 -50 34"/><path d="M-16 26 q-26 24 -30 52"/>
+      <path d="M18 -10 q30 -20 40 -50"/><path d="M20 4 q36 -6 52 -26"/><path d="M20 16 q36 10 50 34"/><path d="M16 26 q26 24 30 52"/>
+    </g>
+    <ellipse cx="0" cy="10" rx="30" ry="34" fill="#3B3B4F"/>
+    <circle cx="0" cy="-30" r="26" fill="#4B4B63"/>
+    <circle cx="-10" cy="-34" r="9" fill="#FFFFFF"/><circle cx="10" cy="-34" r="9" fill="#FFFFFF"/>
+    <circle cx="-8" cy="-33" r="4.5" fill="#1A1A1A"/><circle cx="12" cy="-33" r="4.5" fill="#1A1A1A"/>
+    <ellipse cx="-18" cy="-20" rx="6" ry="4" fill="#FF8A97" opacity="0.8"/><ellipse cx="18" cy="-20" rx="6" ry="4" fill="#FF8A97" opacity="0.8"/>
+    <path d="M-8 -18 Q0 -10 8 -18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- rainbow -->
+  <g fill="none" stroke-width="14" opacity="0.85">
+    <path d="M10 420 a170 170 0 0 1 340 0" stroke="#FF7A88"/>
+    <path d="M24 420 a156 156 0 0 1 312 0" stroke="#FFC93C"/>
+    <path d="M38 420 a142 142 0 0 1 284 0" stroke="#7CC45F"/>
+    <path d="M52 420 a128 128 0 0 1 256 0" stroke="#5BB8F0"/>
+  </g>
+</svg>

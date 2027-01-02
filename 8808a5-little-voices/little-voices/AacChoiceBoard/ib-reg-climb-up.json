@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "What did the spider climb up?",
+      "level": "regular",
+      "sentenceFrame": "",
+      "openEnded": false,
+      "choices": [
+        {
+          "label": "the water spout",
+          "isCorrect": true
+        },
+        {
+          "label": "the tree",
+          "isCorrect": false
+        },
+        {
+          "label": "the bed",
+          "isCorrect": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

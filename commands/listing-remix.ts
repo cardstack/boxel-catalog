@@ -7,12 +7,7 @@ import {
 
 import type * as BaseCommandModule from 'https://cardstack.com/base/command';
 
-import {
-  skillCardURL,
-  devSkillId,
-  envSkillId,
-  loadCommandModule,
-} from './utils';
+import { skillFileURL, loadCommandModule } from './utils';
 
 import UseAiAssistantCommand from '@cardstack/boxel-host/commands/ai-assistant';
 import PersistModuleInspectorViewCommand from '@cardstack/boxel-host/commands/persist-module-inspector-view';
@@ -137,10 +132,10 @@ export default class RemixCommand extends Command<
       'Remix done! Please suggest two example prompts on how to edit this card.';
 
     const skillCardIds = [
-      devSkillId,
-      envSkillId,
-      skillCardURL('source-code-editing'),
-      skillCardURL('catalog-listing'),
+      skillFileURL(this.commandContext, 'boxel'),
+      skillFileURL(this.commandContext, 'boxel-environment'),
+      skillFileURL(this.commandContext, 'source-code-editing'),
+      skillFileURL(this.commandContext, 'catalog-listing'),
     ];
     await new UseAiAssistantCommand(this.commandContext).execute({
       roomId: 'new',

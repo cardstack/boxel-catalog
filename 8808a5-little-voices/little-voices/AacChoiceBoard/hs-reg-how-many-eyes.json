@@ -1,0 +1,34 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": null
+      },
+      "question": "How many eyes do you have?",
+      "level": "regular",
+      "sentenceFrame": "I have ___ eyes.",
+      "openEnded": false,
+      "choices": [
+        {
+          "label": "two",
+          "isCorrect": true
+        },
+        {
+          "label": "one",
+          "isCorrect": false
+        },
+        {
+          "label": "five",
+          "isCorrect": false
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../aac-choice-board",
+        "name": "AacChoiceBoard"
+      }
+    }
+  }
+}

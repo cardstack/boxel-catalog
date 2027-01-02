@@ -87,6 +87,19 @@ export function runTests() {
       });
     });
 
+    test('a holiday on a substitute day the gazette gives moves on', function (assert) {
+      let given = [
+        { ...holiday('raya', '2027-03-07'), movedTo: '2027-03-08' },
+        holiday('state', '2027-03-08', true),
+      ];
+      for (let holidays of [given, [...given].reverse()]) {
+        assert.deepEqual(moves(holidays, SUNDAY), {
+          raya: ['2027-03-08', 'moved'],
+          state: ['2027-03-09', 'clash'],
+        });
+      }
+    });
+
     test('it moves only past holidays the company gives', function (assert) {
       assert.deepEqual(moves([holiday('muharam', '2027-06-06')], SUNDAY), {
         muharam: ['2027-06-07', 'rest-day'],

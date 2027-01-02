@@ -44,6 +44,7 @@ import {
 } from '../../../catalog-app/resources/helpers/listing-action-resolver';
 
 import type { Listing } from '../../../catalog-app/listing/listing';
+import CollectSubmissionFilesCommand from '../../../commands/collect-submission-files';
 
 // The test file is served from the catalog realm, so its own URL tells us
 // where the realm is without needing an env var. This file lives in the
@@ -58,6 +59,10 @@ const catalogRealmMockURL = `http://test-realm/catalog/`;
 const authorListingId = `${nonCatalogRealmURL}Listing/author`;
 const catalogRealmAuthorListingId = `${catalogRealmMockURL}Listing/author`;
 const personListingId = `${nonCatalogRealmURL}Listing/person`;
+const clipListingId = `${nonCatalogRealmURL}Listing/clip`;
+const clipOnlyListingId = `${nonCatalogRealmURL}Listing/clip-only`;
+const clipLongListingId = `${nonCatalogRealmURL}Listing/clip-long`;
+const clipBigListingId = `${nonCatalogRealmURL}Listing/clip-big`;
 const emptyListingId = `${nonCatalogRealmURL}Listing/empty`;
 const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
@@ -68,6 +73,41 @@ const threeExampleIds = [
   `${nonCatalogRealmURL}blog-post/BlogPost/example`,
   `${nonCatalogRealmURL}photo-post/PhotoPost/example`,
 ];
+
+// The app's elements around `selector` that are scrolled down.
+function scrolledAncestors(selector: string) {
+  let scrolled: string[] = [];
+  let el = find(selector)!.parentElement;
+  while (el && el.id !== 'ember-testing') {
+    if (el.scrollTop > 0) {
+      scrolled.push(`${el.className}: ${el.scrollTop}px`);
+    }
+    el = el.parentElement;
+  }
+  return scrolled;
+}
+
+// Answers the reduced-motion query with `reduceMotion` until the returned
+// function is called.
+function stubReducedMotion(reduceMotion: boolean) {
+  let originalMatchMedia = window.matchMedia;
+  window.matchMedia = (query: string) =>
+    query === '(prefers-reduced-motion: reduce)'
+      ? ({
+          matches: reduceMotion,
+          media: query,
+          onchange: null,
+          addEventListener() {},
+          removeEventListener() {},
+          addListener() {},
+          removeListener() {},
+          dispatchEvent: () => false,
+        } as MediaQueryList)
+      : originalMatchMedia.call(window, query);
+  return () => {
+    window.matchMedia = originalMatchMedia;
+  };
+}
 
 export function runTests() {
   module('Acceptance | Catalog | catalog app - browse tests', function (hooks) {
@@ -388,40 +428,46 @@ export function runTests() {
         });
 
         // Opens the author listing through its tile's Remix, with the
-        // reduced-motion query answering `reduceMotion`, and returns the
-        // argument of each scrollIntoView call made on the remix panel.
-        async function remixPanelScrollCalls(reduceMotion: boolean) {
-          let calls: unknown[] = [];
-          let originalMatchMedia = window.matchMedia;
-          let originalScrollIntoView = Element.prototype.scrollIntoView;
+        // reduced-motion query answering `reduceMotion`. Returns each scroll
+        // made on an element around the remix panel: its behavior, and whether
+        // the panel's title was in that element's view before and right after.
+        async function remixPanelScrolls(reduceMotion: boolean) {
+          let scrolls: {
+            behavior: unknown;
+            inViewBefore: boolean;
+            inViewAfter: boolean;
+          }[] = [];
+          let restoreMotion = stubReducedMotion(reduceMotion);
+          let originalScrollBy = Element.prototype.scrollBy;
           // The panel only scrolls in the one-column layout, which the
           // listing picks when its content is at most 56rem wide. Capping the
-          // listing's stack card keeps it under that at any window size.
-          let narrowStackCard = document.createElement('style');
-          narrowStackCard.textContent = `[data-test-stack-card="${authorListingId}"] { max-width: 40rem !important; }`;
-          document.head.append(narrowStackCard);
-          window.matchMedia = (query: string) =>
-            query === '(prefers-reduced-motion: reduce)'
-              ? ({
-                  matches: reduceMotion,
-                  media: query,
-                  onchange: null,
-                  addEventListener() {},
-                  removeEventListener() {},
-                  addListener() {},
-                  removeListener() {},
-                  dispatchEvent: () => false,
-                } as MediaQueryList)
-              : originalMatchMedia.call(window, query);
-          Element.prototype.scrollIntoView = function (
+          // listing's stack card keeps it under that at any window size, and
+          // short enough that the panel starts below the fold.
+          let smallStackCard = document.createElement('style');
+          smallStackCard.textContent = `[data-test-stack-card="${authorListingId}"] { max-width: 40rem !important; max-height: 25rem !important; }`;
+          document.head.append(smallStackCard);
+          Element.prototype.scrollBy = function (
             this: Element,
-            arg?: boolean | ScrollIntoViewOptions,
+            options?: ScrollToOptions | number,
           ) {
-            if (this.matches('[data-remix-panel]')) {
-              calls.push(arg);
+            let scroll = () => originalScrollBy.apply(this, [options] as any);
+            let title = this.querySelector('[data-test-remix-title]');
+            if (!title) {
+              scroll();
               return;
             }
-            originalScrollIntoView.call(this, arg);
+            let inView = () => {
+              let view = this.getBoundingClientRect();
+              let { top, bottom } = title.getBoundingClientRect();
+              return top >= view.top && bottom <= view.bottom;
+            };
+            let inViewBefore = inView();
+            scroll();
+            scrolls.push({
+              behavior: (options as ScrollToOptions).behavior,
+              inViewBefore,
+              inViewAfter: inView(),
+            });
           };
           try {
             await selectTab('card');
@@ -441,23 +487,30 @@ export function runTests() {
               `[data-test-stack-card="${authorListingId}"] [data-remix-panel]`,
             );
           } finally {
-            window.matchMedia = originalMatchMedia;
-            Element.prototype.scrollIntoView = originalScrollIntoView;
-            narrowStackCard.remove();
+            restoreMotion();
+            Element.prototype.scrollBy = originalScrollBy;
+            smallStackCard.remove();
           }
-          return calls;
+          return scrolls;
         }
 
         test('the remix panel scrolls into view smoothly in the one-column layout', async function (assert) {
-          assert.deepEqual(await remixPanelScrollCalls(false), [
-            { behavior: 'smooth', block: 'start' },
-          ]);
+          let scrolls = await remixPanelScrolls(false);
+          assert.deepEqual(
+            scrolls.map(({ behavior }) => behavior),
+            ['smooth'],
+          );
         });
 
         test('the remix panel scrolls into view instantly when reduced motion is preferred', async function (assert) {
-          assert.deepEqual(await remixPanelScrollCalls(true), [
-            { behavior: 'instant', block: 'start' },
+          assert.deepEqual(await remixPanelScrolls(true), [
+            { behavior: 'instant', inViewBefore: false, inViewAfter: true },
           ]);
+          assert.deepEqual(
+            scrolledAncestors(`[data-test-stack-card="${authorListingId}"]`),
+            [],
+            'nothing outside the listing scrolls',
+          );
         });
 
         test('after clicking "Preview" button, the first example card opens up onto the stack', async function (assert) {
@@ -680,7 +733,7 @@ export function runTests() {
               () =>
                 document.querySelectorAll(
                   '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
-                ).length === 8,
+                ).length === 12,
               { timeout: 10_000 },
             );
             assert
@@ -735,8 +788,8 @@ export function runTests() {
             await waitUntil(() => /[0-9]/.test(pill('all') ?? ''), {
               timeout: 10_000,
             });
-            assert.strictEqual(pill('all'), 'All8', 'as many as the showcase');
-            assert.strictEqual(pill('card'), 'Card6');
+            assert.strictEqual(pill('all'), 'All12', 'as many as the showcase');
+            assert.strictEqual(pill('card'), 'Card10');
             assert.strictEqual(pill('field'), 'Field1');
             assert.strictEqual(pill('component'), 'Component0');
 
@@ -744,7 +797,7 @@ export function runTests() {
             await waitUntil(() => pill('skill'), { timeout: 10_000 });
             assert.strictEqual(
               pill('all'),
-              'All8',
+              'All12',
               'the same from another tab',
             );
             assert.strictEqual(pill('skill'), 'Skill2');
@@ -862,12 +915,12 @@ export function runTests() {
               () =>
                 document.querySelectorAll(
                   '[data-test-cards-grid-cards] [data-test-cards-grid-item]',
-                ).length === 8,
+                ).length === 12,
               { timeout: 10_000 },
             );
             assert
               .dom('[data-test-cards-grid-cards] [data-test-cards-grid-item]')
-              .exists({ count: 8 }, 'the full gallery returns');
+              .exists({ count: 12 }, 'the full gallery returns');
           });
         });
       });
@@ -889,6 +942,40 @@ export function runTests() {
         await click(details);
         await waitForCardOnStack(authorListingId);
         assert.dom(`[data-test-stack-card="${authorListingId}"]`).exists();
+      });
+
+      test('"Browse the catalog" scrolls the catalog and nothing around it', async function (assert) {
+        let restoreMotion = stubReducedMotion(true);
+        try {
+          await visitOperatorMode({
+            stacks: [[{ id: heroCatalogId, format: 'isolated' }]],
+          });
+          await waitFor('[data-test-hero-browse]');
+          await waitForGrid();
+          let gallery = find('[data-test-catalog-gallery]') as HTMLElement;
+          // Tall enough to reach the top however few listings it shows.
+          gallery.style.minHeight = '100rem';
+          // The catalog scrolls directly below its header.
+          let distanceFromTop = () =>
+            gallery.getBoundingClientRect().top -
+            find('[data-test-storefront-header]')!.getBoundingClientRect()
+              .bottom;
+          assert.true(distanceFromTop() > 1, 'the gallery starts lower down');
+
+          await click('[data-test-hero-browse]');
+
+          assert.true(
+            Math.abs(distanceFromTop()) <= 1,
+            `the gallery lands at the top, ${distanceFromTop()}px off`,
+          );
+          assert.deepEqual(
+            scrolledAncestors(`[data-test-stack-card="${heroCatalogId}"]`),
+            [],
+            'nothing outside the catalog scrolls',
+          );
+        } finally {
+          restoreMotion();
+        }
       });
     });
 
@@ -1212,6 +1299,142 @@ export function runTests() {
         assert
           .dom('[data-test-listing-thumb="1"]')
           .hasAttribute('aria-pressed', 'true');
+      });
+
+      test('a listing with a video opens on it and switches to a screenshot and back', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-video]');
+        assert
+          .dom('[data-test-listing-video]')
+          .hasAttribute(
+            'preload',
+            'none',
+            'nothing is fetched before playback',
+          );
+        assert
+          .dom('[data-test-listing-thumb="video"]')
+          .hasAttribute('aria-pressed', 'true');
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'false');
+
+        await click('[data-test-listing-thumb="0"]');
+        assert.dom('[data-test-listing-video]').doesNotExist();
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'true');
+
+        await click('[data-test-listing-thumb="video"]');
+        assert.dom('[data-test-listing-video]').exists();
+      });
+
+      test("a submission collects the listing's video and links it by a relative path", async function (assert) {
+        let result = await new CollectSubmissionFilesCommand(
+          getService('tool-service').commandContext,
+        ).execute({
+          listingId: clipListingId,
+          listingRealm: nonCatalogRealmURL,
+        });
+        let files = result.allFileContents ?? [];
+        let video = files.find((file) =>
+          file.filename?.endsWith('Video/stub.mp4'),
+        );
+        assert.ok(video?.isBinary, 'the video file is collected');
+        assert.strictEqual(
+          video?.contents,
+          'AAAAEGZ0eXBpc29tAAAAAA==',
+          'with its bytes',
+        );
+        let listing = files.find((file) =>
+          file.filename?.endsWith('Listing/clip.json'),
+        );
+        let link: string =
+          JSON.parse(listing?.contents ?? '{}').data?.relationships?.video
+            ?.links?.self ?? '';
+        assert.strictEqual(
+          new URL(link, `http://submission/${listing?.filename}`).pathname,
+          `/${video?.filename}`,
+          `the listing's relative link (${link}) leads to the collected file`,
+        );
+        assert.notOk(link.includes('://'), 'the link is relative');
+      });
+
+      test('a video longer than the limit is left out', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipLongListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-screenshot]');
+        assert.dom('[data-test-listing-video]').doesNotExist();
+        assert.dom('[data-test-listing-thumb="video"]').doesNotExist();
+      });
+
+      test('a video larger than the limit is left out', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipBigListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-screenshot]');
+        assert.dom('[data-test-listing-video]').doesNotExist();
+        assert.dom('[data-test-listing-thumb="video"]').doesNotExist();
+      });
+
+      // The fixture clip never has a frame to show, so each wait below runs
+      // past the listing's five second start limit.
+      test('a video that does not start gives way to the screenshot, unless the visitor asked for it', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-video]');
+        await waitUntil(
+          () => !document.querySelector('[data-test-listing-video]'),
+          { timeout: 10_000 },
+        );
+        assert
+          .dom('[data-test-listing-thumb="0"]')
+          .hasAttribute('aria-pressed', 'true', 'the screenshot takes over');
+
+        await click('[data-test-listing-thumb="video"]');
+        await new Promise((resolve) => setTimeout(resolve, 6000));
+        assert
+          .dom('[data-test-listing-video]')
+          .exists('a video the visitor picked is not timed');
+      });
+
+      test('a listing with only a video keeps its player when the video does not start', async function (assert) {
+        await visitOperatorMode({
+          stacks: [[{ id: clipOnlyListingId, format: 'isolated' }]],
+        });
+        await waitFor('[data-test-listing-video][autoplay]');
+        await waitUntil(
+          () => !document.querySelector('[data-test-listing-video][autoplay]'),
+          { timeout: 10_000 },
+        );
+        assert
+          .dom('[data-test-listing-video]')
+          .hasAttribute('controls', '', 'the visitor can still press play');
+      });
+
+      test('a visitor who asked for reduced motion gets a video that waits for them', async function (assert) {
+        let originalMatchMedia = window.matchMedia;
+        window.matchMedia = (query: string) =>
+          query === '(prefers-reduced-motion: reduce)'
+            ? ({ matches: true } as MediaQueryList)
+            : originalMatchMedia.call(window, query);
+        try {
+          await visitOperatorMode({
+            stacks: [[{ id: clipListingId, format: 'isolated' }]],
+          });
+          await waitFor('[data-test-listing-video]');
+          assert
+            .dom('[data-test-listing-video]')
+            .doesNotHaveAttribute('autoplay');
+          assert
+            .dom('[data-test-listing-video]')
+            .hasAttribute('controls', '', 'the visitor can press play');
+        } finally {
+          window.matchMedia = originalMatchMedia;
+        }
       });
 
       test("Summary shows only the first two of a listing's examples", async function (assert) {

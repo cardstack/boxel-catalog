@@ -63,6 +63,18 @@ export function runTests() {
       );
     });
 
+    test('a law on file drops a substitute day that matches no holiday', function (assert) {
+      let days = [
+        raw('Hari Raya Puasa', '2028-02-26'),
+        raw('Eid (substitute day)', '2028-02-28', { substitute: true }),
+      ];
+      assert.strictEqual(readHolidays(days, 2028).length, 2);
+      assert.deepEqual(
+        readHolidays(days, 2028, false).map((h) => h.date),
+        ['2028-02-26'],
+      );
+    });
+
     test('a festival of three days is three holidays', function (assert) {
       let read = readHolidays(
         [raw('Eid al-Fitr', '2027-03-09', { days: 3, rule: '1 Shawwal P3D' })],

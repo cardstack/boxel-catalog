@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.45" r="0.75">
+      <stop offset="0" stop-color="#FFFBEA"/>
+      <stop offset="1" stop-color="#FFE3A8"/>
+    </radialGradient>
+    <radialGradient id="fur" cx="0.4" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#C98A52"/>
+      <stop offset="1" stop-color="#A06633"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <path d="M0 520 Q200 490 400 515 T800 505 V600 H0Z" fill="#7CC45F"/>
+  <!-- music notes -->
+  <g fill="#9B6BDF">
+    <circle cx="120" cy="170" r="14"/><rect x="130" y="110" width="6" height="62"/><path d="M136 110 q30 8 26 34 q-6 -18 -26 -16z"/>
+    <circle cx="670" cy="140" r="14"/><rect x="680" y="80" width="6" height="62"/><path d="M686 80 q30 8 26 34 q-6 -18 -26 -16z"/>
+  </g>
+  <g fill="#4AA8E8">
+    <circle cx="700" cy="350" r="12"/><rect x="709" y="300" width="5" height="52"/>
+    <circle cx="95" cy="380" r="12"/><rect x="104" y="330" width="5" height="52"/>
+  </g>
+  <!-- bear: legs -->
+  <g transform="translate(400 300)">
+    <ellipse cx="-55" cy="175" rx="38" ry="60" fill="url(#fur)"/>
+    <ellipse cx="55" cy="175" rx="38" ry="60" fill="url(#fur)"/>
+    <ellipse cx="-62" cy="225" rx="44" ry="22" fill="#A06633"/>
+    <ellipse cx="62" cy="225" rx="44" ry="22" fill="#A06633"/>
+    <ellipse cx="-62" cy="226" rx="26" ry="12" fill="#F2D3A8"/>
+    <ellipse cx="62" cy="226" rx="26" ry="12" fill="#F2D3A8"/>
+    <!-- body -->
+    <ellipse cx="0" cy="90" rx="105" ry="115" fill="url(#fur)"/>
+    <ellipse cx="0" cy="105" rx="62" ry="72" fill="#F2D3A8"/>
+    <!-- arms reaching to head -->
+    <path d="M-90 40 Q-160 -40 -95 -120" fill="none" stroke="#A06633" stroke-width="44" stroke-linecap="round"/>
+    <path d="M90 40 Q160 -40 95 -120" fill="none" stroke="#A06633" stroke-width="44" stroke-linecap="round"/>
+    <!-- head -->
+    <circle cx="-78" cy="-150" r="32" fill="#A06633"/><circle cx="-78" cy="-150" r="16" fill="#F2B5A0"/>
+    <circle cx="78" cy="-150" r="32" fill="#A06633"/><circle cx="78" cy="-150" r="16" fill="#F2B5A0"/>
+    <circle cx="0" cy="-95" r="95" fill="url(#fur)"/>
+    <circle cx="-95" cy="-120" r="24" fill="#A06633"/>
+    <circle cx="95" cy="-120" r="24" fill="#A06633"/>
+    <ellipse cx="0" cy="-60" rx="46" ry="36" fill="#F2D3A8"/>
+    <ellipse cx="0" cy="-74" rx="16" ry="11" fill="#3B2010"/>
+    <path d="M-20 -52 Q0 -30 20 -52" fill="none" stroke="#3B2010" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="-36" cy="-112" rx="11" ry="14" fill="#3B2010"/>
+    <ellipse cx="36" cy="-112" rx="11" ry="14" fill="#3B2010"/>
+    <circle cx="-32" cy="-117" r="4" fill="#FFFFFF"/><circle cx="40" cy="-117" r="4" fill="#FFFFFF"/>
+    <ellipse cx="-62" cy="-74" rx="14" ry="8" fill="#FF8A97" opacity="0.6"/>
+    <ellipse cx="62" cy="-74" rx="14" ry="8" fill="#FF8A97" opacity="0.6"/>
+  </g>
+  <!-- sparkle stars around head, shoulders, knees, toes -->
+  <g fill="#FFD84A" stroke="#F4B400" stroke-width="3" stroke-linejoin="round">
+    <path d="M400 40 l8 16 l18 2 l-13 12 l3 18 l-16 -9 l-16 9 l3 -18 l-13 -12 l18 -2z"/>
+    <path d="M250 300 l7 14 l15 2 l-11 10 l3 15 l-14 -8 l-14 8 l3 -15 l-11 -10 l15 -2z"/>
+    <path d="M550 300 l7 14 l15 2 l-11 10 l3 15 l-14 -8 l-14 8 l3 -15 l-11 -10 l15 -2z"/>
+    <path d="M250 470 l7 14 l15 2 l-11 10 l3 15 l-14 -8 l-14 8 l3 -15 l-11 -10 l15 -2z"/>
+    <path d="M550 470 l7 14 l15 2 l-11 10 l3 15 l-14 -8 l-14 8 l3 -15 l-11 -10 l15 -2z"/>
+  </g>
+</svg>

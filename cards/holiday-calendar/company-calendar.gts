@@ -57,7 +57,13 @@ import { YearCalendar, type YearMark } from '../../components/year-calendar';
 
 import { LegalEntity } from '../legal/legal-entity';
 import { Detail, Metric, RichFittedCard } from '../shared/rich-fitted-card';
-import { feedPathOf, planCalendar, slugOf, workWeekOf } from './calendar-plan';
+import {
+  feedPathOf,
+  hasEveryCard,
+  planCalendar,
+  slugOf,
+  workWeekOf,
+} from './calendar-plan';
 import { Gazette, GazettedHoliday } from './gazetted-holiday';
 import { HolidayRegion, WeekdayField } from './holiday-region';
 import { feedAt, toIcs, type FeedState } from './ics';
@@ -231,6 +237,10 @@ const FEED_NOTES: Record<FeedState, string> = {
   none: 'No calendar file has been written in this workspace yet, so there is no address to subscribe to. Download the .ics file instead.',
 };
 
+// For staff who can't write the file or publish the site.
+const READER_FEED_NOTE =
+  'There is no up-to-date address to subscribe to yet. Download the .ics file instead.';
+
 class CalendarPage extends Component<typeof CompanyCalendar> {
   views = VIEWS;
   @tracked view = 'taken';
@@ -263,11 +273,12 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   );
 
   // The same company and state in other years: one feed carries them all, so
-  // whether it's current depends on all of them, for a reader too.
+  // whether it's current depends on all of them, for a reader too. The feed is
+  // written in this workspace, so only the calendars here belong in it.
   yearSearch = this.args.context?.getCards(
     this,
     () => this.yearQuery,
-    () => this.realms,
+    () => this.realms.slice(0, 1),
     { isLive: true },
   );
 
@@ -275,7 +286,8 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return this.args.canEdit ?? false;
   }
 
-  // The gazette can live in a realm of its own that several companies read.
+  // This workspace first. The gazette can live in a realm of its own that
+  // several companies read.
   get realms(): string[] {
     let own = this.args.model[realmURL]?.href;
     let region = this.args.model.region?.[realmURL]?.href;
@@ -366,17 +378,24 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   }
 
   // Publishing without a year that hasn't loaded would drop it from the feed.
-  get isLoadingYears(): boolean {
-    let loaded = (this.yearSearch?.instances ?? []).filter(Boolean).length;
-    return (
-      (this.yearSearch?.isLoading ?? false) ||
-      loaded < (this.yearSearch?.meta?.page?.total ?? 0)
-    );
+  get isMissingYears(): boolean {
+    return !hasEveryCard(this.yearSearch);
+  }
+
+  get yearsFailed(): boolean {
+    return Boolean(this.canEdit && this.yearSearch?.meta?.incomplete);
   }
 
   @cached
   get plan() {
-    return planCalendar(this.args.model as CompanyCalendar, this.holidays);
+    return planCalendar(
+      this.args.model as CompanyCalendar,
+      this.holidays,
+      this.otherYears.map((c) => ({
+        year: c.year,
+        days: fromPublished(c.publishedDays),
+      })),
+    );
   }
 
   @cached
@@ -406,6 +425,18 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     );
   }
 
+  /** Every holiday behind a published calendar was deleted or moved away. */
+  get gazetteIsGone(): boolean {
+    return Boolean(
+      this.canEdit &&
+      this.isPublished &&
+      this.holidayQuery &&
+      hasEveryCard(this.holidaySearch) &&
+      !this.holidays.length &&
+      this.published.some((day) => day.reason !== 'own'),
+    );
+  }
+
   get year(): number {
     return this.args.model.year ?? new Date().getFullYear();
   }
@@ -421,10 +452,16 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   @cached
   get marks(): YearMark[] {
     return this.days.flatMap((day) => {
+      // One gazetted in another year has no day of its own in this one.
+      let isElsewhere =
+        this.showsGazetted && !day.gazettedOn.startsWith(`${this.year}-`);
       let mark: YearMark = {
         id: day.key,
-        date: this.showsGazetted ? day.gazettedOn : day.observedOn,
-        label: `${day.name}${this.statusOf(day)}`,
+        date:
+          this.showsGazetted && !isElsewhere ? day.gazettedOn : day.observedOn,
+        label: `${day.name}${this.statusOf(day)}${
+          isElsewhere ? `, gazetted for ${longDay(day.gazettedOn)}` : ''
+        }`,
         tone:
           day.reason === 'own'
             ? 'secondary'
@@ -530,12 +567,15 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     ];
   }
 
-  /** Also shown while nobody knows yet whether the country has states. */
+  /**
+   * Also shown while nobody knows yet whether the country has states, and when
+   * the only place there is hasn't been picked.
+   */
   get showsPlaces(): boolean {
     return (
       this.placeOptions.length > 1 ||
       this.openedPlaces ||
-      Boolean(this.place && !this.world)
+      (this.place ? !this.world : this.placeOptions.length > 0)
     );
   }
 
@@ -757,11 +797,10 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
 
   get choiceOptions() {
     return this.plan.optional.map((holiday) => {
-      let day = isoDayOf(holiday.date);
       return {
         value: holiday.id ?? '',
         title: holiday.cardTitle ?? 'Holiday',
-        description: day ? longDay(day) : 'No date yet',
+        description: longDay(isoDayOf(holiday.date)),
       };
     });
   }
@@ -950,7 +989,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return (
       !this.canPublish ||
       this.isLoading ||
-      this.isLoadingYears ||
+      this.isMissingYears ||
       this.rewriting
     );
   }
@@ -1022,14 +1061,17 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
   };
 
   get rewriteBlocked(): boolean {
-    return this.hasTwin || this.isLoadingYears || this.publishing;
+    return this.hasTwin || this.isMissingYears || this.publishing;
   }
 
+  // ponytail: the last write wins. Two people publishing different years at the
+  // same moment can leave one year's old days in the file until it's written
+  // again. The file would need a conditional write to rule that out.
   private async writeFile(others: ObservedDay[]) {
     let model = this.args.model as CompanyCalendar;
     let commandContext = this.args.context?.commandContext;
     let realm = model[realmURL]?.href;
-    let path = feedPathOf(model);
+    let path = this.feedPath;
     if (!commandContext || !realm || !path) {
       return;
     }
@@ -1041,10 +1083,18 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
         overwrite: true,
         content: this.fileOf([...others, ...this.published], new Date()),
       } as any);
+    } catch (e: any) {
+      this.fileError = e?.message ?? String(e);
+      return;
+    }
+    let { feedWrittenAt } = model;
+    try {
       model.feedWrittenAt = new Date();
       await this.save();
     } catch (e: any) {
-      this.fileError = e?.message ?? String(e);
+      // Without the time, a reload would say there is no current file.
+      model.feedWrittenAt = feedWrittenAt;
+      this.fileError = `The file was written, but this card could not save that it was. ${e?.message ?? e}`;
     }
   }
 
@@ -1058,7 +1108,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     let { model } = this.args;
     return toIcs({
       name: model.feedName ?? 'Company holidays',
-      source: `${model[realmURL]?.href ?? 'boxel/'}${feedPathOf(model) ?? ''}`,
+      source: `${model[realmURL]?.href ?? 'boxel/'}${this.feedPath ?? ''}`,
       publishedAt,
       days,
     });
@@ -1072,22 +1122,36 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     );
   };
 
+  get feedPath(): string | undefined {
+    let { model } = this.args;
+    return feedPathOf(model, model[realmURL]?.href);
+  }
+
   get feed() {
     let { model } = this.args;
     return feedAt({
-      path: feedPathOf(model),
+      path: this.feedPath,
       realm: model[realmURL]?.href,
       info: model[realmInfo],
       years: [model, ...this.otherYears],
     });
   }
 
+  // Until every year is here, a newer one could make this address out of date.
   get feedUrl(): string | undefined {
-    return this.feed.url;
+    return this.isMissingYears ? undefined : this.feed.url;
   }
 
   get feedNote(): string {
-    return FEED_NOTES[this.feed.state];
+    if (this.isMissingYears) {
+      return this.yearSearch?.meta?.incomplete
+        ? 'The address could not be checked. Reload the page to try again, or download the .ics file.'
+        : 'Checking the address.';
+    }
+    let { state } = this.feed;
+    return this.canEdit || ['live', 'site', 'none'].includes(state)
+      ? FEED_NOTES[state]
+      : READER_FEED_NOTE;
   }
 
   /** Subscribers have older days than staff were told. */
@@ -1095,6 +1159,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
     return (
       this.canEdit &&
       this.canShare &&
+      !this.isMissingYears &&
       !this.publishing &&
       !this.rewriting &&
       ['old-file', 'old-site'].includes(this.feed.state)
@@ -1206,10 +1271,29 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
         </Callout>
       {{/if}}
 
+      {{#if this.gazetteIsGone}}
+        <Callout
+          @tone='warning'
+          @title='The holidays behind this calendar are gone'
+          data-test-gazette-gone
+        >No gazetted holidays are left here for this place and year. Staff and
+          subscribed calendars keep the days you published. To change them,
+          first add Gazetted Holiday cards for this place and year.</Callout>
+      {{/if}}
+
+      {{#if this.yearsFailed}}
+        <Callout
+          @tone='warning'
+          @title='The other years could not be loaded'
+          data-test-years-failed
+        >Publishing and writing the calendar file wait until they are, so that
+          no year is dropped from the file. Reload the page to try again.</Callout>
+      {{/if}}
+
       {{#if this.fileError}}
         <Callout
           @tone='danger'
-          @title='Staff can see these days, but the calendar file failed'
+          @title='Staff can see these days, but the calendar file needs writing again'
         >Choose Subscribe, then write the calendar file again.
           {{this.fileError}}</Callout>
       {{else if this.feedIsBehind}}
@@ -1453,6 +1537,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
                             <DatePicker
                               @value={{row.date}}
                               @min={{concat this.year '-01-01'}}
+                              @max={{concat this.year '-12-31'}}
                               @onValueChange={{fn this.replace row.holiday}}
                             />
                             {{#if row.isEntered}}
@@ -1636,12 +1721,12 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       }
       .legend [data-key='accent']::before {
         background-color: var(--accent);
-        border-color: var(--primary);
+        border-color: var(--muted-foreground);
       }
       .legend [data-key='secondary']::before {
         border-radius: 0;
         background-color: var(--secondary);
-        border-color: var(--primary);
+        border-color: var(--muted-foreground);
       }
       .legend [data-key='ghost']::before {
         border: 1px dashed var(--muted-foreground);
@@ -1679,8 +1764,11 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       .quiet {
         color: var(--muted-foreground);
       }
+      /* One width, so the panel stays in place when the address arrives. */
       .subscribe {
         display: grid;
+        inline-size: 18rem;
+        max-inline-size: 100%;
         gap: var(--boxel-sp-sm);
         font-size: var(--boxel-font-size-sm);
       }
@@ -1691,7 +1779,7 @@ class CalendarPage extends Component<typeof CompanyCalendar> {
       }
       .address code {
         min-width: 0;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
         font-family: var(--font-mono);
         font-size: var(--boxel-font-size-xs);
       }

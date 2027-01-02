@@ -62,6 +62,16 @@ test("a type folder's file goes alone, with what its JSON references reach", () 
   assert.ok(!paths.includes('cards/other/thing.gts'));
 });
 
+test('a cycle across folders includes each reachable file once', () => {
+  inFixture(() => {
+    writeFileSync('utils/round.js', "import '../components/money';");
+    assert.deepEqual(previewPaths(['components/money.gts']), [
+      'components/money.gts',
+      'utils/round.js',
+    ]);
+  });
+});
+
 test('skipped and deleted files give no preview', () => {
   assert.deepEqual(
     inFixture(() =>
