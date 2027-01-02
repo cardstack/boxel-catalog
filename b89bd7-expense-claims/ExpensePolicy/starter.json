@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "policyName": "Starter expense policy",
+      "receiptRequiredAbove": 20,
+      "submitWithinDays": 30,
+      "scanModel": null,
+      "roleApprovers": []
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../expense-policy",
+        "name": "ExpensePolicy"
+      }
+    },
+    "relationships": {
+      "categories.0": {
+        "links": {
+          "self": "../ExpenseCategory/travel"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../ExpenseCategory/meals"
+        }
+      },
+      "categories.2": {
+        "links": {
+          "self": "../ExpenseCategory/supplies"
+        }
+      },
+      "categories.3": {
+        "links": {
+          "self": "../ExpenseCategory/training"
+        }
+      },
+      "categories.4": {
+        "links": {
+          "self": "../ExpenseCategory/other"
+        }
+      }
+    }
+  }
+}

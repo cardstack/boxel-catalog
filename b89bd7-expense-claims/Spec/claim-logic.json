@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Claim Logic\n\nPure rules for Expense Claims, with no card imports: claim status, totals and money text, the problems that stop a submission, the approval-chain plan (manager first, then the roles the policy's ApprovalRules require), the policy flags, and the bill plan used to send an approved claim to the books.\n\nEach rule is tested on its own in `claim-logic.test.gts`.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../claim-logic",
+        "name": "claimStatus"
+      },
+      "cardInfo": {
+        "name": "Claim Logic",
+        "summary": "Pure rules for Expense Claims: status, totals, approval chain, policy flags and the bill plan."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

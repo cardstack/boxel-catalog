@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Claim Flag\n\nA policy flag a claim carried when it was submitted: `P1` a receipt over its category's cap, `P3` an old or future-dated receipt, `P4` a receipt that may already be claimed. Holds the rule, the line it is about and the message approvers read.\n\nWritten by Submit Expense Claim only, so approvers see what the policy found at that moment.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../claim-flag",
+        "name": "ClaimFlagField"
+      },
+      "specType": "field",
+      "cardInfo": {
+        "name": "Claim Flag",
+        "summary": "A policy flag a claim carried when it was submitted."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

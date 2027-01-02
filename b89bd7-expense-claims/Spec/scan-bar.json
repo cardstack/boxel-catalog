@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Read Receipts Bar\n\nThe Read receipts bar shown on a claim's page and in its edit form while the claim can still change. AI fills the EMPTY fields of the lines that have a receipt photo (Scan Receipt) and marks them AI for the employee to check; it disappears once every receipt is read.\n\nPart of Expense Claims.",
+      "ref": {
+        "module": "../components/scan-bar",
+        "name": "ScanBar"
+      },
+      "specType": "component",
+      "cardInfo": {
+        "name": "Read Receipts Bar",
+        "summary": "The Read receipts bar: AI fills the empty fields of lines that have a receipt photo."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}
