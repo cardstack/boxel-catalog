@@ -31,8 +31,10 @@ import { Input } from '@cardstack/pretui/components/input';
 import { Textarea } from '@cardstack/pretui/components/textarea';
 import OpenSecureWindowTool from '@cardstack/boxel-host/tools/open-secure-window';
 import SendIcon from '@cardstack/boxel-icons/send';
+import { registerDestructor } from '@ember/destroyable';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
+import type Owner from '@ember/owner';
 import GlimmerComponent from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { dropTask } from 'ember-concurrency';
@@ -594,6 +596,10 @@ export function blockers(post: BufferPost, now = new Date()): string[] {
   }
   for (let { service } of unsentChannels(post)) {
     let { name, needs, noVideo } = SERVICES[service] ?? {};
+    // Buffer takes a longer one, and YouTube then refuses to publish it.
+    if (service === 'youtube' && [...(post.caption ?? '')].length > 5_000) {
+      found.push('YouTube takes a caption of up to 5,000 characters.');
+    }
     if (needs === 'video' && kind !== 'video') {
       found.push(`${name} needs a video.`);
     } else if (needs === 'media' && !post.mediaUrl) {
@@ -632,20 +638,34 @@ export type Call = (
 ) => Promise<any>;
 
 // An answer from Buffer that says no. `settled` when it also says that
-// nothing was made.
+// nothing was made, and `keyRefusedFor` the operation whose key it turned down.
 export class BufferRefusal extends Error {
   readonly settled: boolean;
+  readonly keyRefusedFor?: OperationName;
 
-  constructor(message: string, settled: boolean) {
+  constructor(
+    message: string,
+    settled: boolean,
+    keyRefusedFor?: OperationName,
+  ) {
     super(message);
     this.settled = settled;
+    this.keyRefusedFor = keyRefusedFor;
   }
 }
 
+// Whether the rest of what is being done can go on.
+function isPassing(err: unknown): err is BufferRefusal {
+  return err instanceof BufferRefusal && !err.keyRefusedFor;
+}
+
+// Buffer can turn a key down inside a 200 answer, which Boxel, going by the
+// answer's status, takes for a key that works.
+const KEY_ERRORS = new Set(['UNAUTHENTICATED', 'UNAUTHORIZED']);
+
 // GraphQL errors Buffer raises before it does anything.
 const SETTLED_ERRORS = new Set([
-  'UNAUTHENTICATED',
-  'UNAUTHORIZED',
+  ...KEY_ERRORS,
   'FORBIDDEN',
   'NOT_FOUND',
   'RATE_LIMIT_EXCEEDED',
@@ -677,7 +697,10 @@ function isSettled(err: unknown): boolean {
     : err instanceof OperationsError && SETTLED_REFUSALS.has(err.code ?? '');
 }
 
-export function readAnswer({ status, body }: { status: number; body: any }) {
+export function readAnswer(
+  operation: OperationName,
+  { status, body }: { status: number; body: any },
+) {
   if (status === 429) {
     throw new BufferRefusal(
       'You’ve used up your Buffer plan’s requests for now. Try again later.',
@@ -686,9 +709,11 @@ export function readAnswer({ status, body }: { status: number; body: any }) {
   }
   let error = body?.errors?.[0];
   if (error) {
+    let code = error.extensions?.code;
     throw new BufferRefusal(
       `Buffer: ${error.message}`,
-      SETTLED_ERRORS.has(error.extensions?.code),
+      SETTLED_ERRORS.has(code),
+      KEY_ERRORS.has(code) ? operation : undefined,
     );
   }
   if (status < 200 || status >= 300) {
@@ -790,7 +815,7 @@ export async function deliver(
       try {
         asset = await uploading;
       } catch (err) {
-        if (!(err instanceof BufferRefusal)) {
+        if (!isPassing(err)) {
           throw err;
         }
         report(channelId, err.message);
@@ -853,7 +878,7 @@ export async function deliver(
           settlement(token, { id: null, status: UNCONFIRMED }),
         ).catch(() => {});
       }
-      if (!(err instanceof BufferRefusal)) {
+      if (!isPassing(err)) {
         throw err;
       }
       report(channelId, err.message);
@@ -922,8 +947,8 @@ function stateOf(post: BufferPost): string {
     : `In Buffer · ${sent.length} of ${total}`;
 }
 
-function abandonedBefore(): Date {
-  return new Date(Date.now() - ABANDONED_AFTER);
+function abandonedBefore(now = Date.now()): Date {
+  return new Date(now - ABANDONED_AFTER);
 }
 
 function when(date: Date | undefined): string | undefined {
@@ -1008,7 +1033,16 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
   @tracked problem: string | undefined;
   // Why each channel the last send left out was left out.
   @tracked refusals: Record<string, string> = {};
+  @tracked keyRefusedFor: OperationName | undefined;
+  // For a send that is abandoned while the card is open.
+  @tracked now = Date.now();
   #uploads = new Map<string, Asset>();
+
+  constructor(owner: Owner, args: ViewSignature['Args']) {
+    super(owner, args);
+    let timer = setInterval(() => (this.now = Date.now()), 30_000);
+    registerDestructor(this, () => clearInterval(timer));
+  }
 
   get post() {
     return this.args.model;
@@ -1064,7 +1098,10 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
   // channels to pick from. One way of sending is enough to work with, and the
   // other asks for what it needs when it is chosen.
   get blocked(): Gate | undefined {
-    let { drafting, queueing, listing } = this;
+    let { drafting, queueing, listing, keyRefusedFor } = this;
+    if (keyRefusedFor) {
+      return { need: 'credential-rejected', operation: keyRefusedFor };
+    }
     if (!drafting || !queueing || !listing) {
       return undefined;
     }
@@ -1184,7 +1221,7 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
         let clearable =
           !this.send.isRunning &&
           (status === UNCONFIRMED ||
-            (status === CLAIMED && claimedAt < abandonedBefore()));
+            (status === CLAIMED && claimedAt < abandonedBefore(this.now)));
         return {
           ...rowOf(delivery),
           status: statusOf(delivery),
@@ -1301,7 +1338,7 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
       return await bucket[name](payload);
     }
     let answer = await bucket[name](payload);
-    return readAnswer(answer.callApi ?? answer);
+    return readAnswer(name, answer.callApi ?? answer);
   };
 
   // Runs something that calls Buffer, and says what stopped it.
@@ -1309,7 +1346,12 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
     this.problem = undefined;
     try {
       await run();
+      this.keyRefusedFor = undefined;
     } catch (err) {
+      if (err instanceof BufferRefusal && err.keyRefusedFor) {
+        this.keyRefusedFor = err.keyRefusedFor;
+        return;
+      }
       this.problem =
         err instanceof OperationsError
           ? (err.detail ?? err.title ?? err.message)
@@ -1364,7 +1406,7 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
           await this.call('settle', settlement(token, post));
         } catch (err) {
           // One post deleted in Buffer shouldn't hide how the others are.
-          if (!(err instanceof BufferRefusal)) {
+          if (!isPassing(err)) {
             throw err;
           }
           this.report(channelId, err.message);

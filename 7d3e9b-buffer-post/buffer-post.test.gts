@@ -455,6 +455,16 @@ export function runTests() {
       assert.deepEqual(pdf('linkedin', 'instagram'), [
         'Instagram doesn’t take PDFs.',
       ]);
+      let long = (length: number) =>
+        blockers(
+          new BufferPost({
+            caption: 'a'.repeat(length),
+            mediaUrl: CLIP,
+            channels: [channel('linkedin'), channel('youtube')],
+          }),
+        ).length;
+      assert.strictEqual(long(5000), 0);
+      assert.strictEqual(long(5001), 1, 'YouTube would refuse it later');
       assert.strictEqual(mediaKind('http://example.com/a.png'), undefined);
       assert.strictEqual(mediaKind('https://example.com/share/a'), undefined);
       assert.strictEqual(mediaKind('https://example.com/a.PNG?x=1'), 'image');
@@ -463,7 +473,7 @@ export function runTests() {
     test('an error inside a 200 answer is an error', function (assert) {
       let settledWith = (answer: { status: number; body: unknown }) => {
         try {
-          readAnswer(answer as any);
+          readAnswer('listChannels', answer as any);
         } catch (err) {
           return (err as BufferRefusal).settled;
         }
@@ -477,9 +487,10 @@ export function runTests() {
       assert.false(settledWith(withCode('UNEXPECTED')));
       assert.true(settledWith({ status: 422, body: { error: 'Refused' } }));
       assert.false(settledWith({ status: 502, body: 'Bad gateway' }));
-      assert.deepEqual(readAnswer({ status: 200, body: { data: { a: 1 } } }), {
-        a: 1,
-      });
+      assert.deepEqual(
+        readAnswer('listChannels', { status: 200, body: { data: { a: 1 } } }),
+        { a: 1 },
+      );
     });
   });
 
@@ -548,6 +559,55 @@ export function runTests() {
         .dom('[data-test-buffer-result="x1"]')
         .includesText('Draft in Buffer');
       assert.dom('[data-test-buffer-draft]').doesNotExist('nothing is left');
+    });
+
+    test('a key Buffer turns down inside a 200 answer can be replaced', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let post = new BufferPost({
+        caption: 'Hello',
+        channels: [channel('twitter'), channel('linkedin')],
+      });
+      let revoked = true;
+      let answer = (operation: 'listOrganizations' | 'queuePost', data: {}) =>
+        readAnswer(
+          operation,
+          revoked
+            ? {
+                status: 200,
+                body: {
+                  data: null,
+                  errors: [
+                    {
+                      message: 'Not authorized',
+                      extensions: { code: 'UNAUTHORIZED' },
+                    },
+                  ],
+                },
+              }
+            : { status: 200, body: { data } },
+        );
+      let { call, of } = buffer(post, {
+        listOrganizations: () =>
+          answer('listOrganizations', { account: { organizations: [] } }),
+        queuePost: () =>
+          answer('queuePost', {
+            createPost: { post: { id: 'made', status: 'scheduled' } },
+          }),
+      });
+      let asked = await render(keys, post, call);
+      await click('[data-test-buffer-load-channels]');
+      await click('[data-test-buffer-fix-key]');
+      assert.deepEqual(asked, ['replace-key listOrganizations']);
+
+      await click('[data-test-buffer-queue]');
+      assert.strictEqual(of('queuePost').length, 1, 'the rest aren’t tried');
+      assert.deepEqual(statuses(post), [], 'nothing is left claimed');
+
+      revoked = false;
+      await click('[data-test-buffer-queue]');
+      assert.dom('[data-test-buffer-key-prompt]').doesNotExist();
+      assert.strictEqual(post.deliveries.length, 2);
     });
 
     test('a key approved for drafts alone queues nothing', async function (assert) {
@@ -671,6 +731,50 @@ export function runTests() {
       await first.catch(() => {});
       await settled();
       assert.dom('[data-test-buffer-clear]').exists();
+    });
+
+    test('a send abandoned while the card is open can be cleared in time', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let post = new BufferPost({
+        caption: 'Hello',
+        channels: [channel('twitter')],
+        deliveries: [
+          new BufferDelivery({
+            channelId: 'twitter',
+            token: 'lost',
+            status: 'claimed',
+            claimedAt: new Date(),
+          }),
+        ],
+      });
+      let { call } = buffer(post);
+      let ticks: (() => void)[] = [];
+      let every = globalThis.setInterval;
+      let clock = Date.now;
+      try {
+        globalThis.setInterval = ((run: () => void, ms: number) => {
+          if (ms === 30_000) {
+            ticks.push(run);
+          }
+          return every(run, ms);
+        }) as typeof setInterval;
+        await render(keys, post, call);
+        for (let [minutes, clearable] of [
+          [9, false],
+          [11, true],
+        ] as const) {
+          Date.now = () => clock() + minutes * 60_000;
+          ticks.forEach((tick) => tick());
+          await settled();
+          assert
+            .dom('[data-test-buffer-clear]')
+            .exists({ count: clearable ? 1 : 0 }, `after ${minutes} minutes`);
+        }
+      } finally {
+        globalThis.setInterval = every;
+        Date.now = clock;
+      }
     });
 
     test('a post that may have been made is sent again only once the reader clears it', async function (assert) {
