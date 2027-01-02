@@ -28,7 +28,7 @@ import { on } from '@ember/modifier';
 import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
 import { modifier } from 'ember-modifier';
-import { task } from 'ember-concurrency';
+import { dropTask } from 'ember-concurrency';
 import {
   add,
   eq,
@@ -162,9 +162,14 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     );
   }
 
-  addSkillsToCurrentRoom = task(async () => {
-    this.skillActions?.addSkillsToRoom?.();
+  // Drops a second click while the first is still adding the skills.
+  addSkillsToCurrentRoom = dropTask(async () => {
+    await this.skillActions?.addSkillsToRoom?.();
   });
+
+  useSkills = () => {
+    this.addSkillsToCurrentRoom.perform();
+  };
 
   getComponent = (card: CardDef) => card.constructor.getComponent(card);
 
@@ -730,8 +735,9 @@ class EmbeddedTemplate extends Component<typeof Listing> {
                 @kind='text-only'
                 @size='auto'
                 class='remix-secondary'
+                @loading={{this.addSkillsToCurrentRoom.isRunning}}
                 data-test-listing-use-skills-button
-                {{on 'click' this.skillActions.addSkillsToRoom}}
+                {{on 'click' this.useSkills}}
               >Use Skills</BoxelButton>
             {{/if}}
           </div>
