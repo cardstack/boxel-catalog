@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ref": {
+        "module": "../sticker",
+        "name": "Sticker"
+      },
+      "specType": "card",
+      "readMe": "## Summary\n\nOne sticker and its print files. Shows the artwork at real size on a phone, a bottle and a laptop, lays out as many as fit on A5, A4, A3 or Letter paper, and builds the files a sticker printer asks for.\n\n## Start here\n\n1. Make a new Sticker and link your SVG in **Artwork**.\n2. Set **Width mm** and **Height mm** to the size the artwork is drawn for.\n3. To get cut files, give the shape around the sticker's edge the id `cut` in your SVG. The cut PDF accepts a path, polygon or rect that is not inside a transformed group.\n\n## Import\n\n```ts\nimport { Sticker } from './sticker';\n```\n\n## Usage\n\n```ts\n@field sticker = linksTo(() => Sticker);\n```\n\n```hbs\n<@fields.sticker @format='embedded' />\n```\n\n## Fields\n\n| Field | What it is |\n|---|---|\n| `artwork` | Link to the SVG file |\n| `widthMm`, `heightMm` | Finished size in mm |\n| `finish` | Material and cut, such as \"Die-cut matte vinyl\" |\n\n## Downloads\n\n| Button | What you get |\n|---|---|\n| Cut PDF | Vector artwork with the cut line as a 0.25 pt `CutContour` spot colour. Send this to a sticker printer. |\n| Cut SVG | The same artwork and cut line as SVG |\n| Sheet PNG | The whole sheet at 300 dpi |\n| Sticker PNG | One sticker at 300 dpi, transparent outside the cut line |\n\nCut PDF loads jsPDF, svg2pdf.js and pdf-lib from cdn.jsdelivr.net when you click it, so that button needs internet access.\n",
+      "cardTitle": "Sticker",
+      "cardDescription": "A sticker ready for print: real-size preview, print sheets, and cut files for a sticker printer.",
+      "containedExamples": [],
+      "cardInfo": {
+        "name": "Sticker",
+        "summary": "A sticker ready for print: real-size preview, print sheets, and cut files for a sticker printer."
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    },
+    "relationships": {
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Sticker/the-vibes-die-cut"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Sticker/everything-is-a-card"
+        }
+      },
+      "linkedExamples.2": {
+        "links": {
+          "self": "../Sticker/the-vibes"
+        }
+      }
+    }
+  }
+}

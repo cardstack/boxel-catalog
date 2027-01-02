@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "name": "Audit Compliance Desk",
+      "name": "Audit Evidence",
       "summary": "Keep every policy, report and piece of audit evidence in one register you can show an auditor. Add each document with its file, owner and version, and record its SHA-256 hash once it has been taken. You get a list that shows which documents are hashed and usable as evidence, which are not yet, and which earlier version each one replaced, with versions kept together, newest on top. A second tab is a reference for the severity, evaluation, trust and resolution values audits use.\n\nShown here with twelve sample documents for Northbridge Industries, certified by Meridian Assurance (both fictional).\n\n**What you need:** your documents, who owns each, and a hash for the ones you rely on as evidence. The desk records a hash; it does not compute one.\n\n**Sample data:** the documents, organisation and certification body are invented. Delete them when you add your own.",
       "cardInfo": {
         "name": null,

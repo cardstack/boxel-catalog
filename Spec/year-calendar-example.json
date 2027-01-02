@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Year Calendar Example\n\nA school year drawn with the Year Calendar. Click a marked day to see what is on it.",
+      "ref": {
+        "module": "../components/example/year-calendar-example",
+        "name": "YearCalendarExample"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Year Calendar Example",
+      "cardDescription": "A school year of terms, staff days and events, drawn with the Year Calendar.",
+      "cardInfo": {
+        "name": "Year Calendar Example",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../components/example/YearCalendarExample/school-year"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

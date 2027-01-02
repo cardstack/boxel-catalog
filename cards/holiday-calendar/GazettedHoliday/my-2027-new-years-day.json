@@ -1,0 +1,80 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "New Year's Day",
+      "date": "2027-01-01",
+      "standing": "choice",
+      "tentative": false,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "gazette": {
+        "links": {
+          "self": "../Gazette/my-2027"
+        }
+      },
+      "regions.0": {
+        "links": {
+          "self": "../HolidayRegion/kuala-lumpur"
+        }
+      },
+      "regions.1": {
+        "links": {
+          "self": "../HolidayRegion/labuan"
+        }
+      },
+      "regions.2": {
+        "links": {
+          "self": "../HolidayRegion/putrajaya"
+        }
+      },
+      "regions.3": {
+        "links": {
+          "self": "../HolidayRegion/melaka"
+        }
+      },
+      "regions.4": {
+        "links": {
+          "self": "../HolidayRegion/negeri-sembilan"
+        }
+      },
+      "regions.5": {
+        "links": {
+          "self": "../HolidayRegion/pahang"
+        }
+      },
+      "regions.6": {
+        "links": {
+          "self": "../HolidayRegion/penang"
+        }
+      },
+      "regions.7": {
+        "links": {
+          "self": "../HolidayRegion/perak"
+        }
+      },
+      "regions.8": {
+        "links": {
+          "self": "../HolidayRegion/selangor"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../gazetted-holiday",
+        "name": "GazettedHoliday"
+      }
+    }
+  }
+}

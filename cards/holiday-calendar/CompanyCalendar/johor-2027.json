@@ -1,0 +1,56 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "year": 2027,
+      "status": "draft",
+      "ownDays": [],
+      "offDays": [],
+      "publishedDays": [],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "company": {
+        "links": {
+          "self": "../LegalEntity/northwind-malaysia"
+        }
+      },
+      "region": {
+        "links": {
+          "self": "../HolidayRegion/johor"
+        }
+      },
+      "chosen.0": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-chinese-new-year"
+        }
+      },
+      "chosen.1": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-raya-puasa"
+        }
+      },
+      "chosen.2": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-deepavali"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../company-calendar",
+        "name": "CompanyCalendar"
+      }
+    }
+  }
+}

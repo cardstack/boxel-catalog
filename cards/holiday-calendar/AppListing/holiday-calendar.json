@@ -1,0 +1,573 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Company Holiday Calendar",
+      "summary": "Set your company's public holidays for the year, in any country, and put them in everyone's calendar. Pick a country and a state, choose the holidays you give, and publish. Staff get a year view and a list, and can download an .ics file or subscribe from Google, Apple or Outlook.\n\nA holiday that falls on a day off gets its replacement by itself, the way that country does it. You can also give another day in its place where the law allows. Every day off says why it falls where it does.\n\nShown here with Northwind, a made-up company with offices in Kuala Lumpur, Johor and Singapore.\n\n**What you need:** your company's name and where its people work.\n\n**Good to know:** comes with the official 2027 holidays for Singapore, Labuan and the states of Peninsular Malaysia, and checks your choices against their labor laws. For some 200 other countries, one click adds the year's holidays from a public data set. Those dates are calculated and not checked against a law, so compare them with the government's list before you publish. A few countries, such as Nepal and Qatar, aren't in the data set, so you add their holidays yourself. Subscribing needs a public workspace or a published site, because calendar apps can't sign in. The .ics file works either way.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/company-calendar"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/calendar-plan"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/calendar-status-field"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/day-reason-field"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/gazette"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/gazetted-holiday"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/holiday-law"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/holiday-move-field"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/holiday-region"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/holiday-standing-field"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../Spec/ics"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../Spec/observed-days"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../Spec/own-day-field"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../Spec/published-day-field"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../Spec/replacement-holiday-field"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../Spec/weekday-field"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../Spec/world-holidays"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../../Spec/year-calendar"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../legal/Spec/legal-entity"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../legal/Spec/legal-ui"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../CompanyCalendar/kuala-lumpur-2027"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../CompanyCalendar/singapore-2027"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../CompanyCalendar/johor-2027"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../Gazette/my-2027"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../Gazette/sg-2027"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-arafah-day"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-awal-muharam"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-governor-of-melaka"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-governor-of-penang"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-raja-of-perlis"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-sultan-of-johor"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-sultan-of-kedah"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-sultan-of-kelantan"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-sultan-of-kelantan-second-day"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-sultan-of-pahang"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-sultan-of-perak"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-sultan-of-selangor"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-sultan-of-terengganu"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-yang-di-pertuan-agong"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-birthday-of-the-yang-di-pertuan-besar-of-negeri-sembilan"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-chinese-new-year"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-chinese-new-year-second-day"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-christmas-day"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-declaration-of-independence-day"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-deepavali"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-federal-territory-day"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-first-day-of-ramadan"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-george-town-world-heritage-day"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-hol-of-johor"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-hol-of-pahang"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-raya-puasa"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-raya-puasa-second-day"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-raya-puasa-third-day"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-raya-qurban"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-raya-qurban-second-day"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-harvest-festival"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-harvest-festival-second-day"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-installation-of-the-sultan-of-terengganu"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-israk-and-mikraj"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-israk-and-mikraj-december"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-malaysia-day"
+        }
+      },
+      "supportingCards.38": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-maulidur-rasul"
+        }
+      },
+      "supportingCards.39": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-national-day"
+        }
+      },
+      "supportingCards.40": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-new-years-day"
+        }
+      },
+      "supportingCards.41": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-nuzul-al-quran"
+        }
+      },
+      "supportingCards.42": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-thaipusam"
+        }
+      },
+      "supportingCards.43": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-wesak-day"
+        }
+      },
+      "supportingCards.44": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-workers-day"
+        }
+      },
+      "supportingCards.45": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-chinese-new-year"
+        }
+      },
+      "supportingCards.46": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-chinese-new-year-second-day"
+        }
+      },
+      "supportingCards.47": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-christmas-day"
+        }
+      },
+      "supportingCards.48": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-deepavali"
+        }
+      },
+      "supportingCards.49": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-good-friday"
+        }
+      },
+      "supportingCards.50": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-hari-raya-haji"
+        }
+      },
+      "supportingCards.51": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-hari-raya-puasa"
+        }
+      },
+      "supportingCards.52": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-labour-day"
+        }
+      },
+      "supportingCards.53": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-national-day"
+        }
+      },
+      "supportingCards.54": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-new-years-day"
+        }
+      },
+      "supportingCards.55": {
+        "links": {
+          "self": "../GazettedHoliday/sg-2027-vesak-day"
+        }
+      },
+      "supportingCards.56": {
+        "links": {
+          "self": "../HolidayLaw/my-employment-act"
+        }
+      },
+      "supportingCards.57": {
+        "links": {
+          "self": "../HolidayLaw/sg-employment-act"
+        }
+      },
+      "supportingCards.58": {
+        "links": {
+          "self": "../HolidayRegion/johor"
+        }
+      },
+      "supportingCards.59": {
+        "links": {
+          "self": "../HolidayRegion/kedah"
+        }
+      },
+      "supportingCards.60": {
+        "links": {
+          "self": "../HolidayRegion/kelantan"
+        }
+      },
+      "supportingCards.61": {
+        "links": {
+          "self": "../HolidayRegion/kuala-lumpur"
+        }
+      },
+      "supportingCards.62": {
+        "links": {
+          "self": "../HolidayRegion/labuan"
+        }
+      },
+      "supportingCards.63": {
+        "links": {
+          "self": "../HolidayRegion/melaka"
+        }
+      },
+      "supportingCards.64": {
+        "links": {
+          "self": "../HolidayRegion/negeri-sembilan"
+        }
+      },
+      "supportingCards.65": {
+        "links": {
+          "self": "../HolidayRegion/pahang"
+        }
+      },
+      "supportingCards.66": {
+        "links": {
+          "self": "../HolidayRegion/penang"
+        }
+      },
+      "supportingCards.67": {
+        "links": {
+          "self": "../HolidayRegion/perak"
+        }
+      },
+      "supportingCards.68": {
+        "links": {
+          "self": "../HolidayRegion/perlis"
+        }
+      },
+      "supportingCards.69": {
+        "links": {
+          "self": "../HolidayRegion/putrajaya"
+        }
+      },
+      "supportingCards.70": {
+        "links": {
+          "self": "../HolidayRegion/selangor"
+        }
+      },
+      "supportingCards.71": {
+        "links": {
+          "self": "../HolidayRegion/singapore"
+        }
+      },
+      "supportingCards.72": {
+        "links": {
+          "self": "../HolidayRegion/terengganu"
+        }
+      },
+      "supportingCards.73": {
+        "links": {
+          "self": "../LegalEntity/northwind-malaysia"
+        }
+      },
+      "supportingCards.74": {
+        "links": {
+          "self": "../LegalEntity/northwind-singapore"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/planner"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/hr-people-management"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "../../../Category/legal-compliance"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/company-calendar.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/replacement-holidays.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../Screenshots/list-view.png"
+        }
+      },
+      "images.3": {
+        "links": {
+          "self": "../Screenshots/any-country.png"
+        }
+      },
+      "license": {
+        "links": {
+          "self": "../../../License/open-remix"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/holiday-calendar.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

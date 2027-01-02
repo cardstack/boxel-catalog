@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Chinese New Year",
+      "date": "2027-02-06",
+      "standing": "compulsory",
+      "tentative": false,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "gazette": {
+        "links": {
+          "self": "../Gazette/sg-2027"
+        }
+      },
+      "regions.0": {
+        "links": {
+          "self": "../HolidayRegion/singapore"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../gazetted-holiday",
+        "name": "GazettedHoliday"
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## World Holidays\n\n`worldHolidays(await loadWorld(), 'US-CA', 2027)` returns each holiday with its date and the day its government gives instead. The dates come from the date-holidays data set (CC BY-SA 4.0), loaded only when asked for, and are calculated, so a person still checks them.\n\n```ts\nimport { worldHolidays } from '@cardstack/catalog/cards/holiday-calendar/world-holidays';\n```",
+      "ref": {
+        "module": "../world-holidays",
+        "name": "worldHolidays"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "World Holidays",
+      "cardDescription": "Works out the public holidays of some 200 countries and their states for a year.",
+      "cardInfo": {
+        "name": "World Holidays",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

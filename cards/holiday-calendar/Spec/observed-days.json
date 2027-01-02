@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Observed Days\n\n`observedDays(holidays, week, { ownDays, offDayOwed, moves })` takes and returns `YYYY-MM-DD` strings, so no time zone can shift a holiday. `explain(day)` says why in a sentence.\n\n```ts\nimport { observedDays } from '@cardstack/catalog/cards/holiday-calendar/observed-days';\n```",
+      "ref": {
+        "module": "../observed-days",
+        "name": "observedDays"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Observed Days",
+      "cardDescription": "Works out which day a company takes for each gazetted holiday, moving it as the holiday law says.",
+      "cardInfo": {
+        "name": "Observed Days",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

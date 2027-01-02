@@ -1,0 +1,55 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Israk and Mikraj (December)",
+      "date": "2027-12-26",
+      "standing": "choice",
+      "tentative": false,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "gazette": {
+        "links": {
+          "self": "../Gazette/my-2027"
+        }
+      },
+      "regions.0": {
+        "links": {
+          "self": "../HolidayRegion/kedah"
+        }
+      },
+      "regions.1": {
+        "links": {
+          "self": "../HolidayRegion/negeri-sembilan"
+        }
+      },
+      "regions.2": {
+        "links": {
+          "self": "../HolidayRegion/perlis"
+        }
+      },
+      "regions.3": {
+        "links": {
+          "self": "../HolidayRegion/terengganu"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../gazetted-holiday",
+        "name": "GazettedHoliday"
+      }
+    }
+  }
+}

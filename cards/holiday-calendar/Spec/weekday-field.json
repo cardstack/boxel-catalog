@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Weekday\n\n`sunday` to `saturday`.\n\n```ts\nimport { WeekdayField } from '@cardstack/catalog/cards/holiday-calendar/holiday-region';\n```",
+      "ref": {
+        "module": "../holiday-region",
+        "name": "WeekdayField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Weekday",
+      "cardDescription": "A day of the week, for a rest day or a day off.",
+      "cardInfo": {
+        "name": "Weekday",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

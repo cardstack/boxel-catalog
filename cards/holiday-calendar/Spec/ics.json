@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Holiday Calendar File\n\n`toIcs({ name, source, publishedAt, days })` returns the text of the file. `source` is the file's own address, so two calendars never share an event id. A holiday keeps its id when its date changes, so a subscribed calendar moves the event it has.\n\n```ts\nimport { toIcs } from '@cardstack/catalog/cards/holiday-calendar/ics';\n```",
+      "ref": {
+        "module": "../ics",
+        "name": "toIcs"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "Holiday Calendar File",
+      "cardDescription": "Writes days off as an iCalendar (.ics) file for Google Calendar, Apple Calendar and Outlook.",
+      "cardInfo": {
+        "name": "Holiday Calendar File",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

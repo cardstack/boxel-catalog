@@ -90,7 +90,6 @@ import { EmptyState } from '@cardstack/pretui/components/empty-state';
 import { Field } from '@cardstack/pretui/components/field';
 import { FieldError } from '@cardstack/pretui/components/field-error';
 import { RadioGroup } from '@cardstack/pretui/components/radio-group';
-import { InputGroup } from '@cardstack/pretui/components/input-group';
 import { Fieldset } from '@cardstack/pretui/components/fieldset';
 import { FormSection } from '@cardstack/pretui/components/form-section';
 import { FormatBytes } from '@cardstack/pretui/components/format-bytes';
@@ -13883,16 +13882,17 @@ class NewScript extends GlimmerComponent<{
               @label='File name'
               @hint='In this workspace. Use a slash for folders.'
               @error={{this.problem}}
-              as |id|
+              data-test-automation-new-script-name
+              as |id msgId|
             >
-              <InputGroup
+              <Input
                 @controlId={{id}}
+                @suffix='.js'
+                @invalid={{if this.problem true false}}
+                @describedBy={{msgId}}
                 @value={{this.path}}
                 @onInput={{this.setName}}
-                data-test-automation-new-script-name
-              >
-                <:end>.js</:end>
-              </InputGroup>
+              />
             </Field>
             {{#unless this.problem}}
               <div class='new-script__path'>

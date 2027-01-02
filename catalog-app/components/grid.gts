@@ -16,6 +16,8 @@ import {
 import { requestRemixFocus } from '../resources/remix-intent';
 
 import { BoxelButton, CardContainer } from '@cardstack/boxel-ui/components';
+import { motion } from 'glimmer-motion';
+import { GridMotion } from './grid-motion';
 import ListingFittedSkeleton from './listing-fitted-skeleton';
 import { CardWithHydration } from './card-with-hydration';
 
@@ -26,6 +28,8 @@ interface CardsGridSignature {
     selectedView: string;
     context?: CardContext;
     onClear?: () => void;
+    // Swaps the tiles without motion.
+    still?: boolean;
   };
   Element: HTMLElement;
 }
@@ -81,23 +85,26 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
       as |results|
     >
       {{#if results.entries.length}}
-        <ul
-          class='cards {{@selectedView}}-view'
-          data-test-cards-grid-cards
-          ...attributes
-        >
-          {{#each results.entries key='id' as |card|}}
-            {{! Enter on a tile's button reaches this as a click, so the buttons are the keyboard path. }}
-            {{! template-lint-disable no-invalid-interactive }}
-            <li
-              class='{{@selectedView}}-view-container'
-              {{on 'click' (fn this.openListing card.id)}}
-              data-test-card-url={{card.id}}
-            >
-              <CardWithHydration @card={{card}} @context={{@context}} />
-            </li>
-          {{/each}}
-        </ul>
+        <GridMotion @still={{@still}}>
+          <ul
+            class='cards {{@selectedView}}-view'
+            data-test-cards-grid-cards
+            ...attributes
+          >
+            {{#each results.entries key='id' as |card|}}
+              {{! Enter on a tile's button reaches this as a click, so the buttons are the keyboard path. }}
+              {{! template-lint-disable no-invalid-interactive }}
+              <li
+                class='{{@selectedView}}-view-container'
+                {{motion id=card.id role='tile'}}
+                {{on 'click' (fn this.openListing card.id)}}
+                data-test-card-url={{card.id}}
+              >
+                <CardWithHydration @card={{card}} @context={{@context}} />
+              </li>
+            {{/each}}
+          </ul>
+        </GridMotion>
       {{else if results.isLoading}}
         <ul class='cards {{@selectedView}}-view' ...attributes>
           {{#each this.renderSkeletons}}
@@ -150,14 +157,19 @@ export class CardsGrid extends GlimmerComponent<CardsGridSignature> {
         overflow: hidden;
         background: var(--card, #fff);
         box-shadow: var(--shadow-sm, 0 14px 30px -22px rgba(0, 0, 0, 0.4));
+        /* The hover lift uses translate because motion owns transform here. */
         transition:
-          transform 160ms ease,
+          translate 160ms ease,
           box-shadow 160ms ease;
       }
       @media (hover: hover) {
         .cards.grid-view .grid-view-container:hover {
-          transform: translateY(-4px);
           box-shadow: var(--shadow-lg, 0 26px 44px -22px rgba(0, 0, 0, 0.45));
+        }
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .cards.grid-view .grid-view-container:hover {
+          translate: 0 -4px;
         }
       }
 
