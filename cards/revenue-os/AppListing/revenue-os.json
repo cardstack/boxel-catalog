@@ -2,7 +2,7 @@
   "data": {
     "type": "card",
     "attributes": {
-      "name": "Revenue OS",
+      "name": "Sales Pipeline & Invoices",
       "summary": "Run your sales pipeline and your invoices from one screen. Bring your accounts, contacts, leads and open deals; drag a deal across the board as it moves, and winning it drafts the agreement, starts the subscription and drafts the first invoice for you. You get a dashboard of won revenue, recurring revenue and cash collected, a one-page view of every account, and an unpaid-invoice list you can record payments against and export to a spreadsheet.\n\n**What you need:** your own accounts and deals to replace the samples. Lead scoring asks an AI model and spends AI credits. Totals are in US dollars; amounts in another currency are shown but left out of the sums.\n\nShown here with made-up sample companies (Acme Industries, Brightleaf Studio) dated mid-2026, so period totals read zero until you add current records.",
       "cardInfo": {
         "name": null,
