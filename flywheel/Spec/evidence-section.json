@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# EvidenceSection\n\nThe EvidenceSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/evidence`.\n",
+      "ref": {
+        "module": "../sections/evidence",
+        "name": "EvidenceSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "EvidenceSection",
+      "cardDescription": "The EvidenceSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

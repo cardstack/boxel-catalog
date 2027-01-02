@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# VoiceDials\n\nThe VoiceDials component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/voice-dials`.\n",
+      "ref": {
+        "module": "../kit/voice-dials",
+        "name": "VoiceDials"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "VoiceDials",
+      "cardDescription": "The VoiceDials component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

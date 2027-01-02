@@ -1,0 +1,26 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "slotAt": "2027-01-19T16:00:00.000Z",
+      "deliverable": "One 30-second demo clip on launch day",
+      "amount": 1200,
+      "status": "Proposed",
+      "disclosure": "Labelled as a paid partnership",
+      "brief": "Their own software-for-one build, filmed their way. No script from us."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../network",
+        "name": "Deal"
+      }
+    },
+    "relationships": {
+      "creator": {
+        "links": {
+          "self": "../Creator/harbor-labs"
+        }
+      }
+    }
+  }
+}

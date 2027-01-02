@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Shipped\n\nSomething that shipped and might be worth a post.\n\nPart of the Flywheel app listing. Module: `flywheel/launch`.\n",
+      "ref": {
+        "module": "../launch",
+        "name": "Shipped"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Shipped",
+      "cardDescription": "Something that shipped and might be worth a post."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Interpretation\n\nAn agent’s read of a research delivery: findings and recommendations.\n\nPart of the Flywheel app listing. Module: `flywheel/research`.\n",
+      "ref": {
+        "module": "../research",
+        "name": "Interpretation"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Interpretation",
+      "cardDescription": "An agent’s read of a research delivery: findings and recommendations."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

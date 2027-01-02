@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# context (helpers)\n\nHelpers the Flywheel modules import from `sections/context.ts`.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/context`.\n",
+      "ref": {
+        "module": "../sections/context",
+        "name": "SectionId"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "context (helpers)",
+      "cardDescription": "Helpers the Flywheel modules import from `sections/context.ts`."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

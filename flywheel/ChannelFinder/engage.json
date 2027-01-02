@@ -1,0 +1,14 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Find a channel"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../channels",
+        "name": "ChannelFinder"
+      }
+    }
+  }
+}

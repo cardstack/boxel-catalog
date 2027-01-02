@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# PromoChannel\n\nA place you can post or engage, with its self-promotion rule.\n\nPart of the Flywheel app listing. Module: `flywheel/channels`.\n",
+      "ref": {
+        "module": "../channels",
+        "name": "PromoChannel"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "PromoChannel",
+      "cardDescription": "A place you can post or engage, with its self-promotion rule."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

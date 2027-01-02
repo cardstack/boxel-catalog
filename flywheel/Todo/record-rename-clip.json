@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "step": "Create card",
+      "what": "Record the 20-second rename clip",
+      "postOn": "X @boxel_ai",
+      "done": false
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../todo",
+        "name": "Todo"
+      }
+    }
+  }
+}

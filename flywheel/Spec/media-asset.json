@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# MediaAsset\n\nA clip, film or still planned or rendered for a post.\n\nPart of the Flywheel app listing. Module: `flywheel/craft`.\n",
+      "ref": {
+        "module": "../craft",
+        "name": "MediaAsset"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "MediaAsset",
+      "cardDescription": "A clip, film or still planned or rendered for a post."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

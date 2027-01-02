@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# PlaybooksSection\n\nThe PlaybooksSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/playbooks`.\n",
+      "ref": {
+        "module": "../sections/playbooks",
+        "name": "PlaybooksSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "PlaybooksSection",
+      "cardDescription": "The PlaybooksSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

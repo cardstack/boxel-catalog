@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Flywheel",
+      "campaign": "Sample campaign: launch sprint on X",
+      "launchAt": "2027-01-19T14:00:00.000Z",
+      "horizonStart": "2026-12-01T05:00:00.000Z",
+      "lede": "A sample launch plan: two weeks of daily build-in-public posts, one launch morning on Tue Jan 19, then a week of proof. Every post, handle and number here is invented. Replace them with your own.",
+      "sweepNote": "Sweeps are read-only research requests. An agent scopes each one before it goes out.",
+      "version": 2,
+      "targetImpressions": 250000,
+      "targetReplies": 800,
+      "targetBookmarks": 1200,
+      "targetSignups": 500,
+      "budget": 3000
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../app",
+        "name": "FlywheelApp"
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/flywheel"
+        }
+      }
+    }
+  }
+}

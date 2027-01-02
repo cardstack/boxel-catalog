@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# OverviewSection\n\nThe OverviewSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/overview`.\n",
+      "ref": {
+        "module": "../sections/overview",
+        "name": "OverviewSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "OverviewSection",
+      "cardDescription": "The OverviewSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

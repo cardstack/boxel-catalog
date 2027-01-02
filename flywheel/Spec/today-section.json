@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# TodaySection\n\nThe TodaySection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/today`.\n",
+      "ref": {
+        "module": "../sections/today",
+        "name": "TodaySection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "TodaySection",
+      "cardDescription": "The TodaySection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

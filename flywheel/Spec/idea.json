@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Idea\n\nSomething heard, with a proposal, that a person accepts or skips.\n\nPart of the Flywheel app listing. Module: `flywheel/plan`.\n",
+      "ref": {
+        "module": "../plan",
+        "name": "Idea"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Idea",
+      "cardDescription": "Something heard, with a proposal, that a person accepts or skips."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

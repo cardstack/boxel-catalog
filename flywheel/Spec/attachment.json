@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Attachment\n\nA field used by the channels cards.\n\nPart of the Flywheel app listing. Module: `flywheel/channels`.\n",
+      "ref": {
+        "module": "../channels",
+        "name": "Attachment"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Attachment",
+      "cardDescription": "A field used by the channels cards."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

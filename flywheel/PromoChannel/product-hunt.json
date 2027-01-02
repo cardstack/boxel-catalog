@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Product Hunt",
+      "url": "https://www.producthunt.com",
+      "region": "Global",
+      "platform": "Launch platform",
+      "audience": "Early adopters",
+      "allowSelfPromotion": true,
+      "promoWhen": "Once per major launch",
+      "rules": "Prepare the listing and the first comment beforehand. Check the current launch guidelines."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../channels",
+        "name": "PromoChannel"
+      }
+    }
+  }
+}

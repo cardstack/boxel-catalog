@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# LanePlot\n\nThe LanePlot component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/lane-plot`.\n",
+      "ref": {
+        "module": "../kit/lane-plot",
+        "name": "LanePlot"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "LanePlot",
+      "cardDescription": "The LanePlot component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

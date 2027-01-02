@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "displayName": "Cardstack",
+      "handle": "cardstack",
+      "profileUrl": "https://x.com/cardstack",
+      "role": "Company",
+      "focus": "Company news and the longer argument for software people own.",
+      "audienceFit": "Founders and engineers who follow the open-source work.",
+      "followers": 9400,
+      "medianViews": 610,
+      "postsPerWeek": 2,
+      "replyWindowMinutes": 120
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../network",
+        "name": "Account"
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "step": "Engage",
+      "what": "Answer two data-modelling questions",
+      "done": false
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../todo",
+        "name": "Todo"
+      }
+    },
+    "relationships": {
+      "channel": {
+        "links": {
+          "self": "../PromoChannel/r-webdev"
+        }
+      }
+    }
+  }
+}

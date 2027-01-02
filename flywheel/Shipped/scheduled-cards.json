@@ -1,0 +1,20 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Cards can run on a schedule",
+      "ref": "scheduled-cards",
+      "shippedOn": "2026-12-18",
+      "kind": "Feature",
+      "tier": 1,
+      "status": "Ready",
+      "summary": "A card can run every morning, with a cost estimate shown before it is switched on."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../launch",
+        "name": "Shipped"
+      }
+    }
+  }
+}

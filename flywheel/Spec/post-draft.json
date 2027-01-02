@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# PostDraft\n\nA draft post an agent proposes and only a person approves.\n\nPart of the Flywheel app listing. Module: `flywheel/plan`.\n",
+      "ref": {
+        "module": "../plan",
+        "name": "PostDraft"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "PostDraft",
+      "cardDescription": "A draft post an agent proposes and only a person approves."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

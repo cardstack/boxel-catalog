@@ -1,0 +1,47 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Which launch-day formats got saved, not just seen?",
+      "kind": "Research",
+      "status": "Ready",
+      "priority": "High",
+      "question": "For developer-tool launches in the last 60 days, which post shapes earned bookmarks at twice the author's usual rate?",
+      "brief": "Bookmarks per view is the measure. Compare each post with its author's median, never with other authors.",
+      "requestedBy": "@sam:example.org",
+      "requestedAt": "2026-12-26T15:30:00Z",
+      "searchQueries": [
+        "(\"we just launched\" OR \"launching today\") (devtool OR \"developer tool\" OR SDK) lang:en -is:retweet"
+      ],
+      "accounts": [],
+      "windowStart": "2026-10-27T00:00:00Z",
+      "windowEnd": "2026-12-26T00:00:00Z",
+      "minImpressions": 5000,
+      "maxResults": 25,
+      "exclusions": [],
+      "fieldsWanted": [
+        "text",
+        "authorName",
+        "authorFollowers",
+        "postedAt",
+        "mediaType",
+        "impressions",
+        "likes",
+        "replies",
+        "reposts",
+        "quotes",
+        "bookmarks",
+        "authorMedianViews",
+        "authorBaselineN"
+      ],
+      "estimatedCalls": 30,
+      "callsUsed": 0
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "ResearchRequest"
+      }
+    }
+  }
+}

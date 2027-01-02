@@ -1,0 +1,663 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Flywheel",
+      "summary": "Plan a launch on X, from what people are arguing about to the posts you approve. Bring the accounts you post as, a launch date and the questions you want answered. You get a morning screen of what needs you, a ranked board of the conversations in your field with the posts behind each one, a calendar of drafts up to launch day, and a playbook whose verdicts change with the evidence. Nothing posts on its own: a person approves every draft and posts it by hand.\n\nShown here with an invented sample campaign; every post, person and number in it is made up.\n\n**What you need:** your own research. Agents can deliver it and propose drafts through the same actions the buttons use (see the README in the listing's folder for the command line); without one, you add posts and drafts by hand. Some built-in copy is written for the Boxel team's accounts and is yours to change.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/flywheel-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/account"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/attachment"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/board-section"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../Spec/channel-finder"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../Spec/channel-post"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../Spec/channels-section"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../Spec/compose-section"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../Spec/conversation"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../Spec/creator"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../Spec/daily-section"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../Spec/deal"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../Spec/engager"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../Spec/evidence-section"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../Spec/format"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../Spec/format-slot"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../Spec/funnel-step"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../Spec/idea"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../Spec/ideas-section"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../Spec/interpretation"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../Spec/lane-plot"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../Spec/lane-timeline"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../Spec/launch"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../Spec/lift-meter"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../Spec/log-scatter"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../Spec/media-asset"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../Spec/media-frame"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../Spec/media-section"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../Spec/module-context"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../Spec/module-engagement"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../Spec/module-media-evidence"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../Spec/module-owned"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../Spec/module-plot"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../Spec/module-rubric"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../Spec/module-shared"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../Spec/module-signal"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../Spec/morning-show"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../Spec/network-section"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../Spec/outcomes-section"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../Spec/overview-section"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../Spec/phrase"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../Spec/play"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../Spec/playbooks-section"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../Spec/post-draft"
+        }
+      },
+      "specs.44": {
+        "links": {
+          "self": "../Spec/post-reading"
+        }
+      },
+      "specs.45": {
+        "links": {
+          "self": "../Spec/post-sample"
+        }
+      },
+      "specs.46": {
+        "links": {
+          "self": "../Spec/posts-section"
+        }
+      },
+      "specs.47": {
+        "links": {
+          "self": "../Spec/promo-channel"
+        }
+      },
+      "specs.48": {
+        "links": {
+          "self": "../Spec/pulse-section"
+        }
+      },
+      "specs.49": {
+        "links": {
+          "self": "../Spec/ramble"
+        }
+      },
+      "specs.50": {
+        "links": {
+          "self": "../Spec/ramble-section"
+        }
+      },
+      "specs.51": {
+        "links": {
+          "self": "../Spec/research-request"
+        }
+      },
+      "specs.52": {
+        "links": {
+          "self": "../Spec/revision"
+        }
+      },
+      "specs.53": {
+        "links": {
+          "self": "../Spec/series"
+        }
+      },
+      "specs.54": {
+        "links": {
+          "self": "../Spec/shipped"
+        }
+      },
+      "specs.55": {
+        "links": {
+          "self": "../Spec/shot"
+        }
+      },
+      "specs.56": {
+        "links": {
+          "self": "../Spec/show-clip"
+        }
+      },
+      "specs.57": {
+        "links": {
+          "self": "../Spec/show-segment"
+        }
+      },
+      "specs.58": {
+        "links": {
+          "self": "../Spec/signal-chip"
+        }
+      },
+      "specs.59": {
+        "links": {
+          "self": "../Spec/signal-key"
+        }
+      },
+      "specs.60": {
+        "links": {
+          "self": "../Spec/since-strip"
+        }
+      },
+      "specs.61": {
+        "links": {
+          "self": "../Spec/studio-section"
+        }
+      },
+      "specs.62": {
+        "links": {
+          "self": "../Spec/today-section"
+        }
+      },
+      "specs.63": {
+        "links": {
+          "self": "../Spec/todo"
+        }
+      },
+      "specs.64": {
+        "links": {
+          "self": "../Spec/voice"
+        }
+      },
+      "specs.65": {
+        "links": {
+          "self": "../Spec/voice-dial"
+        }
+      },
+      "specs.66": {
+        "links": {
+          "self": "../Spec/voice-dials"
+        }
+      },
+      "specs.67": {
+        "links": {
+          "self": "../Spec/x-post"
+        }
+      },
+      "specs.68": {
+        "links": {
+          "self": "../Spec/module-plot-bundle"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../FlywheelApp/home"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../Account/boxel_ai"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../Account/cardstack"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../ChannelFinder/engage"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../Conversation/agents-on-a-schedule"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../Conversation/silent-screen-recordings"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../Conversation/software-for-one"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../Conversation/who-owns-the-structure"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../Creator/harbor-labs"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../Creator/mira-okafor"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../Creator/oss-daily"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../Deal/harbor-labs-launch-clip"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../Idea/rename-a-field-clip"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../Idea/show-the-bill"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../Idea/weekly-roundup"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../Interpretation/builder-conversations-read"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../Launch/2027-01-08-the-bill"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../Launch/2027-01-12-rename"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../Play/one-concrete-detail"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../Play/reply-in-the-first-hour"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../Play/show-the-edit"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../Play/skip-the-roundup"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../PostDraft/chore-chart"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../PostDraft/launch-morning"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../PostDraft/plant-tracker"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../PostDraft/rename-a-field"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../PostDraft/show-the-bill"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../PostSample/9000000000000000001"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../PostSample/9000000000000000002"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../PostSample/9000000000000000003"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../PostSample/9000000000000000004"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../PostSample/9000000000000000005"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../PostSample/9000000000000000006"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../PostSample/9000000000000000007"
+        }
+      },
+      "supportingCards.33": {
+        "links": {
+          "self": "../PostSample/9000000000000000008"
+        }
+      },
+      "supportingCards.34": {
+        "links": {
+          "self": "../PostSample/9000000000000000009"
+        }
+      },
+      "supportingCards.35": {
+        "links": {
+          "self": "../PostSample/9000000000000000010"
+        }
+      },
+      "supportingCards.36": {
+        "links": {
+          "self": "../PromoChannel/local-meetup"
+        }
+      },
+      "supportingCards.37": {
+        "links": {
+          "self": "../PromoChannel/product-hunt"
+        }
+      },
+      "supportingCards.38": {
+        "links": {
+          "self": "../PromoChannel/r-sideproject"
+        }
+      },
+      "supportingCards.39": {
+        "links": {
+          "self": "../PromoChannel/r-webdev"
+        }
+      },
+      "supportingCards.40": {
+        "links": {
+          "self": "../PromoChannel/show-hn"
+        }
+      },
+      "supportingCards.41": {
+        "links": {
+          "self": "../ResearchRequest/builder-conversations-sweep"
+        }
+      },
+      "supportingCards.42": {
+        "links": {
+          "self": "../ResearchRequest/launch-day-formats"
+        }
+      },
+      "supportingCards.43": {
+        "links": {
+          "self": "../ResearchRequest/reply-window"
+        }
+      },
+      "supportingCards.44": {
+        "links": {
+          "self": "../Shipped/field-rename"
+        }
+      },
+      "supportingCards.45": {
+        "links": {
+          "self": "../Shipped/plant-tracker"
+        }
+      },
+      "supportingCards.46": {
+        "links": {
+          "self": "../Shipped/scheduled-cards"
+        }
+      },
+      "supportingCards.47": {
+        "links": {
+          "self": "../Theme/flywheel"
+        }
+      },
+      "supportingCards.48": {
+        "links": {
+          "self": "../Todo/answer-in-webdev"
+        }
+      },
+      "supportingCards.49": {
+        "links": {
+          "self": "../Todo/record-rename-clip"
+        }
+      },
+      "supportingCards.50": {
+        "links": {
+          "self": "../Todo/write-show-hn"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/dashboard"
+        }
+      },
+      "tags.2": {
+        "links": {
+          "self": "@cardstack/catalog/Tag/planner"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "@cardstack/catalog/Category/marketing-growth"
+        }
+      },
+      "categories.1": {
+        "links": {
+          "self": "@cardstack/catalog/Category/content-creation"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/01-today.png"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/flywheel.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

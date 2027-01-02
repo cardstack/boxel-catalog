@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# owned (helpers)\n\nHelpers the Flywheel modules import from `kit/owned.ts`.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/owned`.\n",
+      "ref": {
+        "module": "../kit/owned",
+        "name": "Metrics"
+      },
+      "specType": null,
+      "containedExamples": [],
+      "cardTitle": "owned (helpers)",
+      "cardDescription": "Helpers the Flywheel modules import from `kit/owned.ts`."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

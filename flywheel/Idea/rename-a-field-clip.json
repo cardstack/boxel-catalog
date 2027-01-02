@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "quote": "The clip that did best is just someone renaming a field.",
+      "source": "Claude",
+      "heardFrom": "Claude",
+      "heardAt": "2026-12-21T11:40:00Z",
+      "proposal": "Record a 20-second silent clip: rename one field, watch every card that uses it update.",
+      "target": "@boxel_ai, launch week",
+      "evidenceNote": "Best lift in the 14-21 Dec sweep.",
+      "status": "Accepted",
+      "decidedBy": "@sam:example.org",
+      "decidedAt": "2026-12-22T09:00:00Z",
+      "decisionNote": "Yes. Do it first."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../plan",
+        "name": "Idea"
+      }
+    },
+    "relationships": {
+      "conversation": {
+        "links": {
+          "self": "../Conversation/who-owns-the-structure"
+        }
+      },
+      "interpretation": {
+        "links": {
+          "self": "../Interpretation/builder-conversations-read"
+        }
+      }
+    }
+  }
+}

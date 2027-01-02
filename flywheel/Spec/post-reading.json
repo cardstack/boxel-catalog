@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# PostReading\n\nA later metric reading of a sampled post.\n\nPart of the Flywheel app listing. Module: `flywheel/research`.\n",
+      "ref": {
+        "module": "../research",
+        "name": "PostReading"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "PostReading",
+      "cardDescription": "A later metric reading of a sampled post."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

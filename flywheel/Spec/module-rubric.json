@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# rubric (helpers)\n\nHelpers the Flywheel modules import from `sections/rubric.gts`.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/rubric`.\n",
+      "ref": {
+        "module": "../sections/rubric",
+        "name": "RubricSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "rubric (helpers)",
+      "cardDescription": "Helpers the Flywheel modules import from `sections/rubric.gts`."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

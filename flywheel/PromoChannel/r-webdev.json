@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "r/webdev",
+      "url": "https://www.reddit.com/r/webdev",
+      "region": "Global",
+      "platform": "Reddit",
+      "audience": "Web developers",
+      "allowSelfPromotion": false,
+      "promoWhen": null,
+      "rules": "Self-promotion is limited: check the sidebar for the current rule. Engage with questions instead."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../channels",
+        "name": "PromoChannel"
+      }
+    }
+  }
+}

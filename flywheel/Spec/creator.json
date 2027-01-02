@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Creator\n\nA creator researched for a partnership.\n\nPart of the Flywheel app listing. Module: `flywheel/network`.\n",
+      "ref": {
+        "module": "../network",
+        "name": "Creator"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Creator",
+      "cardDescription": "A creator researched for a partnership."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

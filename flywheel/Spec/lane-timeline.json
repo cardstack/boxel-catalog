@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# LaneTimeline\n\nThe LaneTimeline component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/lane-timeline`.\n",
+      "ref": {
+        "module": "../kit/lane-timeline",
+        "name": "LaneTimeline"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "LaneTimeline",
+      "cardDescription": "The LaneTimeline component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

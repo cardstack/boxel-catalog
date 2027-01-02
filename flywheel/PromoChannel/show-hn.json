@@ -1,0 +1,21 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Show HN",
+      "url": "https://news.ycombinator.com/show",
+      "region": "Global",
+      "platform": "Launch platform",
+      "audience": "Developers",
+      "allowSelfPromotion": true,
+      "promoWhen": "Once, on launch day",
+      "rules": "Something people can try. No marketing language. Stay in the thread and answer questions."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../channels",
+        "name": "PromoChannel"
+      }
+    }
+  }
+}

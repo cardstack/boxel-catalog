@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Format\n\nA repeatable post format with its skeleton, slots and measured lift.\n\nPart of the Flywheel app listing. Module: `flywheel/craft`.\n",
+      "ref": {
+        "module": "../craft",
+        "name": "Format"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Format",
+      "cardDescription": "A repeatable post format with its skeleton, slots and measured lift."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

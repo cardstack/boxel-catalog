@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# ComposeSection\n\nThe ComposeSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/compose`.\n",
+      "ref": {
+        "module": "../sections/compose",
+        "name": "ComposeSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "ComposeSection",
+      "cardDescription": "The ComposeSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

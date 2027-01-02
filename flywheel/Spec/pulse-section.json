@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# PulseSection\n\nThe PulseSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/pulse`.\n",
+      "ref": {
+        "module": "../sections/pulse",
+        "name": "PulseSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "PulseSection",
+      "cardDescription": "The PulseSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# ChannelFinder\n\nSearches the channel cards and starts a post for one.\n\nPart of the Flywheel app listing. Module: `flywheel/channels`.\n",
+      "ref": {
+        "module": "../channels",
+        "name": "ChannelFinder"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "ChannelFinder",
+      "cardDescription": "Searches the channel cards and starts a post for one."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# SignalKey\n\nThe SignalKey component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/signal-key`.\n",
+      "ref": {
+        "module": "../kit/signal-key",
+        "name": "SignalKey"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "SignalKey",
+      "cardDescription": "The SignalKey component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

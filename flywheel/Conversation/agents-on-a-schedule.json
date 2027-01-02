@@ -1,0 +1,55 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Agents that keep running",
+      "horizon": "Week",
+      "kind": "Field",
+      "rank": 2,
+      "stage": "Rising",
+      "momentum": "Up",
+      "summary": "Agents are moving from chat windows to schedules. The worry has moved with them: what did it do, and what did it cost, overnight?",
+      "ourAngle": "A card on a schedule, with the cost estimate shown before it is switched on.",
+      "whatWorks": "Numbers from a real bill. Anything that shows the audit trail.",
+      "trackPhrases": [
+        "persistent agents",
+        "scheduled agent",
+        "overnight bill"
+      ],
+      "volume": "About 30k posts this week",
+      "firstSeen": "2026-12-14T00:00:00Z",
+      "reviewBy": "2027-01-04T00:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-21T11:30:00Z",
+          "rank": 2,
+          "stage": "Rising",
+          "note": "Ranked from the 14-21 Dec sweep."
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../research",
+        "name": "Conversation"
+      }
+    },
+    "relationships": {
+      "evidence.0": {
+        "links": {
+          "self": "../PostSample/9000000000000000003"
+        }
+      },
+      "evidence.1": {
+        "links": {
+          "self": "../PostSample/9000000000000000004"
+        }
+      },
+      "evidence.2": {
+        "links": {
+          "self": "../PostSample/9000000000000000009"
+        }
+      }
+    }
+  }
+}

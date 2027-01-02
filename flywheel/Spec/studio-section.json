@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# StudioSection\n\nThe StudioSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/studio`.\n",
+      "ref": {
+        "module": "../sections/studio",
+        "name": "StudioSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "StudioSection",
+      "cardDescription": "The StudioSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

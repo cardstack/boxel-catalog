@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# OutcomesSection\n\nThe OutcomesSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/outcomes`.\n",
+      "ref": {
+        "module": "../sections/outcomes",
+        "name": "OutcomesSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "OutcomesSection",
+      "cardDescription": "The OutcomesSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

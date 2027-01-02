@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Phrase\n\nA field used by the craft cards.\n\nPart of the Flywheel app listing. Module: `flywheel/craft`.\n",
+      "ref": {
+        "module": "../craft",
+        "name": "Phrase"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Phrase",
+      "cardDescription": "A field used by the craft cards."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

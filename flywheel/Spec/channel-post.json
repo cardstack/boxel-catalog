@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# ChannelPost\n\nA post written for one channel, posted by hand and recorded.\n\nPart of the Flywheel app listing. Module: `flywheel/channels`.\n",
+      "ref": {
+        "module": "../channels",
+        "name": "ChannelPost"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "ChannelPost",
+      "cardDescription": "A post written for one channel, posted by hand and recorded."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

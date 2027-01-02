@@ -1,0 +1,24 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "code": "T03",
+      "name": "Reply in the first hour",
+      "pillar": "Algorithm",
+      "verdict": "Untested",
+      "verdictNote": "No evidence yet: a research request is open.",
+      "rule": "Stay in the replies for the first 60 minutes after posting.",
+      "why": "Early conversation may extend how long a post keeps being shown.",
+      "avoid": "Posting and leaving.",
+      "howToApply": "Block the hour in the calendar before you post.",
+      "targetMetric": "Impressions",
+      "evidenceCount": 0
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../playbook",
+        "name": "Play"
+      }
+    }
+  }
+}

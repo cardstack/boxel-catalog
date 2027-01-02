@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# ChannelsSection\n\nThe ChannelsSection section of the app.\n\nPart of the Flywheel app listing. Module: `flywheel/sections/channels`.\n",
+      "ref": {
+        "module": "../sections/channels",
+        "name": "ChannelsSection"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "ChannelsSection",
+      "cardDescription": "The ChannelsSection section of the app."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

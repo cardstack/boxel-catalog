@@ -1,0 +1,22 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# LogScatter\n\nThe LogScatter component from the Flywheel kit.\n\nPart of the Flywheel app listing. Module: `flywheel/kit/log-scatter`.\n",
+      "ref": {
+        "module": "../kit/log-scatter",
+        "name": "LogScatter"
+      },
+      "specType": "component",
+      "containedExamples": [],
+      "cardTitle": "LogScatter",
+      "cardDescription": "The LogScatter component from the Flywheel kit."
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

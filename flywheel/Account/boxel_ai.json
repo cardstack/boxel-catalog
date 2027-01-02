@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "displayName": "Boxel",
+      "handle": "boxel_ai",
+      "profileUrl": "https://x.com/boxel_ai",
+      "role": "Company",
+      "focus": "Real cards built and used in Boxel, shown on screen, plus feature launches.",
+      "audienceFit": "Developers and builders who make their own tools with AI.",
+      "followers": 1800,
+      "medianViews": 420,
+      "postsPerWeek": 5,
+      "replyWindowMinutes": 60
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../network",
+        "name": "Account"
+      }
+    }
+  }
+}
