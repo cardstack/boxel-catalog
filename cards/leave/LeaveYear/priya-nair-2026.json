@@ -1,0 +1,46 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Priya Nair",
+      "userId": "@priya.nair:boxel.example",
+      "managerUserId": "@marcus.webb:boxel.example",
+      "yearStart": "2026-01-01",
+      "yearEnd": "2026-12-31",
+      "allowances": {
+        "vacation": 20,
+        "sick": 10,
+        "personal": 3
+      },
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "leaveApp": {
+        "links": {
+          "self": "../LeaveApp/leave"
+        }
+      },
+      "employee": {
+        "links": {
+          "self": "../../hr/Employee/priya-nair"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../leave-year",
+        "name": "LeaveYear"
+      }
+    }
+  }
+}

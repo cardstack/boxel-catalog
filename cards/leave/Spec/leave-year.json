@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Leave Year\n\nOne card per person per leave year.\n\n- `name`, `userId`, `managerUserId`: the person, and whoever decides their leave. They are kept here because staff can't open the linked Employee card, which holds the salary.\n- `employee`: the Employee card, if there is one.\n- `yearStart`, `yearEnd`: any 12 months. Leave counts toward the year it starts in.\n- `allowances`: whole days of vacation, sick and personal leave.\n- `leaveApp`: the Leave app for their office. Its Company Calendars say which days use up no leave. Without it, no days are counted.\n\n```ts\nimport { LeaveYear } from '@cardstack/catalog/cards/leave/leave-year';\n```\n\nThe days left are worked out from approved requests and never stored. When a holiday moves and the calendar is published again, balances change with it and approvals stand.\n\n### Operations\n- `requestLeave`: creates a Leave Request for the caller, for the manager named here. Sick and personal days are approved as filed, at most 5 days at a time.\n- `mine`, `myTeam`: the caller's own years, and those of the people they manage.\n\n### Before you use it\nThe operations don't decide who may call them. `RealmPolicy/leave-roles` does.\n\n### Examples\n`LeaveYear/asha-raman-2027` and `LeaveYear/daniel-osei-2027`, both linked to the sample Leave app, which uses the Kuala Lumpur calendar.",
+      "ref": {
+        "module": "../leave-year",
+        "name": "LeaveYear"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Leave Year",
+      "cardDescription": "What one person may take in one leave year, and who approves it.",
+      "cardInfo": {
+        "name": "Leave Year",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../LeaveYear/asha-raman-2027"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../LeaveYear/daniel-osei-2027"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

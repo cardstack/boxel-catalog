@@ -16,12 +16,7 @@ import {
 import { StatusChip } from '@cardstack/pretui/components/status-chip';
 
 import { PtoRequest } from '../hr/pto-request';
-import {
-  LEAVE_STATE_LABEL,
-  LEAVE_TYPES,
-  dayKeyOf,
-  leaveDays,
-} from './leave-days';
+import { LEAVE_STATE_LABEL, LEAVE_TYPES, rangeLabel } from './leave-days';
 
 const STATE_TO_STATUS: Record<string, string> = {
   pending: 'in-progress',
@@ -49,17 +44,6 @@ function typeLabel(m: LeaveFacts): string {
   return LEAVE_TYPES.find((t) => t.value === m.ptoType)?.label ?? 'Leave';
 }
 
-function rangeLabel(m: LeaveFacts): string {
-  let start = dayKeyOf(m.startDate);
-  let end = dayKeyOf(m.endDate);
-  return start === end || !end ? start : `${start} to ${end}`;
-}
-
-function daysText(m: LeaveFacts): string {
-  let days = leaveDays(m);
-  return days === 1 ? '1 day' : `${days} days`;
-}
-
 class Summary extends Component<typeof LeaveRequest> {
   get typeLabel(): string {
     return typeLabel(this.args.model);
@@ -67,10 +51,6 @@ class Summary extends Component<typeof LeaveRequest> {
 
   get range(): string {
     return rangeLabel(this.args.model);
-  }
-
-  get daysLabel(): string {
-    return daysText(this.args.model);
   }
 
   get stateLabel(): string {
@@ -82,6 +62,9 @@ class Summary extends Component<typeof LeaveRequest> {
     if (m.declared) {
       return 'Declared by the employee';
     }
+    if (m.state === 'withdrawn') {
+      return 'Withdrawn by the employee';
+    }
     return m.decidedBy ? `Decided by ${m.decidedBy}` : 'Waiting on the manager';
   }
 
@@ -91,7 +74,7 @@ class Summary extends Component<typeof LeaveRequest> {
         <strong>{{this.typeLabel}}</strong>
         <StatusChip @value={{this.stateLabel}} />
       </div>
-      <p>{{this.range}} · {{this.daysLabel}}</p>
+      <p>{{this.range}}</p>
       <p class='muted'>{{@model.userId}} · {{this.note}}</p>
       {{#if @model.reason}}<p class='muted'>{{@model.reason}}</p>{{/if}}
     </article>
@@ -127,14 +110,15 @@ export class LeaveRequest extends PtoRequest {
 
   @field userId = contains(StringField);
   @field managerUserId = contains(StringField);
-  // 'pending', 'approved' or 'declined'
+  // 'pending', 'approved', 'declined' or 'withdrawn'
   @field state = contains(StringField);
   @field declared = contains(BooleanField);
   @field decidedBy = contains(StringField);
   @field decidedAt = contains(DateTimeField);
 
   // The catalog status reads an approval chain this card doesn't use, so it
-  // follows `state` through the same values.
+  // follows `state` through the same values. A withdrawn request reads as a
+  // draft again: nothing is waiting on anyone.
   @field status = contains(StringField, {
     computeVia: function (this: LeaveRequest) {
       return STATE_TO_STATUS[this.state ?? ''] ?? 'draft';
@@ -151,7 +135,7 @@ export class LeaveRequest extends PtoRequest {
 
   @field title = contains(StringField, {
     computeVia: function (this: LeaveRequest) {
-      return `${typeLabel(this)} leave · ${daysText(this)} · ${this.employeeName}`;
+      return `${typeLabel(this)} leave · ${rangeLabel(this)} · ${this.employeeName}`;
     },
   });
 
@@ -178,6 +162,16 @@ export class LeaveRequest extends PtoRequest {
       .state = params("decision");
       .decidedBy = actor();
       .decidedAt = params("decidedAt");
+    `,
+  } satisfies OperationDeclaration;
+
+  // Only the person who asked, and only before the manager has decided.
+  @operation static withdrawLeave = {
+    base: 'transform',
+    transformations: bxl`
+      assert(.userId == actor(); "Only the person who asked can withdraw a request");
+      assert(.state == "pending"; "Only a request still waiting for a decision can be withdrawn");
+      .state = "withdrawn";
     `,
   } satisfies OperationDeclaration;
 

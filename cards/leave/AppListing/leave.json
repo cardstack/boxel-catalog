@@ -1,0 +1,463 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Leave Requests & Approvals",
+      "summary": "Ask for time off, approve it, and always know how many days are left. Staff pick their dates and see at once how much leave it uses. Weekends and your company's public holidays inside those dates don't count, and it says which ones. Managers see each request with what it leaves that person and who else is away then, and approve or decline in one click.\n\nWhen a holiday moves, everyone's days left update by themselves.\n\nShown here with Northwind, a made-up company, and made-up staff.\n\n**What you need:** your staff, their managers, and the days each person gets. Everyone needs a Boxel account. The holidays come from the Company Holiday Calendar, which is included. Link it to the app once and everyone's leave is counted by it.\n\n**Good to know:** a set of rules is included so that staff see only their own leave and managers only their team's. Put your leave in a private workspace and turn the rules on before you add real people. One manager approves each request. Sick and personal days are approved as they are filed. It has no half days, and days carried over are added by hand.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "specs.0": {
+        "links": {
+          "self": "../Spec/leave-app"
+        }
+      },
+      "specs.1": {
+        "links": {
+          "self": "../Spec/days-off"
+        }
+      },
+      "specs.2": {
+        "links": {
+          "self": "../Spec/leave-sections"
+        }
+      },
+      "specs.3": {
+        "links": {
+          "self": "../Spec/leave-year"
+        }
+      },
+      "specs.4": {
+        "links": {
+          "self": "../../../Spec/year-calendar"
+        }
+      },
+      "specs.5": {
+        "links": {
+          "self": "../../attendance/Spec/leave-days"
+        }
+      },
+      "specs.6": {
+        "links": {
+          "self": "../../attendance/Spec/leave-request"
+        }
+      },
+      "specs.7": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/calendar-plan"
+        }
+      },
+      "specs.8": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/calendar-status-field"
+        }
+      },
+      "specs.9": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/company-calendar"
+        }
+      },
+      "specs.10": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/day-reason-field"
+        }
+      },
+      "specs.11": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/gazette"
+        }
+      },
+      "specs.12": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/gazetted-holiday"
+        }
+      },
+      "specs.13": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/holiday-law"
+        }
+      },
+      "specs.14": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/holiday-move-field"
+        }
+      },
+      "specs.15": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/holiday-region"
+        }
+      },
+      "specs.16": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/holiday-standing-field"
+        }
+      },
+      "specs.17": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/ics"
+        }
+      },
+      "specs.18": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/observed-days"
+        }
+      },
+      "specs.19": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/own-day-field"
+        }
+      },
+      "specs.20": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/published-day-field"
+        }
+      },
+      "specs.21": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/replacement-holiday-field"
+        }
+      },
+      "specs.22": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/weekday-field"
+        }
+      },
+      "specs.23": {
+        "links": {
+          "self": "../../holiday-calendar/Spec/world-holidays"
+        }
+      },
+      "specs.24": {
+        "links": {
+          "self": "../../hr/Spec/approval-chain-field"
+        }
+      },
+      "specs.25": {
+        "links": {
+          "self": "../../hr/Spec/approval-step-field"
+        }
+      },
+      "specs.26": {
+        "links": {
+          "self": "../../hr/Spec/approve-chain-step-command"
+        }
+      },
+      "specs.27": {
+        "links": {
+          "self": "../../hr/Spec/dot-enum-field"
+        }
+      },
+      "specs.28": {
+        "links": {
+          "self": "../../hr/Spec/duration-field"
+        }
+      },
+      "specs.29": {
+        "links": {
+          "self": "../../hr/Spec/employee"
+        }
+      },
+      "specs.30": {
+        "links": {
+          "self": "../../hr/Spec/employee-status-field"
+        }
+      },
+      "specs.31": {
+        "links": {
+          "self": "../../hr/Spec/hr-ui"
+        }
+      },
+      "specs.32": {
+        "links": {
+          "self": "../../hr/Spec/performance-review"
+        }
+      },
+      "specs.33": {
+        "links": {
+          "self": "../../hr/Spec/pto-request"
+        }
+      },
+      "specs.34": {
+        "links": {
+          "self": "../../hr/Spec/review-cycle"
+        }
+      },
+      "specs.35": {
+        "links": {
+          "self": "../../hr/Spec/scorecard-field"
+        }
+      },
+      "specs.36": {
+        "links": {
+          "self": "../../hr/Spec/team"
+        }
+      },
+      "specs.37": {
+        "links": {
+          "self": "../../hr/Spec/utils"
+        }
+      },
+      "specs.38": {
+        "links": {
+          "self": "../../legal/Spec/legal-entity"
+        }
+      },
+      "specs.39": {
+        "links": {
+          "self": "../../legal/Spec/legal-ui"
+        }
+      },
+      "specs.40": {
+        "links": {
+          "self": "../../people/Spec/person-base"
+        }
+      },
+      "specs.41": {
+        "links": {
+          "self": "../../procurement/Spec/vendor"
+        }
+      },
+      "specs.42": {
+        "links": {
+          "self": "../../shared/Spec/compact-sheet"
+        }
+      },
+      "specs.43": {
+        "links": {
+          "self": "../../shared/Spec/rich-fitted-card"
+        }
+      },
+      "examples.0": {
+        "links": {
+          "self": "../LeaveApp/leave"
+        }
+      },
+      "examples.1": {
+        "links": {
+          "self": "../LeaveYear/asha-raman-2027"
+        }
+      },
+      "examples.2": {
+        "links": {
+          "self": "../LeaveRequest/asha-deepavali"
+        }
+      },
+      "supportingCards.0": {
+        "links": {
+          "self": "../../holiday-calendar/CompanyCalendar/kuala-lumpur-2027"
+        }
+      },
+      "supportingCards.1": {
+        "links": {
+          "self": "../../holiday-calendar/Gazette/my-2027"
+        }
+      },
+      "supportingCards.2": {
+        "links": {
+          "self": "../../holiday-calendar/GazettedHoliday/my-2027-awal-muharam"
+        }
+      },
+      "supportingCards.3": {
+        "links": {
+          "self": "../../holiday-calendar/GazettedHoliday/my-2027-chinese-new-year"
+        }
+      },
+      "supportingCards.4": {
+        "links": {
+          "self": "../../holiday-calendar/GazettedHoliday/my-2027-chinese-new-year-second-day"
+        }
+      },
+      "supportingCards.5": {
+        "links": {
+          "self": "../../holiday-calendar/GazettedHoliday/my-2027-christmas-day"
+        }
+      },
+      "supportingCards.6": {
+        "links": {
+          "self": "../../holiday-calendar/GazettedHoliday/my-2027-deepavali"
+        }
+      },
+      "supportingCards.7": {
+        "links": {
+          "self": "../../holiday-calendar/GazettedHoliday/my-2027-hari-raya-puasa"
+        }
+      },
+      "supportingCards.8": {
+        "links": {
+          "self": "../../holiday-calendar/GazettedHoliday/my-2027-hari-raya-puasa-second-day"
+        }
+      },
+      "supportingCards.9": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayLaw/my-employment-act"
+        }
+      },
+      "supportingCards.10": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/johor"
+        }
+      },
+      "supportingCards.11": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/kedah"
+        }
+      },
+      "supportingCards.12": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/kelantan"
+        }
+      },
+      "supportingCards.13": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/kuala-lumpur"
+        }
+      },
+      "supportingCards.14": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/labuan"
+        }
+      },
+      "supportingCards.15": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/melaka"
+        }
+      },
+      "supportingCards.16": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/negeri-sembilan"
+        }
+      },
+      "supportingCards.17": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/pahang"
+        }
+      },
+      "supportingCards.18": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/penang"
+        }
+      },
+      "supportingCards.19": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/perak"
+        }
+      },
+      "supportingCards.20": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/perlis"
+        }
+      },
+      "supportingCards.21": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/putrajaya"
+        }
+      },
+      "supportingCards.22": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/selangor"
+        }
+      },
+      "supportingCards.23": {
+        "links": {
+          "self": "../../holiday-calendar/HolidayRegion/terengganu"
+        }
+      },
+      "supportingCards.24": {
+        "links": {
+          "self": "../../holiday-calendar/LegalEntity/northwind-malaysia"
+        }
+      },
+      "supportingCards.25": {
+        "links": {
+          "self": "../LeaveRequest/asha-raya"
+        }
+      },
+      "supportingCards.26": {
+        "links": {
+          "self": "../LeaveRequest/daniel-march"
+        }
+      },
+      "supportingCards.27": {
+        "links": {
+          "self": "../LeaveRequest/daniel-october"
+        }
+      },
+      "supportingCards.28": {
+        "links": {
+          "self": "../LeaveRequest/mei-october"
+        }
+      },
+      "supportingCards.29": {
+        "links": {
+          "self": "../LeaveRequest/mei-personal"
+        }
+      },
+      "supportingCards.30": {
+        "links": {
+          "self": "../LeaveYear/daniel-osei-2027"
+        }
+      },
+      "supportingCards.31": {
+        "links": {
+          "self": "../LeaveYear/mei-tan-2027"
+        }
+      },
+      "supportingCards.32": {
+        "links": {
+          "self": "../RealmPolicy/leave-roles"
+        }
+      },
+      "tags.0": {
+        "links": {
+          "self": "../../../Tag/app"
+        }
+      },
+      "tags.1": {
+        "links": {
+          "self": "../../../Tag/planner"
+        }
+      },
+      "categories.0": {
+        "links": {
+          "self": "../../../Category/hr-people-management"
+        }
+      },
+      "images.0": {
+        "links": {
+          "self": "../Screenshots/my-leave.png"
+        }
+      },
+      "images.1": {
+        "links": {
+          "self": "../Screenshots/to-approve.png"
+        }
+      },
+      "images.2": {
+        "links": {
+          "self": "../Screenshots/the-year.png"
+        }
+      },
+      "license": {
+        "links": {
+          "self": "../../../License/open-remix"
+        }
+      },
+      "cardInfo.cardThumbnail": {
+        "links": {
+          "self": "../ListingThumbnails/leave.webp"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/catalog-app/listing/listing",
+        "name": "AppListing"
+      }
+    }
+  }
+}

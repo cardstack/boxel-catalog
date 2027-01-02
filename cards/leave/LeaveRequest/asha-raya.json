@@ -1,0 +1,42 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "ptoType": "vacation",
+      "startDate": "2027-03-08",
+      "endDate": "2027-03-14",
+      "reason": "Visiting family.",
+      "requestedDate": "2027-01-11",
+      "userId": "@asha.raman:boxel.example",
+      "managerUserId": "@hana.yusof:boxel.example",
+      "state": "approved",
+      "declared": false,
+      "decidedBy": "@hana.yusof:boxel.example",
+      "decidedAt": "2027-01-12T02:00:00.000Z",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "employee": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../../attendance/leave-request",
+        "name": "LeaveRequest"
+      }
+    }
+  }
+}

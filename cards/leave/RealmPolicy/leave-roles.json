@@ -1,0 +1,127 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Leave roles",
+        "summary": "Staff see and ask for their own leave. The manager named on a request sees and decides it, and nobody else can. HR are the realm's writers. Give staff and managers no permission on the realm itself: anyone who can read the realm reads every reason."
+      },
+      "rules": [
+        {
+          "targetType": {
+            "module": "../leave-app",
+            "name": "LeaveApp"
+          },
+          "grants": [
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../leave-year",
+            "name": "LeaveYear"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": ".userId == actor()"
+            },
+            {
+              "operation": "read",
+              "where": ".managerUserId == actor()"
+            },
+            {
+              "operation": "mine",
+              "where": ".userId == actor()"
+            },
+            {
+              "operation": "myTeam",
+              "where": ".managerUserId == actor()"
+            },
+            {
+              "operation": "requestLeave",
+              "where": ".userId == actor()"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../../attendance/leave-request",
+            "name": "LeaveRequest"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": ".userId == actor()"
+            },
+            {
+              "operation": "read",
+              "where": ".managerUserId == actor()"
+            },
+            {
+              "operation": "myLeave",
+              "where": ".userId == actor()"
+            },
+            {
+              "operation": "leaveToApprove",
+              "where": ".managerUserId == actor()"
+            },
+            {
+              "operation": "teamLeave",
+              "where": ".managerUserId == actor()"
+            },
+            {
+              "operation": "decideLeave",
+              "where": ".managerUserId == actor()"
+            },
+            {
+              "operation": "withdrawLeave",
+              "where": ".userId == actor()"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../../holiday-calendar/company-calendar",
+            "name": "CompanyCalendar"
+          },
+          "grants": [
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../../holiday-calendar/holiday-region",
+            "name": "HolidayRegion"
+          },
+          "grants": [
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../../holiday-calendar/holiday-region",
+            "name": "HolidayLaw"
+          },
+          "grants": [
+            {
+              "operation": "read"
+            }
+          ]
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/realm-policy/realm-policy",
+        "name": "RealmPolicy"
+      }
+    }
+  }
+}
