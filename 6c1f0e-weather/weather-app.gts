@@ -544,6 +544,8 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
   // modifier that starts a load must not re-run because the load changed
   // state it read, or every load would start another.
   #requestedFrom: KeySource | undefined;
+  // Whether there has been no usable key since the last load started.
+  #keyWasLost = false;
   // The operation each refused call invoked, so a fix opens the secure window
   // for the call that needs it.
   #failedOperation = new WeakMap<object, string>();
@@ -659,10 +661,19 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
       this.ownReadiness !== undefined &&
       !this.source &&
       !this.problem &&
-      !FAILED.has(this.sharedReadiness) &&
-      !FAILED.has(this.ownReadiness) &&
+      !this.someKeyFailed &&
       this.places.size === 0 &&
       this.args.model.locations.some((l) => sampleOf(l) !== undefined)
+    );
+  }
+
+  // Asked of every operation, not of each key's overall need: one operation
+  // can need an admin, which ranks first, while another's key was rejected.
+  get someKeyFailed(): boolean {
+    return FAMILIES.some(
+      (family) =>
+        FAILED.has(this.need(OPERATION[family].shared)) ||
+        FAILED.has(this.need(OPERATION[family].own)),
     );
   }
 
@@ -720,17 +731,31 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
   // the reader coming back from the secure window with their own key, say.
   // It reads nothing tracked but its arguments, so only a change of key or
   // of problem re-runs it, and it starts a load only for a key it hasn't
-  // already started one for. A problem stops it until the reader refreshes
-  // or comes back from the secure window. A modifier runs after render, so
-  // no call is made while rendering.
+  // already started one for, or for one that is usable again, which gets only
+  // what is still missing. A problem with the key in use stops it until the
+  // reader refreshes or comes back from the secure window; a problem with the
+  // other key is over. A modifier runs after render, so no call is made while
+  // rendering.
   loadWhenReady = modifier(
     (
       _element: Element,
       [source, problem]: [KeySource | undefined, Problem | undefined],
     ) => {
-      if (source && !problem && source !== this.#requestedFrom) {
+      if (!source) {
+        this.#keyWasLost = true;
+        return;
+      }
+      if (problem?.source === source) {
+        return;
+      }
+      let changed = source !== this.#requestedFrom;
+      if (changed || this.#keyWasLost) {
         this.#requestedFrom = source;
-        queueMicrotask(() => this.load.perform(source, true));
+        this.#keyWasLost = false;
+        queueMicrotask(() => {
+          this.problem = undefined;
+          this.load.perform(source, changed);
+        });
       }
     },
   );
@@ -797,7 +822,7 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
 
   // Makes a request and keeps its answer, unless a later request for the same
   // thing, or the place's removal, has overtaken it. A failure is a problem
-  // only if it also concerns the units and the key in use now.
+  // only if it also concerns the units in use now.
   async ask<T>(
     what: string,
     request: PendingRequest,
@@ -813,11 +838,7 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
       }
     } catch (err) {
       let { source, units } = request;
-      if (
-        isLatest() &&
-        units === this.units &&
-        (this.source ?? source) === source
-      ) {
+      if (isLatest() && units === this.units) {
         this.fail(err, source);
       }
     } finally {
@@ -842,7 +863,7 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
             this.#pending.get(question)?.source !== source))
       );
     });
-    await Promise.all(
+    let answered = Promise.all(
       wanted.map((location) => {
         let question = questionOf(location, units);
         let at = { lat: location.geo.lat, lon: location.geo.lon, units };
@@ -863,9 +884,12 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
         );
       }),
     );
+    // Asked for alongside the weather, not after it: a place opened while the
+    // weather loads asks for its own, and would be asked about twice.
     if (this.selected !== undefined && !this.problem) {
-      await this.loadDetail.perform(this.selected, fresh);
+      this.loadDetail.perform(this.selected, fresh);
     }
+    await answered;
   });
 
   loadMissing() {
@@ -951,7 +975,12 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
     return response.body as T;
   }
 
+  // Keeps a failure as the problem to show, unless its key is no longer the
+  // one in use. With no key usable, the key panel says what is wrong.
   fail(err: unknown, source: KeySource) {
+    if (source !== this.source) {
+      return;
+    }
     if (err instanceof OperationsError) {
       this.problem = {
         code: err.code ?? 'refused',
@@ -978,6 +1007,7 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
   refresh = () => {
     let source = this.source;
     this.#requestedFrom = source;
+    this.#keyWasLost = false;
     this.problem = undefined;
     if (source) {
       this.load.perform(source, true);
@@ -1885,6 +1915,7 @@ export class WeatherAppView extends GlimmerComponent<ViewSignature> {
 
   stopAdding = () => {
     this.adding = false;
+    this.findCity.cancelAll();
     this.matches = [];
     this.query = '';
     this.searchMessage = undefined;

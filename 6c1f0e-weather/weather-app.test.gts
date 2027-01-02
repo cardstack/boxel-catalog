@@ -33,10 +33,13 @@ const dubai = new WeatherLocation({
 class Keys {
   @tracked shared: KeyReadiness = 'needs-admin';
   @tracked own: KeyReadiness = 'needs-connect';
+  // Operations that answer otherwise than the rest of their key's.
+  @tracked except: Record<string, KeyReadiness> = {};
   context = {
     canInvoke: () => true,
     keyReadiness: (operation: string) =>
-      operation.endsWith('Own') ? this.own : this.shared,
+      this.except[operation] ??
+      (operation.endsWith('Own') ? this.own : this.shared),
   } as unknown as CardContext;
 }
 
@@ -119,6 +122,9 @@ function answerTo(
 ) {
   if (family === 'airQuality') {
     return { list: [{ main: { aqi: 1 } }] };
+  }
+  if (family === 'findCity') {
+    return [{ name: 'Porto', country: 'PT', lat: 41.1, lon: -8.6 }];
   }
   let temp = units === 'imperial' ? (celsius * 9) / 5 + 32 : celsius;
   let dt = Date.UTC(2026, 3, 15, 9) / 1000;
@@ -247,6 +253,123 @@ export function runTests() {
       assert
         .dom('[data-test-weather-state="needs-key"]')
         .includesText('Today’s weather limit for this workspace is used up');
+    });
+
+    test('sample weather never hides one call’s failed key behind another’s need', async function (assert) {
+      let keys = new Keys();
+      let held = appWith(keys);
+      await held.render();
+      assert.dom(SAMPLE).exists();
+      keys.except = { currentShared: 'credential-rejected' };
+      await flush();
+      assert.dom(SAMPLE).doesNotExist();
+    });
+
+    test('a key’s failure never stops the other key from loading', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      let withOwnKey = held.calls.splice(0);
+      keys.own = 'needs-connect';
+      await flush();
+      await withOwnKey[0].reject();
+      assert.dom(PROBLEM).doesNotExist('it failed after its key went away');
+      keys.shared = 'ready';
+      await flush();
+      assert.deepEqual(
+        held.calls.map((c) => c.source),
+        ['shared', 'shared', 'shared', 'shared'],
+      );
+
+      await held.calls.splice(0)[0].reject();
+      assert.dom(PROBLEM).exists('the key in use failed');
+      keys.shared = 'needs-admin';
+      keys.own = 'ready';
+      await flush();
+      assert.dom(PROBLEM).doesNotExist('it is no longer in use');
+      assert.deepEqual(
+        held.calls.map((c) => c.source),
+        ['own', 'own', 'own', 'own'],
+      );
+    });
+
+    test('a key that works again gets only what is missing', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      await held.answer(lisbon, 'metric', 11);
+      await held.answer(dubai, 'metric', 33);
+
+      held.calls.length = 0;
+      keys.own = 'rate-limited';
+      await flush();
+      keys.own = 'ready';
+      await flush();
+      assert.strictEqual(held.calls.length, 0, 'nothing was missing');
+
+      keys.own = 'rate-limited';
+      await flush();
+      held.view.setUnits('imperial');
+      await flush();
+      assert.strictEqual(held.calls.length, 0, 'no key to ask with');
+      keys.own = 'ready';
+      await flush();
+      assert.strictEqual(held.calls.length, 4);
+      await held.answer(lisbon, 'imperial', 10);
+      assert.dom(tile('Lisbon')).hasText('50°');
+    });
+
+    test('a place opened while the weather loads asks for its air quality once', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      let airCalls = () => held.calls.filter((c) => c.family === 'airQuality');
+      await click('[data-test-weather-place="Lisbon"]');
+      await flush();
+      assert.strictEqual(airCalls().length, 1);
+      await held.answer(lisbon, 'metric', 11);
+      await held.answer(dubai, 'metric', 33);
+      assert.strictEqual(airCalls().length, 1, 'not again after the weather');
+
+      held.view.refresh();
+      await flush();
+      assert.strictEqual(airCalls().length, 2, 'a refresh asks for it again');
+    });
+
+    test('a city search that is over changes nothing', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let held = appWith(keys);
+      await held.render();
+      let search = async () => {
+        held.view.startAdding();
+        held.view.setQuery('Porto');
+        held.view.findCity.perform();
+        await flush();
+        return held.calls.pop()!;
+      };
+      let first = await search();
+      held.view.stopAdding();
+      await first.answer(0);
+      assert.deepEqual(held.view.matches, [], 'the form was closed');
+
+      let second = await search();
+      held.view.stopAdding();
+      await second.reject();
+      assert.dom(PROBLEM).doesNotExist('the form was closed');
+
+      let third = await search();
+      keys.shared = 'ready';
+      await flush();
+      await third.reject();
+      assert.dom(PROBLEM).doesNotExist('its key is no longer in use');
+
+      let fourth = await search();
+      await fourth.answer(0);
+      assert.strictEqual(held.view.matches.length, 1);
     });
 
     test('a late answer never shows for another place', async function (assert) {
