@@ -41,6 +41,27 @@ export async function previewListing(
   return Boolean(preview);
 }
 
+// The link to the example a listing's Preview opens, or undefined when it has
+// none. Read without loading the example. Skips examples already known to be
+// broken, as Preview does.
+function previewReferenceOf(listing: Listing) {
+  return getRelationshipMembershipState(listing, 'examples').membership?.find(
+    ({ kind }) => kind === 'present' || kind === 'not-loaded',
+  )?.reference;
+}
+
+// The URL of the card a listing's Preview opens, if there is one.
+export function previewURLOf(listing: Listing): string | undefined {
+  let reference = previewReferenceOf(listing);
+  return reference ? getStore(listing).openableURL(reference) : undefined;
+}
+
+// Whether a click asks the browser for a new tab, a new window or a download.
+export function isModifiedClick(event: Event): boolean {
+  let { metaKey, ctrlKey, shiftKey, altKey } = event as MouseEvent;
+  return metaKey || ctrlKey || shiftKey || altKey;
+}
+
 // Typed available actions mapped to function signatures
 
 export interface BaseAction {
@@ -94,6 +115,7 @@ export function resolveListingActions(
   context: CardContext,
 ): ListingActions {
   const hasExamples = hasLinks(listing, 'examples');
+  const canPreview = Boolean(previewReferenceOf(listing));
   const hasSpecs = hasLinks(listing, 'specs');
   const hasSkills = hasLinks(listing, 'skills');
   const isSkillListing = listing.constructor?.name === 'SkillListing';
@@ -107,7 +129,7 @@ export function resolveListingActions(
   if (isSkillListing) {
     return {
       type: 'skill',
-      ...(hasExamples && {
+      ...(canPreview && {
         preview: () => skillAdapter.preview(listing),
       }),
       ...(hasSkills && {
@@ -123,7 +145,7 @@ export function resolveListingActions(
   if (isThemeListing) {
     return {
       type: 'theme',
-      ...(hasExamples && {
+      ...(canPreview && {
         preview: () => cardOrFieldAdapter.preview(listing),
       }),
       ...((hasSpecs || hasSkills || hasExamples) && {
@@ -136,7 +158,7 @@ export function resolveListingActions(
 
   return {
     type: 'regular',
-    ...(hasExamples && {
+    ...(canPreview && {
       preview: () => cardOrFieldAdapter.preview(listing),
     }),
     ...(hasSpecs && {
