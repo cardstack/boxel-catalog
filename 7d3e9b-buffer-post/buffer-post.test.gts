@@ -455,16 +455,35 @@ export function runTests() {
       assert.deepEqual(pdf('linkedin', 'instagram'), [
         'Instagram doesn’t take PDFs.',
       ]);
-      let long = (length: number) =>
-        blockers(
-          new BufferPost({
-            caption: 'a'.repeat(length),
-            mediaUrl: CLIP,
-            channels: [channel('linkedin'), channel('youtube')],
-          }),
-        ).length;
-      assert.strictEqual(long(5000), 0);
-      assert.strictEqual(long(5001), 1, 'YouTube would refuse it later');
+      let written = (caption: string, name: string, ...services: string[]) => {
+        let post = new BufferPost({
+          caption,
+          mediaUrl: CLIP,
+          channels: services.map((service) => channel(service)),
+        });
+        post.cardInfo.name = name;
+        return blockers(post);
+      };
+      let a = (length: number) => 'a'.repeat(length);
+      assert.deepEqual(written(a(5000), 'Clip', 'youtube'), []);
+      assert.deepEqual(written(a(5001), 'Clip', 'youtube'), [
+        'YouTube takes a caption of up to 5,000 characters.',
+      ]);
+      assert.deepEqual(written(a(3000), 'Clip', 'linkedin', 'youtube'), []);
+      assert.deepEqual(written(a(3001), 'Clip', 'linkedin', 'youtube'), [
+        'LinkedIn takes a caption of up to 3,000 characters.',
+      ]);
+      assert.deepEqual(
+        written(`${a(2900)} https://example.com/${a(200)}`, '', 'linkedin'),
+        [],
+        'a long link counts for little there',
+      );
+      assert.strictEqual(
+        written('Fine', 'In < 5 minutes', 'youtube').length,
+        1,
+      );
+      assert.strictEqual(written('a > b', 'Fine', 'youtube').length, 1);
+      assert.deepEqual(written('a > b', 'In < 5 minutes', 'linkedin'), []);
       assert.strictEqual(mediaKind('http://example.com/a.png'), undefined);
       assert.strictEqual(mediaKind('https://example.com/share/a'), undefined);
       assert.strictEqual(mediaKind('https://example.com/a.PNG?x=1'), 'image');

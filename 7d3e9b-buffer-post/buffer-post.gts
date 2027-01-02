@@ -446,23 +446,30 @@ export class BufferPost extends CardDef {
 
 type MediaKind = 'image' | 'video' | 'document';
 
-const SERVICES: Record<
-  string,
-  { name: string; needs?: 'media' | 'video'; noVideo?: true; missing?: string }
-> = {
-  bluesky: { name: 'Bluesky' },
-  facebook: { name: 'Facebook' },
-  googlebusiness: { name: 'Google Business', noVideo: true },
-  instagram: { name: 'Instagram', needs: 'media' },
-  linkedin: { name: 'LinkedIn' },
+interface Service {
+  name: string;
+  needs?: 'media' | 'video';
+  noVideo?: true;
+  missing?: string;
+  // The longest caption. X's depends on the account and Mastodon's on the
+  // server, so those are left to Buffer.
+  limit?: number;
+}
+
+const SERVICES: Record<string, Service> = {
+  bluesky: { name: 'Bluesky', limit: 300 },
+  facebook: { name: 'Facebook', limit: 5_000 },
+  googlebusiness: { name: 'Google Business', noVideo: true, limit: 1_500 },
+  instagram: { name: 'Instagram', needs: 'media', limit: 2_200 },
+  linkedin: { name: 'LinkedIn', limit: 3_000 },
   mastodon: { name: 'Mastodon' },
   pinterest: { name: 'Pinterest', missing: 'Needs a board. Post it in Buffer' },
   startPage: { name: 'Start Page', missing: 'Post it in Buffer' },
-  substack: { name: 'Substack' },
-  threads: { name: 'Threads' },
-  tiktok: { name: 'TikTok', needs: 'media' },
+  substack: { name: 'Substack', limit: 10_000 },
+  threads: { name: 'Threads', limit: 500 },
+  tiktok: { name: 'TikTok', needs: 'media', limit: 4_000 },
   twitter: { name: 'X' },
-  youtube: { name: 'YouTube', needs: 'video' },
+  youtube: { name: 'YouTube', needs: 'video', limit: 5_000 },
 };
 
 function serviceName(service: string | undefined): string {
@@ -571,6 +578,20 @@ function assetInput(post: Content, { id, type }: Asset) {
   }
 }
 
+// How long a network takes a caption to be. Each counts links and emoji its own
+// way, so this is the least any of them makes it: one that Buffer would take is
+// never stopped here, and Buffer refuses the rest. It doesn't check YouTube's,
+// which would fail only when it publishes, so that one is counted in full.
+function lengthOf(caption: string, service: string): number {
+  return service === 'youtube'
+    ? [...caption].length
+    : [
+        ...new Intl.Segmenter().segment(
+          caption.replace(/https?:\/\/\S+/g, (link) => link.slice(0, 20)),
+        ),
+      ].length;
+}
+
 function unsentChannels(post: BufferPost): BufferChannel[] {
   let sent = new Set(post.deliveries.map((d) => d.channelId));
   return post.channels.filter((c) => !sent.has(c.channelId));
@@ -595,10 +616,25 @@ export function blockers(post: BufferPost, now = new Date()): string[] {
     found.push('Pick a time that is still to come.');
   }
   for (let { service } of unsentChannels(post)) {
-    let { name, needs, noVideo } = SERVICES[service] ?? {};
-    // Buffer takes a longer one, and YouTube then refuses to publish it.
-    if (service === 'youtube' && [...(post.caption ?? '')].length > 5_000) {
-      found.push('YouTube takes a caption of up to 5,000 characters.');
+    let { name, needs, noVideo, limit } = SERVICES[service] ?? {};
+    if (service === 'tiktok' && kind === 'video') {
+      limit = 2_200;
+    }
+    if (limit && lengthOf(post.caption ?? '', service) > limit) {
+      found.push(
+        `${name} takes a caption of up to ${limit.toLocaleString('en-US')} characters.`,
+      );
+    }
+    if (service === 'youtube') {
+      if (/[<>]/.test(post.caption ?? '')) {
+        found.push('YouTube doesn’t take < or > in the caption.');
+      }
+      // Without a name, the title is the caption's first line.
+      if (/[<>]/.test(post.cardInfo?.name ?? '')) {
+        found.push(
+          'YouTube doesn’t take < or > in the title, which is this card’s name.',
+        );
+      }
     }
     if (needs === 'video' && kind !== 'video') {
       found.push(`${name} needs a video.`);
