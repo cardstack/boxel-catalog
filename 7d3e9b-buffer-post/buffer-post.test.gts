@@ -42,7 +42,7 @@ interface Sent {
 }
 
 // Buffer, answering each operation as the test says, or as it does when all is
-// well, and the realm, which writes `post`'s deliveries as the card's three
+// well, and the realm, which writes `post`'s deliveries as the card's own
 // recording operations do. Their BXL isn't run here: the realm refuses syntax
 // that other BXL allows, so try a change to it on a saved card.
 function buffer(
@@ -50,6 +50,13 @@ function buffer(
   answers: Partial<Record<string, (payload: any) => any>> = {},
 ) {
   let sent: Sent[] = [];
+  let remove = (token: string, allowed: (d: BufferDelivery) => boolean) => {
+    let delivery = post.deliveries.find((d) => d.token === token);
+    if (!delivery || !allowed(delivery)) {
+      throw refusal('assertion-failed');
+    }
+    post.deliveries = post.deliveries.filter((d) => d !== delivery);
+  };
   let recorded: Record<string, (payload: any) => void> = {
     claim(payload) {
       if (post.deliveries.some((d) => d.channelId === payload.channelId)) {
@@ -57,7 +64,11 @@ function buffer(
       }
       post.deliveries = [
         ...post.deliveries,
-        new BufferDelivery({ ...payload, status: 'unconfirmed' }),
+        new BufferDelivery({
+          ...payload,
+          claimedAt: new Date(payload.claimedAt),
+          status: 'claimed',
+        }),
       ];
     },
     settle({ token, dueAt, ...rest }) {
@@ -69,15 +80,14 @@ function buffer(
         dueAt: dueAt ? new Date(dueAt) : undefined,
       });
     },
-    release({ token }) {
-      let kept = post.deliveries.filter(
-        (d) => d.token !== token || d.status !== 'unconfirmed',
-      );
-      if (kept.length === post.deliveries.length) {
-        throw refusal('assertion-failed');
-      }
-      post.deliveries = kept;
-    },
+    release: ({ token }) => remove(token, (d) => d.status === 'claimed'),
+    clear: ({ token, abandonedBefore }) =>
+      remove(
+        token,
+        (d) =>
+          d.status === 'unconfirmed' ||
+          (d.status === 'claimed' && d.claimedAt < new Date(abandonedBefore)),
+      ),
   };
   let call: Call = async (operation, payload = {}) => {
     sent.push({ operation, payload });
@@ -117,12 +127,11 @@ const noWait = { wait: async () => {} };
 
 class Keys {
   @tracked own: KeyReadiness = 'needs-connect';
-  @tracked queue: KeyReadiness | undefined;
+  @tracked needs: Record<string, KeyReadiness> = {};
   @tracked denied: string[] = [];
   context = {
     canInvoke: (operation: string) => !this.denied.includes(operation),
-    keyReadiness: (operation: string) =>
-      operation === 'queuePost' ? (this.queue ?? this.own) : this.own,
+    keyReadiness: (operation: string) => this.needs[operation] ?? this.own,
   } as unknown as CardContext;
 }
 
@@ -213,6 +222,7 @@ export function runTests() {
       for (let failure of [
         new Error('The connection dropped'),
         new BufferRefusal('Buffer answered with an error (502).', false),
+        undefined,
       ]) {
         let post = new BufferPost({
           caption: 'Hello',
@@ -220,7 +230,10 @@ export function runTests() {
         });
         let first = buffer(post, {
           queuePost: () => {
-            throw failure;
+            if (failure) {
+              throw failure;
+            }
+            return { createPost: {} };
           },
         });
         await deliver(post, 'queuePost', first.call, noWait).catch(() => {});
@@ -232,7 +245,11 @@ export function runTests() {
           caption: 'Hello',
           channels: [channel('twitter')],
           deliveries: [
-            new BufferDelivery({ ...payload, status: 'unconfirmed' } as any),
+            new BufferDelivery({
+              ...payload,
+              claimedAt: new Date(payload.claimedAt),
+              status: 'claimed',
+            }),
           ],
         });
         let second = buffer(reopened);
@@ -269,6 +286,32 @@ export function runTests() {
       assert.deepEqual(statuses(post), [['twitter', 'unconfirmed']]);
       assert.strictEqual(of('queuePost').length, 1);
       assert.strictEqual(of('release').length, 0);
+    });
+
+    test('an edit made while the file uploads isn’t what is sent', async function (assert) {
+      let post = new BufferPost({
+        caption: 'As agreed',
+        mediaUrl: CLIP,
+        dueAt: new Date('2099-01-01T09:00:00Z'),
+        channels: [channel('youtube')],
+      });
+      post.cardInfo.name = 'Agreed title';
+      let ready!: (asset: object) => void;
+      let { call, of } = buffer(post, {
+        uploadMedia: () => new Promise((resolve) => (ready = resolve)),
+      });
+      let sending = deliver(post, 'queuePost', call, noWait);
+      post.caption = 'Something else';
+      post.mediaUrl = 'https://example.com/other.mp4';
+      post.dueAt = undefined as any;
+      post.cardInfo.name = 'Another title';
+      ready({ id: 'a', type: 'video', status: 'ready' });
+      await sending;
+      let { payload } = of('queuePost')[0];
+      assert.strictEqual(payload.text, 'As agreed');
+      assert.strictEqual(payload.mode, 'customScheduled');
+      assert.strictEqual(payload.dueAt, '2099-01-01T09:00:00.000Z');
+      assert.strictEqual(payload.metadata.youtube.title, 'Agreed title');
     });
 
     test('a slow file is uploaded once, however often the post is tried', async function (assert) {
@@ -393,9 +436,14 @@ export function runTests() {
     setupRenderingTest(hooks);
     setupBaseRealm(hooks);
 
+    // Answers with the operations the Boxel popup was opened for.
     async function render(keys: Keys, post: BufferPost, call: Call) {
+      let asked: string[] = [];
       class HeldView extends BufferPostView {
         call = call;
+        async openWindow(_mode: string, operation: string) {
+          asked.push(operation);
+        }
       }
       await renderComponent(
         <template>
@@ -407,6 +455,7 @@ export function runTests() {
         </template>,
       );
       await settled();
+      return asked;
     }
 
     test('sample channels give way to the reader’s own once a key is connected', async function (assert) {
@@ -453,15 +502,80 @@ export function runTests() {
     test('a key approved for drafts alone queues nothing', async function (assert) {
       let keys = new Keys();
       keys.own = 'ready';
-      keys.queue = 'needs-approval';
+      keys.needs = { queuePost: 'needs-approval' };
       let post = new BufferPost({
         caption: 'Hello',
         channels: [channel('twitter')],
       });
       let { call, sent } = buffer(post);
-      await render(keys, post, call);
+      let asked = await render(keys, post, call);
       await click('[data-test-buffer-queue]');
       assert.strictEqual(sent.length, 0);
+      assert.deepEqual(asked, ['queuePost']);
+    });
+
+    test('checking on a post asks for its own approval', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      keys.needs = { checkPost: 'needs-approval' };
+      let post = new BufferPost({
+        caption: 'Hello',
+        channels: [channel('twitter')],
+      });
+      let { call, of } = buffer(post, {
+        checkPost: () => ({ post: { id: 'post-twitter', status: 'sent' } }),
+      });
+      let asked = await render(keys, post, call);
+      await click('[data-test-buffer-draft]');
+      await click('[data-test-buffer-refresh]');
+      assert.deepEqual(asked, ['checkPost']);
+      assert.strictEqual(of('checkPost').length, 0);
+
+      keys.needs = {};
+      await settled();
+      await click('[data-test-buffer-refresh]');
+      assert.deepEqual(statuses(post), [['twitter', 'sent']]);
+
+      keys.denied = ['checkPost'];
+      await settled();
+      assert.dom('[data-test-buffer-refresh]').isDisabled();
+    });
+
+    test('a chosen channel that Buffer lost touch with can be unticked', async function (assert) {
+      let keys = new Keys();
+      keys.own = 'ready';
+      let post = new BufferPost({
+        caption: 'Hello',
+        channels: [channel('twitter'), channel('youtube')],
+      });
+      let { call, of } = buffer(post, {
+        listOrganizations: () => ({
+          account: { organizations: [{ id: 'org', name: 'My Shop' }] },
+        }),
+        listChannels: () => ({
+          channels: ['twitter', 'youtube'].map((service) => ({
+            id: service,
+            name: service,
+            service,
+            type: 'profile',
+            isDisconnected: service === 'youtube',
+          })),
+        }),
+      });
+      await render(keys, post, call);
+      await click('[data-test-buffer-load-channels]');
+      assert.dom('[data-test-buffer-blockers]').includesText('disconnected');
+      assert.dom('[data-test-buffer-queue]').isDisabled();
+
+      await click('[data-test-pretui-choice-card="youtube"] input');
+      assert
+        .dom('[data-test-pretui-choice-card="youtube"] input')
+        .isDisabled('and then can’t be picked again');
+      await click('[data-test-buffer-queue]');
+      assert.deepEqual(
+        of('queuePost').map((s) => s.payload.channelId),
+        ['twitter'],
+      );
     });
 
     test('a reader who may only queue can, with no say over drafts or uploads', async function (assert) {
@@ -480,26 +594,57 @@ export function runTests() {
       assert.strictEqual(of('queuePost').length, 1);
     });
 
-    test('an unconfirmed post is sent again only once the reader clears it', async function (assert) {
+    test('a post being sent by one window can’t be cleared or sent by another', async function (assert) {
       let keys = new Keys();
       keys.own = 'ready';
       let post = new BufferPost({
         caption: 'Hello',
         channels: [channel('twitter')],
-        deliveries: [
-          new BufferDelivery({
-            channelId: 'twitter',
-            token: 'lost',
-            status: 'unconfirmed',
-          }),
-        ],
       });
-      let { call, of } = buffer(post);
+      let lose!: (err: Error) => void;
+      let { call, of } = buffer(post, {
+        queuePost: () => new Promise((_, reject) => (lose = reject)),
+      });
+      let first = deliver(post, 'queuePost', call, noWait);
       await render(keys, post, call);
+      assert.dom('[data-test-buffer-under-way]').exists();
+      assert.dom('[data-test-buffer-clear]').doesNotExist();
       assert.dom('[data-test-buffer-queue]').doesNotExist();
-      await click('[data-test-buffer-clear]');
-      await click('[data-test-buffer-queue]');
+      await deliver(post, 'queuePost', call, noWait);
       assert.strictEqual(of('queuePost').length, 1);
+
+      lose(new Error('The connection dropped'));
+      await first.catch(() => {});
+      await settled();
+      assert.dom('[data-test-buffer-clear]').exists();
+    });
+
+    test('a post that may have been made is sent again only once the reader clears it', async function (assert) {
+      for (let left of [
+        { status: 'unconfirmed', claimedAt: new Date() },
+        // Its window was closed before Buffer answered.
+        { status: 'claimed', claimedAt: new Date(Date.now() - 11 * 60_000) },
+      ]) {
+        let keys = new Keys();
+        keys.own = 'ready';
+        let post = new BufferPost({
+          caption: 'Hello',
+          channels: [channel('twitter')],
+          deliveries: [
+            new BufferDelivery({
+              channelId: 'twitter',
+              token: 'lost',
+              ...left,
+            }),
+          ],
+        });
+        let { call, of } = buffer(post);
+        await render(keys, post, call);
+        assert.dom('[data-test-buffer-queue]').doesNotExist();
+        await click('[data-test-buffer-clear]');
+        await click('[data-test-buffer-queue]');
+        assert.strictEqual(of('queuePost').length, 1);
+      }
     });
   });
 }

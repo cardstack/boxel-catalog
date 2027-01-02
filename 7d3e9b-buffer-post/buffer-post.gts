@@ -48,7 +48,9 @@ import { dropTask } from 'ember-concurrency';
 // second public post. So before a post is asked for, `claim` writes a delivery
 // for its channel, which the realm refuses if there already is one. Only an
 // answer, or a refusal that is known to come before the post is made, settles
-// or removes it. Until then the channel can't be sent to again.
+// or removes it. Until then the channel can't be sent to again, unless the
+// reader looks in Buffer and clears it, which the realm refuses while the send
+// may still be under way.
 //
 // Deliveries are kept apart from the channels picked, and only operations
 // write them: a field the reader has just edited keeps the reader's version
@@ -84,7 +86,14 @@ const POST = `query BoxelPost($id: PostId!) {
   post(input: { id: $id }) { id status dueAt externalLink error { message } }
 }`;
 
+// A delivery's status before Buffer has given it one: asked for, and asked for
+// with no clear answer.
+const CLAIMED = 'claimed';
 const UNCONFIRMED = 'unconfirmed';
+// How long a send can be under way. One whose tab was closed stays claimed, and
+// can be cleared after this. A write has no clock of its own, so these are the
+// senders' clocks, and this allows for them to differ by minutes.
+const ABANDONED_AFTER = 10 * 60_000;
 
 export class BufferChannel extends FieldDef {
   static displayName = 'Buffer Channel';
@@ -107,8 +116,8 @@ export class BufferDelivery extends FieldDef {
   @field service = contains(StringField);
   // Which send this is, so that only it can settle or remove its own claim.
   @field token = contains(StringField);
-  // Buffer's own status for the post, or `unconfirmed` while it isn't known
-  // whether Buffer made it.
+  @field claimedAt = contains(DatetimeField);
+  // Buffer's own status for the post, or one of the two above.
   @field status = contains(StringField);
   @field postId = contains(StringField);
   @field dueAt = contains(DatetimeField);
@@ -281,10 +290,11 @@ export class BufferPost extends CardDef {
       name: StringField,
       service: StringField,
       token: StringField,
+      claimedAt: StringField,
     },
     transformations: bxl`
       assert(([(.deliveries // [])[] | select(.channelId == params("channelId"))] | length) == 0; "This post was already sent to that channel, or is being sent now.");
-      append(.deliveries; { channelId: params("channelId"), name: params("name"), service: params("service"), token: params("token"), status: "unconfirmed" });
+      append(.deliveries; { channelId: params("channelId"), name: params("name"), service: params("service"), token: params("token"), claimedAt: params("claimedAt"), status: "claimed" });
     `,
   } satisfies OperationDeclaration;
 
@@ -309,13 +319,25 @@ export class BufferPost extends CardDef {
     `,
   } satisfies OperationDeclaration;
 
+  // For the send that made the claim, once it knows that no post was made.
   @operation static release = {
     base: 'transform',
     label: 'Record that this post was not made on a channel',
     params: { token: StringField },
     transformations: bxl`
-      assert(([(.deliveries // [])[] | select(.token == params("token") and .status == "unconfirmed")] | length) == 1; "This channel’s record has changed since you opened the post. Reload to see it.");
-      del(.deliveries[] | select(.token == params("token") and .status == "unconfirmed"));
+      assert(([(.deliveries // [])[] | select(.token == params("token") and .status == "claimed")] | length) == 1; "This channel’s record has changed since you opened the post. Reload to see it.");
+      del(.deliveries[] | select(.token == params("token")));
+    `,
+  } satisfies OperationDeclaration;
+
+  // For a reader who has looked in Buffer.
+  @operation static clear = {
+    base: 'transform',
+    label: 'Record that this post isn’t in Buffer, so it can be sent again',
+    params: { token: StringField, abandonedBefore: StringField },
+    transformations: bxl`
+      assert(([(.deliveries // [])[] | select(.token == params("token") and (.status == "unconfirmed" or (.status == "claimed" and .claimedAt < params("abandonedBefore"))))] | length) == 1; "This post is still being sent, or its record has changed. Reload to see it.");
+      del(.deliveries[] | select(.token == params("token")));
     `,
   } satisfies OperationDeclaration;
 
@@ -483,6 +505,12 @@ function remindsOnly(channel: BufferChannel): boolean {
   );
 }
 
+// What a post says, as it stood when the reader sent it.
+type Content = Pick<
+  BufferPost,
+  'caption' | 'mediaUrl' | 'mediaAlt' | 'dueAt' | 'cardTitle'
+>;
+
 interface Asset {
   id: string;
   type: MediaKind;
@@ -498,7 +526,7 @@ function isShort({ video }: Asset): boolean {
 }
 
 // The settings a network won't take a post without.
-function metadataFor(post: BufferPost, channel: BufferChannel, asset?: Asset) {
+function metadataFor(post: Content, channel: BufferChannel, asset?: Asset) {
   switch (channel.service) {
     case 'facebook':
       return { facebook: { type: 'post' } };
@@ -525,7 +553,7 @@ function metadataFor(post: BufferPost, channel: BufferChannel, asset?: Asset) {
   }
 }
 
-function assetInput(post: BufferPost, { id, type }: Asset) {
+function assetInput(post: Content, { id, type }: Asset) {
   switch (type) {
     case 'video':
       return { video: { id } };
@@ -591,7 +619,8 @@ type OperationName =
   | 'checkPost'
   | 'claim'
   | 'settle'
-  | 'release';
+  | 'release'
+  | 'clear';
 
 type SendName = 'saveDraft' | 'queuePost';
 
@@ -677,7 +706,7 @@ const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 // remembers each file by organization and link, so trying again goes on waiting
 // for the same download rather than starting another.
 async function upload(
-  post: BufferPost,
+  post: Content,
   organizationId: string,
   call: Call,
   uploads: Map<string, Asset>,
@@ -733,17 +762,21 @@ interface DeliverOptions {
 }
 
 // Sends the post to each of its channels that it hasn't gone to, one at a
-// time. A problem with the key or the realm, which would stop the rest too, is
+// time. What is sent is what the post says now: an edit made while a file
+// uploads, here or in another window, isn't what this reader agreed to post
+// with their key. A problem with the key or the realm, which would stop the rest too, is
 // thrown.
 export async function deliver(
-  post: BufferPost,
+  model: BufferPost,
   operation: SendName,
   call: Call,
   { uploads = new Map(), report = () => {}, wait = pause }: DeliverOptions = {},
 ): Promise<void> {
+  let { caption, mediaUrl, mediaAlt, dueAt, cardTitle } = model;
+  let post: Content = { caption, mediaUrl, mediaAlt, dueAt, cardTitle };
   // An asset belongs to one organization, whose channels share how it went.
   let assets = new Map<string, Promise<Asset>>();
-  for (let channel of unsentChannels(post)) {
+  for (let channel of unsentChannels(model)) {
     let { channelId, organizationId, name, service } = channel;
     report(channelId, '');
     let asset: Asset | undefined;
@@ -773,7 +806,13 @@ export async function deliver(
     };
     let token = crypto.randomUUID();
     try {
-      await call('claim', { channelId, name, service, token });
+      await call('claim', {
+        channelId,
+        name,
+        service,
+        token,
+        claimedAt: new Date().toISOString(),
+      });
     } catch (err) {
       // Another send has this channel. Its own row says how that went.
       if (err instanceof OperationsError && err.code === 'assertion-failed') {
@@ -785,12 +824,21 @@ export async function deliver(
     try {
       let { createPost } = await call(operation, input);
       made = createPost?.post;
-      if (!made && createPost?.message) {
-        throw new BufferRefusal(createPost.message, true);
+      if (!made) {
+        throw new BufferRefusal(
+          createPost?.message ?? 'Buffer didn’t say whether it made this post.',
+          Boolean(createPost?.message),
+        );
       }
     } catch (err) {
       if (isSettled(err)) {
         await call('release', { token });
+      } else {
+        // If this can't be saved either, the claim stands until it's abandoned.
+        await call(
+          'settle',
+          settlement(token, { id: null, status: UNCONFIRMED }),
+        ).catch(() => {});
       }
       if (!(err instanceof BufferRefusal)) {
         throw err;
@@ -804,7 +852,7 @@ export async function deliver(
 }
 
 interface PostAnswer {
-  id: string;
+  id: string | null;
   status: string;
   dueAt?: string | null;
   externalLink?: string | null;
@@ -836,6 +884,7 @@ const STATUS: Record<
   sending: { label: 'Publishing', tone: 'info' },
   sent: { label: 'Published', tone: 'success' },
   error: { label: 'Couldn’t publish', tone: 'danger' },
+  [CLAIMED]: { label: 'Being sent', tone: 'info' },
   [UNCONFIRMED]: { label: 'Not confirmed', tone: 'warning' },
 };
 
@@ -860,6 +909,10 @@ function stateOf(post: BufferPost): string {
     : `In Buffer · ${sent.length} of ${total}`;
 }
 
+function abandonedBefore(): Date {
+  return new Date(Date.now() - ABANDONED_AFTER);
+}
+
 function when(date: Date | undefined): string | undefined {
   return date?.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
@@ -877,14 +930,18 @@ function wallClock(date: Date | undefined): string | undefined {
 // `not-allowed` where the workspace's policy doesn't let them call it.
 type Need = KeyReadiness | 'not-allowed';
 
-// The first of an action's operations that can't be called, and why.
+// The first of an action's operations that can't be called, and why. One the
+// policy refuses comes before any that the reader could put right.
 interface Gate {
   need: Need;
   operation: OperationName;
 }
 
-// These write this card and send no key, so only a policy can refuse them.
+// What every send writes to this card.
 const RECORDING: OperationName[] = ['claim', 'settle', 'release'];
+
+// These send no key, so only a policy can refuse them.
+const KEYLESS: OperationName[] = [...RECORDING, 'clear'];
 
 // What the Boxel popup can put right.
 const FIXABLE: Need[] = [
@@ -924,7 +981,9 @@ interface Row {
   when?: string;
   link?: string;
   problem?: string;
-  unconfirmed?: BufferDelivery;
+  // Being sent by another window, or by one that was closed.
+  underWay?: boolean;
+  clearable?: BufferDelivery;
 }
 
 interface ViewSignature {
@@ -949,7 +1008,7 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
     if (context?.canInvoke?.(name, model) === false) {
       return 'not-allowed';
     }
-    return RECORDING.includes(name)
+    return KEYLESS.includes(name)
       ? 'ready'
       : context?.keyReadiness?.(name, model);
   }
@@ -963,7 +1022,9 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
     if (answers.some((a) => !a.need)) {
       return undefined;
     }
-    return (answers.find((a) => a.need !== 'ready') ?? answers[0]) as Gate;
+    return (answers.find((a) => a.need === 'not-allowed') ??
+      answers.find((a) => a.need !== 'ready') ??
+      answers[0]) as Gate;
   }
 
   // Each way of sending asks only for what it uses, so that a key approved, or
@@ -1072,8 +1133,11 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
         value: c.id,
         title: c.displayName || c.name,
         description: notes.join(' · '),
+        // One already chosen can always be unticked.
         disabled:
-          c.isDisconnected || Boolean(missing) || this.sentIds.has(c.id),
+          this.sentIds.has(c.id) ||
+          ((c.isDisconnected || Boolean(missing)) &&
+            !this.chosenIds.includes(c.id)),
       };
     });
     let ids = new Set(listed.map((o) => o.value));
@@ -1104,17 +1168,22 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
 
   get rows(): Row[] {
     return [
-      ...this.sent.map((delivery) => ({
-        ...rowOf(delivery),
-        status: statusOf(delivery),
-        when: when(delivery.dueAt),
-        link: delivery.link,
-        problem: this.refusals[delivery.channelId] || delivery.problem,
-        unconfirmed:
-          delivery.status === UNCONFIRMED && !this.send.isRunning
-            ? delivery
-            : undefined,
-      })),
+      ...this.sent.map((delivery) => {
+        let { status, claimedAt } = delivery;
+        let clearable =
+          !this.send.isRunning &&
+          (status === UNCONFIRMED ||
+            (status === CLAIMED && claimedAt < abandonedBefore()));
+        return {
+          ...rowOf(delivery),
+          status: statusOf(delivery),
+          when: when(delivery.dueAt),
+          link: delivery.link,
+          problem: this.refusals[delivery.channelId] || delivery.problem,
+          underWay: status === CLAIMED && !clearable && !this.send.isRunning,
+          clearable: clearable ? delivery : undefined,
+        };
+      }),
       ...unsentChannels(this.post)
         .filter((c) => this.refusals[c.channelId])
         .map((channel) => ({
@@ -1129,7 +1198,18 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
   }
 
   get blockers() {
-    return blockers(this.post);
+    let disconnected = new Set(
+      this.found?.filter((c) => c.isDisconnected).map((c) => c.id),
+    );
+    return [
+      ...blockers(this.post),
+      ...unsentChannels(this.post)
+        .filter((c) => disconnected.has(c.channelId))
+        .map(
+          ({ name, service }) =>
+            `${name} on ${serviceName(service)} is disconnected. Reconnect it in Buffer, or untick it here.`,
+        ),
+    ];
   }
 
   get canSendSomehow() {
@@ -1172,11 +1252,21 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
     return this.listing?.need !== 'ready' || this.loadChannels.isRunning;
   }
 
+  get checking() {
+    return this.gate(['checkPost', 'settle']);
+  }
+
   get cannotRefresh() {
+    let { checking } = this;
     return (
-      this.gate(['checkPost', 'settle'])?.need !== 'ready' ||
+      !checking ||
+      !['ready', ...FIXABLE].includes(checking.need) ||
       this.refresh.isRunning
     );
+  }
+
+  get mayClear() {
+    return this.args.canEdit && this.need('clear') === 'ready';
   }
 
   get channelsFixed() {
@@ -1196,7 +1286,7 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
       string,
       (payload: Record<string, unknown>) => Promise<any>
     >;
-    if (RECORDING.includes(name)) {
+    if (KEYLESS.includes(name)) {
       return await bucket[name](payload);
     }
     this.#lastCalled = name;
@@ -1275,17 +1365,19 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
 
   load = () => this.loadChannels.perform();
 
-  check = () => this.refresh.perform();
+  check = () => this.doOrFix(this.checking, () => this.refresh.perform());
 
-  saveDraft = () => this.sendOrFix('saveDraft', this.drafting);
+  saveDraft = () =>
+    this.doOrFix(this.drafting, () => this.send.perform('saveDraft'));
 
-  queue = () => this.sendOrFix('queuePost', this.queueing);
+  queue = () =>
+    this.doOrFix(this.queueing, () => this.send.perform('queuePost'));
 
-  // A key approved for the other way of sending alone is asked for this one
-  // when it is wanted.
-  sendOrFix(name: SendName, gate: Gate | undefined) {
+  // A key approved for some of what this card does is asked for the rest when
+  // it is wanted.
+  doOrFix(gate: Gate | undefined, run: () => unknown) {
     if (gate?.need === 'ready') {
-      this.send.perform(name);
+      run();
     } else if (gate) {
       this.fix(gate);
     }
@@ -1304,7 +1396,12 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
 
   // The reader looked in Buffer, and the post isn't there.
   clear = ({ token }: BufferDelivery) =>
-    this.attempt(() => this.call('release', { token }));
+    this.attempt(() =>
+      this.call('clear', {
+        token,
+        abandonedBefore: abandonedBefore().toISOString(),
+      }),
+    );
 
   setCaption = (value: string) => {
     this.post.caption = value;
@@ -1557,14 +1654,19 @@ export class BufferPostView extends GlimmerComponent<ViewSignature> {
                 {{#if row.problem}}
                   <p class='problem'>{{row.problem}}</p>
                 {{/if}}
-                {{#if row.unconfirmed}}
+                {{#if row.underWay}}
+                  <p class='quiet' data-test-buffer-under-way>Another window is
+                    sending this. If that window was closed, come back in 10
+                    minutes to clear it.</p>
+                {{/if}}
+                {{#if row.clearable}}
                   <p>Buffer may or may not have this post. Look there first:
                     sending it again could publish it twice.</p>
-                  {{#if @canEdit}}
+                  {{#if this.mayClear}}
                     <Button
                       @size='s'
                       @appearance='outlined'
-                      {{on 'click' (fn this.clear row.unconfirmed)}}
+                      {{on 'click' (fn this.clear row.clearable)}}
                       data-test-buffer-clear
                     >It isn’t in Buffer</Button>
                   {{/if}}
