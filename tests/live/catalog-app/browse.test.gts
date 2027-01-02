@@ -68,6 +68,7 @@ const pirateSkillListingId = `${nonCatalogRealmURL}SkillListing/pirate-skill`;
 const incompleteSkillListingId = `${nonCatalogRealmURL}Listing/incomplete-skill`;
 const threeExamplesListingId = `${testDestinationRealmURL}Listing/three-examples`;
 const brokenExampleListingId = `${testDestinationRealmURL}Listing/broken-example`;
+const onlyBrokenExampleListingId = `${testDestinationRealmURL}Listing/only-broken-example`;
 const heroCatalogId = `${testDestinationRealmURL}hero-catalog`;
 const heroListingIds = [authorListingId, personListingId, clipListingId];
 const threeExampleIds = [
@@ -158,6 +159,38 @@ export function runTests() {
                     links: { self: `${testDestinationRealmURL}no-such-card` },
                   },
                   'examples.1': { links: { self: threeExampleIds[0] } },
+                },
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/listing/listing`,
+                    name: 'CardListing',
+                  },
+                },
+              },
+            },
+            // A catalog whose hero listing has no example that loads.
+            'hero-catalog-only-broken-example.json': {
+              data: {
+                type: 'card',
+                relationships: {
+                  'featured.0': { links: { self: onlyBrokenExampleListingId } },
+                },
+                meta: {
+                  adoptsFrom: {
+                    module: `${catalogRealmURL}catalog-app/catalog`,
+                    name: 'Catalog',
+                  },
+                },
+              },
+            },
+            'Listing/only-broken-example.json': {
+              data: {
+                type: 'card',
+                attributes: { name: 'Only Broken Example' },
+                relationships: {
+                  'examples.0': {
+                    links: { self: `${testDestinationRealmURL}no-such-card` },
+                  },
                 },
                 meta: {
                   adoptsFrom: {
@@ -1038,6 +1071,41 @@ export function runTests() {
         await waitForCardOnStack(threeExampleIds[0]);
         await waitFor(`${preview}[href="${threeExampleIds[0]}"]`);
         assert.dom(preview).hasAttribute('href', threeExampleIds[0]);
+      });
+
+      test('there is no Preview when every example is missing', async function (assert) {
+        await visitOperatorMode({
+          stacks: [
+            [
+              {
+                id: `${heroCatalogId}-only-broken-example`,
+                format: 'isolated',
+              },
+            ],
+          ],
+        });
+        let slide = '[data-test-hero-slide="0"]';
+        await waitFor(`${slide} [data-test-listing-fitted-remix]`);
+        // Loading the examples is what finds them missing.
+        let listing = (await getService('store').get(
+          onlyBrokenExampleListingId,
+        )) as Listing;
+        void listing.examples;
+        await waitUntil(
+          () =>
+            !document.querySelector(
+              `${slide} [data-test-listing-fitted-preview]`,
+            ),
+          { timeout: 10_000 },
+        );
+        assert
+          .dom(`${slide} [data-test-listing-fitted-preview]`)
+          .doesNotExist();
+        assert.strictEqual(
+          resolveListingActions(listing, {} as CardContext).preview,
+          undefined,
+          'there is no preview action either',
+        );
       });
 
       test('clicking the slide opens the listing on the stack', async function (assert) {
