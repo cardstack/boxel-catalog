@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Day Reason\n\n`rest-day`, `clash`, `off-day`, `moved`, `replaced` or `own`; empty when the day is the gazetted one.\n\n```ts\nimport { DayReasonField } from '@cardstack/catalog/cards/holiday-calendar/company-calendar';\n```",
+      "ref": {
+        "module": "../company-calendar",
+        "name": "DayReasonField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Day Reason",
+      "cardDescription": "Why a holiday is given on a day other than its gazetted one.",
+      "cardInfo": {
+        "name": "Day Reason",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

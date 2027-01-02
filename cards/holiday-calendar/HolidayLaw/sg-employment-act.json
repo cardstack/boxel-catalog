@@ -1,0 +1,36 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Employment Act 1968 (Singapore)",
+      "section": "Section 88",
+      "source": "https://sso.agc.gov.sg/Act/EmA1968",
+      "minimumDays": 11,
+      "compulsoryDays": 11,
+      "moves": "rest-day",
+      "offDayOwed": true,
+      "compulsoryReplaceable": true,
+      "noticeBeforeYear": false,
+      "notes": "All eleven gazetted holidays are given. One on the rest day moves to the next working day. One on another day off earns a day off or a day's pay. The company and its staff can agree another day for any of them.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../holiday-region",
+        "name": "HolidayLaw"
+      }
+    }
+  }
+}

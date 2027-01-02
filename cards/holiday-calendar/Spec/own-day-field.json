@@ -1,0 +1,35 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Company Day\n\n`name` and `date`. A replaced holiday never lands on one.\n\n```ts\nimport { OwnDayField } from '@cardstack/catalog/cards/holiday-calendar/company-calendar';\n```",
+      "ref": {
+        "module": "../company-calendar",
+        "name": "OwnDayField"
+      },
+      "specType": "field",
+      "containedExamples": [],
+      "cardTitle": "Company Day",
+      "cardDescription": "A day off the company gives that no gazette names, such as a year-end shutdown.",
+      "cardInfo": {
+        "name": "Company Day",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

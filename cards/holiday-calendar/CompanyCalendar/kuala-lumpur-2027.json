@@ -1,0 +1,189 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "year": 2027,
+      "status": "published",
+      "ownDays": [
+        {
+          "name": "Year-end shutdown",
+          "date": "2027-12-24"
+        }
+      ],
+      "offDays": [],
+      "publishedDays": [
+        {
+          "key": "my-2027-federal-territory-day",
+          "name": "Federal Territory Day",
+          "gazettedOn": "2027-02-01",
+          "observedOn": "2027-02-01",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "my-2027-chinese-new-year",
+          "name": "Chinese New Year",
+          "gazettedOn": "2027-02-06",
+          "observedOn": "2027-02-06",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "my-2027-chinese-new-year-second-day",
+          "name": "Chinese New Year (Second Day)",
+          "gazettedOn": "2027-02-07",
+          "observedOn": "2027-02-08",
+          "reason": "rest-day",
+          "tentative": false
+        },
+        {
+          "key": "my-2027-hari-raya-puasa",
+          "name": "Hari Raya Puasa",
+          "gazettedOn": "2027-03-10",
+          "observedOn": "2027-03-10",
+          "reason": null,
+          "tentative": true
+        },
+        {
+          "key": "my-2027-hari-raya-puasa-second-day",
+          "name": "Hari Raya Puasa (Second Day)",
+          "gazettedOn": "2027-03-11",
+          "observedOn": "2027-03-11",
+          "reason": null,
+          "tentative": true
+        },
+        {
+          "key": "my-2027-workers-day",
+          "name": "Workers' Day",
+          "gazettedOn": "2027-05-01",
+          "observedOn": "2027-05-01",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "my-2027-birthday-of-the-yang-di-pertuan-agong",
+          "name": "Birthday of the Yang di-Pertuan Agong",
+          "gazettedOn": "2027-06-07",
+          "observedOn": "2027-06-07",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "my-2027-awal-muharam",
+          "name": "Awal Muharam",
+          "gazettedOn": "2027-06-06",
+          "observedOn": "2027-06-08",
+          "reason": "rest-day",
+          "tentative": false
+        },
+        {
+          "key": "my-2027-national-day",
+          "name": "National Day",
+          "gazettedOn": "2027-08-31",
+          "observedOn": "2027-08-31",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "my-2027-malaysia-day",
+          "name": "Malaysia Day",
+          "gazettedOn": "2027-09-16",
+          "observedOn": "2027-09-16",
+          "reason": null,
+          "tentative": false
+        },
+        {
+          "key": "my-2027-deepavali",
+          "name": "Deepavali",
+          "gazettedOn": "2027-10-28",
+          "observedOn": "2027-10-28",
+          "reason": null,
+          "tentative": true
+        },
+        {
+          "key": "own-2027-year-end-shutdown",
+          "name": "Year-end shutdown",
+          "gazettedOn": "2027-12-24",
+          "observedOn": "2027-12-24",
+          "reason": "own",
+          "tentative": false
+        },
+        {
+          "key": "my-2027-christmas-day",
+          "name": "Christmas Day",
+          "gazettedOn": "2027-12-25",
+          "observedOn": "2027-12-25",
+          "reason": null,
+          "tentative": false
+        }
+      ],
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "restDay": null,
+      "replacements": [],
+      "publishedAt": "2026-12-29T07:55:52.086Z"
+    },
+    "relationships": {
+      "company": {
+        "links": {
+          "self": "../LegalEntity/northwind-malaysia"
+        }
+      },
+      "region": {
+        "links": {
+          "self": "../HolidayRegion/kuala-lumpur"
+        }
+      },
+      "chosen.0": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-chinese-new-year"
+        }
+      },
+      "chosen.1": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-chinese-new-year-second-day"
+        }
+      },
+      "chosen.2": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-raya-puasa"
+        }
+      },
+      "chosen.3": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-hari-raya-puasa-second-day"
+        }
+      },
+      "chosen.4": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-awal-muharam"
+        }
+      },
+      "chosen.5": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-deepavali"
+        }
+      },
+      "chosen.6": {
+        "links": {
+          "self": "../GazettedHoliday/my-2027-christmas-day"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../company-calendar",
+        "name": "CompanyCalendar"
+      }
+    }
+  }
+}

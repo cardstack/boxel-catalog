@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "First Day of Ramadan",
+      "date": "2027-02-08",
+      "standing": "choice",
+      "tentative": true,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "gazette": {
+        "links": {
+          "self": "../Gazette/my-2027"
+        }
+      },
+      "regions.0": {
+        "links": {
+          "self": "../HolidayRegion/johor"
+        }
+      },
+      "regions.1": {
+        "links": {
+          "self": "../HolidayRegion/kedah"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../../Theme/desk-people"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../gazetted-holiday",
+        "name": "GazettedHoliday"
+      }
+    }
+  }
+}

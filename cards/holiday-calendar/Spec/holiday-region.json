@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Holiday Region\n\n`restDay` is the weekly rest day a holiday moves off; `offDays` are the other days off.\n\n```ts\nimport { HolidayRegion } from '@cardstack/catalog/cards/holiday-calendar/holiday-region';\n```",
+      "ref": {
+        "module": "../holiday-region",
+        "name": "HolidayRegion"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Holiday Region",
+      "cardDescription": "A state or country with its own public holidays, its usual rest day and its holiday law.",
+      "cardInfo": {
+        "name": "Holiday Region",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../HolidayRegion/kuala-lumpur"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../HolidayRegion/singapore"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

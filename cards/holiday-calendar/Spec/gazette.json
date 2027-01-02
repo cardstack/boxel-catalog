@@ -1,0 +1,45 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "## Gazette\n\nWho issued it, for which `country` and `year`, and where to read it (`source`). `isCalculated` marks one whose dates a data set worked out.\n\n```ts\nimport { Gazette } from '@cardstack/catalog/cards/holiday-calendar/gazetted-holiday';\n```",
+      "ref": {
+        "module": "../gazetted-holiday",
+        "name": "Gazette"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Gazette",
+      "cardDescription": "The official notice a country publishes with its public holidays for a year.",
+      "cardInfo": {
+        "name": "Gazette",
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      },
+      "linkedExamples.0": {
+        "links": {
+          "self": "../Gazette/my-2027"
+        }
+      },
+      "linkedExamples.1": {
+        "links": {
+          "self": "../Gazette/sg-2027"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "https://cardstack.com/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

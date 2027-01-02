@@ -50,6 +50,7 @@ import { typeMetaForDisplayName, typeMetaForKey } from './listing-type-meta';
 import SpecFieldsGrid from './spec-fields-grid';
 import { listingActions, isReady } from '../resources/listing-actions';
 import { consumeRemixFocus } from '../resources/remix-intent';
+import { scrollToStart } from '../resources/scroll-to-start';
 import { viewListing } from '../resources/helpers/listing-action-resolver';
 
 import GetAllRealmMetasCommand from '@cardstack/boxel-host/commands/get-all-realm-metas';
@@ -400,13 +401,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
     let main = el.closest('.main') as HTMLElement | null;
     let isOneColumn = (main?.getBoundingClientRect().width ?? 0) <= 56 * 16;
     if (isOneColumn) {
-      let reduceMotion = window.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches;
-      el.scrollIntoView({
-        behavior: reduceMotion ? 'instant' : 'smooth',
-        block: 'start',
-      });
+      scrollToStart(el);
     }
     el.classList.add('is-focused');
     let timer = setTimeout(() => el.classList.remove('is-focused'), 1800);
@@ -706,7 +701,7 @@ class EmbeddedTemplate extends Component<typeof Listing> {
         <aside class='right'>
           <div class='remix-panel' data-remix-panel {{this.focusRemix}}>
             <div class='remix-eyebrow'>Remix, don't rebuild</div>
-            <div class='remix-title'>Free to remix</div>
+            <div class='remix-title' data-test-remix-title>Free to remix</div>
             <p class='remix-sub'>Fork the full source into your realm in seconds
               — ready to run.</p>
             {{#if this.remix}}
