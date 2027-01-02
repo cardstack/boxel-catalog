@@ -1,0 +1,100 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "role": "style",
+      "sku": "desk-nameplate",
+      "skuRevision": null,
+      "template": "desk-nameplate",
+      "tactileText": "",
+      "visualText": "Jordan Lee\nAccount Director",
+      "pictogram": "",
+      "source": "// A sign design. It returns the sign as data: the builder adds contracted\n// (Grade 2) braille, keeps every ADA rule and makes the printable model, so\n// any choice here gives a sign that passes or says why it doesn't.\n// Shoppers see the labels below, so they stay in plain shop language.\n\nexport const meta = {\n  name: 'Desk nameplate',\n  description: 'Name and title for a desk stand.',\n};\n\nexport const params = {\n  person: 'Jordan Lee',\n  role: 'Account Director',\n  lettering: 'Standard',\n  corners: 'Square',\n  touch: 'none',\n  size: '8 × 2 in',\n};\n\n// The sizes we sell this style in. Each is its own SKU.\nconst SIZES = { '8 × 2 in': [8, 2], '10 × 2 in': [10, 2] };\n\nexport function controls(gui) {\n  gui.add(params, 'person').name('Name');\n  gui.add(params, 'role').name('Job title');\n  gui\n    .add(params, 'lettering', ['Small', 'Standard', 'Large'])\n    .name('Letter size');\n  gui.add(params, 'size', Object.keys(SIZES)).name('Size');\n  gui.add(params, 'corners', Object.keys(CORNERS)).name('Corners');\n  gui.add(params, 'touch', TOUCHES).name('Finishing touch');\n}\n\nconst IN = 25.4;\n\n// Letter sizes, all within ADA's 5/8 to 2 inches.\nconst CORNERS = { Square: 1, Soft: 5, Round: 14 };\n\n// Flush finishing touches in the third color. Never raised, so they can't\n// be mistaken for something to read by touch.\nconst TOUCHES = {\n  None: 'none',\n  Underline: 'rule',\n  'Color band, top': 'top band',\n  'Color band, bottom': 'bottom band',\n  'Color band, side': 'side band',\n};\n\nfunction touches(kind) {\n  if (kind === 'top band') return [{ kind: 'band', edge: 'top', size: 12 }];\n  if (kind === 'bottom band')\n    return [{ kind: 'band', edge: 'bottom', size: 12 }];\n  if (kind === 'side band') return [{ kind: 'band', edge: 'left', size: 14 }];\n  if (kind === 'rule') return [{ kind: 'rule', thickness: 1.4, length: 0.45 }];\n  return [];\n}\n\nexport default function sign(p) {\n  return {\n    kind: 'plate',\n    width: (SIZES[p.size] ?? SIZES['8 × 2 in'])[0] * IN,\n    minHeight: (SIZES[p.size] ?? SIZES['8 × 2 in'])[1] * IN,\n    cornerRadius: CORNERS[p.corners] ?? 5,\n    accents: touches(p.touch),\n    visual: [p.person, p.role].filter(Boolean),\n    visualSizes: { Small: [9, 5], Standard: [12, 6], Large: [15, 7] }[\n      p.lettering\n    ] ?? [12, 6],\n  };\n}\n",
+      "paramValues": "{}",
+      "sliderLimits": "{\"for\":\"13r7b8c:2272\",\"ranges\":{},\"hidden\":[]}",
+      "logoSvg": null,
+      "logoMode": null,
+      "logoSize": null,
+      "logoColor": null,
+      "brandKit": null,
+      "backingColor": "#CBC6B8",
+      "raisedColor": "#000000",
+      "inlayColor": "#7D6556",
+      "versions": [
+        {
+          "v": 1,
+          "minor": 0,
+          "at": "2026-11-04T04:04:47.444Z",
+          "note": "Sizes are now the variants we sell",
+          "values": "{}",
+          "file": "Signs/desk-nameplate/v1.sign.js"
+        },
+        {
+          "v": 2,
+          "minor": 0,
+          "at": "2026-11-17T05:55:04.362Z",
+          "note": "Edited the style",
+          "values": "{}",
+          "file": "Signs/desk-nameplate/v2.sign.js"
+        },
+        {
+          "v": 3,
+          "minor": 0,
+          "at": "2026-11-17T07:02:45.810Z",
+          "note": "Edited the style",
+          "values": "{}",
+          "file": "Signs/desk-nameplate/v3.sign.js"
+        }
+      ],
+      "widthMm": 203.2,
+      "minHeightMm": 50.8,
+      "capHeightMm": null,
+      "raisedDepthMm": null,
+      "plateThicknessMm": null,
+      "cornerRadiusMm": null,
+      "letterGapMm": null,
+      "lineSpacing": null,
+      "align": null,
+      "border": false,
+      "brailleUnicode": "",
+      "adaReady": true,
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "productName": "Desk nameplate",
+      "productGroup": "Offices",
+      "summary": "Name and title for a desk stand.",
+      "skuCode": "OF-DSK",
+      "sizes": [
+        {
+          "widthIn": 8,
+          "heightIn": 2
+        },
+        {
+          "widthIn": 10,
+          "heightIn": 2
+        }
+      ],
+      "roomParam": null,
+      "listOrder": 15,
+      "kind": "plate"
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../ada-sign",
+        "name": "AdaSign"
+      },
+      "_touched": 1794832288772
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/tactile"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Clean up stale carts",
+        "summary": "Every night, removes carts empty for a day, carts unpaid for 14 days (asking Stripe first when the cart went to checkout), and designs nothing holds any more. Designs with a Stripe Price are left for staff.",
+        "cardThumbnailURL": null,
+        "notes": null
+      },
+      "triggers": [
+        {
+          "kind": "cron",
+          "label": "nightly",
+          "expression": "0 4 * * *",
+          "timeZone": "America/New_York",
+          "untilDate": null,
+          "untilTime": null,
+          "count": null,
+          "date": null,
+          "time": null,
+          "webhookPath": null
+        }
+      ],
+      "operations": [
+        {
+          "targetType": {
+            "name": "StripeDesk",
+            "module": "../stripe-desk"
+          },
+          "operation": "getSession"
+        }
+      ],
+      "caps": {
+        "callApiCalls": 30,
+        "responseBytes": 5000000,
+        "resolveCalls": 0,
+        "aiCredits": 0,
+        "writes": 150,
+        "seconds": 180,
+        "dailyCredits": null,
+        "monthlyCredits": 200
+      },
+      "params": [],
+      "batchedAI": false,
+      "realms": [],
+      "batchDeadlineMinutes": null
+    },
+    "relationships": {
+      "script": {
+        "links": {
+          "self": "../automation-scripts/clean-up-stale-carts.js"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/automation/automation",
+        "name": "Automation"
+      }
+    }
+  }
+}

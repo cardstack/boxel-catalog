@@ -1,0 +1,142 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Tactile",
+        "summary": "Tactile’s one look for the storefront and the back office: warm whites, near-black ink and a cobalt accent from the shop design, Bricolage Grotesque titles, Inter text and IBM Plex Mono labels, in Site Studio’s dense Pret UI structure. Light and dark."
+      },
+      "rootVariables": {
+        "background": "#FFFFFF",
+        "foreground": "#121417",
+        "card": "#FFFFFF",
+        "cardForeground": "#121417",
+        "popover": "#FFFFFF",
+        "popoverForeground": "#121417",
+        "primary": "#121417",
+        "primaryForeground": "#FFFFFF",
+        "secondary": "#F6F5F2",
+        "secondaryForeground": "#121417",
+        "accent": "#2F4BE0",
+        "accentForeground": "#FFFFFF",
+        "muted": "#F6F5F2",
+        "mutedForeground": "#5D6168",
+        "destructive": "#dc2626",
+        "destructiveForeground": "#fafafa",
+        "success": "#15803d",
+        "successForeground": "#fafafa",
+        "warning": "#b45309",
+        "warningForeground": "#fafafa",
+        "info": "#2F4BE0",
+        "infoForeground": "#fafafa",
+        "border": "#E6E4DF",
+        "input": "#8C877E",
+        "ring": "#2F4BE0",
+        "chart1": "#2563eb",
+        "chart2": "#16a34a",
+        "chart3": "#d97706",
+        "chart4": "#9333ea",
+        "chart5": "#e11d48",
+        "radius": "0.875rem",
+        "spacing": "0.25rem",
+        "fontSans": "'Inter', system-ui, sans-serif",
+        "fontSerif": "'Bricolage Grotesque', 'Inter', sans-serif",
+        "fontMono": "'IBM Plex Mono', ui-monospace, monospace",
+        "shadow2xs": "0 1px rgb(0 0 0 / 0.04)",
+        "shadowXs": "0 1px 2px rgb(0 0 0 / 0.05)",
+        "shadowSm": "0 1px 3px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04)",
+        "shadow": "0 2px 6px rgb(0 0 0 / 0.08)",
+        "shadowMd": "0 6px 16px rgb(0 0 0 / 0.08)",
+        "shadowLg": "0 12px 28px rgb(0 0 0 / 0.1)",
+        "shadowXl": "0 20px 44px rgb(0 0 0 / 0.12)",
+        "shadow2xl": "0 32px 64px rgb(0 0 0 / 0.16)"
+      },
+      "darkModeVariables": {
+        "background": "#0E0F11",
+        "foreground": "#F6F5F2",
+        "card": "#17191C",
+        "cardForeground": "#F6F5F2",
+        "popover": "#18181b",
+        "popoverForeground": "#fafafa",
+        "primary": "#F6F5F2",
+        "primaryForeground": "#121417",
+        "secondary": "#27272a",
+        "secondaryForeground": "#fafafa",
+        "accent": "#7D8FF5",
+        "accentForeground": "#0E0F11",
+        "muted": "#1E2024",
+        "mutedForeground": "#A3A7AE",
+        "destructive": "#ef4444",
+        "destructiveForeground": "#fafafa",
+        "success": "#4ade80",
+        "successForeground": "#09090b",
+        "warning": "#fbbf24",
+        "warningForeground": "#09090b",
+        "info": "#7D8FF5",
+        "infoForeground": "#09090b",
+        "border": "#2A2D32",
+        "input": "#6B6F77",
+        "ring": "#7D8FF5",
+        "chart1": "#60a5fa",
+        "chart2": "#4ade80",
+        "chart3": "#fbbf24",
+        "chart4": "#c084fc",
+        "chart5": "#fb7185",
+        "radius": "0.5rem",
+        "spacing": "0.25rem",
+        "fontSans": "'Plus Jakarta Sans', system-ui, sans-serif",
+        "fontSerif": "'Plus Jakarta Sans', system-ui, sans-serif",
+        "fontMono": "'IBM Plex Mono', ui-monospace, monospace",
+        "shadow2xs": "0 1px rgb(0 0 0 / 0.04)",
+        "shadowXs": "0 1px 2px rgb(0 0 0 / 0.05)",
+        "shadowSm": "0 1px 3px rgb(0 0 0 / 0.4)",
+        "shadow": "0 2px 6px rgb(0 0 0 / 0.4)",
+        "shadowMd": "0 6px 16px rgb(0 0 0 / 0.45)",
+        "shadowLg": "0 12px 28px rgb(0 0 0 / 0.5)",
+        "shadowXl": "0 20px 44px rgb(0 0 0 / 0.12)",
+        "shadow2xl": "0 32px 64px rgb(0 0 0 / 0.16)"
+      },
+      "typography": {
+        "heading": {
+          "fontFamily": "'Bricolage Grotesque', 'Inter', sans-serif",
+          "fontSize": "1.75rem",
+          "fontWeight": "800",
+          "lineHeight": "1"
+        },
+        "sectionHeading": {
+          "fontFamily": "'Bricolage Grotesque', 'Inter', sans-serif",
+          "fontSize": "1.25rem",
+          "fontWeight": "700",
+          "lineHeight": "1.3"
+        },
+        "subheading": {
+          "fontFamily": "'Inter', system-ui, sans-serif",
+          "fontSize": "1rem",
+          "fontWeight": "600",
+          "lineHeight": "1.4"
+        },
+        "body": {
+          "fontFamily": "'Inter', system-ui, sans-serif",
+          "fontSize": "0.9375rem",
+          "fontWeight": "400",
+          "lineHeight": "1.55"
+        },
+        "caption": {
+          "fontFamily": "'Inter', system-ui, sans-serif",
+          "fontSize": "0.8125rem",
+          "fontWeight": "400",
+          "lineHeight": "1.45"
+        }
+      },
+      "customCssImports": [
+        "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/structured-theme",
+        "name": "default"
+      }
+    }
+  }
+}

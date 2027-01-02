@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": null,
+      "ref": {
+        "module": "../office/stripe-desk",
+        "name": "StripeDesk"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Stripe Desk",
+      "cardDescription": "Creates one Stripe Price per sign size (the SKU is its lookup key), checks checkouts and suggests prices for custom signs with AI.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

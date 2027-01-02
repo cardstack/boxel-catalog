@@ -1,0 +1,40 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "readMe": "# Tactile Shop\n\nThe storefront home of Tactile, a shop for made-to-order ADA signs: room, restroom, exit and office signs with raised letters and Grade 2 Braille, 3D-printed in the shopper's colors.\n\n## What a shopper does\n- Browses the sign styles on the home page. Each sign is drawn from its real `AdaSign` style card, in real colors.\n- Opens a style, picks a size and colors, and checks it against the ADA §703 rules on the page.\n- Asks the AI designer to change the sign, or starts from one sentence on **Make your own**.\n- Reads a brand from a company website (**Brand kit**) and puts its colors and logo on every sign.\n- Orders a whole floor from a list of rooms (**Team order**).\n- Pays through Stripe Checkout, then follows the order and approves its proof.\n\n## Pages\n`TactileShop/main` (home), `MakeYourOwn/main`, `TeamOrder/main`, `BrandKit/main`, `Checkout/main`, `MyAccount/main`, `OrderPage/main`, `ProofApproval/main`, and one `AdaSign` card per sign style.\n\n## Setting it up after installing\nFollow **Setup after installing** in the README on the Tactile Back Office spec. It starts by pointing the two automations and the policy card back at the catalog's own definitions, then: share your Stripe, OpenRouter, Resend and Firecrawl keys, approve the permission requests, point the workspace's policy at `policies/tactile`, set `senderEmail` and `staffAlertEmail` in `realm.json`, and set `SITE_URL` in `ada/routes.ts` to your published site.\n",
+      "ref": {
+        "module": "../tactile-shop",
+        "name": "TactileShop"
+      },
+      "specType": "card",
+      "containedExamples": [],
+      "cardTitle": "Tactile Shop Home",
+      "cardDescription": "The storefront home: every sign style drawn from its real style card in real colors, with links to Make your own, team orders and brand kits.",
+      "cardInfo": {
+        "name": null,
+        "summary": null,
+        "cardThumbnailURL": null,
+        "notes": null
+      }
+    },
+    "relationships": {
+      "linkedExamples": {
+        "links": {
+          "self": null
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": null
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/base/spec",
+        "name": "Spec"
+      }
+    }
+  }
+}

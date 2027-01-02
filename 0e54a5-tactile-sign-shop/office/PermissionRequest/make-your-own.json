@@ -1,0 +1,32 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "title": "Connect the AI designer to Make your own",
+      "reason": "Visitors describe the sign they want on Make your own, and the AI drafts a design from their idea. Anyone on the site can use it, signed in or not, so the approval must allow anonymous use.",
+      "operations": [
+        "designFromIdea"
+      ],
+      "keyName": "OpenRouter",
+      "steps": "1. Pick the OpenRouter key, or save one named OpenRouter and share it into this workspace.\n2. Choose Anyone, signed in or not, and press Approve.\n3. Open Make your own on the site and try the AI designer."
+    },
+    "relationships": {
+      "target": {
+        "links": {
+          "self": "../../MakeYourOwn/main"
+        }
+      },
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/site-tools"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../permission-request",
+        "name": "PermissionRequest"
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Make your own sign",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/tactile"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../make-your-own",
+        "name": "MakeYourOwn"
+      },
+      "_touched": 1796054446422
+    }
+  }
+}

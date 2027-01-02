@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Tactile",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/tactile"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../tactile-shop",
+        "name": "TactileShop"
+      },
+      "_touched": 1796054446723
+    }
+  }
+}

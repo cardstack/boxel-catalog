@@ -1,0 +1,23 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "name": "Your brand",
+      "cardInfo": {}
+    },
+    "relationships": {
+      "cardInfo.theme": {
+        "links": {
+          "self": "../Theme/tactile"
+        }
+      }
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "../brand-kit-page",
+        "name": "BrandKit"
+      },
+      "_touched": 1796054447379
+    }
+  }
+}

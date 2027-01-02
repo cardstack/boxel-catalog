@@ -1,0 +1,536 @@
+{
+  "data": {
+    "type": "card",
+    "attributes": {
+      "cardInfo": {
+        "name": "Tactile policy",
+        "summary": "The shop and its back office in one workspace. On the public Tactile site, anyone may ask GPT 6.1 Terra to redesign a sign, read their brand from their website with Firecrawl, and pay through Stripe Checkout for a download, on the workspace's shared keys and within their limits. Nothing else is opened. Visitors to the public Tactile site may send in a sign, save the brand kit they fetched, keep a cart, and save the designs in it: create each, and save it again only with the secret token their browser holds. A signed-in shopper may also attach a cart to their account with its token, and make an account, which a visitor reads only by its secret address and saves again only with its account key. Shop staff create orders; the buyer may, with the order key and only while the proof is ready, give a verdict on each sign and approve the order. Anyone with an order status's secret address may read it; only the shop copies an order's status, verdicts and approval onto it. A cart is created only with no payment on it; only recordCheckout, as the shopper leaves for Stripe, writes its checkout breakdown, and only staff set its payment check. A visitor may ask for a custom design to be priced, only with its token, and give an email for it; the shopper and the shop are emailed once per asked revision, only while it has an email; anyone with the secret address of a design a price was asked for may read it, which the link in those emails carries; a design is created only with no price on it, and only staff set a price. Anyone may read a design's published price (DesignPrice), and nobody but staff writes one. Nothing else."
+      },
+      "rules": [
+        {
+          "targetType": {
+            "module": "../ada-sign",
+            "name": "AdaSign"
+          },
+          "grants": [
+            {
+              "operation": "designSign",
+              "where": "actor() == \"anonymous\"",
+              "rateLimitRequests": "5",
+              "rateLimitWindowSeconds": "86400"
+            },
+            {
+              "operation": "designSign",
+              "rateLimitRequests": "5",
+              "rateLimitWindowSeconds": "86400"
+            },
+            {
+              "operation": "confirmCheckout",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "confirmCheckout"
+            },
+            {
+              "operation": "fetchBrand",
+              "where": "actor() == \"anonymous\"",
+              "rateLimitRequests": "10",
+              "rateLimitWindowSeconds": "3600"
+            },
+            {
+              "operation": "fetchBrand"
+            },
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            },
+            {
+              "operation": "query",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "query"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../make-your-own",
+            "name": "MakeYourOwn"
+          },
+          "grants": [
+            {
+              "operation": "designFromIdea",
+              "where": "actor() == \"anonymous\"",
+              "rateLimitRequests": "5",
+              "rateLimitWindowSeconds": "86400"
+            },
+            {
+              "operation": "designFromIdea",
+              "rateLimitRequests": "5",
+              "rateLimitWindowSeconds": "86400"
+            },
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../office/sign-submission",
+            "name": "SignSubmission"
+          },
+          "grants": [
+            {
+              "operation": "create",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "create"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../office/brand-kit",
+            "name": "BrandKit"
+          },
+          "grants": [
+            {
+              "operation": "create",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "create"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../office/sign-cart",
+            "name": "SignCart"
+          },
+          "grants": [
+            {
+              "operation": "create",
+              "where": "actor() == \"anonymous\" and .paymentCheck == null and .checkoutJson == null and (.stripeSession == null or .stripeSession == \"\")",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "create",
+              "where": ".paymentCheck == null and .checkoutJson == null and (.stripeSession == null or .stripeSession == \"\")"
+            },
+            {
+              "operation": "saveCart",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "saveCart"
+            },
+            {
+              "operation": "recordCheckout",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "recordCheckout"
+            },
+            {
+              "operation": "linkDesigns",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "linkDesigns"
+            },
+            {
+              "operation": "startCheckout",
+              "where": "actor() == \"anonymous\" and .cartToken != null and .cartToken != \"\" and (.paymentCheck == null or .paymentCheck != \"ordered\") and (.stripeSession == null or .stripeSession == \"\")"
+            },
+            {
+              "operation": "startCheckout",
+              "where": ".cartToken != null and .cartToken != \"\" and (.paymentCheck == null or .paymentCheck != \"ordered\") and (.stripeSession == null or .stripeSession == \"\")"
+            },
+            {
+              "operation": "claim",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "claim"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../office/sign-design",
+            "name": "SignDesign"
+          },
+          "grants": [
+            {
+              "operation": "create",
+              "where": "actor() == \"anonymous\" and .priceRevision == null and .priceCents == null and .priceId == null and .priceReason == null and .pricedBy == null and .pricedAt == null",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "create",
+              "where": ".priceRevision == null and .priceCents == null and .priceId == null and .priceReason == null and .pricedBy == null and .pricedAt == null"
+            },
+            {
+              "operation": "saveDesign",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "saveDesign"
+            },
+            {
+              "operation": "requestPrice",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "requestPrice"
+            },
+            {
+              "operation": "claim",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "claim"
+            },
+            {
+              "operation": "remove",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "remove"
+            },
+            {
+              "operation": "restore",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "restore"
+            },
+            {
+              "operation": "deleteForever",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "deleteForever"
+            },
+            {
+              "operation": "setContactEmail",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "setContactEmail"
+            },
+            {
+              "operation": "setPicture",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "setPicture"
+            },
+            {
+              "operation": "markPriceAskEmailed",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "markPriceAskEmailed"
+            },
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\" and .priceRequestedRevision != null",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "read",
+              "where": ".priceRequestedRevision != null"
+            },
+            {
+              "operation": "emailPriceAsked",
+              "where": "actor() == \"anonymous\" and .priceRequestedRevision == .revision and .contactEmail != null and .contactEmail != \"\" and (.priceAskEmailedRevision == null or .priceAskEmailedRevision != .revision)"
+            },
+            {
+              "operation": "emailPriceAsked",
+              "where": ".priceRequestedRevision == .revision and .contactEmail != null and .contactEmail != \"\" and (.priceAskEmailedRevision == null or .priceAskEmailedRevision != .revision)"
+            },
+            {
+              "operation": "emailPriceAlert",
+              "where": "actor() == \"anonymous\" and .priceRequestedRevision == .revision and .contactEmail != null and .contactEmail != \"\" and (.priceAskEmailedRevision == null or .priceAskEmailedRevision != .revision)"
+            },
+            {
+              "operation": "emailPriceAlert",
+              "where": ".priceRequestedRevision == .revision and .contactEmail != null and .contactEmail != \"\" and (.priceAskEmailedRevision == null or .priceAskEmailedRevision != .revision)"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../office/shopper-account",
+            "name": "ShopperAccount"
+          },
+          "grants": [
+            {
+              "operation": "create",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "create"
+            },
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "read"
+            },
+            {
+              "operation": "refresh",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "refresh"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../office/order",
+            "name": "Order"
+          },
+          "grants": [
+            {
+              "operation": "setVerdict",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "setVerdict"
+            },
+            {
+              "operation": "approve",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "approve"
+            },
+            {
+              "operation": "emailApproval",
+              "where": "actor() == \"anonymous\" and .status == \"approved\" and .buyerEmail != null and .buyerEmail != \"\""
+            },
+            {
+              "operation": "emailApproval",
+              "where": ".status == \"approved\" and .buyerEmail != null and .buyerEmail != \"\""
+            },
+            {
+              "operation": "emailShop",
+              "where": "actor() == \"anonymous\" and (.status == \"approved\" or (.lines | any(.verdict == \"change\")))"
+            },
+            {
+              "operation": "emailShop",
+              "where": "(.status == \"approved\" or (.lines | any(.verdict == \"change\")))"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../office/order-status",
+            "name": "OrderStatus"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../office/design-price",
+            "name": "DesignPrice"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\"",
+              "actingUser": "realmConfig(\"submissionWriter\")"
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../tactile-shop",
+            "name": "TactileShop"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../team-order",
+            "name": "TeamOrder"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../brand-kit-page",
+            "name": "BrandKit"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../checkout-page",
+            "name": "Checkout"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../my-account",
+            "name": "MyAccount"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../order-page",
+            "name": "OrderPage"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "../proof-approval",
+            "name": "ProofApproval"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "@cardstack/base/structured-theme",
+            "name": "default"
+          },
+          "grants": [
+            {
+              "operation": "read",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "read"
+            }
+          ]
+        },
+        {
+          "targetType": {
+            "module": "@cardstack/base/ts-file-def",
+            "name": "TsFileDef"
+          },
+          "grants": [
+            {
+              "operation": "readSource",
+              "where": "actor() == \"anonymous\""
+            },
+            {
+              "operation": "readSource"
+            }
+          ]
+        }
+      ]
+    },
+    "meta": {
+      "adoptsFrom": {
+        "module": "@cardstack/catalog/realm-policy/realm-policy",
+        "name": "RealmPolicy"
+      }
+    }
+  }
+}
